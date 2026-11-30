@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'haftanin-sorulari-2026-H49', tarih: '2026-11-30',
+      baslik: 'Haftanın Soruları: Kareye tamamla, noktaları say ve Açıortay ve kenar toplamı',
+      metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Kareye tamamla, noktaları say", geometride "Açıortay ve kenar toplamı" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 6 Aralık Pazar akşamı yayımlanacak.',
+      adres: 'https://masterclass.muhsinengin.com/hafta/', sayfalar: []
+    },
+    {
       id: 'haftanin-sorulari-2026-H48', tarih: '2026-11-23',
       baslik: 'Haftanın Soruları: Ekok eksi ebob ve Çevrel çember ve iç merkez',
       metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Ekok eksi ebob", geometride "Çevrel çember ve iç merkez" (★★★, lise). İpuçlarına bakarak çözmeyi dene; çözümler 29 Kasım Pazar akşamı yayımlanacak.',
