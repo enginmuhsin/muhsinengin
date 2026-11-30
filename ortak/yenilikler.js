@@ -156,6 +156,19 @@
     }
   ];
 
+  /* Sayfa uzamasın diye:
+     - Haftanın Soruları her hafta bir duyuru ekler (id: haftanin-sorulari-YYYY-Hnn). Yalnızca EN YENİ hafta gösterilir;
+       önceki haftaların duyuruları listeden düşer (sorular zaten masterclass.muhsinengin.com/hafta/ arşivinde).
+     - /yenilikler/ sayfasında en yeni ACIK_SAYI duyuru açık görünür; daha eskiler "Daha eski duyurular" başlığı altında katlanır. Veri silinmez, yalnızca görünüm kısalır. */
+  var HAFTALIK = /^haftanin-sorulari-\d{4}-H\d+$/;
+  var ilkHafta = true;
+  YENILIKLER = YENILIKLER.filter(function (y) {
+    if (!HAFTALIK.test(y.id)) return true;
+    if (ilkHafta) { ilkHafta = false; return true; }
+    return false;
+  });
+  var ACIK_SAYI = 6;
+
   var ANAHTAR = 'me.yenilik.gorulen';
   var TAZE_GUN = 30;   // bu kadar günden eski duyurular "yeni" sayılmaz, not da çıkmaz
   var AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -190,6 +203,8 @@
     '.yn-oneri{color:var(--yesil,#2e7d4f)}.yn-oneri::before{content:"✎ "}' +
     '.yn-baslik{margin:0 0 .2rem;font:600 1.12rem/1.3 var(--serif,serif)}.yn-baslik a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}' +
     '.yn-metin{margin:0;max-width:64ch;color:var(--metin,#1d2733)}' +
+    '.yn-eski{border-top:1px solid var(--cetvel,#c9d2dc)}' +
+    '.yn-eski>summary{padding:.9rem 0;cursor:pointer;font:600 .8rem/1.4 var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--murekkep,#1f3a8a)}' +
     '.yn-canli{position:relative}' +
     '.yn-imlec{display:inline-block;width:3px;height:1.05em;margin-left:.3em;vertical-align:-.15em;background:var(--kirmizi,#c0392b);border-radius:1px;animation:ynImlec 1s steps(1,end) infinite}' +
     '@keyframes ynImlec{50%{opacity:0}}' +
@@ -242,9 +257,18 @@
   var tam = document.getElementById('yenilikListesi');
   if (tam) {
     stilEkle();
+    var acik = YENILIKLER.slice(0, ACIK_SAYI), eski = YENILIKLER.slice(ACIK_SAYI);
     var ul = el('ul', 'yn-liste');
-    YENILIKLER.forEach(function (y) { ul.appendChild(maddeYap(y, yeniMi(y, g))); });
+    acik.forEach(function (y) { ul.appendChild(maddeYap(y, yeniMi(y, g))); });
     tam.appendChild(ul);
+    if (eski.length) {
+      var d = el('details', 'yn-eski');
+      d.appendChild(el('summary', null, 'Daha eski duyurular (' + eski.length + ')'));
+      var ul2 = el('ul', 'yn-liste');
+      eski.forEach(function (y) { ul2.appendChild(maddeYap(y, false)); });
+      d.appendChild(ul2);
+      tam.appendChild(d);
+    }
     gorulduYap(YENILIKLER.map(function (y) { return y.id; }));
     return;
   }
