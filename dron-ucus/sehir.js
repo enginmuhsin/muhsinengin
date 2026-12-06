@@ -467,7 +467,7 @@
       KUTULAR.push({ x0: cx - 4.6, x1: cx + 4.6, z0: cz - 11.15, z1: cz - 10.95, y0: r.h, ust: r.h + 2.7, ad: 'ev' });
       S.hastanePisti = { x: cx + 8, z: cz, y: r.h };
     }
-    // Selatin camii (cami.js): kubbeler, 4 minare, avlu, şadırvan, mahya
+    // Osmaniye Camii (cami.js): kubbeler, 4 minare, avlu, şadırvan, mahya
     if (camiB) { plaza.ust(camiB.x0, camiB.x1, camiB.z0, camiB.z1, 0.155, 4, 4); CAMI.yap(grup, camiB); S.cami = CAMI; }
     // Gençlik Parkı: çim, yürüyüş yolu, gölet, ağaçlar
     const parkAgac = [];
