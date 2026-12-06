@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'haftanin-sorulari-2026-H50', tarih: '2026-12-07',
+      baslik: 'Haftanın Soruları: Köşegenleri boyalı tahtada kaleler ve Kenarortay değil, ama yarı',
+      metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Köşegenleri boyalı tahtada kaleler", geometride "Kenarortay değil, ama yarı" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 13 Aralık Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',
+      adres: 'https://masterclass.muhsinengin.com/hafta/', sayfalar: []
+    },
+    {
       id: 'maket-istanbul', tarih: '2026-12-07',
       baslik: 'Yeni harita: Maket İstanbul, Boğaz\'ı uçtan uca uç',
       metin: 'Simülatörün menüsünde artık harita seçebilirsin. İlk şehir İstanbul: Sarayburnu\'ndan Karadeniz\'e kadar bütün Boğaz 1:10 ölçekli bir maket olarak uçulabiliyor. Boğaz yaşıyor: iskeleler arasında sefer yapan vapurlar, tankerler, konteyner gemileri, balıkçı tekneleri, yelkenliler ve vapurların peşindeki martılar. Bir vapurun güvertesine inersen seni de taşır! Üç Boğaz köprüsü, Haliç köprüleri, Galata ve Kız Kulesi, Ayasofya, Sultanahmet, Süleymaniye, Fatih, Yavuz Selim, Mihrimah Sultan, Selimiye Kışlası, Kapalıçarşı, Bozdoğan Kemeri, Hipodrom, Topkapı, Dolmabahçe, Küçüksu, Hidiv Kasrı, Yoros Kalesi, hisarlar ve fenerler seni bekliyor. Gece modunda şehrin pencereleri yanar. Bir yapıya yaklaşınca Kâşif kartı açılır: kim, ne zaman, neden yaptırdı; benzetmeli bir bilgi ve küçük bir soru. 37 kartın hepsini toplayan Boğaz\'ın kâşifi olur. Kıyılardaki ⚡ pedlere inersen batarya dolar; denize değme, dronlar yüzmez!',
