@@ -1987,7 +1987,7 @@ function fizikAdim(dt) {
     const surtunme = Math.exp(-dt * 8); u.hiz.x *= surtunme; u.hiz.z *= surtunme;
     if (u.T * Math.cos(egim) < W * 1.001) {
       if (!u.yerde && zy > 0.5) {
-        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline' }[zeminAd] || 'Bir çatıya';
+        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline' }[zeminAd] || 'Bir çatıya';
         bildir(`${yer} indin: ${tr(zy, 1)} m yükseklik`, 1800);
       }
       u.yerde = true; u.hiz.set(0, 0, 0); u.roll *= 0.9; u.pitch *= 0.9; u.rRoll = u.rPitch = 0; }
@@ -2013,7 +2013,7 @@ const _n = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3
       bir darbede dron kırılmaz, seker ve bir hak eksilir. Kolay modda 3, normal modda 2 hak.
    3) İç mekânda yumuşak hız sınırı (yukarıda, fizik adımında). */
 const KORUMA_HAK = () => (ayar.mod === 'kolay' ? 3 : 2);
-function icMekanMi(p) { return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && CAMI.icMekan && CAMI.icMekan(p)); }
+function icMekanMi(p) { return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
 function darbeAl(c) {
   const u = uc;
   if (u.zaman < u.darbeBekle) return true;              // aynı temasın devamı: hak bir kez eksilir
@@ -2024,7 +2024,7 @@ function darbeAl(c) {
   bildir(u.hak > 0 ? `Çarpma! Koruma darbeyi aldı · ${u.hak} hak kaldı` : 'Çarpma! Koruma hakkın bitti: dikkatli uç', 1600);
   return true;
 }
-const KUTU_NE = { saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
+const KUTU_NE = { saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', pano: 'ev', cadir: 'ev', tezgah: 'ev', sahne: 'ev', masa: 'mobilya', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
 function engelKontrol() {
   const u = uc, f = fz, p = u.poz;
   const rD = f.kol + f.t.pervaneCap * 0.0254 / 2;
@@ -2064,8 +2064,9 @@ function engelKontrol() {
   // binalar: yan yüzler ve alt yüz (üst yüz zemin sayılır, iniş orada)
   const icCami = !!(window.CAMI && CAMI.acik && CAMI.icMekan(p));
   if (icCami) enYakin = Math.min(enYakin, CAMI.icCarp(p, rD, temas));   // kasnak, kubbe kabuğu, avize
+  if (window.CAMI && CAMI.minareCarp) enYakin = Math.min(enYakin, CAMI.minareCarp(p, rD, temas));   // minare gövdesi, kapıları ve iç kuyusu
   for (const B of KUTULAR) {
-    if (B.dis && icCami) continue;
+    if (B.yok || (B.dis && icCami)) continue;                    // yok: yalnız iniş yüzeyi (çarpışması özel işlevde)
     if (p.x < B.x0 - rD || p.x > B.x1 + rD || p.z < B.z0 - rD || p.z > B.z1 + rD) continue;   // hızlı eleme (şehirde yüzlerce kutu var)
     if (p.y > B.ust - 0.05 || p.y < B.y0 - rD) continue;
     const qx = Math.min(Math.max(p.x, B.x0), B.x1), qz = Math.min(Math.max(p.z, B.z0), B.z1), qy = Math.min(Math.max(p.y, B.y0), B.ust);
@@ -2502,7 +2503,7 @@ function kameraEngel(p, k) {
   const dx = k.x - p.x, dy = k.y - p.y, dz = k.z - p.z; let tmin = 1;
   const xa = Math.min(p.x, k.x) - 0.3, xb = Math.max(p.x, k.x) + 0.3, za = Math.min(p.z, k.z) - 0.3, zb = Math.max(p.z, k.z) + 0.3;
   for (const B of KUTULAR) {
-    if (B.dis && window.CAMI && CAMI.acik && CAMI.icMekan(p)) continue;
+    if (B.yok || (B.dis && window.CAMI && CAMI.acik && CAMI.icMekan(p))) continue;
     if (B.x1 < xa || B.x0 > xb || B.z1 < za || B.z0 > zb) continue;
     let t0 = 0, t1 = tmin;
     for (const [o, d, a, b] of [[p.x, dx, B.x0, B.x1], [p.y, dy, B.y0, B.ust], [p.z, dz, B.z0, B.z1]]) {
@@ -2522,9 +2523,10 @@ function kameraGuncelle(dt) {
     const geri = new THREE.Vector3(Math.sin(u.yaw) * d, h, Math.cos(u.yaw) * d);
     kamPoz.copy(p).add(geri); kamPoz.y = Math.max(kamPoz.y, 0.25);
     kameraEngel(p, kamPoz);
+    const minHedef = window.CAMI && CAMI.minareKamera ? CAMI.minareKamera(p, kamPoz, u.yaw) : null;   // minarenin dar kuyusunda kamera içeride kalır
     const ileri = new THREE.Vector3(-Math.sin(u.yaw), 0, -Math.cos(u.yaw)).multiplyScalar(2);
     const k = kameraAni ? 1 : 1 - Math.exp(-dt * 5);
-    kamera.position.lerp(kamPoz, k); kamHedef.lerp(p.clone().add(ileri).setY(p.y + h * 0.15), kameraAni ? 1 : 1 - Math.exp(-dt * 8));
+    kamera.position.lerp(kamPoz, k); kamHedef.lerp(minHedef || p.clone().add(ileri).setY(p.y + h * 0.15), kameraAni ? 1 : 1 - Math.exp(-dt * 8));
     kamera.lookAt(kamHedef); kamera.fov = 62;
   } else if (kameraModu === 1) {
     _e.set(-u.pitch, u.yaw, -u.roll, 'YXZ'); _q.setFromEuler(_e);

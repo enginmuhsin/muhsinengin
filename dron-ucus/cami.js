@@ -740,29 +740,89 @@
     }
 
     /* ===================== MİNARELER ===================== */
+    /* Minarelerin içi gezilebilir (öğretmen isteği, Aralık 2026: "minarelere girişi ve tepeye kadar çıkışı da
+       mümkün kıl"). Kaidede dışa bakan küçük bir kapı, içeride döner merdiven ve kandiller; her şerefeye doğuya
+       bakan bir kapıdan çıkılır. Dron merdivenin ortasındaki boşluktan yükselir. Duyurulmaz: çocuklar keşfetsin. */
     const minareler = [];
+    const MR = C.MR = { odaI: 1.2, odaD: 1.43, kaide: 4.4, tavanOda: 4.38, ic: 0.74, bos: 0.42, kapiY: 2.8, kapiG: 0.48, sKapiY: 2.0, sKapiG: 0.5 };
+    const icTas = std({ color: '#ece4d4', roughness: 0.95, side: THREE.BackSide, emissive: '#7a6648', emissiveIntensity: 0.22 });
+    const icTasO = std({ color: '#ece4d4', roughness: 0.95, emissive: '#7a6648', emissiveIntensity: 0.22 });
+    const basM = std({ color: '#d5c8b0', roughness: 0.9, emissive: '#4a3c28', emissiveIntensity: 0.15 });
+    const kandilM = std({ color: '#ffe2a8', emissive: '#ffc766', emissiveIntensity: 1.3 });
+    const kapiAhsap = std({ color: '#5a3a22', roughness: 0.7 });
+    // θ: three.js silindir açısı (x = sin θ, z = cos θ). delikli: θk yönünde, yarım açısı g olan boşluklu açık silindir
+    const yay = (rU, rA, h, seg, th0, len) => new THREE.CylinderGeometry(rU, rA, h, seg, 1, true, th0, len);
+    const delikli = (rU, rA, h, seg, thK, g) => yay(rU, rA, h, Math.max(3, Math.round(seg * (1 - g / Math.PI))), thK + g, Math.PI * 2 - 2 * g);
+    const halka = (r0, r1, seg, th0 = 0) => new THREE.RingGeometry(r0, r1, seg, 1, th0, Math.PI * 2);
     const minare = (x, z, H, serefeler) => {
-      // kaide (kürsü): sekizgen, 4 m
-      Y.ekle(G.sil8, duzTas, x, 2.4, z, 0, Math.PI / 8, 0, 1.55, 4, 1.55);
-      Y.ekle(new THREE.CylinderGeometry(1.05, 1.55, 1.2, 16, 1), duzTas, x, 5.0, z);           // pabuç
+      const s = Math.sign(z - cz) || 1, thK = s > 0 ? 0 : Math.PI, thS = Math.PI / 2;   // kaide kapısı dışa, şerefe kapıları doğuya
+      const o8 = thK + Math.PI / 8;                                                     // sekizgenin yüzleri kapıya hizalı
+      // kaide (kürsü): sekizgen, 4 m; içinde merdivenin başladığı küçük oda
+      Y.ekle(delikli(1.55, 1.55, MR.kapiY - 0.4, 8, thK, Math.PI / 8), duzTas, x, (0.4 + MR.kapiY) / 2, z);
+      Y.ekle(yay(1.55, 1.55, MR.kaide - MR.kapiY, 8, o8, Math.PI * 2), duzTas, x, (MR.kapiY + MR.kaide) / 2, z);
+      Y.ekle(halka(MR.ic, 1.55, 8, o8 - Math.PI / 2), duzTas, x, MR.kaide, z, -Math.PI / 2, 0, 0);
+      Y.ekle(delikli(1.25, 1.25, MR.kapiY - 0.4, 8, thK, Math.PI / 8), icTas, x, (0.4 + MR.kapiY) / 2, z);
+      Y.ekle(yay(1.25, 1.25, MR.tavanOda - MR.kapiY, 8, o8, Math.PI * 2), icTas, x, (MR.kapiY + MR.tavanOda) / 2, z);
+      Y.ekle(halka(MR.ic, 1.25, 8, Math.PI / 2 - o8), icTasO, x, MR.tavanOda, z, Math.PI / 2, 0, 0);              // oda tavanı
+      Y.ekle(new THREE.CircleGeometry(1.25, 8, o8 - Math.PI / 2), mermer, x, 0.43, z, -Math.PI / 2, 0, 0);        // oda zemini
+      // kapı sövesi (yanaklar, lento) ve dışa açılmış ahşap kanat
+      for (const sg of [-1, 1]) { const a = thK + sg * Math.PI / 8; Y.ekle(G.kutu, mermer, x + Math.sin(a) * 1.4, (0.4 + MR.kapiY) / 2, z + Math.cos(a) * 1.4, 0, a, 0, 0.08, MR.kapiY - 0.4, 0.32); }
+      Y.ekle(G.kutu, mermer, x + Math.sin(thK) * 1.4, MR.kapiY + 0.05, z + Math.cos(thK) * 1.4, 0, thK, 0, 1.2, 0.12, 0.34);
+      { const a = thK - Math.PI / 8, a2 = thK - 3 * Math.PI / 8, hx = x + Math.sin(a) * 1.55, hz = z + Math.cos(a) * 1.55;   // menteşe köşesi: kanat yandaki yüze yaslı
+        const vx = Math.sin(a2) * 1.55 + x - hx, vz = Math.cos(a2) * 1.55 + z - hz, L = Math.hypot(vx, vz), nx = Math.sin((a + a2) / 2), nz = Math.cos((a + a2) / 2);
+        Y.ekle(G.kutu, kapiAhsap, hx + vx / L * 0.5 + nx * 0.05, (0.45 + MR.kapiY) / 2, hz + vz / L * 0.5 + nz * 0.05, 0, Math.atan2(-vz, vx), 0, 0.94, MR.kapiY - 0.5, 0.05); }
+      Y.ekle(new THREE.CylinderGeometry(1.05, 1.55, 1.2, 16, 1, true), duzTas, x, 5.0, z);           // pabuç
+      // şerefe kapıları: [alt, üst] kotları
+      const kapilar = [{ y0: 0.42, y1: MR.kapiY, th: thK, g: MR.kapiG, oda: true }];
       let y = 5.6;
+      const govde = (y0, y1, r) => {          // gövde parçası; şerefe kapısı aralığında boşluklu
+        const k = kapilar.find((q) => !q.oda && q.y0 >= y0 - 0.01 && q.y0 < y1);
+        const ga = MR.sKapiG / r;
+        if (!k) { Y.ekle(yay(r, r, y1 - y0, 16, 0, Math.PI * 2), duzTas, x, (y0 + y1) / 2, z); return; }
+        Y.ekle(delikli(r, r, k.y1 - y0, 16, k.th, ga), duzTas, x, (y0 + k.y1) / 2, z);
+        if (y1 > k.y1) Y.ekle(yay(r, r, y1 - k.y1, 16, 0, Math.PI * 2), duzTas, x, (k.y1 + y1) / 2, z);
+        // kapı yanakları ve lento (duvar kalınlığı), dışa söve
+        for (const sg of [-1, 1]) { const a = k.th + sg * ga; Y.ekle(G.kutu, icTasO, x + Math.sin(a) * (r + MR.ic) / 2, (k.y0 + k.y1) / 2, z + Math.cos(a) * (r + MR.ic) / 2, 0, a, 0, 0.04, k.y1 - k.y0, r - MR.ic + 0.02); }
+        Y.ekle(G.kutu, mermer, x + Math.sin(k.th) * (r + 0.01), k.y1 + 0.06, z + Math.cos(k.th) * (r + 0.01), 0, k.th, 0, 2 * MR.sKapiG + 0.2, 0.14, 0.06);
+      };
+      for (const ys of serefeler) kapilar.push({ y0: ys + 1.0, y1: ys + 1.0 + MR.sKapiY, th: thS, g: MR.sKapiG });
       for (const ys of serefeler) {
-        Y.ekle(G.sil16, duzTas, x, (y + ys) / 2, z, 0, 0, 0, 1.0, ys - y, 1.0);                // gövde (16 yüzlü)
-        Y.ekle(new THREE.CylinderGeometry(1.55, 1.0, 0.9, 16, 1), duzTas, x, ys + 0.45, z);    // mukarnaslı şerefe altı
-        Y.ekle(G.sil16, duzTas, x, ys + 0.95, z, 0, 0, 0, 1.6, 0.1, 1.6);                      // şerefe döşemesi
+        govde(y, ys, 1.0);
+        Y.ekle(new THREE.CylinderGeometry(1.55, 1.0, 0.9, 16, 1, true), duzTas, x, ys + 0.45, z);    // mukarnaslı şerefe altı
+        Y.ekle(yay(1.6, 1.6, 0.1, 32, 0, Math.PI * 2), duzTas, x, ys + 0.95, z);              // şerefe döşemesi: kenar ve üst halka (ortası kuyu)
+        Y.ekle(halka(0.76, 1.6, 32), duzTas, x, ys + 1.0, z, -Math.PI / 2, 0, 0);
         const kg = new THREE.CylinderGeometry(1.6, 1.6, 0.9, 32, 1, true), uv = kg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 4);
         Y.ekle(kg, korkulukM, x, ys + 1.45, z);                                                // korkuluk
         Y.ekle(new THREE.TorusGeometry(1.6, 0.05, 4, 32), seref, x, ys + 1.92, z, Math.PI / 2, 0, 0);   // şerefe kandilleri (gece yanar)
         y = ys + 1.0;
       }
-      const petek = y + 2.8;
-      Y.ekle(G.sil16, duzTas, x, (y + petek) / 2, z, 0, 0, 0, 0.78, petek - y, 0.78);          // petek
+      const petek = y + 2.8, tavan = y + MR.sKapiY + 0.3;
+      govde(y, petek, 0.78);                                                                   // petek (son şerefe kapısı burada)
       Y.ekle(G.sil16, duzTas, x, petek + 0.15, z, 0, 0, 0, 0.98, 0.3, 0.98);                  // külah saçağı
       Y.ekle(new THREE.ConeGeometry(0.95, H - petek - 1.5, 16, 1), kursun, x, petek + 0.3 + (H - petek - 1.5) / 2, z);   // külah (kurşun)
       alem(x, H - 1.25, z, 1.0);
-      // gövde ince (R 1,05); şerefeler etrafında dolanan dar balkonlara dron inebilir (öğretmen isteği, Aralık 2026)
-      DIREKLER.push({ x, z, h: H - 1.2, R: 1.05 });
-      KUT(x - 1.6, x + 1.6, z - 1.6, z + 1.6, 0, 4.4);
+      // iç kuyu: boşluklu iç yüz (şerefe kapılarında), tavan
+      { let a = MR.tavanOda;
+        for (const k of kapilar) { if (k.oda) continue;
+          if (k.y0 > a) Y.ekle(yay(MR.ic, MR.ic, k.y0 - a, 16, 0, Math.PI * 2), icTas, x, (a + k.y0) / 2, z);
+          Y.ekle(delikli(MR.ic, MR.ic, k.y1 - k.y0, 16, k.th, MR.sKapiG / MR.ic), icTas, x, (k.y0 + k.y1) / 2, z); a = k.y1; }
+        if (tavan > a) Y.ekle(yay(MR.ic, MR.ic, tavan - a, 16, 0, Math.PI * 2), icTas, x, (a + tavan) / 2, z);
+        Y.ekle(new THREE.CircleGeometry(MR.ic, 16), icTasO, x, tavan, z, Math.PI / 2, 0, 0); }
+      // döner merdiven: kaide odasında duvar dibinden, gövdede ortası boş (dron oradan yükselir); kapı önlerinde sahanlık
+      { const kapiOnu = (th, yy) => kapilar.some((k) => yy > k.y0 - 0.35 && yy < k.y1 && Math.abs(Math.atan2(Math.sin(th - k.th), Math.cos(th - k.th))) < (k.oda ? 0.75 : 0.62));
+        let th = thK + 0.8, yy = 0.55;
+        while (yy < MR.tavanOda - 0.35) { if (!kapiOnu(th, yy)) Y.ekle(G.kutu, basM, x + Math.sin(th) * 1.0, yy, z + Math.cos(th) * 1.0, 0, th, 0, 0.3, 0.07, 0.42); th += 0.3; yy += 0.2; }
+        yy = MR.kaide + 0.1;
+        while (yy < kapilar[kapilar.length - 1].y0) { if (!kapiOnu(th, yy)) Y.ekle(G.kutu, basM, x + Math.sin(th) * (MR.bos + MR.ic) / 2, yy, z + Math.cos(th) * (MR.bos + MR.ic) / 2, 0, th, 0, 0.24, 0.07, MR.ic - MR.bos); th += 0.42; yy += 0.2; }
+        for (const k of kapilar) if (!k.oda) { Y.ekle(G.kutu, basM, x + Math.sin(k.th) * (MR.bos + MR.ic) / 2, k.y0 - 0.04, z + Math.cos(k.th) * (MR.bos + MR.ic) / 2, 0, k.th, 0, 1.0, 0.08, MR.ic - MR.bos);
+          KUTULAR.push({ x0: x + MR.bos, x1: x + 1.05, z0: z - 0.5, z1: z + 0.5, y0: k.y0 - 0.1, ust: k.y0, ad: 'sahanlik', yok: true }); }
+        for (let yk = 3.2; yk < tavan - 0.5; yk += 3.1) { const a = thK + Math.PI + yk * 0.9; Y.ekle(G.sil8, kandilM, x + Math.sin(a) * (yk < MR.kaide ? 1.2 : MR.ic - 0.03), yk, z + Math.cos(a) * (yk < MR.kaide ? 1.2 : MR.ic - 0.03), 0, 0, 0, 0.05, 0.12, 0.05); }
+      }
+      // çarpışma: gövde ve kaide C.minareCarp ile (kapılardan girilir); kutular yalnız iniş içindir
+      const ini = (x0, x1, z0, z1, y0, ust, ad) => KUTULAR.push({ x0, x1, z0, z1, y0, ust, ad, yok: true });
+      ini(x - 1.0, x + 1.0, z - 1.0, z + 1.0, 0, 0.43, 'minare');                          // kaide odası zemini
+      ini(x + 1.05, x + 1.5, z - 1.4, z + 1.4, 4.3, MR.kaide, 'cami'); ini(x - 1.5, x - 1.05, z - 1.4, z + 1.4, 4.3, MR.kaide, 'cami');
+      ini(x - 1.05, x + 1.05, z + 1.05, z + 1.5, 4.3, MR.kaide, 'cami'); ini(x - 1.05, x + 1.05, z - 1.5, z - 1.05, 4.3, MR.kaide, 'cami');
       for (const ys of serefeler) {
         const yy = ys + 0.9, ic = 1.05, dis = 1.52, yr = 0.95;
         KUT(x + ic, x + dis, z - yr, z + yr, yy, yy + 0.1, 'serefe'); KUT(x - dis, x - ic, z - yr, z + yr, yy, yy + 0.1, 'serefe');
@@ -770,7 +830,7 @@
       }
       // en üst şerefede parlayan iniş işareti (gece de görünür)
       { const ys = serefeler[serefeler.length - 1] + 1.0; for (const [dx, dz] of [[1.28, 0], [-1.28, 0], [0, 1.28], [0, -1.28]]) Y.ekle(new THREE.RingGeometry(0.16, 0.22, 20), seref, x + dx, ys + 0.02, z + dz, -Math.PI / 2, 0, 0); }
-      minareler.push({ x, z, H, ust: serefeler[serefeler.length - 1] + 1 });
+      minareler.push({ x, z, H, ust: serefeler[serefeler.length - 1] + 1, serefeler, kapilar, tavan, petek, s });
     };
     minare(HX1, cz - ZY - 2, 38, [17, 23, 28.5]);
     minare(HX1, cz + ZY + 2, 38, [17, 23, 28.5]);
@@ -789,12 +849,166 @@
     { const g = new THREE.PlaneGeometry(BX1 - BX0 - 0.8, BZ1 - BZ0 - 0.8); Y.ekle(g, std({ color: '#5f8f45', roughness: 1 }), (BX0 + BX1) / 2, 0.165, (BZ0 + BZ1) / 2, -Math.PI / 2, 0, 0); }
     // taş yollar: doğu kapısından taçkapıya
     { const g = new THREE.PlaneGeometry(BX1 - AX1, 4); Y.ekle(g, mermer, (AX1 + BX1) / 2, 0.18, cz, -Math.PI / 2, 0, 0); }
+    /* ===================== RAMAZAN ETKİNLİK ALANI ===================== */
+    /* Öğretmen isteği (Aralık 2026): "cami ve çevresinde Ramazan vb. etkinlikler için alan yap ... camiyi
+       olabildiğince detaylandır ama bu detayları çocuklar keşfetsin, hepsini ilan etmemize gerek yok."
+       Güney bahçede iftar çadırı ve küçük sahne, kuzey bahçede Ramazan sokağı (tezgâhlar), fener zincirleri.
+       Ramazan'a kadar tezgâhların kepengi ve sahnenin perdesi kapalı, sofralar boş; açılışta (C.acik) hepsi açılır. */
+    const EZ0 = BZ0 + 0.6, EZ1 = BZ1 - 0.6;                          // güney ve kuzey bahçenin dış kenarı
+    const etkinlikYeri = (x, z) => (z < cz && ((x > HX0 && x < HX1 - 2.6) || (x > HX1 + 1.9 && x < AX1 - 1.9))) || (z > cz && x > HX0 && x < HX1 - 2.6);
+    C.etkinlik = { acik: ACIK };
+    const beyaz = std({ color: '#f6f3ea', roughness: 0.9 }), ahsap = std({ color: '#8a5a34', roughness: 0.8 }), ahsapK = std({ color: '#5e3b22', roughness: 0.8 });
+    const metal = std({ color: '#4a4f57', roughness: 0.5, metalness: 0.4 }), kadife = std({ color: '#8e1c26', roughness: 0.95 });
+    const fenerRenk = ['#e0412f', '#f2b632', '#2f9a5e', '#2f6fd0', '#c2399a'].map((c) => { const m = std({ color: c, emissive: c, emissiveIntensity: 0, roughness: 0.5 }); GECE.malz.push([m, 1.5]); return m; });
+    const fener = (x, y, z, i, s = 1) => {           // küçük Osmanlı feneri: gövde, kapak, halka
+      Y.ekle(G.sil8, fenerRenk[i % fenerRenk.length], x, y, z, 0, 0, 0, 0.11 * s, 0.24 * s, 0.11 * s);
+      Y.ekle(new THREE.ConeGeometry(1, 1, 8), metal, x, y + 0.17 * s, z, 0, 0, 0, 0.13 * s, 0.1 * s, 0.13 * s);
+      Y.ekle(G.sil8, metal, x, y - 0.13 * s, z, 0, 0, 0, 0.12 * s, 0.03 * s, 0.12 * s);
+    };
+    const ip = (x0, y0, z0, x1, y1, z1, sark, n, i0) => {   // iki direk arasında sarkan fener zinciri
+      let px = x0, py = y0, pz = z0;
+      for (let k = 1; k <= 12; k++) {
+        const t = k / 12, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t - sark * 4 * t * (1 - t);
+        const L = Math.hypot(x - px, y - py, z - pz), mx = (x + px) / 2, my = (y + py) / 2, mz = (z + pz) / 2;
+        const o = new THREE.Object3D(); o.position.set(mx, my, mz); o.lookAt(x, y, z);
+        Y.ekle(G.sil8, metal, mx, my, mz, o.rotation.x + Math.PI / 2, o.rotation.y, o.rotation.z, 0.01, L, 0.01);
+        px = x; py = y; pz = z;
+      }
+      for (let k = 1; k <= n; k++) { const t = k / (n + 1), x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t - sark * 4 * t * (1 - t); fener(x, y - 0.2, z, i0 + k); }
+    };
+    const levha = (satir, renk, yazi, w = 512, h = 128, font = 'Onest, Arial') => std({ map: doku(w, h, (x) => {
+      x.fillStyle = renk; x.fillRect(0, 0, w, h); x.strokeStyle = '#e8c766'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+      x.fillStyle = yazi; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${Math.round(h * 0.5)}px ${font}`; x.fillText(satir, w / 2, h * 0.54, w - 30);
+    }) });
+
+    // --- iftar çadırı (güney bahçe, harimin önü): beyaz bez, kırmızı-beyaz saçak, uzun sofralar ---
+    {
+      const x0 = HX0 + 0.8, x1 = HX1 - 3.2, z0 = EZ0 + 0.3, z1 = cz - ZY - 0.9, tx = (x0 + x1) / 2, tz = (z0 + z1) / 2, L = x1 - x0, W = z1 - z0;
+      const HE = 2.7, HR = 4.1, a = Math.atan2(HR - HE, W / 2), eg = (W / 2) / Math.cos(a);
+      const bez = std({ color: '#fbf8f1', roughness: 0.95, side: THREE.DoubleSide, emissive: '#fff0d8', emissiveIntensity: 0.35 }); bez.userData.gunduz = 0.35; GECE.malz.push([bez, 0.2]);   // bez ışık geçirir: içi karanlık görünmesin
+      for (const sg of [-1, 1]) Y.ekle(G.kutu, bez, tx, (HE + HR) / 2, tz + sg * W / 4, sg * a, 0, 0, L + 0.3, 0.04, eg + 0.15);
+      const sacak = std({ map: doku(256, 64, (x, w, h) => {
+        for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#f6f3ea' : '#c8323b'; x.fillRect(i * 32, 0, 32, 40); x.beginPath(); x.arc(i * 32 + 16, 40, 16, 0, Math.PI); x.fill(); }
+      }), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+      sacak.map.repeat.set(L / 2, 1);
+      for (const sg of [-1, 1]) Y.ekle(new THREE.PlaneGeometry(L + 0.3, 0.5), sacak, tx, HE - 0.25, tz + sg * (W / 2 + 0.07), 0, 0, 0);
+      const ucg = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, HR - HE)]));
+      for (const xx of [x0 - 0.15, x1 + 0.15]) Y.ekle(ucg, bez, xx, HE, tz, 0, Math.PI / 2, 0);
+      for (let xx = x0; xx <= x1 + 0.01; xx += L / 4) for (const zz of [z0, z1]) { Y.ekle(G.sil8, metal, xx, HE / 2, zz, 0, 0, 0, 0.05, HE, 0.05); DIREKLER.push({ x: xx, z: zz, h: HE, R: 0.07 }); }
+      for (const xx of [x0, (x0 + x1) / 2, x1]) { Y.ekle(G.sil8, metal, xx, HR / 2, tz, 0, 0, 0, 0.06, HR, 0.06); DIREKLER.push({ x: xx, z: tz, h: HR, R: 0.08 }); }
+      Y.ekle(G.sil8, metal, tx, HR - 0.03, tz, 0, 0, Math.PI / 2, 0.03, L, 0.03);
+      KUT(x0 - 0.15, x1 + 0.15, tz - 0.8, tz + 0.8, HR - 0.5, HR, 'cadir');
+      KUT(x0 - 0.15, x1 + 0.15, z0 - 0.2, tz - 0.8, HE, HE + (HR - HE) * 0.55, 'cadir'); KUT(x0 - 0.15, x1 + 0.15, tz + 0.8, z1 + 0.2, HE, HE + (HR - HE) * 0.55, 'cadir');
+      // çadırın içinde sırttan sarkan fenerler
+      for (let xx = x0 + 1.2; xx < x1 - 0.5; xx += 2.4) { Y.ekle(G.sil8, metal, xx, HR - 0.45, tz, 0, 0, 0, 0.008, 0.8, 0.008); fener(xx, HR - 0.95, tz, Math.round(xx * 7), 1.2); }
+      // iki uzun sofra ve sıralar; açılışta tabak, bardak, hurma tabağı
+      const ortu = std({ color: '#fbfbf7', roughness: 0.8 }), tabak = std({ color: '#ffffff', roughness: 0.3 }), hurma = std({ color: '#5a2a14', roughness: 0.6 });
+      const bardak = std({ color: '#cfe8f2', roughness: 0.1, transparent: true, opacity: 0.7 }), corba = std({ color: '#d9822b', roughness: 0.5 });
+      for (const sz of [-1.15, 1.15]) for (let xx = x0 + 1.0; xx + 2.2 <= x1 - 0.6; xx += 2.4) {
+        const mx = xx + 1.1, mz = tz + sz;
+        Y.ekle(G.kutu, ortu, mx, 0.76, mz, 0, 0, 0, 2.2, 0.05, 0.8);
+        for (const [dx, dz] of [[-1, -0.33], [1, -0.33], [-1, 0.33], [1, 0.33]]) Y.ekle(G.kutu, ahsapK, mx + dx, 0.45, mz + dz, 0, 0, 0, 0.05, 0.62, 0.05);
+        for (const s2 of [-1, 1]) { Y.ekle(G.kutu, ahsap, mx, 0.45, mz + s2 * 0.68, 0, 0, 0, 2.1, 0.05, 0.3); Y.ekle(G.kutu, ahsapK, mx, 0.3, mz + s2 * 0.68, 0, 0, 0, 1.9, 0.28, 0.04); }
+        KUT(mx - 1.1, mx + 1.1, mz - 0.4, mz + 0.4, 0, 0.79, 'masa');
+        if (ACIK) {
+          for (let i = -2; i <= 2; i += 1) for (const s2 of [-1, 1]) {
+            if (i === 0) continue;
+            Y.ekle(G.sil16, tabak, mx + i * 0.45, 0.8, mz + s2 * 0.24, 0, 0, 0, 0.12, 0.015, 0.12);
+            Y.ekle(G.sil16, corba, mx + i * 0.45, 0.815, mz + s2 * 0.24, 0, 0, 0, 0.08, 0.02, 0.08);
+            Y.ekle(G.sil8, bardak, mx + i * 0.45 + 0.16, 0.84, mz + s2 * 0.3, 0, 0, 0, 0.03, 0.1, 0.03);
+          }
+          Y.ekle(G.sil16, tabak, mx, 0.8, mz, 0, 0, 0, 0.14, 0.015, 0.14);
+          for (let k = 0; k < 7; k++) { const t = k * 0.9; Y.ekle(G.kure, hurma, mx + Math.cos(t) * (k ? 0.07 : 0), 0.81, mz + Math.sin(t) * (k ? 0.07 : 0), 0, 0, 0, 0.03, 0.02, 0.016); }
+        }
+      }
+      C.etkinlik.cadir = { x: tx, z: tz, y: HR };
+      // çadırın ışığı (gece, yalnız Ramazan'da)
+      if (ACIK) { const l = new THREE.PointLight('#ffd9a0', 0, 18, 1.5); l.position.set(tx, HE - 0.3, tz); l.visible = false; grup.add(l); GECE.isik.push([l, 1.3]); }
+    }
+
+    // --- küçük sahne (güney bahçe, avlunun önü): doğuya bakar; önünde minderler ---
+    {
+      const sx0 = HX1 + 2.2, sx1 = sx0 + 4.6, z0 = EZ0 + 0.4, z1 = cz - ZY - 1.1, sz = (z0 + z1) / 2, PH = 0.85, TH = 4.3;
+      Y.ekle(G.kutu, ahsapK, (sx0 + sx1) / 2, PH / 2 + 0.1, sz, 0, 0, 0, sx1 - sx0, PH - 0.2, z1 - z0);
+      Y.ekle(G.kutu, ahsap, (sx0 + sx1) / 2, PH, sz, 0, 0, 0, sx1 - sx0 + 0.1, 0.08, z1 - z0 + 0.1);
+      KUT(sx0, sx1, z0, z1, 0, PH + 0.04, 'sahne');
+      for (let i = 0; i < 3; i++) Y.ekle(G.kutu, ahsap, sx1 + 0.2 + i * 0.3, (PH - 0.1) * (3 - i) / 4, sz, 0, 0, 0, 0.3, 0.06, 1.6);   // basamak
+      // arka duvar ve çatı
+      Y.ekle(G.kutu, kadife, sx0 + 0.1, (PH + TH) / 2, sz, 0, 0, 0, 0.2, TH - PH, z1 - z0); KUT(sx0, sx0 + 0.2, z0, z1, 0, TH, 'duvar');
+      Y.ekle(G.kutu, ahsapK, (sx0 + sx1) / 2, TH + 0.1, sz, 0, 0, 0, sx1 - sx0 + 0.4, 0.2, z1 - z0 + 0.4); KUT(sx0 - 0.2, sx1 + 0.2, z0 - 0.2, z1 + 0.2, TH, TH + 0.2, 'sahne');
+      for (const zz of [z0 + 0.15, z1 - 0.15]) for (const xx of [sx0 + 0.15, sx1 - 0.15]) { Y.ekle(G.sil16, altin, xx, (PH + TH) / 2, zz, 0, 0, 0, 0.09, TH - PH, 0.09); DIREKLER.push({ x: xx, z: zz, h: TH, R: 0.1 }); }
+      // üst saçak: fener motifli pano
+      const ust = std({ map: doku(512, 64, (x, w, h) => { x.fillStyle = '#1d3f2f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#e8c766'; x.lineWidth = 4; x.strokeRect(4, 4, w - 8, h - 8);
+        for (let i = 0; i < 9; i++) { const cx2 = 28 + i * 57; x.fillStyle = ['#e0412f', '#f2b632', '#2f9a5e'][i % 3]; x.beginPath(); x.ellipse(cx2, 34, 9, 15, 0, 0, 7); x.fill(); x.fillStyle = '#e8c766'; x.fillRect(cx2 - 6, 14, 12, 4); } }) });
+      Y.ekle(new THREE.PlaneGeometry(z1 - z0, 0.5), ust, sx1 + 0.03, TH - 0.25, sz, 0, Math.PI / 2, 0);
+      if (!ACIK) {   // perde kapalı
+        const pg = new THREE.PlaneGeometry((z1 - z0) / 2 - 0.15, TH - PH - 0.5), pu = pg.attributes.uv; for (let i = 0; i < pu.count; i++) pu.setX(i, pu.getX(i) * 5);
+        const perdeM = std({ map: doku(64, 64, (x) => { const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, '#6e1018'); g.addColorStop(0.5, '#b42a35'); g.addColorStop(1, '#6e1018'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }), side: THREE.DoubleSide, roughness: 0.95 });
+        for (const s2 of [-1, 1]) Y.ekle(pg, perdeM, sx1 - 0.25, PH + (TH - PH - 0.5) / 2, sz + s2 * ((z1 - z0) / 4 - 0.02), 0, Math.PI / 2, 0);
+        KUT(sx1 - 0.3, sx1 - 0.2, z0, z1, PH, TH - 0.5, 'duvar');
+      } else {       // perde açık: arkada aydınlık hayal perdesi, sahnede davul
+        for (const s2 of [-1, 1]) Y.ekle(G.sil16, kadife, sx1 - 0.25, PH + (TH - PH - 0.5) / 2, sz + s2 * ((z1 - z0) / 2 - 0.35), 0, 0, 0, 0.25, TH - PH - 0.5, 0.12);
+        const hayal = std({ map: doku(256, 160, (x, w, h) => {
+          x.fillStyle = '#f7e7c0'; x.fillRect(0, 0, w, h); x.strokeStyle = '#6e4a22'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6);
+          x.fillStyle = '#4a2c18';   // iki figürün gölgesi (sade, özgün)
+          for (const [cx2, yon] of [[86, 1], [170, -1]]) { x.beginPath(); x.arc(cx2, 58, 13, 0, 7); x.fill(); x.fillRect(cx2 - 15, 72, 30, 52); x.beginPath(); x.moveTo(cx2 - 12, 48); x.lineTo(cx2 + 12, 48); x.lineTo(cx2 + yon * 4, 22); x.fill();
+            x.fillRect(cx2 + yon * 12, 80, yon * 22, 7); x.fillRect(cx2 - 12, 124, 9, 22); x.fillRect(cx2 + 3, 124, 9, 22); }
+        }), emissive: '#fff0c8', emissiveIntensity: 0.35 });
+        hayal.emissiveMap = hayal.map; hayal.userData.gunduz = 0.35; GECE.malz.push([hayal, 0.9]);
+        Y.ekle(new THREE.PlaneGeometry(2.6, 1.6), hayal, sx0 + 0.22, PH + 1.5, sz, 0, Math.PI / 2, 0);
+        Y.ekle(G.sil16, kadife, sx0 + 1.6, PH + 0.32, sz + 1.6, Math.PI / 2, 0, 0, 0.3, 0.32, 0.3);           // davul
+        Y.ekle(G.sil16, beyaz, sx0 + 1.6, PH + 0.32, sz + 1.6, Math.PI / 2, 0, 0, 0.31, 0.3, 0.31);
+        const l = new THREE.PointLight('#ffe2b0', 0, 9, 1.6); l.position.set(sx1 - 0.6, TH - 0.4, sz); l.visible = false; grup.add(l); GECE.isik.push([l, 1.1]);
+      }
+      // seyirci minderleri (renkli, 4 sıra)
+      const minder = ['#b42a35', '#2f6f9a', '#d9a21b', '#2f8a5e'].map((c) => std({ color: c, roughness: 1 }));
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) Y.ekle(G.kutu, minder[(r + k) % 4], sx1 + 2.2 + r * 1.6, 0.27, z0 + 0.8 + k * ((z1 - z0 - 1.6) / 4), 0, 0, 0, 0.55, 0.14, 0.55);
+      C.etkinlik.sahne = { x: (sx0 + sx1) / 2, z: sz, y: PH };
+    }
+
+    // --- Ramazan sokağı (kuzey bahçe): ahşap tezgâhlar, tenteler, tabelalar, fener zinciri ---
+    {
+      const AD = ['KİTAP', 'PİDE', 'ŞERBET', 'OYUNCAK', 'BİLİM'];
+      const TENTE = [['#c8323b', '#f6f3ea'], ['#2f8a5e', '#f6f3ea'], ['#2f6fd0', '#f6f3ea'], ['#d9a21b', '#5e3b22'], ['#7a3aa0', '#f6f3ea']];
+      const z1 = EZ1 - 0.2, z0 = z1 - 2.4, W = 3.6, H = 2.7;
+      const kepenk = std({ map: doku(64, 64, (x) => { x.fillStyle = '#7d858f'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#5f666f'; for (let i = 0; i < 64; i += 8) x.fillRect(0, i, 64, 2); }), roughness: 0.6, metalness: 0.3 });
+      const urun = [['#d9a066', '#b97a3c'], ['#c9893e', '#e6b36a'], ['#b52a3a', '#e5c24a'], ['#2f6fd0', '#e0412f', '#f2b632'], ['#2f8a5e', '#f2b632', '#2f6fd0']].map((r) => r.map((c) => std({ color: c, roughness: 0.6 })));
+      const icIsik = std({ color: '#ffe9c0', emissive: '#ffd98a', emissiveIntensity: 0 }); GECE.malz.push([icIsik, 1.4]);
+      for (let i = 0; i < AD.length; i++) {
+        const cx2 = HX0 + 0.8 + W / 2 + i * (W + 0.5), mz = (z0 + z1) / 2, onZ = z0;
+        if (cx2 + W / 2 > HX1 - 2.6) break;
+        // gövde: arka ve yan duvarlar, döşeme, sundurma çatı
+        Y.ekle(G.kutu, ahsap, cx2, H / 2, z1 - 0.05, 0, 0, 0, W, H, 0.1);
+        for (const s2 of [-1, 1]) Y.ekle(G.kutu, ahsap, cx2 + s2 * (W / 2 - 0.05), H / 2, mz, 0, 0, 0, 0.1, H, z1 - z0);
+        Y.ekle(G.kutu, ahsapK, cx2, H + 0.25, mz - 0.1, -0.2, 0, 0, W + 0.3, 0.08, z1 - z0 + 0.6);
+        Y.ekle(G.kutu, ahsapK, cx2, 0.5, onZ + 0.25, 0, 0, 0, W - 0.1, 1.0, 0.5);                      // tezgâh
+        // tente (çizgili) ve tabela
+        const [r1, r2] = TENTE[i];
+        const tente = std({ map: doku(128, 32, (x) => { for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? r2 : r1; x.fillRect(k * 16, 0, 16, 32); } }), side: THREE.DoubleSide });
+        Y.ekle(new THREE.PlaneGeometry(W, 1.0), tente, cx2, H - 0.15, onZ - 0.42, 1.05, 0, 0);
+        Y.ekle(new THREE.PlaneGeometry(W - 0.3, 0.5), levha(AD[i], '#5e3b22', '#f4e3b0'), cx2, H + 0.42, onZ - 0.45, -0.1, Math.PI, 0);   // tabela sokağa (güneye) bakar
+        if (!ACIK) Y.ekle(G.kutu, kepenk, cx2, 1.0 + (H - 1.15) / 2, onZ + 0.02, 0, 0, 0, W - 0.2, H - 1.15, 0.04);
+        else {
+          const u = urun[i];
+          for (let k = 0; k < 7; k++) Y.ekle(G.kutu, u[k % u.length], cx2 - 1.3 + k * 0.43, 1.08, onZ + 0.25, 0, (k * 0.37) % 0.4, 0, 0.3, 0.14 + (k % 3) * 0.04, 0.26);
+          Y.ekle(G.sil8, icIsik, cx2, H - 0.2, mz, 0, 0, 0, 0.12, 0.16, 0.12);
+        }
+        KUT(cx2 - W / 2, cx2 + W / 2, z0, z1, 0, H + 0.35, 'tezgah');
+      }
+      // fener zinciri: tezgâhların önünde direkler, aralarında sarkan fenerler; doğuda servilerin arasında devam eder
+      const pz = z0 - 1.7, dk = [];
+      for (let x = HX0 + 1; x < AX1 - 1; x += 5.2) { if (minareler.some((m) => Math.abs(m.x - x) < 2.6)) continue; dk.push(x); }
+      for (const x of dk) { Y.ekle(G.sil8, metal, x, 1.8, pz, 0, 0, 0, 0.05, 3.6, 0.05); fener(x, 3.75, pz, 2, 0.8); DIREKLER.push({ x, z: pz, h: 3.6, R: 0.07 }); }
+      for (let i = 0; i + 1 < dk.length; i++) if (dk[i + 1] - dk[i] < 6) ip(dk[i], 3.5, pz, dk[i + 1], 3.5, pz, 0.45, 4, i * 3);
+      C.etkinlik.sokak = { x: HX0 + 10, z: (z0 + z1) / 2 };
+    }
+
     Y.kur(grup);
 
     // servi ağaçları (ince uzun koyu yeşil), tek InstancedMesh
     {
       const yer = [];
-      for (let x = HX0 + 1; x < AX1; x += 4.2) for (const s of [-1, 1]) { const z = cz + s * (ZY + 4.6); if (minareler.some((m) => Math.hypot(m.x - x, m.z - z) < 3)) continue; if (Math.abs(z - cz) + 0.5 < b.z1 - cz + 1) yer.push([x, z]); }
+      for (let x = HX0 + 1; x < AX1; x += 4.2) for (const s of [-1, 1]) { const z = cz + s * (ZY + 4.6); if (minareler.some((m) => Math.hypot(m.x - x, m.z - z) < 3)) continue; if (etkinlikYeri(x, z)) continue; if (Math.abs(z - cz) + 0.5 < b.z1 - cz + 1) yer.push([x, z]); }
       for (let z = cz - ZY; z <= cz + ZY; z += 4.5) yer.push([BX0 + 1.6, z]);
       const n = yer.length, o = new THREE.Object3D();
       const tac = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.75, 1, 8, 3), std({ color: '#2b4a2c', flatShading: true }), n);
@@ -818,12 +1032,106 @@
       for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.8, 8), std({ color: '#3a3f47' })); d.position.set(gx - 0.02, 1.4, gz + s * 1.7); grup.add(d); DIREKLER.push({ x: gx, z: gz + s * 1.7, h: 2.8, R: 0.06 }); }
     }
 
+    // bahçe kapısında ilan panosu (öğretmen isteği: "cami girişinde 'çok yakında Ramazan etkinliklerimiz' diye bir
+    // reklam panosu koy, çocuklar okuyup merak etsin"). Ramazan'da yazı değişir. İki yüzlü, ışıklı çerçeveli; üstüne inilir.
+    {
+      const panoDoku = (acik) => doku(1024, 512, (x, w, h) => {
+        const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0f2a44'); g.addColorStop(1, '#16405e'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        x.fillStyle = 'rgba(255,255,255,0.8)'; for (let i = 0; i < 40; i++) { const sx = (i * 97) % w, sy = (i * 53) % (h * 0.45); x.fillRect(sx, sy, 2, 2); }
+        x.fillStyle = '#f2d27a'; x.beginPath(); x.arc(w - 120, 110, 62, 0, 7); x.fill(); x.fillStyle = '#123756'; x.beginPath(); x.arc(w - 96, 96, 56, 0, 7); x.fill();   // hilal
+        for (let i = 0; i < 6; i++) {                      // asılı fenerler
+          const fx = 70 + i * 62, fy = 80 + (i % 2) * 34; x.strokeStyle = '#e8c766'; x.lineWidth = 2; x.beginPath(); x.moveTo(fx, 0); x.lineTo(fx, fy - 22); x.stroke();
+          x.fillStyle = ['#e0412f', '#f2b632', '#2f9a5e', '#c2399a'][i % 4]; x.beginPath(); x.ellipse(fx, fy, 14, 22, 0, 0, 7); x.fill(); x.fillStyle = '#e8c766'; x.fillRect(fx - 10, fy - 26, 20, 6); x.fillRect(fx - 8, fy + 20, 16, 5);
+        }
+        x.fillStyle = '#ffe9a8'; for (let i = 0; i < 46; i++) { x.beginPath(); x.arc(40 + i * 20.8, h - 150, 4, 0, 7); x.fill(); }   // mahya ışıkları
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillStyle = '#f2d27a'; x.font = '800 104px Onest, Arial'; x.fillText(acik ? 'BAŞLADI!' : 'ÇOK YAKINDA', w / 2, 236, w - 80);
+        x.fillStyle = '#ffffff'; x.font = '800 66px Onest, Arial'; x.fillText('RAMAZAN ETKİNLİKLERİMİZ', w / 2, h - 82, w - 70);
+        x.strokeStyle = '#e8c766'; x.lineWidth = 10; x.strokeRect(10, 10, w - 20, h - 20);
+      });
+      const pd = panoDoku(ACIK), pm = std({ map: pd, emissiveMap: pd, emissive: '#ffffff', emissiveIntensity: 0.05, roughness: 0.6 });
+      pm.userData.gunduz = 0.05; GECE.malz.push([pm, 0.75]);
+      const gx = b.x1 + 2.6, gz = cz - 5.8, PW = 4.4, PH = 2.2, PY = 3.0;
+      for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), pm); m.position.set(gx + s * 0.09, PY, gz); m.rotation.y = s * Math.PI / 2; grup.add(m); }
+      const kasa = new THREE.Mesh(new THREE.BoxGeometry(0.16, PH + 0.24, PW + 0.24), std({ color: '#2b2f36', roughness: 0.5, metalness: 0.4 })); kasa.position.set(gx, PY, gz); grup.add(kasa);
+      const ampul = std({ color: '#fff1d0', emissive: '#ffd99a', emissiveIntensity: 0.2 }); ampul.userData.gunduz = 0.2; GECE.malz.push([ampul, 1.8]);
+      const ag = new THREE.SphereGeometry(0.045, 6, 4), n = 40, im = new THREE.InstancedMesh(ag, ampul, n * 2), o = new THREE.Object3D();
+      for (let i = 0; i < n; i++) {      // çerçeve ampulleri (iki yüz)
+        const t = i / n, per = 2 * (PW + PH), d = t * per;
+        let zz, yy; if (d < PW) { zz = -PW / 2 + d; yy = PH / 2 + 0.08; } else if (d < PW + PH) { zz = PW / 2 + 0.08; yy = PH / 2 - (d - PW); } else if (d < 2 * PW + PH) { zz = PW / 2 - (d - PW - PH); yy = -PH / 2 - 0.08; } else { zz = -PW / 2 - 0.08; yy = -PH / 2 + (d - 2 * PW - PH); }
+        for (const s of [0, 1]) { o.position.set(gx + (s ? 0.1 : -0.1), PY + yy, gz + zz); o.updateMatrix(); im.setMatrixAt(i * 2 + s, o.matrix); }
+      }
+      grup.add(im);
+      for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, PY - PH / 2 + 0.1, 10), std({ color: '#3a3f47', metalness: 0.4 })); d.position.set(gx, (PY - PH / 2 + 0.1) / 2, gz + s * 1.6); grup.add(d); DIREKLER.push({ x: gx, z: gz + s * 1.6, h: PY - PH / 2, R: 0.09 }); }
+      KUT(gx - 0.12, gx + 0.12, gz - PW / 2 - 0.12, gz + PW / 2 + 0.12, PY - PH / 2 - 0.12, PY + PH / 2 + 0.12, 'pano');
+      C.pano = { x: gx, z: gz, y: PY + PH / 2 + 0.12 };
+    }
+
     C.harim = { x0: HX0, x1: HX1, z0: cz - ZY, z1: cz + ZY, cx: HC, cz };
     C.avlu = { x0: IX0, x1: IX1, z0: IZ0, z1: IZ1, x: (IX0 + IX1) / 2, z: cz };
     C.kubbe = { x: HC, z: cz, y: KARE + KASNAK + R * 0.92 };
     C.minareler = minareler;
     C.giris = { x: AX1 + 6, z: cz };
     return C;
+  };
+
+  /* ---- minarenin içi: kaide odası + merdiven kuyusu. Çarpışma silindirlerle; kapılardan girilir ---- */
+  const _mn = new THREE.Vector3();
+  function disR(m, y) {                      // gövdenin o kottaki dış yarıçapı (çarpışma için)
+    if (y < C.MR.kaide) return C.MR.odaD;
+    if (y < 5.6) return 1.55 - (y - C.MR.kaide) / 1.2 * 0.5;
+    return y < m.ust ? 1.05 : 0.82;
+  }
+  function kapida(m, k, dx, dz, y, rD) {     // kapı koridorunun içinde mi (boşluktan geçiyor)
+    const kx = Math.sin(k.th), kz = Math.cos(k.th), al = dx * kx + dz * kz, la = dx * kz - dz * kx;
+    return al > 0 && Math.abs(la) < k.g - rD * 0.6 && y > k.y0 + rD * 0.5 && y < k.y1 - rD * 0.6;
+  }
+  C.minareIc = function (p) {
+    for (const m of C.minareler || []) {
+      const d = Math.hypot(p.x - m.x, p.z - m.z);
+      if (p.y > 0.2 && p.y < C.MR.kaide && d < C.MR.odaI + 0.1) return m;
+      if (p.y >= C.MR.kaide && p.y < m.tavan && d < C.MR.ic) return m;
+    }
+    return null;
+  };
+  C.minareCarp = function (p, rD, temas) {
+    let en = Infinity;
+    const MR = C.MR;
+    for (const m of C.minareler || []) {
+      const dx = p.x - m.x, dz = p.z - m.z;
+      if (Math.abs(dx) > 1.7 + rD || Math.abs(dz) > 1.7 + rD || p.y > m.H - 1.2 + rD * 0.3) continue;
+      const d = Math.hypot(dx, dz) || 1e-6, ux = dx / d, uz = dz / d, y = p.y;
+      const acik = m.kapilar.some((k) => kapida(m, k, dx, dz, y, rD));
+      if (y < MR.kaide) {                                         // kaide: oda duvarı ya da dış yüz
+        if (d < (MR.odaI + MR.odaD) / 2) {
+          if (!acik) { const pay = d + rD - MR.odaI; en = Math.min(en, -pay); if (pay > 0) temas(_mn.set(-ux, 0, -uz), pay, 'duvar'); }
+          if (y + rD > MR.tavanOda) {                               // oda tavanı (ortası kuyuya açılır)
+            if (d < MR.bos) { const pay = d + rD - MR.bos; if (pay > 0) temas(_mn.set(-ux, 0, -uz), pay, 'duvar'); }
+            else { const pay = y + rD - MR.tavanOda; en = Math.min(en, -pay); temas(_mn.set(0, -1, 0), pay, 'duvar'); }
+          }
+        } else if (!acik) { const pay = MR.odaD + rD - d; en = Math.min(en, -pay); if (pay > 0) temas(_mn.set(ux, 0, uz), pay, 'ev'); }
+        continue;
+      }
+      const R = disR(m, y);
+      if (y < m.tavan && d < (MR.bos + Math.min(R, 0.82)) / 2 + 0.05) {   // kuyunun içi: merdivenin ortasındaki boşluk
+        if (!acik) { const pay = d + rD - MR.bos; en = Math.min(en, -pay); if (pay > 0) temas(_mn.set(-ux, 0, -uz), pay, 'duvar'); }
+        if (y + rD > m.tavan) { const pay = y + rD - m.tavan; en = Math.min(en, -pay); temas(_mn.set(0, -1, 0), pay, 'duvar'); }
+      } else if (!acik) { const pay = R + rD - d; en = Math.min(en, -pay); if (pay > 0) temas(_mn.set(ux, 0, uz), pay, 'direk'); }
+    }
+    return en;
+  };
+  // takip kamerası minarenin içinde: kuyuda dronun üstünde, odada duvarların içinde kalır. Bakış hedefini döndürür.
+  C.minareKamera = function (p, k, yaw) {
+    const m = C.minareIc(p); if (!m) return null;
+    if (p.y >= C.MR.kaide) {
+      k.set(m.x + Math.sin(yaw) * 0.3, Math.min(p.y + 1.5, m.tavan - 0.12), m.z + Math.cos(yaw) * 0.3);
+      if (k.y < p.y + 0.4) k.y = Math.max(p.y - 1.2, C.MR.kaide);        // tavana yakınken alttan bak
+      return _mn.set(p.x - Math.sin(yaw) * 0.6, p.y - 0.2, p.z - Math.cos(yaw) * 0.6).clone();
+    }
+    const dx = k.x - m.x, dz = k.z - m.z, d = Math.hypot(dx, dz), r = C.MR.odaI - 0.2;
+    if (d > r) k.set(m.x + dx / d * r, k.y, m.z + dz / d * r);
+    k.y = Math.min(k.y, C.MR.tavanOda - 0.15);
+    return null;
   };
 
   // kapalı kapıya yaklaşan drona bir kez not (10 saniyede bir)
