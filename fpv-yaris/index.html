@@ -113,9 +113,13 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 .dugmeler button:first-child:hover{box-shadow:inset 0 0 0 1px var(--agirlik)}
 
 /* dokunmatik kollar */
-.kol{position:fixed;bottom:22px;width:132px;height:132px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);z-index:3;touch-action:none}
-.kol i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,176,74,.55)}
+.kol{position:fixed;bottom:22px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(8,12,14,.28);box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:3;touch-action:none}
+.kol i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,176,74,.85);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 #kolSol{left:18px}#kolSag{right:18px}
+/* akıllı tahta: kollar ekranın ortasında yan yana ve daha büyük (tek öğrenci iki eliyle yetişsin) */
+body.bitisik .kol{width:170px;height:170px;bottom:40px}
+body.bitisik .kol i{width:64px;height:64px;margin:-32px 0 0 -32px}
+body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;left:calc(50vw + 30px)}
 @media (max-width:700px){ .menu{background:rgba(8,12,14,.93)} .kartlar{grid-template-columns:1fr} .dugmeler button:first-child{flex:1 1 100%} .secim>span{flex:1 1 100%;width:auto} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
@@ -156,6 +160,12 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
       <button class="cip" data-gecikme="0" aria-pressed="true">Kapalı</button>
       <button class="cip" data-gecikme="200" aria-pressed="false">+200 ms ekle</button>
     </div>
+    <div class="secim" role="group" aria-label="Ekran kolları"><span>Ekran kolları</span>
+      <button class="cip" data-kollar="oto" aria-pressed="true">Otomatik</button>
+      <button class="cip" data-kollar="acik" aria-pressed="false">Her zaman göster</button>
+      <button class="cip" data-kollar="kapali" aria-pressed="false">Gizle</button>
+    </div>
+    <p class="bilgi">Akıllı tahtada kollar görünmüyorsa "Her zaman göster"i seç. Geniş ekranda iki kol ortada yan yana çıkar; tek öğrenci iki eliyle yetişir.</p>
 
     <button class="basla" id="basla" type="button">Gözlüğü tak <kbd>Enter</kbd></button>
     <div class="tuslar">
@@ -166,6 +176,7 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 </div>
 
 <div class="ust" id="ust" hidden>
+  <button type="button" id="bKollar">Kollar</button>
   <button type="button" id="bSes">Ses: açık</button>
   <button type="button" id="bMenu">Menü</button>
 </div>
@@ -221,7 +232,21 @@ const PARKURLAR = {
   tarla: { ad: 'Tarla koşusu', kisa: '12 kapı, yumuşak virajlar. Rehberdeki gözlük görüntüsünün parkuru.', kapi: 12, ara: 34, A: [3.4, 0.042, 1.6, 0.105, 1.3], Y: [2.1, 0.9, 0.055, 2], agacUzak: 9 },
   orman: { ad: 'Orman slalomu', kisa: '14 kapı, sert virajlar, ağaçlar parkura yakın, kapı yükseklikleri değişir.', kapi: 14, ara: 24, A: [7, 0.07, 2.6, 0.16, 0.4], Y: [2.4, 1.5, 0.11, 0.7], agacUzak: 4.2 },
 };
-const ayar = { sablon: 'yaris5', parkur: 'tarla', mod: 'aci', video: 'dijital', tilt: 25, ekGecikme: 0 };
+const ayar = { sablon: 'yaris5', parkur: 'tarla', mod: 'aci', video: 'dijital', tilt: 25, ekGecikme: 0, kollar: 'oto' };
+{ const k = oku('fpvYaris.kollar'); if (k === 'oto' || k === 'acik' || k === 'kapali') ayar.kollar = k; }
+/* Ekran kolları. Akıllı tahtaların çoğu kendini "fare" olarak tanıttığı için (pointer: coarse yanlış çıkar)
+   dokunmatiği birkaç yoldan anlarız; yine de görünmezse menüden "Her zaman göster" seçilebilir. */
+let dokunmatikVar = matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
+const kollarAcik = () => ayar.kollar === 'acik' || (ayar.kollar === 'oto' && dokunmatikVar);
+function kollarUygula() {
+  const goster = durum === 'ucus' && kollarAcik();
+  $('kolSol').hidden = $('kolSag').hidden = !goster;
+  document.body.classList.toggle('bitisik', goster && innerWidth >= 1200);
+  $('bKollar').textContent = 'Kollar: ' + (kollarAcik() ? 'açık' : 'kapalı');
+}
+addEventListener('pointerdown', (e) => { if (!dokunmatikVar && (e.pointerType === 'touch' || e.pointerType === 'pen')) { dokunmatikVar = true; kollarUygula(); } }, { passive: true });
+addEventListener('touchstart', () => { if (!dokunmatikVar) { dokunmatikVar = true; kollarUygula(); } }, { passive: true });
+addEventListener('resize', () => kollarUygula());
 let durum = 'menu', sesAcik = true;
 
 /* ---------- 3B sahne ---------- */
@@ -379,7 +404,7 @@ function ucusBaslat() {
   };
   for (const k of P.kapilar) if (!k.ilkSon) { k.mat.color.set('#ffffff'); k.matD.color.set('#ffffff'); }
   durum = 'ucus'; $('menu').hidden = true; $('sonuc').hidden = true; $('ust').hidden = false; $('turtle').hidden = true;
-  const dok = matchMedia('(pointer: coarse)').matches; $('kolSol').hidden = $('kolSag').hidden = !dok;
+  kollarUygula();
   sesBaslat();
 }
 
@@ -726,7 +751,7 @@ function sonuc(basarili) {
 }
 function menuyeDon() {
   durum = 'menu'; sesSus(); $('menu').hidden = false; $('sonuc').hidden = true; $('ust').hidden = true; $('turtle').hidden = true;
-  $('kolSol').hidden = $('kolSag').hidden = true; menuDoldur();
+  kollarUygula(); menuDoldur();
 }
 
 /* ---------- menü ---------- */
@@ -743,6 +768,10 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.sablon) { ayar.sablon = b.dataset.sablon; menuDoldur(); menuSahne(); }
   if (b.dataset.parkur) { ayar.parkur = b.dataset.parkur; menuDoldur(); parkurKur(ayar.parkur); }
+  if (b.dataset.kollar) {
+    ayar.kollar = b.dataset.kollar; yazK('fpvYaris.kollar', ayar.kollar);
+    document.querySelectorAll('[data-kollar]').forEach((c) => c.setAttribute('aria-pressed', c === b)); kollarUygula();
+  }
   for (const anahtar of ['mod', 'video', 'gecikme']) if (b.dataset[anahtar] !== undefined) {
     ayar[anahtar === 'gecikme' ? 'ekGecikme' : anahtar] = anahtar === 'gecikme' ? +b.dataset[anahtar] : b.dataset[anahtar];
     document.querySelectorAll(`[data-${anahtar}]`).forEach((c) => c.setAttribute('aria-pressed', c === b));
@@ -752,6 +781,11 @@ $('tilt').addEventListener('input', (e) => { ayar.tilt = +e.target.value; $('til
 $('basla').addEventListener('click', ucusBaslat);
 $('sTekrar').addEventListener('click', ucusBaslat); $('sMenu').addEventListener('click', menuyeDon); $('bMenu').addEventListener('click', menuyeDon);
 $('turtle').addEventListener('click', kaplumbaga);
+$('bKollar').addEventListener('click', () => {
+  ayar.kollar = kollarAcik() ? 'kapali' : 'acik'; yazK('fpvYaris.kollar', ayar.kollar);
+  document.querySelectorAll('[data-kollar]').forEach((c) => c.setAttribute('aria-pressed', c.dataset.kollar === ayar.kollar)); kollarUygula();
+});
+document.querySelectorAll('[data-kollar]').forEach((c) => c.setAttribute('aria-pressed', c.dataset.kollar === ayar.kollar));
 $('bSes').addEventListener('click', () => { sesAcik = !sesAcik; $('bSes').textContent = 'Ses: ' + (sesAcik ? 'açık' : 'kapalı'); if (sesAcik) sesBaslat(); else sesSus(); });
 
 // menüde arka plan: gözlük görüntüsü gibi kendi kendine akan uçuş
