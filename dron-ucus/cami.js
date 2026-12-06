@@ -1,10 +1,10 @@
 /* =====================================================================
-   SELATİN CAMİİ — Uçuş Simülatörü (şehir merkezi, Gençlik Parkı'nın batısı)
+   OSMANİYE CAMİİ — Uçuş Simülatörü (şehir merkezi, Gençlik Parkı'nın batısı)
    Öğretmen isteği (Kasım 2026): "Şehre Ayasofya ya da Süleymaniye gibi büyük, bütün
    detayları olan bir cami ekle. Minareleri arasında mahya olsun; mahyada
    'İLİM İLİM BİLMEKTİR, İLİM KENDİN BİLMEKTİR' yazsın."  (Yunus Emre)
 
-   Klasik Osmanlı selatin camisi planı (Süleymaniye örnek alındı, ölçek küçültüldü):
+   Klasik Osmanlı selâtin (sultan) camisi planı (Süleymaniye örnek alındı, ölçek küçültüldü):
      • harim (ibadet mekânı): 24 × 24 m, merkezî kubbe Ø12,8 m, kasnağında 24 pencere
      • kıble ekseninde iki yarım kubbe, köşelerde eksedra kubbecikleri,
        yan galerilerde küçük kubbe dizileri, dört ağırlık kulesi (kubbecikli)
@@ -150,7 +150,9 @@
       x.fillStyle = '#d3c6ac'; x.fillRect(20, 20, w - 40, h - 20);
       x.fillStyle = TAS; x.fillRect(34, 34, w - 68, h - 34);
       // kitabe
-      x.fillStyle = '#1d4a3a'; x.fillRect(48, 48, w - 96, 50); x.fillStyle = '#e8c766'; x.font = '700 22px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('بسم الله الرحمن الرحيم', 128, 74);
+      x.fillStyle = '#1d4a3a'; x.fillRect(48, 48, w - 96, 50); x.fillStyle = '#e8c766'; x.font = '700 22px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('بسم الله الرحمن الرحيم', 128, 74, w - 110);
+      // caminin adı (öğretmen kararı, Aralık 2026): Osmaniye Camii
+      x.fillStyle = '#1d4a3a'; x.fillRect(48, 101, w - 96, 27); x.fillStyle = '#e8c766'; x.font = '700 17px Onest, Arial, sans-serif'; if ('letterSpacing' in x) x.letterSpacing = '1px'; x.fillText('OSMANİYE CAMİİ', 128, 115); if ('letterSpacing' in x) x.letterSpacing = '0px';
       // mukarnas: kademeli küçük nişler
       for (let r = 0; r < 6; r++) for (let i = 0; i <= r + 2; i++) { const cx = 128 + (i - (r + 2) / 2) * 22, y1 = 130 + r * 26 + 22; x.fillStyle = r % 2 ? '#c9b994' : '#dccfb2'; sivriKemer(x, cx, y1, 18, 22, x.fillStyle, ['rgba(0,0,0,0.25)', 1]); }
       // kapı boşluğu (alfa ile delinir)

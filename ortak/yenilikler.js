@@ -24,20 +24,20 @@
   var YENILIKLER = [
     {
       id: 'cami-canlandi', tarih: '2026-12-06',
-      baslik: 'Selatin camii artık yaşıyor: ezan vakitleri ve cemaat',
+      baslik: 'Osmaniye Camii artık yaşıyor: ezan vakitleri ve cemaat',
       metin: 'Simülatördeki camide beş vakit gerçek takvimle (Kahramankazan) hesaplanıyor; ezan vaktinde ezanın her cümlesi anlamıyla ekranda görünüyor. Ezan vaktinde cemaat gelir, saf tutar, imamla birlikte namaz kılar. Cuma günü öğle vaktinde hutbeyi de görebilirsin. Dron insanlara yaklaşamaz; içeriyi pencerelerden saygıyla izle.',
       adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
     },
     {
       id: 'cami-ramazan-hazirlik', tarih: '2026-12-06',
       baslik: 'Caminin bahçesinde bir hazırlık var',
-      metin: 'Selatin camiinin bahçe kapısına yeni bir pano asıldı. Ne yazdığını okumak için dronunla oraya uç. Caminin çevresinde başka sürprizler de var; onları bulmak sana kalmış.',
+      metin: 'Osmaniye Camii\'nin bahçe kapısına yeni bir pano asıldı. Ne yazdığını okumak için dronunla oraya uç. Caminin çevresinde başka sürprizler de var; onları bulmak sana kalmış.',
       adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
     },
     {
       id: 'cami-pencereler', tarih: '2026-12-06',
       baslik: 'Caminin büyük pencerelerinden içeri bak',
-      metin: 'Selatin camiinin dört cephesine 16 büyük, sivri kemerli cam pencere açıldı. Dronla etrafında gezerken halıları, avizeyi, mihrabı ve kubbenin içini görebilirsin. Gece içerisi kandillerle aydınlanır. Kapı ise Ramazan\'da açılacak. Kubbe ve minarelerin âlemleri de gerçeklerine benzetildi: üç armut top ve kalın bir hilal.',
+      metin: 'Osmaniye Camii\'nin dört cephesine 16 büyük, sivri kemerli cam pencere açıldı. Dronla etrafında gezerken halıları, avizeyi, mihrabı ve kubbenin içini görebilirsin. Gece içerisi kandillerle aydınlanır. Kapı ise Ramazan\'da açılacak. Kubbe ve minarelerin âlemleri de gerçeklerine benzetildi: üç armut top ve kalın bir hilal.',
       adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
     },
     {
@@ -73,7 +73,7 @@
     {
       id: 'cami-ramazanda', tarih: '2026-12-06',
       baslik: 'Caminin kapısında bir levha: "Dronla ziyaret Ramazan\'da"',
-      metin: 'Simülatördeki selatin camiinin harim kapısına bir levha asıldı. Caminin içi dronlara ilk teravih akşamı, 7 Şubat 2027\'de açılıyor. O güne kadar içeriyi pencerelerden izleyebilirsin.',
+      metin: 'Simülatördeki Osmaniye Camii\'nin harim kapısına bir levha asıldı. Caminin içi dronlara ilk teravih akşamı, 7 Şubat 2027\'de açılıyor. O güne kadar içeriyi pencerelerden izleyebilirsin.',
       adres: '/dron-ucus/', sayfalar: ['/dron-ucus/']
     },
     {
@@ -114,7 +114,7 @@
     },
     {
       id: 'sehir-cami', tarih: '2026-11-15',
-      baslik: 'Şehre selatin camii ve mahya; Pamuk yenilendi',
+      baslik: 'Şehre Osmaniye Camii ve mahya; Pamuk yenilendi',
       metin: 'Gençlik Parkı\'nın batısında Süleymaniye örnek alınarak yapılmış büyük bir cami var: 24 pencereli kasnağıyla ana kubbe, yarım kubbeler, dört minare (şerefeleri gece yanar), kubbeli revaklarıyla avlu, şadırvan ve taçkapı. Minareler arasındaki mahyada Yunus Emre\'nin sözü yazıyor: "İLİM İLİM BİLMEKTİR, İLİM KENDİN BİLMEKTİR". En güzel hâli gece, doğudan bakınca! Van kedisi Pamuk da yenilendi: bembeyaz, iri iki renkli gözlü, kırmızı tasmalı. Artık uzaktan kaplana benzemiyor.',
       adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
     },

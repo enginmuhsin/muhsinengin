@@ -1,6 +1,6 @@
 /* =====================================================================
    HAFTANIN MAHYASI — ortak/mahya.js
-   Simülatördeki selatin camiinin minareleri arasında asılı mahyanın sözü her hafta değişir.
+   Simülatördeki Osmaniye Camii'nin minareleri arasında asılı mahyanın sözü her hafta değişir.
    Aynı söz Kâşif Defteri'ndeki "Haftanın Mahyası" etkinliğinde şifrelenir.
 
    Öğretmen kuralı (Aralık 2026): "Ayet, hadis ve Yunus Emre gibi manevi kişilerin sözleriyle
