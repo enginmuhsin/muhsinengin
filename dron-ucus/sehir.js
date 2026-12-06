@@ -703,7 +703,7 @@
       bank.push([x - YG / 2 - 2.2, z, Math.PI / 2]); cop.push([x - YG / 2 - 1.2, z + 1.6]);
     }
     // otobüs durakları: her caddede iki tane
-    for (const z of EW) for (const x of [ALAN.x0 + 48, (ALAN.x0 + ALAN.x1) / 2 + 12]) if (!NS.some((n) => Math.abs(n - x) < 12)) durak.push([x, z + YG / 2 + 1.8]);
+    for (const z of EW) for (const x of [-38, 80]) /* caminin bahçe duvarından uzak */ if (!NS.some((n) => Math.abs(n - x) < 12)) durak.push([x, z + YG / 2 + 1.8]);
     const o = new THREE.Object3D();
     const im = (geo, m, liste, f) => { const I = new THREE.InstancedMesh(geo, m, liste.length); liste.forEach((e, i) => { f(o, e); o.updateMatrix(); I.setMatrixAt(i, o.matrix); o.rotation.set(0, 0, 0); }); I.castShadow = true; grup.add(I); };
     const ahsap = std({ color: '#8a5a34' }), demir = std({ color: '#3a3f47', metalness: 0.6, roughness: 0.4 });

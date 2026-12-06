@@ -101,3 +101,10 @@ input { font: inherit; min-height: 48px; padding: 0 .7rem; width: 100%; max-widt
 .duvar li small { display: block; color: var(--kursun); }
 .duvar li.bos { list-style: none; margin-left: -1.6rem; color: var(--kursun); }
 .aciklama ul { padding-left: 1.2rem; } .aciklama li { margin: .3rem 0; }
+
+/* Haftanın mahyası */
+.mahya-gorev { margin-top: 2rem; padding-top: 1rem; border-top: var(--kalem-ince) solid var(--cetvel); }
+.mahya-adim { padding-left: 1.3rem; line-height: 1.6; }
+.mahya-kart { margin-top: .8rem; padding: .9rem 1rem; border-left: 4px solid var(--yesil); background: var(--kare); }
+.mahya-kart b { display: block; font: 700 1.15rem/1.5 var(--mono); letter-spacing: .06em; }
+.mahya-kart small { display: block; margin-top: .3rem; opacity: .8; }
