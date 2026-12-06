@@ -297,6 +297,9 @@
     ekle('Motor devri (yükte)', `${bicim(s.rpm, 0)} dev/dk`, `Yükte gerilim ≈ ${bicim(s.V, 1)} V`);
     ekle('Hava yoğunluğu', `${bicim(s.rho, 3)} kg/m³`, `Basınç ${bicim(s.hava.P / 100, 0)} hPa`);
     ekle('Pervane ucu hızı', `Mach ${bicim(s.ucMach, 2)}`, `${bicim(s.ucHizi, 0)} m/s`, s.ucMach > 0.75 ? 'dikkat' : '');
+    ekle('Hover gürültüsü (3 m)', s.ucabilir ? `${bicim(s.gurultuDb, 0)} dB` : '—',
+      s.ucabilir ? `Hover'da uç hızı ${bicim(s.ucHiziHover, 0)} m/s · sessiz dron: büyük pervane, düşük KV` : '',
+      !s.ucabilir ? '' : s.gurultuDb < 60 ? 'iyi' : s.gurultuDb > 70 ? 'dikkat' : '');
 
     $('sonuclar').innerHTML = kartlar.map(k => `
       <div class="sonuc ${k.durum}">
