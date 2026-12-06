@@ -421,6 +421,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
+<script src="istanbul-ses.js"></script>
 
 <script>
 'use strict';
@@ -2546,11 +2547,12 @@ function sesBaslat() {
       o1.start(); o2.start(); gur.start(); lfo.start();
       ses = { c, kazanc, o1, o2, bant, ana };
       if (window.SEHIR_SES) { SEHIR_SES.kur(c); SEHIR.korna = SEHIR_SES.korna; }   // şehir sesi aynı ses bağlamında
+      if (window.ISTANBUL_SES) ISTANBUL_SES.kur(c);   // maket İstanbul: Boğaz sesi
     }
     ses.c.resume();
   } catch (e) { ses = null; }
 }
-function sesSus() { if (ses) ses.kazanc.gain.setTargetAtTime(0, ses.c.currentTime, 0.08); if (window.SEHIR_SES) SEHIR_SES.sus(); }
+function sesSus() { if (ses) ses.kazanc.gain.setTargetAtTime(0, ses.c.currentTime, 0.08); if (window.SEHIR_SES) SEHIR_SES.sus(); if (window.ISTANBUL_SES) ISTANBUL_SES.sus(); }
 function sesDugmesi() { const b = $('bSes'); if (b) { b.textContent = 'Ses: ' + SES_KADEME[sesKademe][0]; b.setAttribute('aria-label', 'Motor sesi: ' + SES_KADEME[sesKademe][0] + ' (değiştirmek için bas)'); } }
 function sesGuncelle() {
   if (!ses || !sesAcik || durum !== 'ucus' || uc.dustu) return;
@@ -2565,7 +2567,9 @@ function sesGuncelle() {
   const db = fz.gurultuDb || 62, tasarim = Math.min(1.7, Math.max(0.45, Math.pow(10, (db - 62) / 20)));
   const seviye = SES_KADEME[sesKademe][1] * (window.CEMAAT && CEMAAT.sessiz ? 0.35 : 1);   // ezan ve hutbe sırasında dron sesi kısılır
   ses.kazanc.gain.setTargetAtTime((0.012 + 0.03 * uc.gaz) * tasarim * seviye, t, 0.08);
-  if (window.SEHIR_SES) SEHIR_SES.adim(kamera, SES_KADEME[sesKademe][1], { gece: geceAcik, icMekan: icMekanMi(kamera.position), sessiz: !!(window.CEMAAT && CEMAAT.sessiz) });
+  const ortam = { gece: geceAcik, icMekan: icMekanMi(kamera.position), sessiz: !!(window.CEMAAT && CEMAAT.sessiz) };
+  if (window.SEHIR_SES) SEHIR_SES.adim(kamera, SES_KADEME[sesKademe][1], ortam);
+  if (window.ISTANBUL_SES) ISTANBUL_SES.adim(kamera, SES_KADEME[sesKademe][1], ortam);
 }
 
 /* =====================================================================

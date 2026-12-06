@@ -193,5 +193,6 @@
     }
   };
   S._ic = () => A;   // test için
+  S.yardim = { kahverengi, pembe, dongu, konumla, panner, rastgele };   // istanbul-ses.js de kullanır
   window.SEHIR_SES = S;
 })();
