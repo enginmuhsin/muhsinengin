@@ -1,0 +1,7 @@
+# muhsinengin.com tarama kuralları
+# noindex'li sayfalar (sayaç, görüş paneli, teşhis, föyler) bilerek engellenmiyor:
+# engellenirse arama motoru noindex etiketini okuyamaz.
+User-agent: *
+Allow: /
+
+Sitemap: https://muhsinengin.com/sitemap.xml

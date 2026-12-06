@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Muhsin ENGİN</title>
+<title>Muhsin ENGİN · Matematik Öğretmeni ve Zekâ Oyunu Tasarımcısı</title>
+<link rel="canonical" href="https://muhsinengin.com/">
 <meta name="description" content="Muhsin ENGİN'in projeleri: matematik ve geometri (Master Class, Geometri Atölyesi), zekâ oyunları (MEDAR, popüler zekâ oyunları ve matematikleri), eğitim araçları (Öğretmen Masası, Şifre Dairesi, PİKRAM) ve mühendislik (Dron Hangarı, SekmeÖlçer).">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Muhsin ENGİN">
@@ -19,6 +20,35 @@
 <meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111b1c" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
+<!-- Arama motorları için kimlik bilgisi (schema.org). E-posta bilerek eklenmedi. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://muhsinengin.com/#kisi",
+      "name": "Muhsin ENGİN",
+      "url": "https://muhsinengin.com/",
+      "jobTitle": "Matematik Öğretmeni",
+      "description": "Matematik öğretmeni, araştırmacı, proje danışmanı, öğrenci mentörü, zekâ oyunu tasarımcısı ve eğitim teknolojileri geliştiricisi.",
+      "worksFor": {
+        "@type": "EducationalOrganization",
+        "name": "Ankara Kahramankazan Bilim ve Sanat Merkezi"
+      },
+      "knowsAbout": ["Matematik", "Geometri", "Matematik olimpiyatları", "Zekâ oyunları", "Dron mühendisliği", "Eğitim teknolojileri", "TÜBİTAK proje danışmanlığı"]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://muhsinengin.com/#site",
+      "url": "https://muhsinengin.com/",
+      "name": "Muhsin ENGİN",
+      "inLanguage": "tr-TR",
+      "publisher": { "@id": "https://muhsinengin.com/#kisi" }
+    }
+  ]
+}
+</script>
 <!-- Site teması (Otomatik / Açık / Koyu / Saate göre): CSS'ten önce uygulanır -->
 <script src="tema.js"></script>
 <script src="ortak/ana-sayfa.js" data-gecis defer></script>
@@ -349,6 +379,19 @@ h2 { font-family: var(--baslik); font-weight: 700; font-size: clamp(1.6rem, 3.6v
 /* İki Kalem: kutular yerine cetvelli çizelge. Satır: kalan gün | ad + tarih | saat.
    Durum etiketi kırmızı kalem kenar notu olur (1280 px üstünde marjda). Son 7 gün: gün sayısı kırmızı halkalı.
    Satırları geri sayım betiği üretir; betiğe dokunulmadı, yalnız biçim değişti. */
+/* ---------- Kime göre yollar: öğrenci / öğretmen / veli / iş birliği ---------- */
+.kitle { margin-top: var(--b4); --ik-not-ust: var(--b2); }
+.kitle h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.005em; }
+.kitle-izgara { list-style: none; margin: var(--b2) 0 0; padding: var(--b2) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--b3); border-top: var(--kalem-kalin) solid var(--metin); }
+.kitle-kart h3 { margin: 0 0 2px; font: 600 1.25rem/1.25 var(--serif); color: var(--murekkep); }
+.kitle-kart > p { margin: 0 0 var(--b1); color: var(--kursun); font-size: 1rem; line-height: 1.5; }
+.kitle-kart ul { list-style: none; margin: 0; padding: 0; }
+.kitle-kart li { border-bottom: var(--kalem-ince) solid var(--cetvel); }
+.kitle-kart li > a:not(.yaz) { display: flex; align-items: center; min-height: 44px; padding: 4px 0; text-decoration: none; color: var(--metin); font-size: 1rem; line-height: 1.35; }
+.kitle-kart li > a:not(.yaz)::after { content: "→"; margin-left: auto; padding-left: var(--b1); color: var(--kirmizi); transition: transform .2s ease-out; }
+.kitle-kart li > a:not(.yaz):hover::after, .kitle-kart li > a:not(.yaz):focus-visible::after { transform: translateX(3px); }
+.kitle-kart li > a:not(.yaz):hover { color: var(--murekkep); }
+.kitle-kart .kitle-posta { padding-top: var(--b1); border-bottom: 0; }
 .takvim-bolum { margin-top: var(--b4); }
 .sayac { border-top: var(--kalem-kalin) solid var(--metin); margin-top: var(--b2); }
 .sayac > .aciklama { margin: var(--b2) 0; }
@@ -695,6 +738,12 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
       <span class="ok-kod" aria-hidden="true"><i></i><i></i><i></i><i></i><em>?</em></span>
       <span class="ok-alt">Herkese aynı gizli kod. 10 tahminde bulabilir misin?</span>
     </a></li>
+    <li><a class="oyna-kart ik-not-yer" href="medar/oyun/">
+      <span class="ok-ust ik-not">Kendi tasarımım</span>
+      <b>MEDAR'ı oyna</b>
+      <svg class="ok-cizim" viewBox="0 0 120 40" aria-hidden="true"><path d="M44 20 l8 -14 h16 l8 14 l-8 14 h-16 z"/><path d="M52 6 l8 14 l8 -14 M52 34 l8 -14 l8 14 M44 20 h32"/><path class="kesik" d="M86 12 a 12 12 0 0 1 0 16 M34 12 a 12 12 0 0 0 0 16"/></svg>
+      <span class="ok-alt">Üçgenleri 120° döndürerek oynanan özgün strateji oyunu. İki kişi, tek tahta.</span>
+    </a></li>
     <li><a class="oyna-kart ik-not-yer" href="dron-ucus/">
       <span class="ok-ust ik-not">Dron Hangarı</span>
       <b>Dronu uçur</b>
@@ -714,6 +763,56 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
       <span class="ok-alt">Sitenin beş köşesinde beş görev, bir kasa. Tek başına ya da takımla.</span>
     </a></li>
   </ol>
+</section>
+
+<section class="kitle" id="kimsin" aria-labelledby="kitleBaslik">
+  <h2 id="kitleBaslik">Sana göre <span class="ik-alt">yollar</span><span class="ik-ok" aria-hidden="true"></span></h2>
+  <p class="aciklama">Sitede çok şey var. Kim olduğunu seç, işine yarayacak yerlerden başla.</p>
+  <ul class="kitle-izgara" role="list">
+    <li class="kitle-kart">
+      <h3>Öğrenciyim</h3>
+      <p>Oyna, keşfet, kendini dene.</p>
+      <ul role="list">
+        <li><a href="zeka-oyunlari/salon/#gizlikod-gunluk">Günün Gizli Kodu ve Sudokusu</a></li>
+        <li><a href="kasif/">Kâşif Defteri: beş görev, bir kasa</a></li>
+        <li><a href="https://masterclass.muhsinengin.com/hafta/">Haftanın Soruları (olimpiyat)</a></li>
+        <li><a href="https://masterclass.muhsinengin.com/">Master Class: sayılar ve DNA'ları</a></li>
+        <li><a href="dron-ucus/">Dron uçuş simülatörü</a></li>
+      </ul>
+    </li>
+    <li class="kitle-kart">
+      <h3>Öğretmenim</h3>
+      <p>Derste, akıllı tahtada tam ekran kullan.</p>
+      <ul role="list">
+        <li><a href="https://masterclass.muhsinengin.com/ogretmen/">Öğretmen Masası: kazanım bazlı etkinlikler</a></li>
+        <li><a href="medar/oyun/">MEDAR sınıf sürümü</a></li>
+        <li><a href="kriptoloji/ogretmen/">Şifre Dairesi öğretmen sayfası ve föyler</a></li>
+        <li><a href="dron/">Dron Hangarı: matematikle mühendislik</a></li>
+        <li><a href="https://pikram.muhsinengin.com/">PİKRAM: bilim projesi yazım asistanı</a></li>
+      </ul>
+    </li>
+    <li class="kitle-kart">
+      <h3>Veliyim</h3>
+      <p>Evde birlikte oynanacak, ücretsiz ve güvenli araçlar.</p>
+      <ul role="list">
+        <li><a href="zeka-oyunlari/">Zekâ oyunları ve arkalarındaki matematik</a></li>
+        <li><a href="kasif/">Kâşif Defteri: aileyle takım görevi</a></li>
+        <li><a href="dron/">Dron Hangarı: merak edenler için</a></li>
+        <li><a href="#takvim">Sınav ve proje takvimi</a></li>
+        <li><a href="gorus/">Görüş ve öneri gönder</a></li>
+      </ul>
+    </li>
+    <li class="kitle-kart">
+      <h3>İş birliği</h3>
+      <p>Okul, kurum, yayıncı ya da proje ortağıysan.</p>
+      <ul role="list">
+        <li><a href="#hakkimda" data-grup="hakkimda">Hakkımda: deneyim ve projeler</a></li>
+        <li><a href="#g-zeka" data-grup="g-zeka">MEDAR: tescil sürecindeki özgün oyun</a></li>
+        <li><a href="#projeler">Bütün projeler</a></li>
+        <li class="kitle-posta"><a class="yaz" href="#" data-k="iletisim" data-a="muhsinengin.com" data-konu="İş birliği">Bana yazın</a></li>
+      </ul>
+    </li>
+  </ul>
 </section>
 
 <section class="takvim-bolum" id="yenilikler" aria-labelledby="yenilikBaslik">
