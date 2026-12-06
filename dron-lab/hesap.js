@@ -124,6 +124,16 @@ const SABLONLAR = {
     rakim: 0, sicaklik: 20,
     gStil: 0, gKol: 0, gRenk: 0, gVurgu: 0, gLed: 1, gPervane: 0, gNo: 0,   // görünüm (gorunum.js): fiziğe etkisi yok
   },
+  sessiz: {
+    ad: 'Sessiz gezgin 8,5 inç (düşük devir)',
+    cerceveSinif: 7, cerceveG: 200,
+    kv: 700, motorG: 38, motorSayisi: 4,
+    pervaneCap: 8.5, hatve: 4.0, kanat: 3,          // büyük pervane yavaş döner: uç hızı düşük, ses yumuşak
+    hucre: 4, kapasite: 5000, cDegeri: 15, bataryaG: 340,
+    fcEscG: 30, kameraG: 40, aliciG: 5, ekYukG: 0,
+    rakim: 0, sicaklik: 20,
+    gStil: 2, gKol: 0, gRenk: 0, gVurgu: 0, gLed: 1, gPervane: 2, gNo: 0,   // görünüm (gorunum.js): fiziğe etkisi yok
+  },
   yuk10: {
     ad: 'Yük taşıyıcı 10 inç',
     cerceveSinif: 10, cerceveG: 350,
@@ -284,6 +294,12 @@ function hesapla(t) {
   // Verimlilik: hover'da watt başına taşınan gram
   const gramPerWatt = kutle.toplam / PelHover;
 
+  // 11) Hover gürültüsü (3 m uzaktan, dB(A), KABA ÖĞRETİCİ TAHMİN). Pervane gürültüsünün en büyük kaynağı uç hızıdır:
+  //     ses gücü uç hızının yaklaşık 5. kuvvetiyle artar (50·log10). Harcanan güç arttıkça da gürültü artar.
+  //     Sessiz dron = büyük pervane + düşük KV (yavaş dönen uçlar) + yeterli kanat. Referans: 76 m/s uç hızı, 150 W → 68 dB.
+  const ucHiziHover = ucHizi * hoverGaz;
+  const gurultuDb = ucabilir ? 68 + 50 * Math.log10(Math.max(1, ucHiziHover) / 76) + 10 * Math.log10(Math.max(1, PelHover) / 150) : 0;
+
   return {
     kutle, m, W, hava, rho, D, Ct, Cp, oran,
     Rhucre, Ibatarya,
@@ -291,7 +307,7 @@ function hesapla(t) {
     Tmotor, Ttoplam, Pmil, Pel, Imaks, PmaksToplamEl: Imaks * V,
     TWR, hoverGaz, ucabilir,
     PelHover, Ihover, VhucreH, ucusDk,
-    dikeyIvme_g, ucHizi, ucMach, ceviklik, gramPerWatt,
+    dikeyIvme_g, ucHizi, ucMach, ceviklik, gramPerWatt, ucHiziHover, gurultuDb,
   };
 }
 
