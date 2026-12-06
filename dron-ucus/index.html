@@ -282,7 +282,12 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
     </div>
 
     <div>
-      <h2><span>2</span> Görevi seç</h2>
+      <h2><span>2</span> Haritayı ve görevi seç</h2>
+      <div class="secim" role="group" aria-label="Harita" id="haritaSec"><span>Harita</span>
+        <button class="cip" data-harita="ev" aria-pressed="true">Kahramankazan · BİLSEM ve şehir</button>
+        <button class="cip" data-harita="istanbul" aria-pressed="false">Maket İstanbul · Boğaz</button>
+      </div>
+      <p class="alt-not" id="haritaNot" hidden>Maket İstanbul 1:10 ölçekli: Boğaz'ın 31 km'si burada 3 km. Köprüler, saraylar, camiler, hisarlar; yaklaşınca Kâşif kartı açılır. Kıyılardaki ⚡ pedlere inince batarya dolar. Yapılar kodla çizildi; yerleri ve oranları maket hassasiyetinde.</p>
       <div class="gorevler" id="gorevler"></div>
     </div>
 
@@ -413,6 +418,9 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
+<script src="istanbul.js"></script>
+<script src="istanbul-yapilar.js"></script>
+<script src="istanbul-deniz.js"></script>
 
 <script>
 'use strict';
@@ -426,6 +434,8 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 const G = SABITLER.g;
 const $ = (id) => document.getElementById(id);
 const rad = (d) => d * Math.PI / 180, der = (r) => r * 180 / Math.PI;
+// Harita: ev (Kahramankazan: BİLSEM, kasaba, şehir) ya da maket İstanbul (?harita=istanbul, istanbul.js)
+const IST = !!(window.ISTANBUL && ISTANBUL.etkin);
 
 /* ---------- durum ---------- */
 const ayar = { sablon: 'yaris5', tasarim: { ...SABLONLAR.yaris5 }, gorev: 'ilk', mod: 'kolay', batCarpan: 1, kumanda: 'aci', denge: 'oto', zaman: 'gunduz' };
@@ -452,6 +462,9 @@ const GOREVLER = {
 // Serbest uçuş listenin sonunda kalsın diye araya eklenir.
 const EK = window.EK_GOREVLER || {};
 { const s = GOREVLER.serbest; delete GOREVLER.serbest; for (const k in EK) GOREVLER[k] = EK[k].kart; GOREVLER.serbest = s; }
+// İstanbul haritasında yalnız Boğaz keşfi ve serbest uçuş; ev haritasında Boğaz keşfi yok
+if (IST) { for (const k of Object.keys(GOREVLER)) if (k !== 'bogaz' && k !== 'serbest') delete GOREVLER[k]; ayar.gorev = 'bogaz'; }
+else delete GOREVLER.bogaz;
 const ek = (tip, ad, ...a) => (EK[tip] && EK[tip][ad] ? EK[tip][ad](...a) : undefined);
 
 /* ---------- güvenli localStorage ---------- */
@@ -506,7 +519,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const sahne = new THREE.Scene();
 const UFUK = new THREE.Color('#cfe0ee');
 sahne.fog = new THREE.Fog(UFUK, 60, 420);
-const kamera = new THREE.PerspectiveCamera(62, 1, 0.02, 1500);
+const kamera = new THREE.PerspectiveCamera(62, 1, 0.02, IST ? 4000 : 1500);
 
 /* =====================================================================
    ZAMAN: gündüz / akşam (BİLSEM'ler akşam da ders yapar)
@@ -568,6 +581,7 @@ function zamanUygula(zorla) {
     gokMat.uniforms.alt.value.set(gece ? '#3b4568' : '#cfe0ee');
   }
   sahne.fog.color.set(gece ? '#1b2440' : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
+  if (IST) { sahne.fog.near = gece ? 120 : 250; sahne.fog.far = gece ? 1100 : 1900; }   // Boğaz: uzaklar puslu ama görünür
   if (hemiIsik) { hemiIsik.intensity = gece ? 0.2 : 0.75; hemiIsik.color.set(gece ? '#6d7fb0' : '#dcecff'); hemiIsik.groundColor.set(gece ? '#141a10' : '#4a5d2e'); }
   gunes.color.set(gece ? '#a9bbff' : '#fff3df'); gunes.intensity = gece ? 0.32 : 1.15;   // gece: ay ışığı
   GECE.nesne.forEach((o) => { o.visible = gece; });
@@ -826,7 +840,7 @@ sahne.add(gunes, gunes.target);
   doku.wrapS = doku.wrapT = THREE.RepeatWrapping; doku.repeat.set(120, 120);
   doku.anisotropy = renderer.capabilities.getMaxAnisotropy(); doku.encoding = THREE.sRGBEncoding;
   const zemin = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ map: doku, roughness: 1 }));
-  zemin.rotation.x = -Math.PI / 2; zemin.receiveShadow = true; sahne.add(zemin);
+  zemin.rotation.x = -Math.PI / 2; zemin.receiveShadow = true; if (!IST) sahne.add(zemin);
 }
 
 // iniş pedleri
@@ -856,11 +870,25 @@ const DIREKLER = [{ x: -6, z: -2, h: 4, R: 0.05 }];                   // rüzgâ
 let zeminAd = '';   // son bulunan yüzeyin adı (iniş bildirimi için)
 function zeminY(x, z, y = Infinity) {
   let h = 0; zeminAd = '';
+  if (IST) { const a = ISTANBUL.zemin(x, z); h = a.y; zeminAd = a.su ? 'deniz' : ''; }
   const icCami = !!(window.CAMI && CAMI.acik && CAMI.icMekan({ x, y, z }));   // caminin içindeyken kubbenin dış kutuları zemin sayılmaz
   for (const k of KUTULAR) if ((!k.dis || !icCami) && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && k.ust <= y + 0.3 && k.ust > h) { h = k.ust; zeminAd = k.ad; }
   return h;
 }
-{
+if (IST) {
+  // maket İstanbul: ev haritasının yapıları kurulmaz; gece ışıkları ve yıldızlar kalır
+  KUTULAR.length = 0; DIREKLER.length = 0;
+  window.CAMI = null; window.CEMAAT = null;
+  const once = new Set(sahne.children);
+  geceKur();
+  for (const c of [...sahne.children]) if (!once.has(c) && c !== yildizlar && c !== dronFar && c !== dronFar.target) sahne.remove(c);
+  GECE.isik = GECE.isik.filter(([l]) => l.parent); GECE.pedIsik = GECE.pedIsik.filter((p) => { let o = p.m; while (o.parent) o = o.parent; return o === sahne; });
+  DIREKLER.length = 0;
+  { const halka = new THREE.MeshBasicMaterial({ color: '#ffb04a' }); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), halka); s.position.set(Math.cos(a) * 1.75, 0.12, Math.sin(a) * 1.75); sahne.add(s); GECE.pedIsik.push({ m: s, faz: i / 10 }); } }
+  ISTANBUL.kur({ sahne, KUTULAR, GECE });
+  pedA.position.y = 0.06;
+  gokKure.renderOrder = -1;
+} else {
   const n = 160, gov = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 6), new THREE.MeshStandardMaterial({ color: '#6b4a2f' }), n);
   const tac = new THREE.InstancedMesh(new THREE.ConeGeometry(1.3, 3.6, 7), new THREE.MeshStandardMaterial({ color: '#3f6b35', flatShading: true }), n);
   const o = new THREE.Object3D(); let tohum = 7; const rnd = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
@@ -1693,7 +1721,7 @@ function otoGaz(dt, egim, Tmaks) {
 function gorevKur() {
   // eski görev nesnelerini temizle
   while (gorevGrubu.children.length) gorevGrubu.remove(gorevGrubu.children[0]);
-  pedB.visible = false; pedA.position.set(0, 0.005, 0);
+  pedB.visible = false; pedA.position.set(0, IST ? 0.06 : 0.005, 0);
   const TAKMA = { sehirpist: 'pist', sehirkurtarma: 'kurtarma' };   // aynı görev, şehir sahnesinde
   const g = { tip: TAKMA[ayar.gorev] || ayar.gorev, gorevAdi: ayar.gorev, sehir: !!TAKMA[ayar.gorev], sure: 0, bitti: false, ruzgarHiz: 0, ruzgarYon: new THREE.Vector3(-1, 0, 0.15).normalize(), halkalar: [], kapilar: [], sira: 0, adim: 0, asili: 0, hoverToplam: 0, hoverSay: 0, hedef: null };
   let t = { ...ayar.tasarim };
@@ -1984,6 +2012,7 @@ function fizikAdim(dt) {
   const zy = zeminY(u.poz.x, u.poz.z, u.poz.y - f.ayak), taban = zy + f.ayak;
   if (u.poz.y <= taban) {
     const carpma = -u.hiz.y;
+    if (IST && zeminAd === 'deniz' && !u.dustu) return dus('su', { v: Math.hypot(u.hiz.x, u.hiz.y, u.hiz.z) });
     if (!u.yerde && !u.dustu) {
       u.inisHizi = carpma;
       const sinir = (ayar.mod === 'kolay' ? 2.5 : 2.0) + f.tip.inisEk;   // uzun/yaylı iniş takımı darbeyi sönümler
@@ -1996,7 +2025,7 @@ function fizikAdim(dt) {
     const surtunme = Math.exp(-dt * 8); u.hiz.x *= surtunme; u.hiz.z *= surtunme;
     if (u.T * Math.cos(egim) < W * 1.001) {
       if (!u.yerde && zy > 0.5) {
-        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', trafik: 'Yoldaki bir arabanın tavanına (seni taşıyor!)', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline' }[zeminAd] || 'Bir çatıya';
+        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', trafik: 'Yoldaki bir arabanın tavanına (seni taşıyor!)', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline', kopru: 'Köprünün üstüne', kule: 'Kulenin üstüne', saray: 'Sarayın çatısına', hisar: 'Hisarın burçlarına', yali: 'Bir yalının çatısına', gar: 'Garın çatısına', okul: 'Kuleli\'nin çatısına', vapur: 'Vapurun güvertesine (vapurla gidiyorsun!)', gemi: 'Geminin güvertesine', iskele: 'İskeleye' }[zeminAd] || (IST && !zeminAd ? 'Tepeye' : 'Bir çatıya');
         bildir(`${yer} indin: ${tr(zy, 1)} m yükseklik`, 1800);
       }
       u.yerde = true; u.hiz.set(0, 0, 0); u.roll *= 0.9; u.pitch *= 0.9; u.rRoll = u.rPitch = 0; }
@@ -2023,7 +2052,7 @@ const _n = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3
       bir darbede dron kırılmaz, seker ve bir hak eksilir. Kolay modda 3, normal modda 2 hak.
    3) İç mekânda yumuşak hız sınırı (yukarıda, fizik adımında). */
 const KORUMA_HAK = () => (ayar.mod === 'kolay' ? 3 : 2);
-function icMekanMi(p) { return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
+function icMekanMi(p) { if (IST) return false; return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
 function darbeAl(c) {
   const u = uc;
   if (u.zaman < u.darbeBekle) return true;              // aynı temasın devamı: hak bir kez eksilir
@@ -2053,9 +2082,10 @@ function engelKontrol() {
   for (const a of agaclar) {
     const dx = p.x - a.x, dz = p.z - a.z, kap = 1.4 * a.s + rD;
     if (dx > kap || dx < -kap || dz > kap || dz < -kap) continue;
+    const py = p.y - (a.y || 0);   // İstanbul'da ağaç yamaçta durur
     const d = Math.hypot(dx, dz) || 1e-6, yA = 1.4 * a.s, yU = 5.0 * a.s;
-    if (p.y > yA - rD * 0.5 && p.y < yU + rD * 0.3) {
-      const Rc = 1.3 * a.s * (yU - Math.min(Math.max(p.y, yA), yU)) / (yU - yA);
+    if (py > yA - rD * 0.5 && py < yU + rD * 0.3) {
+      const Rc = 1.3 * a.s * (yU - Math.min(Math.max(py, yA), yU)) / (yU - yA);
       const pay = (Rc + rD - d);
       enYakin = Math.min(enYakin, -pay);
       if (pay > 0) {
@@ -2064,7 +2094,7 @@ function engelKontrol() {
         temas(_n, pay * 0.94, 'agac'); continue;
       }
     }
-    if (p.y < 1.6 * a.s) {
+    if (py < 1.6 * a.s) {
       const pay = 0.2 * a.s + rD - d;
       enYakin = Math.min(enYakin, -pay);
       if (pay > 0) { _n.set(dx / d, 0, dz / d); temas(_n, pay, 'agac'); }
@@ -2375,6 +2405,10 @@ function dus(neden, v) {
     baslik = ad[0];
     metin = `Dron ${ad[1]} <b>${tr(v.v, 1)} m/s</b> hızla değdi. Dakikada binlerce devirle dönen pervane bir dala ya da duvara değince kırılır; o köşenin itkisi bir anda kaybolur ve dron takla atar. Engelin yanından geçerken en az bir pervane çapı (<b>${tr(cap, 0)} cm</b>) boşluk bırak ve yavaşla. Hızı yarıya indirmek darbe enerjisini dörtte bire düşürür.`;
     formul = `E = ½·m·v² = ½ · ${tr(f.m, 3)} kg · (${tr(v.v, 1)} m/s)² ≈ ${tr(E, 2)} J`;
+  } else if (neden === 'su') {
+    baslik = 'Denize düştün';
+    metin = `Dron suya <b>${tr(v.v, 1)} m/s</b> hızla değdi. Dronlar yüzmez: motorların ve pilin elektroniği suyla kısa devre olur, tuzlu su metali çabucak paslandırır. Boğaz'ın üstünde alçak uçarken dalgalar ve vapur dümen suyu da tehlikelidir: deniz üstünde en az birkaç metre yüksekte kal, inmek için şarj pedlerini kullan.`;
+    formul = 'yoğunluk(dron) > yoğunluk(su) ⇒ batar   ·   tuzlu su = iletken ⇒ kısa devre';
   } else if (neden === 'kararsiz') {
     const k = u.pid || { kp: 0, ki: 0, kd: 0 };
     baslik = 'Dengeleyici dronu tutamadı';
@@ -2683,6 +2717,15 @@ function hileIsaretle() {
 /* Coğrafi sınır (geofence): 280 m'den sonra dron yumuşakça geri itilir, 320 m'de durur; tavan 150 m. */
 const SINIR = { ic: 280, dis: 320, tavan: 150 };
 function sinirUygula(dt) {
+  if (IST) {   // maket İstanbul: haritanın dikdörtgen sınırı (Marmara ve Karadeniz ucunda sisin içinde), tavan 200 m
+    const u = uc, S = ISTANBUL.sinir;
+    for (const [e, a, b] of [['x', S.x0, S.x1], ['z', S.z0, S.z1]]) {
+      if (u.poz[e] < a) { u.poz[e] = a; if (u.hiz[e] < 0) u.hiz[e] = 0; }
+      if (u.poz[e] > b) { u.poz[e] = b; if (u.hiz[e] > 0) u.hiz[e] = 0; }
+    }
+    if (u.poz.y > 200) { u.poz.y = 200; if (u.hiz.y > 0) u.hiz.y = 0; }
+    return;
+  }
   const u = uc, r = Math.hypot(u.poz.x, u.poz.z);
   if (r > SINIR.ic) {
     const nx = u.poz.x / r, nz = u.poz.z / r, k = Math.min(1, (r - SINIR.ic) / (SINIR.dis - SINIR.ic));
@@ -2744,7 +2787,12 @@ function dongu(simdi) {
   }
   geceAdim(performance.now() / 1000);
   FENER.adim(dt);
-  SEHIR.adim(dt, performance.now() / 1000);
+  if (IST) {
+    const p = uc ? uc.poz : kamera.position;
+    ISTANBUL.adim(dt, p, KUTULAR, agaclar, durum === 'ucus' && uc && !uc.dustu);
+    // iskele başındaki şarj pedinde batarya dolar (yaklaşık 12 saniyede tam)
+    if (durum === 'ucus' && uc && uc.yerde && !uc.dustu && uc.soc < 1 && ISTANBUL.pedde(uc.poz)) { uc.soc = Math.min(1, uc.soc + dt / 12); uc.bataryaBitti = false; }
+  } else SEHIR.adim(dt, performance.now() / 1000);
   if (window.CEMAAT) CEMAAT.adim(dt, kamera);
   if (gokKure) gokKure.position.copy(kamera.position);       // gökyüzü kubbesi kamerayla gelir: ufkun ötesinde boşluk görünmez
   if (yildizlar) yildizlar.position.copy(kamera.position);
@@ -2860,6 +2908,12 @@ function menuKur() {
   if (document.fullscreenEnabled || document.webkitFullscreenEnabled) { $('bTam').hidden = false; $('bTam').addEventListener('click', tamEkran); }
   pidBilgiYaz();
   document.querySelectorAll('[data-bat]').forEach((b) => b.addEventListener('click', () => { ayar.batCarpan = +b.dataset.bat; document.querySelectorAll('[data-bat]').forEach((c) => c.setAttribute('aria-pressed', c === b)); }));
+  // harita seçimi: sayfa yeniden yüklenir (her harita kendi sahnesini kurar; akıllı tahtada bellek yetsin)
+  document.querySelectorAll('[data-harita]').forEach((b) => {
+    b.setAttribute('aria-pressed', (b.dataset.harita === 'istanbul') === IST);
+    b.addEventListener('click', () => { if ((b.dataset.harita === 'istanbul') === IST) return; const u = new URL(location.href); if (b.dataset.harita === 'istanbul') u.searchParams.set('harita', 'istanbul'); else u.searchParams.delete('harita'); location.href = u.toString(); });
+  });
+  $('haritaNot').hidden = !IST;
   $('labYukle').addEventListener('click', labYukle);
   $('labLink').addEventListener('keydown', (e) => { if (e.key === 'Enter') labYukle(); });
   $('basla').addEventListener('click', baslat);
