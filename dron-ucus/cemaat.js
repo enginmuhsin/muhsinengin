@@ -21,6 +21,9 @@
   const rad = Math.PI / 180;
   const KONUM = { lat: 40.207, lng: 32.683, tz: 3, ad: 'Kahramankazan' };
   // Öğretmenin onayıyla gelecek ezan kayıtları (ör. 'ses/ezan-ogle.mp3'). Boşken ses çalınmaz.
+  /* Ezan kayıtları (öğretmenin kendi okuyuşu; okuyanın adı sitede yazılmaz). Her kayıt: { url, sure (s), satir: [her cümlenin
+     başladığı saniye] }. Kayıt yoksa ezan yalnız yazıyla gösterilir. Sabah kaydı yalnız sabahta çalar
+     ("Es-salâtü hayrun mine'n-nevm" yalnız sabah ezanında okunur). */
   C.SES = { sabah: null, ogle: null, ikindi: null, aksam: null, yatsi: null };
 
   /* ---------------- vakitler ---------------- */
@@ -587,8 +590,14 @@
   }
 
   /* ---------------- ezan ve kamet ekranı ---------------- */
-  C.ezanSure = (ad) => EZAN.filter((s) => !s[2] || s[2] === ad).length * EZAN_SATIR;
-  let ezanSes = null, ezanKapali = '';
+  const kayit = (ad) => C.SES[ad === 'cuma' ? 'ogle' : ad] || null;
+  C.ezanSure = (ad) => { const k = kayit(ad); return k && k.sure ? k.sure : EZAN.filter((s) => !s[2] || s[2] === ad).length * EZAN_SATIR; };
+  function satirNo(ad, ts, n) {   // ezanın ts. saniyesinde okunan cümle
+    const k = kayit(ad);
+    if (k && k.satir && k.satir.length === n) { let i = 0; while (i + 1 < n && ts >= k.satir[i + 1]) i++; return i; }
+    return Math.min(n - 1, Math.floor(ts / (C.ezanSure(ad) / n)));
+  }
+  let ezanKapali = '';
   function ezanPaneli() {
     if (G.ezanDiv) return G.ezanDiv;
     const d = document.createElement('div'); d.id = 'ezanPanel'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite');
@@ -603,7 +612,7 @@
     if (ak) {
       const sure = C.ezanSure(ak.ad), satirlar = EZAN.filter((x) => !x[2] || x[2] === ak.ad);
       if (t >= ak.E && t < ak.E + sure) {
-        const i = Math.min(satirlar.length - 1, Math.floor((t - ak.E) / EZAN_SATIR));
+        const i = satirNo(ak.ad, t - ak.E, satirlar.length);
         goster = true; bas = `${NAMAZ_AD[ak.ad]} ezanı okunuyor`; s = satirlar[i][0]; a = satirlar[i][1];
         G.ezanAnahtar = ak.ad + ak.E;
       } else if (t >= ak.K && t < ak.K + 28) {
@@ -617,12 +626,68 @@
       d.style.display = 'block';
       d.querySelector('.ez-b').textContent = bas; d.querySelector('.ez-s').textContent = s; d.querySelector('.ez-a').textContent = a;
     } else d.style.display = 'none';
-    // ezan sesi (onaylı kayıt varsa): şehirde mesafeyle kısılır
-    const url = ak && C.SES[ak.ad === 'cuma' ? 'ogle' : ak.ad];
-    if (url && t >= ak.E && t < ak.E + C.ezanSure(ak.ad)) {
-      if (!ezanSes || ezanSes.dataset.k !== String(ak.E)) { try { ezanSes = new Audio(url); ezanSes.dataset.k = String(ak.E); ezanSes.currentTime = Math.max(0, t - ak.E); ezanSes.play().catch(() => {}); } catch (e) { ezanSes = null; } }
-      if (ezanSes && window.uc) { const m = Math.hypot(uc.poz.x - Y.cz * 0 - G.cami.harim.cx, uc.poz.z - Y.cz); ezanSes.volume = Math.max(0.15, Math.min(1, 60 / (m + 20))); }
-    } else if (ezanSes) { ezanSes.pause(); ezanSes = null; }
+    // ezan sesi (kayıt varsa): minarelerin en üst şerefesindeki hoparlörlerden gelir; uzaklaştıkça kısılır ve boğuklaşır
+    const k = ak && kayit(ak.ad);
+    if (k && k.url && t >= ak.E && t < ak.E + C.ezanSure(ak.ad)) ezanCal(k, String(ak.E), t - ak.E);
+    else ezanDur();
+  }
+
+  /* ---------------- ezan sesi: Web Audio, konumlu ----------------
+     Her minarenin tepesinde bir hoparlör (kayıt bir kez çözülür, dört kaynak aynı anda çalar). Dinleyici kameradır.
+     Uzaklık arttıkça alçak geçiren süzgeç kapanır: yakında berrak, mahalle aralarında boğuk duyulur. */
+  let AC = null, sesTampon = {}, ezanAkis = null;
+  function sesBaglam() {
+    if (AC) return AC;
+    const K = window.AudioContext || window.webkitAudioContext; if (!K) return null;
+    AC = new K();
+    const uyandir = () => { if (AC.state === 'suspended') AC.resume(); };
+    addEventListener('pointerdown', uyandir); addEventListener('keydown', uyandir); addEventListener('touchstart', uyandir);
+    return AC;
+  }
+  function tamponAl(url) {
+    if (sesTampon[url]) return sesTampon[url];
+    const c = sesBaglam(); if (!c) return null;
+    sesTampon[url] = { hazir: false };
+    fetch(url).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).then((buf) => { sesTampon[url] = { hazir: true, buf }; }).catch(() => { sesTampon[url] = { hazir: false, hata: true }; });
+    return sesTampon[url];
+  }
+  function ezanCal(k, anahtar, ofset) {
+    const c = sesBaglam(); if (!c) return;
+    const tb = tamponAl(k.url); if (!tb || !tb.hazir) return;
+    if (ezanAkis && ezanAkis.anahtar === anahtar) return;
+    ezanDur();
+    const ana = c.createGain(); ana.gain.value = 0; ana.connect(c.destination);
+    const suz = c.createBiquadFilter(); suz.type = 'lowpass'; suz.frequency.value = 12000; suz.connect(ana);
+    const kaynaklar = [];
+    const mins = (G.cami.minareler || []).slice(0, 4);
+    (mins.length ? mins : [{ x: G.cami.harim.cx, z: Y.cz, ust: 30 }]).forEach((m, i) => {
+      const src = c.createBufferSource(); src.buffer = tb.buf;
+      const pan = c.createPanner(); pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 25; pan.rolloffFactor = 0.9; pan.maxDistance = 3000;
+      const y = (m.serefeler && m.serefeler.length ? m.serefeler[m.serefeler.length - 1] : (m.ust || 30)) + 1.2;
+      if (pan.positionX) { pan.positionX.value = m.x; pan.positionY.value = y; pan.positionZ.value = m.z; } else pan.setPosition(m.x, y, m.z);
+      const g = c.createGain(); g.gain.value = 0.32;
+      src.connect(pan); pan.connect(g); g.connect(suz);
+      // hoparlörler arası küçük gecikme: gerçek camilerdeki gibi hafif bir yankılanma hissi
+      const bas = Math.max(0, ofset) + i * 0.012;
+      if (bas < tb.buf.duration) { src.start(c.currentTime + 0.05, bas); kaynaklar.push(src); }
+    });
+    ezanAkis = { anahtar, kaynaklar, ana, suz };
+  }
+  function ezanDur() {
+    if (!ezanAkis) return;
+    const a = ezanAkis; ezanAkis = null;
+    try { a.ana.gain.setTargetAtTime(0, AC.currentTime, 0.4); a.kaynaklar.forEach((s) => s.stop(AC.currentTime + 2)); } catch (e) { }
+  }
+  function sesDinleyici(kamera) {
+    if (!ezanAkis || !AC || !kamera) return;
+    const L = AC.listener, p = kamera.position;
+    const f = new THREE.Vector3(0, 0, -1).applyQuaternion(kamera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(kamera.quaternion);
+    if (L.positionX) { L.positionX.value = p.x; L.positionY.value = p.y; L.positionZ.value = p.z; L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z; L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z; }
+    else { L.setPosition(p.x, p.y, p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
+    const d = Math.hypot(p.x - G.cami.harim.cx, p.z - Y.cz);
+    ezanAkis.suz.frequency.setTargetAtTime(Math.max(1400, 12000 * Math.exp(-d / 260)), AC.currentTime, 0.2);
+    const acik = typeof sesAcik === 'undefined' ? true : sesAcik;
+    ezanAkis.ana.gain.setTargetAtTime(acik && !document.hidden ? 1 : 0, AC.currentTime, 0.3);
   }
 
   /* ---------------- her kare ---------------- */
@@ -637,6 +702,7 @@
     if (ak && (!aktif || aktif.E !== ak.E || aktif.ad !== ak.ad)) { aktif = ak; etkinlikKur(aktif); }
     if (!ak && aktif) { aktif = null; G.kisiler = []; }
     ezanGuncelle(aktif, s.sn);
+    sesDinleyici(kamera);
     // uzaktan bakılırken seyrek güncelle
     const uzak = kamera ? Math.hypot(kamera.position.x - G.cami.harim.cx, kamera.position.z - Y.cz) : 0;
     const gorunsun = uzak < 260;
@@ -703,6 +769,6 @@
     tekler = adlar.map((ad, i) => { const k = kisiYap(tur || 'erkek'); k.rol = 'vitrin'; k.pozAd = ad; k.yaw = -Math.PI / 2; k.yer = { x: x0 + i * dx, z: z0 + i * dz }; return k; });
     C.vitrinde = true;
   };
-  C.P = P; C._ic = { iskeletKur, poza, BOY, aktifler: () => G && G.aktifler, Y: () => Y };
+  C.P = P; C._ic = { iskeletKur, poza, BOY, aktifler: () => G && G.aktifler, Y: () => Y, ses: () => ({ akis: !!ezanAkis, durum: AC && AC.state, tampon: Object.keys(sesTampon).map((k) => k + ':' + sesTampon[k].hazir) }) };
   window.CEMAAT = C;
 })();
