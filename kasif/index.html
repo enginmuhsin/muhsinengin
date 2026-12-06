@@ -25,7 +25,9 @@
   <script src="../ortak/sayac.js" defer></script>
   <script src="../ortak/gorus-baglanti.js" defer></script>
   <script src="../ortak/kasif.js" defer></script>
+  <script src="../ortak/mahya.js" defer></script>
   <script src="kasif-sayfa.js" defer></script>
+  <script src="mahya-gorev.js" defer></script>
 </head>
 <body>
   <main id="kasifSayfa">
@@ -105,6 +107,23 @@
       </section>
 
       <p class="kucuk"><button type="button" class="metin-dugme" id="sifirla">Defteri sıfırla</button> (bu cihazdaki ilerleme silinir)</p>
+    </section>
+
+    <!-- Haftanın Mahyası: her hafta değişen ek görev (bölümden bağımsız, süre tutmaz) -->
+    <section class="mahya-gorev" id="mahyaGorev" aria-labelledby="mahyaBaslik" hidden>
+      <h2 id="mahyaBaslik">Haftanın mahyası</h2>
+      <p>Dron Uçuş Simülatörü'nde şehir merkezindeki selatin camiini bul. Minarelerin arasına ampullerle yazılmış bir söz asılı: buna <b>mahya</b> denir. Söz her hafta değişir.</p>
+      <ol class="mahya-adim">
+        <li><a href="/dron-ucus/">Simülatöre</a> gir, camiye uç ve mahyadaki iki satırı oku. Üst satır uzun minarelerin, alt satır kısa minarelerin arasında. Gece daha iyi okunur.</li>
+        <li><a href="/kriptoloji/sezar/">Şifre Dairesi'nin Sezar Çarkı'yla</a> sözün tamamını (önce üst, sonra alt satır) <b id="mahyaAnahtar">?</b> anahtarıyla şifrele.</li>
+        <li>Şifreli sözü aşağıya yaz. Doğruysa sözün kaynağı ve anlamı deftere işlenir.</li>
+      </ol>
+      <div class="satir">
+        <input id="mahyaGiris" maxlength="60" autocomplete="off" autocapitalize="characters" aria-label="Şifreli mahya sözü">
+        <button type="button" id="mahyaGonder">Kontrol et</button>
+      </div>
+      <p class="geri-bildirim" id="mahyaSonuc" role="status" aria-live="polite"></p>
+      <div class="mahya-kart" id="mahyaKart" hidden></div>
     </section>
 
     <!-- 3) Duvar -->
