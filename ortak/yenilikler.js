@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'ana-sayfa-sana-gore-yollar', tarih: '2026-12-06',
+      baslik: 'Ana sayfada "Sana göre yollar": öğrenci, öğretmen ve veliler için',
+      metin: 'Sitede ne nerede, artık daha kolay: ana sayfada Öğrenciyim, Öğretmenim, Veliyim ve İş birliği başlıkları altında en işe yarar sayfalar bir arada. "Hemen dene" şeridine de MEDAR eklendi.',
+      adres: '/#kimsin', sayfalar: []
+    },
+    {
       id: 'haftanin-sorulari-2026-H49', tarih: '2026-11-30',
       baslik: 'Haftanın Soruları: Kareye tamamla, noktaları say ve Açıortay ve kenar toplamı',
       metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Kareye tamamla, noktaları say", geometride "Açıortay ve kenar toplamı" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 6 Aralık Pazar akşamı yayımlanacak.',
