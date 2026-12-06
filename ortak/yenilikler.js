@@ -23,6 +23,60 @@
 
   var YENILIKLER = [
     {
+      id: 'cami-canlandi', tarih: '2026-12-06',
+      baslik: 'Selatin camii artık yaşıyor: ezan vakitleri ve cemaat',
+      metin: 'Simülatördeki camide beş vakit gerçek takvimle (Kahramankazan) hesaplanıyor; ezan vaktinde ezanın her cümlesi anlamıyla ekranda görünüyor. Ezan vaktinde cemaat gelir, saf tutar, imamla birlikte namaz kılar. Cuma günü öğle vaktinde hutbeyi de görebilirsin. Dron insanlara yaklaşamaz; içeriyi pencerelerden saygıyla izle.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
+      id: 'cami-ramazan-hazirlik', tarih: '2026-12-06',
+      baslik: 'Caminin bahçesinde bir hazırlık var',
+      metin: 'Selatin camiinin bahçe kapısına yeni bir pano asıldı. Ne yazdığını okumak için dronunla oraya uç. Caminin çevresinde başka sürprizler de var; onları bulmak sana kalmış.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
+      id: 'cami-pencereler', tarih: '2026-12-06',
+      baslik: 'Caminin büyük pencerelerinden içeri bak',
+      metin: 'Selatin camiinin dört cephesine 16 büyük, sivri kemerli cam pencere açıldı. Dronla etrafında gezerken halıları, avizeyi, mihrabı ve kubbenin içini görebilirsin. Gece içerisi kandillerle aydınlanır. Kapı ise Ramazan\'da açılacak. Kubbe ve minarelerin âlemleri de gerçeklerine benzetildi: üç armut top ve kalın bir hilal.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
+      id: 'haftanin-mahyasi', tarih: '2026-12-06',
+      baslik: 'Her hafta yeni bir mahya ve Kâşif Defteri\'nde mahya görevi',
+      metin: 'Caminin minareleri arasındaki mahyada artık her hafta yeni bir söz asılacak: ayetler, hadisler ve Yunus Emre gibi gönül insanlarının sözleri. Bahçe kapısındaki levhada sözün kaynağı yazar. Kâşif Defteri\'ndeki "Haftanın mahyası" görevinde sözü Sezar Çarkı\'yla haftanın anahtarıyla şifrele, anlamı defterine işlensin.',
+      adres: '/kasif/', sayfalar: ['/kasif/', '/dron-ucus/']
+    },
+    {
+      id: 'dron-koruma-haklari', tarih: '2026-12-06', oneri: true,
+      baslik: 'Dronlar artık o kadar kırılgan değil: koruma hakları ve iç mekân kafesi',
+      metin: 'Binaların içinde uçarken duvara hafifçe değmek artık dronu parçalamıyor. Okulda, hastanede ve camide pervaneler koruma kafesindeymiş gibi davranır (çarpma sınırı 2 kat) ve içeride hız kendiliğinden yumuşakça sınırlanır. Her uçuşta koruma hakların var (kolay modda 3, normalde 2): orta şiddetli bir çarpmada dron seker, bir hak eksilir. Hakların telemetri panelinde ■■□ diye görünür.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
+      id: 'fpv-akilli-tahta-kollar', tarih: '2026-12-06',
+      baslik: 'FPV Yarış: akıllı tahtada ekran kolları',
+      metin: 'Akıllı tahtada FPV yarışının yön kolları görünmüyordu. Artık dokunmatik ekran daha iyi tanınıyor; menüdeki "Ekran kolları: Her zaman göster" seçeneği ve uçuş sırasında üstteki "Kollar" düğmesi de var. Geniş ekranda iki kol ortada yan yana çıkar, tek öğrenci iki eliyle yetişir.',
+      adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
+    },
+    {
+      id: 'minare-serefe-inis', tarih: '2026-12-06',
+      baslik: 'Minarelerin şerefelerine ve saat kulesine iniş',
+      metin: 'Caminin dört minaresindeki şerefe balkonlarına inebilirsin: en üst şerefedeki parlak halkalar iniş noktası. Dar bir balkona inmek için alçalırken gazı hover çizgisine yaklaştır. Cumhuriyet Meydanı\'ndaki yeni saat kulesinin balkonu da iniş noktası; çatının altına sığmak ustalık ister. Televizyon kulesinin tepesinde de turuncu bir iniş halkası var (82,7 m).',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
+      id: 'sehir-ayrinti-2', tarih: '2026-12-06',
+      baslik: 'Şehir daha canlı: saat kulesi, bayraklar, duraklar',
+      metin: 'Cumhuriyet Meydanı\'na gerçek saati gösteren dört kadranlı bir saat kulesi ve rüzgârda dalgalanan üç bayrak geldi. Caddelerde otobüs durakları (çatısına inilir), banklar ve çöp kutuları var.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/']
+    },
+    {
+      id: 'cami-ramazanda', tarih: '2026-12-06',
+      baslik: 'Caminin kapısında bir levha: "Dronla ziyaret Ramazan\'da"',
+      metin: 'Simülatördeki selatin camiinin harim kapısına bir levha asıldı. Caminin içi dronlara ilk teravih akşamı, 7 Şubat 2027\'de açılıyor. O güne kadar içeriyi pencerelerden izleyebilirsin.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/']
+    },
+    {
       id: 'ana-sayfa-sana-gore-yollar', tarih: '2026-12-06',
       baslik: 'Ana sayfada "Sana göre yollar": öğrenci, öğretmen ve veliler için',
       metin: 'Sitede ne nerede, artık daha kolay: ana sayfada Öğrenciyim, Öğretmenim, Veliyim ve İş birliği başlıkları altında en işe yarar sayfalar bir arada. "Hemen dene" şeridine de MEDAR eklendi.',
