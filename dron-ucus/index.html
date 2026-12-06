@@ -408,6 +408,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="sehir.js"></script>
 <script src="../ortak/mahya.js"></script>
 <script src="cami.js"></script>
+<script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
 
@@ -2065,6 +2066,7 @@ function engelKontrol() {
   const icCami = !!(window.CAMI && CAMI.acik && CAMI.icMekan(p));
   if (icCami) enYakin = Math.min(enYakin, CAMI.icCarp(p, rD, temas));   // kasnak, kubbe kabuğu, avize
   if (window.CAMI && CAMI.minareCarp) enYakin = Math.min(enYakin, CAMI.minareCarp(p, rD, temas));   // minare gövdesi, kapıları ve iç kuyusu
+  if (window.CEMAAT && CEMAAT.uzakTut) CEMAAT.uzakTut(p, u.hiz, rD, bildir, u.zaman);   // insanlara (namaz kılanlara) yaklaşılmaz
   for (const B of KUTULAR) {
     if (B.yok || (B.dis && icCami)) continue;                    // yok: yalnız iniş yüzeyi (çarpışması özel işlevde)
     if (p.x < B.x0 - rD || p.x > B.x1 + rD || p.z < B.z0 - rD || p.z > B.z1 + rD) continue;   // hızlı eleme (şehirde yüzlerce kutu var)
@@ -2489,7 +2491,7 @@ function sesGuncelle() {
   const fr = 40 + devir / 60 * 0.45;
   ses.o1.frequency.setTargetAtTime(fr, ses.c.currentTime, 0.03);
   ses.o2.frequency.setTargetAtTime(fr * 1.51, ses.c.currentTime, 0.03);
-  ses.kazanc.gain.setTargetAtTime(0.025 + 0.06 * uc.gaz, ses.c.currentTime, 0.05);
+  ses.kazanc.gain.setTargetAtTime((0.025 + 0.06 * uc.gaz) * (window.CEMAAT && CEMAAT.sessiz ? 0.35 : 1), ses.c.currentTime, 0.05);   // ezan ve hutbe sırasında dron sesi kısılır
 }
 
 /* =====================================================================
@@ -2699,6 +2701,7 @@ function dongu(simdi) {
   geceAdim(performance.now() / 1000);
   FENER.adim(dt);
   SEHIR.adim(dt, performance.now() / 1000);
+  if (window.CEMAAT) CEMAAT.adim(dt, kamera);
   if (gokKure) gokKure.position.copy(kamera.position);       // gökyüzü kubbesi kamerayla gelir: ufkun ötesinde boşluk görünmez
   if (yildizlar) yildizlar.position.copy(kamera.position);
   if (!KURTARMA.ciz()) renderer.render(sahne, kamera);

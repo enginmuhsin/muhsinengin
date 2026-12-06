@@ -548,6 +548,7 @@
     /* ===================== HARİMİN İÇİ (pencerelerden her zaman görünür; kapı Ramazan'da açılır) ===================== */
     {
       const I0 = HX0 + WT, I1 = HX1 - WT, J0 = cz - ZY + WT, J1 = cz + ZY - WT, YZ = 0.42, YT = BODY - 0.3;   // iç sınırlar, zemin, tavan
+      C.ic = { I0, I1, J0, J1, YZ };
       const plan = (L, H, tekrarU, tekrarV) => { const g = new THREE.PlaneGeometry(L, H), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * tekrarU, uv.getY(i) * tekrarV); return g; };
       // halı: her saf 1,2 m; seccade kemerleri kıbleye (batıya) bakar
       { const hm = std({ map: halıDokusu(), roughness: 1 }); const g = plan(J1 - J0, I1 - I0, (J1 - J0) / 4.4, (I1 - I0) / 1.2); g.rotateZ(Math.PI / 2); Y.ekle(g, hm, (I0 + I1) / 2, YZ + 0.01, cz, -Math.PI / 2, 0, 0); }
@@ -604,7 +605,7 @@
         const xg = xB + 1.4 + n * ad + 0.1;
         for (const s of [-1, 1]) { Y.ekle(G.kutu, mermer, xg, YZ + 1.4, s < 0 ? z0 + 0.1 : z1 - 0.1, 0, 0, 0, 0.2, 2.8, 0.2); KUT(xg - 0.1, xg + 0.1, s < 0 ? z0 : z1 - 0.2, s < 0 ? z0 + 0.2 : z1, 0, YZ + 2.8, 'minber'); }
         Y.ekle(G.kutu, altin, xg, YZ + 2.9, (z0 + z1) / 2, 0, 0, 0, 0.25, 0.25, z1 - z0);
-        C.minber = { x: xB + 0.7, z: (z0 + z1) / 2, y: ust };
+        C.minber = { x: xB + 0.7, z: (z0 + z1) / 2, y: ust, xB, z0, z1, n, ad, yh, YZ };
       }
       // vaaz kürsüsü: mihrabın solunda, ahşap, üstüne inilebilir
       { const kx = I0 + 5.2, kz = cz + 5.6, ah = std({ color: '#6b4428', roughness: 0.7 });
@@ -715,17 +716,16 @@
       KUT(IX1, RX1, z0, z1, 4.6, 5.1, 'cami'); kubbe((IX1 + RX1) / 2, 5.1, (z0 + z1) / 2, Math.min(RX1 - IX1, z1 - z0) / 2 - 0.08, 0.3, duzTas, 0.35);
     }
     // harim kapısı (son cemaat yerinin arkasında): kapalıyken yeşil ahşap kanat ve "Ramazan'da açılacak" levhası
+    /* Kapı cemaatin girip çıkabilmesi için hep açık (kanatlar içe açılmış). Dron ise Ramazan'a kadar giremez:
+       eşikte görünmez bir engel ve üstte "Dronla ziyaret Ramazan'da" levhası var. */
+    for (const s of [-1, 1]) Y.ekle(G.kutu, yesil, HX1 - WT - 0.75, 0.4 + KAPI_Y / 2, cz + s * (KAPI_Z - 0.06), 0, 0, 0, 1.5, KAPI_Y, 0.08);
+    Y.ekle(G.kutu, mermer, HX1 - WT / 2, 0.42 + 0.02, cz, 0, 0, 0, WT, 0.04, 2 * KAPI_Z);
     if (!ACIK) {
-      Y.ekle(G.kutu, yesil, HX1 - WT / 2, 0.4 + KAPI_Y / 2, cz, 0, 0, 0, 0.2, KAPI_Y, 2 * KAPI_Z);        // kapalı ahşap kanatlar
       KUT(HX1 - WT, HX1, cz - KAPI_Z, cz + KAPI_Z, 0, KAPI_Y + 0.4, 'cami');
-      const lv = std({ map: levhaDokusu(['RAMAZAN\'DA AÇILACAK', 'Caminin içi ilk teravih akşamı', 'ziyarete açılıyor · 7 Şubat 2027']), emissive: '#ffffff', emissiveIntensity: 0 });
+      const lv = std({ map: levhaDokusu(['DRONLA ZİYARET RAMAZAN\'DA', 'Caminin içi dronlara ilk teravih', 'akşamı açılıyor · 7 Şubat 2027']), emissive: '#ffffff', emissiveIntensity: 0 });
       lv.emissiveMap = lv.map; GECE.malz.push([lv, 0.7]);
       Y.ekle(new THREE.PlaneGeometry(3.2, 1.2), lv, HX1 + 0.05, 5.6, cz, 0, Math.PI / 2, 0);
       C.kapi = { x: HX1 + 2, z: cz };
-    } else {
-      // açık kapı kanatları (içe doğru açılmış) ve söve
-      for (const s of [-1, 1]) Y.ekle(G.kutu, yesil, HX1 - WT - 0.75, 0.4 + KAPI_Y / 2, cz + s * (KAPI_Z - 0.06), 0, 0, 0, 1.5, KAPI_Y, 0.08);
-      Y.ekle(G.kutu, mermer, HX1 - WT / 2, 0.42 + 0.02, cz, 0, 0, 0, WT, 0.04, 2 * KAPI_Z);
     }
     // şadırvan: sekizgen havuz, musluklar, sütunlu çardak, kurşun saçaklı kubbe ve âlem
     {
@@ -1130,6 +1130,9 @@
     C.kubbe = { x: HC, z: cz, y: KARE + KASNAK + R * 0.92 };
     C.minareler = minareler;
     C.giris = { x: AX1 + 6, z: cz };
+    C.zeminY = 0.155;
+    // canlı cami: vakit ezanları, cemaat, imam, müezzin (cemaat.js)
+    if (window.CEMAAT) CEMAAT.kur(grup, C, { std, doku, KUT, grup });
     return C;
   };
 
@@ -1197,7 +1200,7 @@
   let _kapiNotu = -1e9;
   C.kapiNotu = function (p, t, bildir) {
     if (C.acik || !C.kapi || t - _kapiNotu < 10) return;
-    if (Math.hypot(p.x - C.kapi.x, p.z - C.kapi.z) < 3.5 && p.y < 6) { _kapiNotu = t; bildir('Caminin kapısı Ramazan\'da açılacak: 7 Şubat 2027 akşamı', 2600); }
+    if (Math.hypot(p.x - C.kapi.x, p.z - C.kapi.z) < 3.5 && p.y < 6) { _kapiNotu = t; bildir('Caminin içi dronlara Ramazan\'da açılacak: 7 Şubat 2027 akşamı. İçeriyi pencerelerden izleyebilirsin.', 2800); }
   };
 
   // kurtarma görevi için camide saklanma yerleri
