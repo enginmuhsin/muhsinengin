@@ -419,6 +419,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="okul-gorev.js"></script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
+<script src="istanbul-deniz.js"></script>
 
 <script>
 'use strict';
@@ -2017,7 +2018,7 @@ function fizikAdim(dt) {
     const surtunme = Math.exp(-dt * 8); u.hiz.x *= surtunme; u.hiz.z *= surtunme;
     if (u.T * Math.cos(egim) < W * 1.001) {
       if (!u.yerde && zy > 0.5) {
-        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline', kopru: 'Köprünün üstüne', kule: 'Kulenin üstüne', saray: 'Sarayın çatısına', hisar: 'Hisarın burçlarına', yali: 'Bir yalının çatısına', gar: 'Garın çatısına', okul: 'Kuleli\'nin çatısına' }[zeminAd] || (IST && !zeminAd ? 'Tepeye' : 'Bir çatıya');
+        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline', kopru: 'Köprünün üstüne', kule: 'Kulenin üstüne', saray: 'Sarayın çatısına', hisar: 'Hisarın burçlarına', yali: 'Bir yalının çatısına', gar: 'Garın çatısına', okul: 'Kuleli\'nin çatısına', vapur: 'Vapurun güvertesine (vapurla gidiyorsun!)', gemi: 'Geminin güvertesine', iskele: 'İskeleye' }[zeminAd] || (IST && !zeminAd ? 'Tepeye' : 'Bir çatıya');
         bildir(`${yer} indin: ${tr(zy, 1)} m yükseklik`, 1800);
       }
       u.yerde = true; u.hiz.set(0, 0, 0); u.roll *= 0.9; u.pitch *= 0.9; u.rRoll = u.rPitch = 0; }
@@ -2677,6 +2678,15 @@ function hileIsaretle() {
 /* Coğrafi sınır (geofence): 280 m'den sonra dron yumuşakça geri itilir, 320 m'de durur; tavan 150 m. */
 const SINIR = { ic: 280, dis: 320, tavan: 150 };
 function sinirUygula(dt) {
+  if (IST) {   // maket İstanbul: haritanın dikdörtgen sınırı (Marmara ve Karadeniz ucunda sisin içinde), tavan 200 m
+    const u = uc, S = ISTANBUL.sinir;
+    for (const [e, a, b] of [['x', S.x0, S.x1], ['z', S.z0, S.z1]]) {
+      if (u.poz[e] < a) { u.poz[e] = a; if (u.hiz[e] < 0) u.hiz[e] = 0; }
+      if (u.poz[e] > b) { u.poz[e] = b; if (u.hiz[e] > 0) u.hiz[e] = 0; }
+    }
+    if (u.poz.y > 200) { u.poz.y = 200; if (u.hiz.y > 0) u.hiz.y = 0; }
+    return;
+  }
   const u = uc, r = Math.hypot(u.poz.x, u.poz.z);
   if (r > SINIR.ic) {
     const nx = u.poz.x / r, nz = u.poz.z / r, k = Math.min(1, (r - SINIR.ic) / (SINIR.dis - SINIR.ic));

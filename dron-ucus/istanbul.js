@@ -336,9 +336,22 @@
       const w = 4 + rnd() * 4, dd = 4 + rnd() * 4, h = katS * 0.62 + (zy.y - y0);
       bloklar.push({ x: jx, z: jz, y0, w, d: dd, h, aci: (rnd() - 0.5) * 0.5, cati: rnd() < (lat < 41.07 ? 0.45 : 0.75) });
     }
+    // mahalle camileri: şehre serpiştirilmiş küçük kubbeler ve minareler (silüetin imzası)
+    const camiler = [];
+    for (const b of bloklar) {
+      if (camiler.length >= 80 || rnd() > 0.05) continue;
+      if (camiler.some((c) => Math.hypot(c.x - b.x, c.z - b.z) < 75)) continue;
+      // köprü yolu, yapı ya da kablo üstünde kalmasın (minare tabliyeyi delmesin)
+      if (I.ctx && I.ctx.KUTULAR.some((k) => k.x1 > b.x - 9 && k.x0 < b.x + 9 && k.z1 > b.z - 9 && k.z0 < b.z + 9)) continue;
+      camiler.push({ x: b.x, z: b.z, y0: b.y0, aci: b.aci, s: 0.85 + rnd() * 0.4 });
+    }
+    for (let i = bloklar.length - 1; i >= 0; i--) if (camiler.some((c) => Math.hypot(c.x - bloklar[i].x, c.z - bloklar[i].z) < 9 * c.s)) bloklar.splice(i, 1);
+    camilerKur(sahne, camiler);
     const renkler = ['#e8dcc4', '#f1e7d3', '#d9c4a5', '#e9d2c0', '#d8d6d0', '#efe4cf', '#cdb99a', '#e5cfb4', '#f3efe6', '#c9b8a6'];
     const n = bloklar.length;
-    const govde = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: pencereDoku() }), n);
+    const evM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: pencereDoku(), emissive: '#ffc874', emissiveMap: pencereIsik(), emissiveIntensity: 0 });
+    if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([evM, 1.1]);   // gece: pencerelerin bir kısmı yanar
+    const govde = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), evM, n);
     const catiN = bloklar.filter((b) => b.cati).length;
     const catiG = new THREE.ConeGeometry(0.72, 1, 4); catiG.rotateY(PI / 4);
     const cati = new THREE.InstancedMesh(catiG, new THREE.MeshStandardMaterial({ color: '#b5553a', roughness: 0.8, flatShading: true }), catiN);
@@ -354,6 +367,44 @@
     I.binaSayisi = n;
     yalilarKur(sahne);
     agaclarKur(sahne);
+  }
+  function pencereIsik() {   // gece ışığı: 4×4 pencerenin yaklaşık yarısı yanık
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 64, 64);
+    const yan = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (yan[j * 4 + i]) { x.fillStyle = (i + j) % 3 ? '#ffd08a' : '#fff1c9'; x.fillRect(i * 16 + 4, j * 16 + 5, 8, 8); }
+    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; return d;
+  }
+  function camilerKur(sahne, camiler) {
+    const n = camiler.length; if (!n) return;
+    const tasM = I.malz('#e9e4d8'), kursunM = I.malz('#6c777e'), gece = I.ctx && I.ctx.isikMalz;
+    const govdeG = new THREE.BoxGeometry(1, 1, 1);
+    const kubbeG = new THREE.SphereGeometry(1, 14, 7, 0, PI * 2, 0, PI / 2);
+    const kasnakG = new THREE.CylinderGeometry(1, 1, 1, 12);
+    const minareG = new THREE.CylinderGeometry(0.3, 0.36, 1, 8);
+    const serefeG = new THREE.CylinderGeometry(0.62, 0.5, 0.3, 10);
+    const kulahG = new THREE.ConeGeometry(0.36, 1, 8);
+    const parca = (G, M) => { const m = new THREE.InstancedMesh(G, M, n); sahne.add(m); return m; };
+    const gov = parca(govdeG, tasM), kas = parca(kasnakG, tasM), kub = parca(kubbeG, kursunM), min = parca(minareG, tasM), ser = parca(serefeG, gece || tasM), kul = parca(kulahG, kursunM);
+    gov.receiveShadow = true;
+    const o = new THREE.Object3D();
+    const koy = (m, i, x, y, z, sx, sy, sz, aci) => { o.position.set(x, y, z); o.rotation.set(0, aci, 0); o.scale.set(sx, sy, sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); };
+    camiler.forEach((c, i) => {
+      const s = c.s, W = 7 * s, Hb = 3.2 * s, R = 2.9 * s, y = c.y0;
+      koy(gov, i, c.x, y + Hb / 2, c.z, W, Hb, W, c.aci);
+      koy(kas, i, c.x, y + Hb + 0.4 * s, c.z, R, 0.8 * s, R, 0);
+      koy(kub, i, c.x, y + Hb + 0.8 * s, c.z, R, R * 0.95, R, 0);
+      // minare: köşede, gövdenin yanında
+      const ox = Math.cos(c.aci) * (W / 2 + 0.6) + Math.sin(c.aci) * (W / 2 - 0.6), oz = -Math.sin(c.aci) * (W / 2 + 0.6) + Math.cos(c.aci) * (W / 2 - 0.6);
+      const mx = c.x + ox, mz = c.z + oz, Hm = 11 * s;
+      koy(min, i, mx, y + Hm / 2, mz, s, Hm, s, 0);
+      koy(ser, i, mx, y + Hm * 0.78, mz, s, s, s, 0);
+      koy(kul, i, mx, y + Hm + 0.9 * s, mz, s, 1.8 * s, s, 0);
+      const r = W / 2 * 0.85;
+      EVLER.push({ x0: c.x - r, x1: c.x + r, z0: c.z - r, z1: c.z + r, y0: y, ust: y + Hb + 0.8 * s + R * 0.95, ad: 'cami' });
+      EVLER.push({ x0: mx - 0.5, x1: mx + 0.5, z0: mz - 0.5, z1: mz + 0.5, y0: y, ust: y + Hm + 2.7 * s, ad: 'serefe' });
+    });
+    I.mahalleCamiSayisi = n; I.mahalleCamiler = camiler;
   }
   function pencereDoku() {
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
@@ -388,7 +439,9 @@
     }
     const n = yer.length;
     const renk = ['#8a3b2e', '#e9e1cf', '#c98a5b', '#f0d8a8', '#7a5a43', '#d9c3a0', '#a4b6b0', '#e8c9c2'];
-    const gov = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.9, map: yaliDoku() }), n);
+    const yM = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.9, map: yaliDoku(), emissive: '#ffc874', emissiveMap: pencereIsik(), emissiveIntensity: 0 });
+    if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([yM, 0.9]);
+    const gov = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), yM, n);
     const catiG = new THREE.ConeGeometry(0.74, 1, 4); catiG.rotateY(PI / 4);
     const cat = new THREE.InstancedMesh(catiG, I.malz('#7b3a2a', { flatShading: true }), n);
     const o = new THREE.Object3D(), c = new THREE.Color();
@@ -566,6 +619,79 @@
       metin: 'Anadolu ve Bağdat demiryolunun başlangıç istasyonu olarak yapıldı. Deniz kıyısındaki dolgu zemine oturduğu için altına uzun ahşap kazıklar çakıldığı anlatılır.',
       benzetme: 'Anadolu\'dan gelen trenlerin İstanbul\'a açılan kapısı: yolcu trenden iner, vapura biner, karşıya geçer.',
       soru: 'Haydarpaşa ne yapısı?', siklar: ['Tren garı', 'Saray', 'Kale'], dogru: 0 },
+    // 2. aşama
+    { id: 'vapurlar', ad: 'Boğaz vapurları', yil: '1851\'den beri', r: 30,
+      metin: 'İstanbul\'da düzenli vapur seferleri 1851\'de kurulan Şirket-i Hayriye ile başladı. Bugün de vapurlar iki yaka arasında her gün on binlerce yolcu taşır. Bu maketteki vapurlar da gerçek hatlarda iskeleden iskeleye gidiyor.',
+      benzetme: 'Vapur, denizin otobüsü gibi: durakları iskeleler. İstersen güvertesine in, vapurla birlikte karşıya geç.',
+      soru: 'Düzenli vapur seferleri hangi yüzyılda başladı?', siklar: ['19. yüzyıl', '15. yüzyıl', '21. yüzyıl'], dogru: 0 },
+    { id: 'halic', ad: 'Haliç', yil: '1453', r: 45,
+      metin: 'Boynuz biçimli bu koya Altın Boynuz da denir. 1453\'te Bizans, Haliç\'in ağzını kalın bir zincirle kapattı. Fatih Sultan Mehmed de gemilerini yağlanmış kızaklar üstünde karadan, Galata\'nın arkasındaki tepelerden yürüterek Haliç\'e indirdi.',
+      benzetme: 'Kapı kilitliyse duvardan atla: zincir denizi kapatınca gemiler karadan yürüdü.',
+      soru: 'Fatih\'in gemileri Haliç\'e nasıl girdi?', siklar: ['Zinciri kırarak', 'Karadan yürütülerek', 'Denizin altından'], dogru: 1 },
+    { id: 'hipodrom', ad: 'Hipodrom ve Dikilitaş', yil: 'MÖ 1450 / MS 390', r: 30,
+      metin: 'Bizans\'ın araba yarışı alanıydı. Ortadaki Dikilitaş Mısır\'da yaklaşık 3500 yıl önce yapıldı; imparator Theodosius 390\'da buraya diktirdi. Yanında tunç Yılanlı Sütun ve taş örgü Örme Dikilitaş, kuzey ucunda Alman Çeşmesi var.',
+      benzetme: 'Hipodrom, Bizans\'ın stadyumu gibiydi: Dikilitaş da yarış pistinin ortasındaki dönüş direği hizasında duruyordu.',
+      soru: 'Dikilitaş nereden getirildi?', siklar: ['Mısır', 'Roma', 'Bursa'], dogru: 0 },
+    { id: 'kapalicarsi', ad: 'Kapalıçarşı', yil: '1460\'lar', r: 35,
+      metin: 'Fatih Sultan Mehmed döneminde iki kubbeli bedestenle başladı, yüzyıllar içinde büyüyüp 60\'tan fazla sokağı ve binlerce dükkânı olan dünyanın en eski kapalı çarşılarından biri oldu.',
+      benzetme: 'Çatısı olan bir şehir gibi: yağmur yağsa da alışveriş sürer. Bugünkü alışveriş merkezlerinin dedesi.',
+      soru: 'Kapalıçarşı\'nın çatısında ne var?', siklar: ['Kubbeler', 'Cam kule', 'Bahçe'], dogru: 0 },
+    { id: 'beyazit', ad: 'Beyazıt Kulesi', yil: '1828', r: 30,
+      metin: 'Sultan II. Mahmud yaptırdı. Şehrin tepelerinden birinde yangın gözetleme kulesiydi: bekçiler yangın görünce gündüz sepetler, gece fenerlerle hangi semtte olduğunu haber verirdi. Bugün İstanbul Üniversitesi\'nin bahçesinde.',
+      benzetme: 'Eski İstanbul\'un itfaiye radarı gibi: ahşap evlerin çok olduğu şehirde yangını erken görmek hayat kurtarırdı.',
+      soru: 'Kule ne için yapıldı?', siklar: ['Yangın gözetlemek', 'Su depolamak', 'Saat göstermek'], dogru: 0 },
+    { id: 'bozdogan', ad: 'Bozdoğan Kemeri', yil: '4. yüzyıl', r: 45,
+      metin: 'Roma imparatoru Valens döneminde bitirilen su kemeri. Şehrin dışındaki kaynaklardan gelen suyu vadinin üstünden geçirip şehre ulaştırıyordu; Osmanlı döneminde de onarılıp kullanıldı.',
+      benzetme: 'Bir köprü ama üstünden insan değil su geçer. Pompa yok: su, hafif eğimli kanalda yerçekimiyle akar.',
+      soru: 'Kemerin üstünden ne geçerdi?', siklar: ['Su', 'Tren', 'Kervan'], dogru: 0 },
+    { id: 'fatih', ad: 'Fatih Camii', yil: '1463–1470 (yeniden 1771)', r: 40,
+      metin: 'Fatih Sultan Mehmed fethin ardından yaptırdı; çevresinde medreseler, hastane, aşevi ve kütüphaneden oluşan büyük bir külliye kurdu. 1766 depreminde yıkıldı, bugünkü cami yeniden yapılan yapıdır. Fatih\'in türbesi de buradadır.',
+      benzetme: 'Külliye, fethedilen şehrin yeni mahalle merkezi gibiydi: okulu, hastanesi, aşevi bir arada.',
+      soru: 'İlk Fatih Camii neden yıkıldı?', siklar: ['Deprem', 'Sel', 'Savaş'], dogru: 0 },
+    { id: 'yavuzselim', ad: 'Yavuz Sultan Selim Camii', yil: '1522', r: 35,
+      metin: 'Kanuni Sultan Süleyman, babası Yavuz Sultan Selim adına tamamlattı. Haliç\'e bakan tepede, tek ve büyük kubbesiyle sade bir cami.',
+      benzetme: 'Tek kubbe, tek bir büyük şemsiye gibi bütün harimi örter.',
+      soru: 'Camiyi kim tamamlattı?', siklar: ['Kanuni', 'Fatih', 'II. Mahmud'], dogru: 0 },
+    { id: 'mihrimah', ad: 'Mihrimah Sultan Camii (Üsküdar)', yil: '1548', r: 30,
+      metin: 'Kanuni\'nin kızı Mihrimah Sultan için Mimar Sinan yaptı. Üsküdar iskelesinin hemen önünde olduğu için İskele Camii de denir. Önündeki geniş son cemaat yeri yolculara gölge olurdu.',
+      benzetme: 'İskeledeki bekleme salonu gibi: vapur bekleyenler revakın altında dinlenirdi.',
+      soru: 'Halk arasındaki adı ne?', siklar: ['İskele Camii', 'Mavi Cami', 'Yeni Cami'], dogru: 0 },
+    { id: 'semsipasa', ad: 'Şemsi Paşa Camii', yil: '1580', r: 25,
+      metin: 'Mimar Sinan\'ın Üsküdar kıyısındaki küçük ve zarif eseri; deniz kenarında, medresesiyle birlikte. Kubbesine kuşların konmadığı rivayet edilir; bunun kıyıdaki rüzgârla ilgili olduğu düşünülür.',
+      benzetme: 'Büyük usta küçük işi de özenle yapar: Sinan\'ın cep boyu bir şaheseri.',
+      soru: 'Şemsi Paşa Camii nerede?', siklar: ['Üsküdar kıyısında', 'Sarıyer\'de', 'Eminönü\'nde'], dogru: 0 },
+    { id: 'nusretiye', ad: 'Nusretiye Camii', yil: '1826', r: 28,
+      metin: 'Sultan II. Mahmud yaptırdı; mimarı Krikor Balyan. Adı "zafer" anlamına gelen nusret sözcüğünden. Batı etkili barok süslemeleri ve çok ince minareleriyle tanınır.',
+      benzetme: 'Minareleri o kadar ince ki iki kalem gibi göğe uzanır.',
+      soru: '"Nusret" ne demek?', siklar: ['Zafer', 'Deniz', 'Işık'], dogru: 0 },
+    { id: 'kilicalipasa', ad: 'Kılıç Ali Paşa Camii', yil: '1580', r: 28,
+      metin: 'Osmanlı donanmasının komutanı (Kaptan-ı Derya) Kılıç Ali Paşa için Mimar Sinan yaptı. Tophane kıyısında, külliyesinde hamam ve çeşme de var. Planı küçük bir Ayasofya\'yı andırır.',
+      benzetme: 'Bir denizcinin camisi: denize bakan kıyıda, donanmanın tersanesine yakın.',
+      soru: 'Kılıç Ali Paşa\'nın görevi neydi?', siklar: ['Donanma komutanı', 'Mimar', 'Tüccar'], dogru: 0 },
+    { id: 'selimiye', ad: 'Selimiye Kışlası', yil: '1800 / 1828', r: 35,
+      metin: 'III. Selim önce ahşap olarak yaptırdı, II. Mahmud taştan yeniden kurdurdu. Dört köşesinde kuleleri olan kocaman bir kare. Kırım Savaşı yıllarında hastane olarak kullanıldı; hemşireliğin öncüsü Florence Nightingale burada çalıştı.',
+      benzetme: 'İçinde avlusu olan dev bir kare kutu: köşelerindeki dört kule kutunun köşe bentleri gibi.',
+      soru: 'Kışla Kırım Savaşı\'nda ne olarak kullanıldı?', siklar: ['Hastane', 'Okul', 'Liman'], dogru: 0 },
+    { id: 'kucuksu', ad: 'Küçüksu Kasrı', yil: '1857', r: 25,
+      metin: 'Sultan Abdülmecid için Nigoğos Balyan yaptı; padişahların kısa süreli dinlenme ve av köşküydü. Göksu ve Küçüksu derelerinin Boğaz\'a döküldüğü çayırlara eskiden "Anadolu\'nun tatlı suları" denirdi.',
+      benzetme: 'Büyük saray bir ev ise kasır onun yazlık kulübesi gibi: kısa bir mola için.',
+      soru: 'Kasır ne için kullanılırdı?', siklar: ['Dinlenme ve av', 'Tersane', 'Okul'], dogru: 0 },
+    { id: 'hidiv', ad: 'Hidiv Kasrı', yil: '1907', r: 28,
+      metin: 'Mısır Hidivi Abbas Hilmi Paşa\'nın yazlık köşkü; Çubuklu sırtlarında, korunun içinde. Art nouveau üslubunda, yuvarlak bir kulesi var.',
+      benzetme: 'Tepedeki kule, köşkün Boğaz\'a bakan dürbünü gibi.',
+      soru: 'Köşk kimin için yapıldı?', siklar: ['Mısır Hidivi', 'Bizans imparatoru', 'Mimar Sinan'], dogru: 0 },
+    { id: 'yoros', ad: 'Yoros Kalesi', yil: 'Bizans / 14. yüzyıl', r: 40,
+      metin: 'Anadolu Kavağı\'nın üstündeki tepede yıkık bir kale. Bizans döneminden kalır, 14. yüzyılda Cenevizliler de kullandı, sonra Osmanlılar aldı. Boğaz\'ın Karadeniz ağzını gözetler.',
+      benzetme: 'Boğaz\'ın kuzey kapısındaki nöbetçi kulübesi: Karadeniz\'den gelen gemiyi ilk o görür.',
+      soru: 'Kale neyi gözetler?', siklar: ['Karadeniz ağzını', 'Haliç\'i', 'Marmara\'yı'], dogru: 0 },
+    { id: 'rumelifeneri', ad: 'Rumeli Feneri', yil: '1856', r: 30,
+      metin: 'Boğaz\'ın Karadeniz girişinin Avrupa yakasındaki deniz feneri; Kırım Savaşı yıllarında yapıldı. Karşısındaki Anadolu Feneri ile birlikte gece gemilere Boğaz\'ın kapısını gösterir.',
+      benzetme: 'İki fener, karanlıkta açık duran bir kapının iki yanındaki lambalar gibi.',
+      soru: 'Rumeli Feneri hangi yakada?', siklar: ['Avrupa', 'Asya', 'Adalar'], dogru: 0 },
+    { id: 'anadolufeneri', ad: 'Anadolu Feneri', yil: '1856', r: 30,
+      metin: 'Boğaz\'ın Karadeniz ağzında, Asya yakasındaki fener. Rumeli Feneri ile aynı yıllarda yapıldı; gemiler iki fenerin ışığına bakarak Boğaz\'a güvenle girer.',
+      benzetme: 'Uçak pisti ışıkları gibi: gemiye "tam buradan gir" der.',
+      soru: 'Fenerler neye yardım eder?', siklar: ['Gemilerin yolunu bulmasına', 'Saat göstermeye', 'Su taşımaya'], dogru: 0 },
   ];
   const KART_ANAHTAR = 'dronSim.istanbul.kartlar';
   const getir = () => { try { return JSON.parse(localStorage.getItem(KART_ANAHTAR)) || {}; } catch (e) { return {}; } };
@@ -628,13 +754,18 @@
   I.kur = function (ctx) {
     const { sahne, KUTULAR } = ctx;
     I.ctx = ctx;
+    // gece yanan ışıklar (fener odaları, kule ışıkları): gündüz sönük
+    ctx.isikMalz = new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.05 }); ctx.isikMalz.userData.gunduz = 0.05;
+    if (ctx.GECE) ctx.GECE.malz.push([ctx.isikMalz, 2.5]);
     poligonlar();
     const Y = window.IST_YAPILAR;
     if (Y) Y.yerAyir(I);            // yapıların yerleri: düzlük ve boş alan
     pedlerKur(sahne);               // ped düzlüklerini de arazi kurulmadan önce kaydet
     araziKur(sahne);
+    I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
     if (Y) Y.kur(I, sahne, KUTULAR);
     kentKur(sahne);
+    if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
       const y = I.YER[k.id]; if (!y) continue;
@@ -649,6 +780,7 @@
   let yakT = 0, ciz = 0;
   I.adim = function (dt, p, KUTULAR, agaclar, ucusta) {
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
+    if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
     yakT -= dt;
     if (yakT <= 0) {
       yakT = 0.2;

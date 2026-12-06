@@ -1,0 +1,380 @@
+/* =====================================================================
+   İSTANBUL HARİTASI — yaşayan Boğaz
+   Kullanıcı isteği (6 Ara 2026): "Boğazda gemiler, vapurlar, tarihi mekânlar
+   hepsi olsun; İstanbul'u gezemeyen biri için eşsiz bir deneyim olsun."
+
+     • Vapurlar gerçek hatlarda iskeleden iskeleye gider, iskelede bekler
+       (Eminönü–Kadıköy, Karaköy–Haydarpaşa, Beşiktaş–Üsküdar, Kabataş–Üsküdar,
+       Boğaz hattı: Eminönü → Beşiktaş → Kanlıca → Sarıyer → Rumeli Kavağı → Anadolu Kavağı).
+     • Tankerler ve yük gemileri Boğaz'ın ortasından, sağdan seyir kuralıyla geçer.
+     • Balıkçı tekneleri, yelkenliler, sürat tekneleri kıyıya yakın dolaşır.
+     • Martılar vapurların peşinden uçar.
+   Her tekne tipi tek bir InstancedMesh (köşe renkli): onlarca tekne birkaç çizim çağrısı.
+   Gemilere çarpılır; vapurun güvertesine inen dron vapurla birlikte gider.
+   Gemiler marka/şirket adı taşımaz; renkler genel.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const D = {};
+  const PI = Math.PI;
+  let I = null;
+
+  /* ---------- köşe renkli parça birleştirici ---------- */
+  function Govde() { this.p = []; this.n = []; this.c = []; }
+  Govde.prototype.ekle = function (geo, renk, x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) {
+    const g = (geo.index ? geo.toNonIndexed() : geo.clone());
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(sx, sy, sz));
+    g.applyMatrix4(m); g.computeVertexNormals();
+    const c = new THREE.Color(renk).convertSRGBToLinear(), P = g.attributes.position.array, N = g.attributes.normal.array;
+    for (let i = 0; i < P.length; i++) { this.p.push(P[i]); this.n.push(N[i]); }
+    for (let i = 0; i < P.length / 3; i++) this.c.push(c.r, c.g, c.b);
+    return this;
+  };
+  Govde.prototype.kutu = function (w, h, d, x, y, z, renk) { return this.ekle(new THREE.BoxGeometry(w, h, d), renk, x, y + h / 2, z); };
+  Govde.prototype.geo = function () {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.computeBoundingSphere(); return g;
+  };
+  // gemi gövdesi: sivri baş, küt kıç (yerel +x baş)
+  function gemiKesit(L, B, H, bas = 0.22) {
+    const s = new THREE.Shape(), l = L / 2, b = B / 2;
+    s.moveTo(-l, -b * 0.92); s.lineTo(l - L * bas, -b); s.quadraticCurveTo(l, -b * 0.55, l, 0); s.quadraticCurveTo(l, b * 0.55, l - L * bas, b); s.lineTo(-l, b * 0.92); s.lineTo(-l, -b * 0.92);
+    const g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: false }); g.rotateX(-PI / 2); return g;   // y: 0 → H
+  }
+
+  /* ---------- tekne modelleri (maket metresi, yerel +x baş) ---------- */
+  const MODEL = {
+    vapur() {   // Boğaz vapuru: 14 m (gerçek ~70 m, 1:5)
+      const G = new Govde();
+      G.ekle(gemiKesit(14, 3.4, 0.9, 0.18), '#22272c', 0, -0.4, 0);
+      G.ekle(gemiKesit(14, 3.5, 0.55, 0.18), '#f4f3ef', 0, 0.5, 0);
+      G.kutu(10.5, 0.9, 3.1, -0.6, 1.05, 0, '#f4f3ef'); G.kutu(10.6, 0.32, 3.15, -0.6, 1.35, 0, '#2b3b4a');   // alt salon ve pencere bandı
+      G.kutu(8, 0.8, 2.8, -1, 1.95, 0, '#f4f3ef'); G.kutu(8.1, 0.28, 2.85, -1, 2.2, 0, '#2b3b4a');            // üst salon
+      G.kutu(9, 0.1, 3.3, -0.8, 2.75, 0, '#e3e0d8');                                                          // üst güverte
+      G.kutu(1.4, 0.7, 2.2, 3.4, 2.85, 0, '#f4f3ef'); G.kutu(1.45, 0.25, 2.25, 3.4, 3.1, 0, '#2b3b4a');       // kaptan köşkü
+      G.ekle(new THREE.CylinderGeometry(0.42, 0.5, 1.5, 12), '#f2c230', -1.2, 3.5, 0); G.ekle(new THREE.CylinderGeometry(0.44, 0.44, 0.35, 12), '#1d1f22', -1.2, 4.38, 0);   // baca
+      G.ekle(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5), '#ddd', 4.2, 3.6, 0);
+      return { geo: G.geo(), L: 14, B: 3.5, H: 2.85, olcek: 1 };
+    },
+    tanker() {   // 32 m (gerçek ~190 m, 1:6)
+      const G = new Govde();
+      G.ekle(gemiKesit(32, 5.4, 1.2, 0.14), '#8f2d24', 0, -0.9, 0);
+      G.ekle(gemiKesit(32, 5.5, 1.3, 0.14), '#1f2a33', 0, 0.3, 0);
+      G.kutu(22, 0.12, 5.0, 2, 1.6, 0, '#5d6b45');                                       // güverte
+      for (let x = -6; x <= 12; x += 3) G.kutu(0.25, 0.4, 4.2, x, 1.72, 0, '#c9c3b5');    // boru köprüleri
+      G.kutu(22, 0.22, 0.3, 2, 1.8, 0, '#d7d1c4');
+      G.kutu(5, 4.2, 4.6, -12.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 4; k++) G.kutu(5.05, 0.22, 4.65, -12.5, 2.3 + k * 0.95, 0, '#2e3a44');
+      G.kutu(1.4, 0.3, 6, -11, 5.4, 0, '#f1efe9');                                        // köprü kanatları
+      G.kutu(1.4, 2.2, 1.6, -14, 5.8, 0, '#d9d4c8'); G.kutu(1.45, 0.5, 1.65, -14, 7.6, 0, '#1d1f22');   // baca
+      return { geo: G.geo(), L: 32, B: 5.5, H: 1.8, olcek: 1 };
+    },
+    konteyner() {   // 34 m
+      const G = new Govde();
+      G.ekle(gemiKesit(34, 5.6, 1.1, 0.16), '#7d2a22', 0, -0.9, 0);
+      G.ekle(gemiKesit(34, 5.7, 1.4, 0.16), '#20406a', 0, 0.2, 0);
+      const renk = ['#c0392b', '#2e86c1', '#d68910', '#1e8449', '#7f8c8d', '#a04000', '#f4f6f6', '#5b2c6f'];
+      let i = 0;
+      for (let x = -9; x <= 13; x += 2.5) for (let z = -2; z <= 2; z += 1.0) { const h = 1 + ((i * 7) % 3) * 0.55; G.kutu(2.3, h, 0.95, x, 1.6, z, renk[(i++ * 5) % renk.length]); }
+      G.kutu(4, 3.8, 5.0, -13.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 3; k++) G.kutu(4.05, 0.22, 5.05, -13.5, 2.4 + k * 0.95, 0, '#2e3a44');
+      G.kutu(1.2, 2, 1.4, -15.4, 5.4, 0, '#20406a');
+      return { geo: G.geo(), L: 34, B: 5.7, H: 1.6, olcek: 1 };
+    },
+    balikci() {   // 4,5 m ahşap balıkçı teknesi
+      const G = new Govde();
+      G.ekle(gemiKesit(4.5, 1.6, 0.7, 0.3), '#2f6db3', 0, -0.25, 0);
+      G.ekle(gemiKesit(4.5, 1.65, 0.18, 0.3), '#f2efe6', 0, 0.45, 0);
+      G.kutu(1.3, 0.9, 1.1, -0.6, 0.5, 0, '#f2efe6'); G.kutu(1.35, 0.25, 1.15, -0.6, 1.0, 0, '#3a4a58'); G.kutu(1.5, 0.08, 1.3, -0.6, 1.4, 0, '#b5553a');
+      G.ekle(new THREE.CylinderGeometry(0.03, 0.03, 1.8, 4), '#8a6a45', 0.9, 1.3, 0);
+      return { geo: G.geo(), L: 4.5, B: 1.65, H: 0.6, olcek: 1 };
+    },
+    yelkenli() {   // 5 m yelkenli
+      const G = new Govde();
+      G.ekle(gemiKesit(5, 1.6, 0.6, 0.35), '#f6f6f4', 0, -0.3, 0);
+      G.kutu(1.6, 0.35, 1.0, -0.6, 0.3, 0, '#e7e3d8');
+      G.ekle(new THREE.CylinderGeometry(0.04, 0.05, 5.2, 5), '#cfd3d6', 0.3, 2.9, 0);
+      const yelken = new THREE.BufferGeometry(); yelken.setAttribute('position', new THREE.Float32BufferAttribute([0.35, 0.55, 0, 0.35, 5.3, 0, -1.9, 0.55, 0, 0.35, 0.55, 0, -1.9, 0.55, 0, 0.35, 5.3, 0], 3));
+      G.ekle(yelken, '#fbfaf5', 0, 0, 0.02);
+      const flok = new THREE.BufferGeometry(); flok.setAttribute('position', new THREE.Float32BufferAttribute([0.35, 4.8, 0, 2.4, 0.4, 0, 0.35, 0.6, 0, 0.35, 4.8, 0, 0.35, 0.6, 0, 2.4, 0.4, 0], 3));
+      G.ekle(flok, '#f0f3f7', 0, 0, -0.02);
+      return { geo: G.geo(), L: 5, B: 1.6, H: 0.4, olcek: 1, cift: true };
+    },
+    surat() {   // 3,5 m sürat teknesi
+      const G = new Govde();
+      G.ekle(gemiKesit(3.5, 1.3, 0.5, 0.4), '#f6f6f4', 0, -0.2, 0);
+      G.kutu(1.2, 0.08, 1.15, -0.6, 0.3, 0, '#9a7a55'); G.kutu(0.6, 0.35, 1.0, 0.4, 0.3, 0, '#5a7690');
+      return { geo: G.geo(), L: 3.5, B: 1.3, H: 0.3, olcek: 1 };
+    },
+  };
+
+  /* ---------- Boğaz'ın orta hattı (haritadan hesaplanır) ---------- */
+  let ORTA = [];
+  function ortaHat() {
+    ORTA = [];
+    let onceki = null;
+    const [, zBas] = I.P(41.012, 29.0), [, zSon] = I.P(41.245, 29.11);
+    for (let z = zBas; z >= zSon; z -= 12) {
+      // bu enlemdeki su aralıklarını bul, öncekine en yakın olanı seç
+      const araliklar = []; let bas = null;
+      for (let x = -150; x <= 1450; x += 3) {
+        const su = I.suMu(x, z);
+        if (su && bas == null) bas = x; if (!su && bas != null) { araliklar.push([bas, x]); bas = null; }
+      }
+      if (bas != null) araliklar.push([bas, 1450]);
+      const genis = araliklar.filter((a) => a[1] - a[0] > 25);
+      if (!genis.length) continue;
+      let sec = genis[0];
+      if (onceki) { let en = 1e9; for (const a of genis) { const m = (a[0] + a[1]) / 2, d = Math.abs(m - onceki[0]); if (d < en) { en = d; sec = a; } } }
+      else { sec = genis.reduce((e, a) => (a[1] - a[0] > e[1] - e[0] ? a : e)); }
+      const w = Math.min(sec[1] - sec[0], 400), x = onceki && sec[1] - sec[0] > 400 ? Math.min(Math.max(onceki[0], sec[0] + 60), sec[1] - 60) : (sec[0] + sec[1]) / 2;
+      onceki = [x, z, w]; ORTA.push(onceki);
+    }
+    // güneyde Marmara'ya açılış (Kadıköy önü) ve kuzeyde Karadeniz
+    const g = ORTA[0]; ORTA.unshift([g[0] - 40, g[1] + 180, 300], [g[0] - 20, g[1] + 90, 300]);
+    const k = ORTA[ORTA.length - 1]; ORTA.push([k[0] + 60, k[1] - 120, 300], [k[0] + 120, k[1] - 260, 300]);
+  }
+  // iki nokta arası, karaya değmeyen yol: gerekirse orta hat üzerinden
+  function yol(A, B) {
+    const temiz = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 6; s < L - 6; s += 4) { const t = s / L; if (!I.suMu(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; } return true; };
+    if (temiz(A, B)) return [A, B];
+    const yak = (p) => { let e = 1e9, j = 0; ORTA.forEach((o, i) => { const d = Math.hypot(o[0] - p[0], o[1] - p[1]); if (d < e) { e = d; j = i; } }); return j; };
+    const a = yak(A), b = yak(B), P = [A];
+    const adim = a <= b ? 1 : -1;
+    for (let i = a; i !== b + adim; i += adim) P.push([ORTA[i][0], ORTA[i][1]]);
+    P.push(B);
+    // gereksiz ara noktaları at
+    for (let i = 1; i < P.length - 1;) { if (temiz(P[i - 1], P[i + 1])) P.splice(i, 1); else i++; }
+    return P;
+  }
+
+  /* ---------- iskeleler ---------- */
+  const ISKELE = {
+    eminonu: [41.0185, 28.9745], karakoy: [41.0222, 28.9790], kabatas: [41.0335, 28.9940], besiktas: [41.0415, 29.0070],
+    uskudar: [41.0262, 29.0150], kadikoy: [40.9925, 29.0215], haydarpasa: [40.9990, 29.0120], kanlica: [41.0990, 29.0675],
+    sariyer: [41.1670, 29.0560], rkavak: [41.1815, 29.0745], akavak: [41.1770, 29.0880], bebek: [41.0770, 29.0440], cengelkoy: [41.0510, 29.0520],
+  };
+  const ISK = {};
+  function iskeleKur(sahne) {
+    const m = I.malz('#6b5a48'), cati = I.malz('#d9d4c8');
+    for (const [ad, ll] of Object.entries(ISKELE)) {
+      const [x, z] = I.P(...ll), k = I.kiyiNokta(x, z);
+      const uc = [k.x + k.nx * 9, k.z + k.nz * 9];   // vapurun yanaştığı nokta
+      ISK[ad] = { x: uc[0], z: uc[1], tx: k.tx, tz: k.tz, aci: Math.atan2(-k.nz, k.nx) };
+      // iskele: kıyıdan denize uzanan ahşap platform ve bekleme salonu
+      const g = new THREE.Group();
+      const L = 8, aci = Math.atan2(-k.nz, k.nx);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(L, 0.4, 4), m); p.position.set(k.x + k.nx * L / 2, 0.35, k.z + k.nz * L / 2); p.rotation.y = aci; g.add(p);
+      const s = new THREE.Mesh(new THREE.BoxGeometry(3, 1.6, 3.4), I.malz('#efe6d4')); s.position.set(k.x + k.nx * 2, 1.35, k.z + k.nz * 2); s.rotation.y = aci; g.add(s);
+      const c = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 4), cati); c.position.set(k.x + k.nx * 2, 2.3, k.z + k.nz * 2); c.rotation.y = aci; g.add(c);
+      sahne.add(I.birlestir(g, false));
+      I.donukKutu(I.ctx.KUTULAR, k.x + k.nx * L / 2, k.z + k.nz * L / 2, L, 4, aci, 0, 0.55, 'iskele');
+      I.donukKutu(I.ctx.KUTULAR, k.x + k.nx * 2, k.z + k.nz * 2, 3, 3.4, aci, 0, 2.4, 'iskele');
+    }
+  }
+
+  /* ---------- tekneler ---------- */
+  const TEKNE = [];   // { tip, x, z, yaw, v, yol, i, bekle, ... }
+  const TIPLER = {};
+  function tipKur(sahne, ad, n) {
+    const m = MODEL[ad]();
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: m.cift ? THREE.DoubleSide : THREE.FrontSide });
+    const im = new THREE.InstancedMesh(m.geo, mat, n); im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false;
+    sahne.add(im); TIPLER[ad] = Object.assign(m, { im, say: 0 });
+  }
+  function tekneEkle(tip, o) { const T = TIPLER[tip]; const t = Object.assign({ tip, idx: T.say++, x: 0, z: 0, yaw: 0, v: 0, sallan: Math.random() * 6 }, o); TEKNE.push(t); return t; }
+
+  // vapur hatları: [iskele adları], gidiş-dönüş
+  const HATLAR = [
+    ['eminonu', 'kadikoy'], ['karakoy', 'haydarpasa', 'kadikoy'], ['besiktas', 'uskudar'], ['kabatas', 'uskudar'], ['eminonu', 'uskudar'],
+    ['eminonu', 'besiktas', 'cengelkoy', 'bebek', 'kanlica', 'sariyer', 'rkavak', 'akavak'],
+    ['akavak', 'rkavak', 'sariyer', 'kanlica', 'bebek', 'besiktas', 'karakoy'],
+  ];
+  function hatYolu(adlar, hi) {
+    const kay = ((hi % 3) - 1) * 6;   // aynı iskeleyi kullanan hatlar yan yana yanaşsın
+    const P = [];
+    const tum = adlar.concat(adlar.slice(0, -1).reverse());   // gidiş + dönüş
+    for (let i = 0; i + 1 < tum.length; i++) {
+      const A = ISK[tum[i]], B = ISK[tum[i + 1]];
+      const y = yol([A.x + A.tx * kay, A.z + A.tz * kay], [B.x + B.tx * kay, B.z + B.tz * kay]);
+      for (let j = i === 0 ? 0 : 1; j < y.length; j++) P.push({ x: y[j][0], z: y[j][1], durak: j === y.length - 1 || (i === 0 && j === 0) });
+    }
+    P.pop();   // son nokta ilk iskeleyle aynı: döngü
+    return P;
+  }
+  function yolUzunluk(P) { let L = 0; const S = [0]; for (let i = 1; i <= P.length; i++) { const a = P[i - 1], b = P[i % P.length]; L += Math.hypot(b.x - a.x, b.z - a.z); S.push(L); } return { L, S }; }
+
+  D.kur = function (I_, sahne) {
+    I = I_;
+    ortaHat();
+    iskeleKur(sahne);
+    tipKur(sahne, 'vapur', 12); tipKur(sahne, 'tanker', 4); tipKur(sahne, 'konteyner', 4);
+    tipKur(sahne, 'balikci', 18); tipKur(sahne, 'yelkenli', 12); tipKur(sahne, 'surat', 6);
+    // vapurlar: her hatta 1–2 vapur, yol boyunca aralıklı
+    HATLAR.forEach((h, hi) => {
+      const P = hatYolu(h, hi), U = yolUzunluk(P), n = h.length > 3 ? 2 : (hi < 2 ? 2 : 1);
+      for (let k = 0; k < n && TIPLER.vapur.say < 12; k++) tekneEkle('vapur', { yol: P, U, s: U.L * k / n, v: 3.2, bekle: 0 });
+    });
+    // büyük gemiler: orta hattın iki yanında, kuzeye ve güneye
+    const O = ORTA.map((o) => ({ x: o[0], z: o[1] })), UO = yolUzunluk(O.concat(O.slice(1, -1).reverse()));
+    void UO;
+    const gemi = (tip, yon, s0) => tekneEkle(tip, { orta: true, yon, s: s0, v: 2.6 + Math.random() * 0.6 });
+    gemi('tanker', 1, 0.05); gemi('konteyner', 1, 0.45); gemi('tanker', -1, 0.3); gemi('konteyner', -1, 0.75);
+    gemi('tanker', 1, 0.8); gemi('konteyner', -1, 0.1); gemi('konteyner', 1, 0.25); gemi('tanker', -1, 0.6);
+    // küçük tekneler: kıyıya yakın, yavaşça dolaşır
+    const kucuk = (tip, n, v) => {
+      for (let i = 0; i < n; i++) {
+        const o = ORTA[2 + Math.floor(Math.random() * (ORTA.length - 4))];
+        const yan = (Math.random() < 0.5 ? -1 : 1) * o[2] * (0.22 + Math.random() * 0.18);
+        tekneEkle(tip, { gezgin: true, mx: o[0] + yan, mz: o[1], r: 8 + Math.random() * 25, a: Math.random() * 6, v, x: o[0] + yan, z: o[1] });
+      }
+    };
+    kucuk('balikci', 18, 0.9); kucuk('yelkenli', 12, 1.3); kucuk('surat', 6, 5);
+    // dümen suyu: teknelerin arkasında beyaz köpük
+    const izG = new THREE.PlaneGeometry(1, 1); izG.rotateX(-PI / 2); izG.translate(-0.5, 0, 0);
+    // köpük dokusu: teknenin dibinde yoğun, geride solan V biçimi (u=1 tekne tarafı)
+    const izC = document.createElement('canvas'); izC.width = 128; izC.height = 64;
+    const izX = izC.getContext('2d'), izV = izX.createImageData(128, 64);
+    for (let yy = 0; yy < 64; yy++) for (let xx = 0; xx < 128; xx++) {
+      const u = xx / 127, v = Math.abs(yy / 63 - 0.5) * 2, kol = 0.35 + 0.65 * u;   // V kolları
+      const kenar = Math.exp(-Math.pow((v - kol * 0.85) / 0.12, 2)), orta = Math.exp(-Math.pow(v / (0.25 + 0.3 * u), 2)) * u;
+      const a = Math.min(1, (kenar * 0.9 + orta * 0.8) * Math.pow(u, 1.3)) * (0.75 + 0.25 * Math.random());
+      const k = (yy * 128 + xx) * 4; izV.data[k] = izV.data[k + 1] = izV.data[k + 2] = 255; izV.data[k + 3] = a * 255;
+    }
+    izX.putImageData(izV, 0, 0);
+    const izM = new THREE.MeshBasicMaterial({ color: '#ffffff', map: new THREE.CanvasTexture(izC), transparent: true, opacity: 0.8, depthWrite: false });
+    D.iz = new THREE.InstancedMesh(izG, izM, TEKNE.length); D.iz.frustumCulled = false; D.iz.renderOrder = 2; sahne.add(D.iz);
+    // gece: vapur pencereleri ve gemi seyir fenerleri
+    const isikM = new THREE.MeshStandardMaterial({ color: '#ffe9b0', emissive: '#ffd27a', emissiveIntensity: 0 });
+    if (I.ctx.GECE) I.ctx.GECE.malz.push([isikM, 2.2]);
+    D.fener = new THREE.InstancedMesh(new THREE.SphereGeometry(0.22, 6, 4), isikM, TEKNE.length * 2); D.fener.frustumCulled = false; sahne.add(D.fener);
+    martiKur(sahne);
+    for (const t of TEKNE) konumla(t, 0.01);
+    guncelleMatris();
+  };
+
+  /* ---------- hareket ---------- */
+  const _o = new THREE.Object3D();
+  function yoldaNokta(P, U, s) {
+    s = ((s % U.L) + U.L) % U.L;
+    let i = 0; while (i < P.length - 1 && U.S[i + 1] < s) i++;
+    const a = P[i], b = P[(i + 1) % P.length], L = U.S[i + 1] - U.S[i] || 1, t = (s - U.S[i]) / L;
+    return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, yaw: Math.atan2(-(b.z - a.z), b.x - a.x), i, kalan: U.S[i + 1] - s, sonraki: b };
+  }
+  function ortaNokta(t) {   // t: 0 güney ucu → 1 kuzey ucu; yon: +1 kuzeye
+    const n = ORTA.length - 1, f = Math.min(n - 0.001, Math.max(0, t * n)), i = Math.floor(f), u = f - i;
+    const a = ORTA[i], b = ORTA[i + 1];
+    const x = a[0] + (b[0] - a[0]) * u, z = a[1] + (b[1] - a[1]) * u, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    return { x, z, dx: dx / L, dz: dz / L, w: a[2] + (b[2] - a[2]) * u };
+  }
+  let ORTA_L = 0;
+  function konumla(t, dt) {
+    if (t.yol) {
+      if (t.bekle > 0) { t.bekle -= dt; t.hiz = 0; return; }
+      const n = yoldaNokta(t.yol, t.U, t.s);
+      // iskeleye yaklaşırken yavaşla, yanaşınca bekle
+      const yav = n.sonraki.durak ? Math.min(1, Math.max(0.18, n.kalan / 14)) : 1;
+      t.hiz = t.v * yav;
+      t.s += t.hiz * dt;
+      const m = yoldaNokta(t.yol, t.U, t.s);
+      if (n.sonraki.durak && m.i !== n.i) t.bekle = 9 + Math.random() * 5;
+      t.x = m.x; t.z = m.z;
+      let fark = m.yaw - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.2);
+    } else if (t.orta) {
+      if (!ORTA_L) for (let i = 1; i < ORTA.length; i++) ORTA_L += Math.hypot(ORTA[i][0] - ORTA[i - 1][0], ORTA[i][1] - ORTA[i - 1][1]);
+      t.s += t.yon * t.v * dt / ORTA_L;
+      if (t.s > 1) t.s -= 1; if (t.s < 0) t.s += 1;   // uçlarda sisin içinde öbür uca döner
+      const o = ortaNokta(t.s), yan = Math.min(o.w * 0.2, 45) * t.yon;   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
+      t.x = o.x - o.dz * yan; t.z = o.z + o.dx * yan;
+      const hedef = Math.atan2(-o.dz * t.yon, o.dx * t.yon); let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 0.6);
+      t.hiz = t.v;
+    } else if (t.gezgin) {
+      t.a += t.v * dt / t.r;
+      const nx = t.mx + Math.cos(t.a) * t.r, nz = t.mz + Math.sin(t.a) * t.r * 0.6;
+      if (I.suMu(nx, nz) && I.kiyiUzak(nx, nz) > 4) { t.yaw = Math.atan2(-(nz - t.z), nx - t.x); t.x = nx; t.z = nz; } else { t.a += PI; }
+      t.hiz = t.v;
+    }
+  }
+  function guncelleMatris(zaman = 0) {
+    for (const ad in TIPLER) TIPLER[ad].im.count = TIPLER[ad].say;
+    let f = 0;
+    TEKNE.forEach((t, i) => {
+      const T = TIPLER[t.tip], sal = Math.sin(zaman * 1.3 + t.sallan) * (T.L < 6 ? 0.05 : 0.015);
+      _o.position.set(t.x, 0.05 + Math.sin(zaman * 1.7 + t.sallan) * 0.04, t.z); _o.rotation.set(sal, t.yaw, 0, 'YXZ'); _o.scale.set(1, 1, 1); _o.updateMatrix();
+      T.im.setMatrixAt(t.idx, _o.matrix);
+      // dümen suyu: hızla uzar
+      const L = (t.hiz || 0) * (T.L > 20 ? 5 : 4) + 0.01;
+      _o.position.set(t.x - Math.cos(t.yaw) * T.L * 0.45, 0.06, t.z + Math.sin(t.yaw) * T.L * 0.45); _o.rotation.set(0, t.yaw, 0); _o.scale.set(L, 1, T.B * 2.6); _o.updateMatrix(); D.iz.setMatrixAt(i, _o.matrix);
+      // fenerler: direk tepesi ve kıç
+      _o.scale.set(1, 1, 1); _o.rotation.set(0, 0, 0);
+      const yuk = t.tip === 'vapur' ? 4.3 : t.tip === 'tanker' || t.tip === 'konteyner' ? 8 : t.tip === 'yelkenli' ? 5.5 : 1.6;
+      _o.position.set(t.x + Math.cos(t.yaw) * T.L * 0.3, yuk, t.z - Math.sin(t.yaw) * T.L * 0.3); _o.updateMatrix(); D.fener.setMatrixAt(f++, _o.matrix);
+      _o.position.set(t.x - Math.cos(t.yaw) * T.L * 0.48, 1.2, t.z + Math.sin(t.yaw) * T.L * 0.48); _o.updateMatrix(); D.fener.setMatrixAt(f++, _o.matrix);
+    });
+    for (const ad in TIPLER) TIPLER[ad].im.instanceMatrix.needsUpdate = true;
+    D.iz.instanceMatrix.needsUpdate = true; D.fener.instanceMatrix.needsUpdate = true;
+  }
+
+  /* ---------- martılar ---------- */
+  let MARTI = null; const KUS = [];
+  function martiKur(sahne) {
+    // V biçimli kanat: iki üçgen, kanat çırpması y ölçeğiyle
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.25, 0.08, 0.9, 0.2, 0, 0.1, 0, 0, 0, 0.2, 0, -0.1, -0.25, 0.08, -0.9, -0.3, 0, 0, 0.45, 0.02, 0, 0.1, 0.03, 0.1, -0.3, 0, 0, 0.1, 0.03, -0.1, 0.45, 0.02, 0], 3));
+    g.computeVertexNormals();
+    MARTI = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#f4f4f2', side: THREE.DoubleSide, roughness: 0.8 }), 90);
+    MARTI.frustumCulled = false; sahne.add(MARTI);
+    const vapurlar = TEKNE.filter((t) => t.tip === 'vapur');
+    for (let i = 0; i < 90; i++) {
+      const izle = i < 48 ? vapurlar[i % vapurlar.length] : null;
+      const o = ORTA[Math.floor(Math.random() * ORTA.length)];
+      KUS.push({ izle, mx: o[0], mz: o[1], r: 3 + Math.random() * 7, y: 4 + Math.random() * 6, a: Math.random() * 6, w: (0.5 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1), faz: Math.random() * 6 });
+    }
+  }
+  function martiAdim(dt, zaman) {
+    KUS.forEach((k, i) => {
+      k.a += k.w * dt;
+      const mx = k.izle ? k.izle.x - Math.cos(k.izle.yaw) * 6 : k.mx, mz = k.izle ? k.izle.z + Math.sin(k.izle.yaw) * 6 : k.mz;
+      const x = mx + Math.cos(k.a) * k.r, z = mz + Math.sin(k.a) * k.r, y = k.y + Math.sin(zaman * 0.7 + k.faz) * 0.8;
+      _o.position.set(x, y, z); _o.rotation.set(0, -k.a + (k.w > 0 ? -PI / 2 : PI / 2), Math.sin(zaman * 0.9 + k.faz) * 0.25);
+      const c = Math.sin(zaman * 9 + k.faz); _o.scale.set(1, 0.4 + c * 1.6, 1); _o.updateMatrix(); MARTI.setMatrixAt(i, _o.matrix);
+    });
+    MARTI.instanceMatrix.needsUpdate = true;
+  }
+
+  /* ---------- her kare ---------- */
+  let zaman = 0;
+  const GEMI_KUTU = [];
+  D.adim = function (dt, p, KUTULAR) {
+    zaman += dt;
+    const once = new Map();
+    for (const t of TEKNE) { once.set(t, [t.x, t.z, t.yaw]); konumla(t, dt); }
+    guncelleMatris(zaman);
+    martiAdim(dt, zaman);
+    // çarpışma: dronun yakınındaki teknelere kutu (güverteye inilebilir)
+    for (let i = KUTULAR.length - 1; i >= 0; i--) if (KUTULAR[i].gemi) KUTULAR.splice(i, 1);
+    GEMI_KUTU.length = 0;
+    for (const t of TEKNE) {
+      const T = TIPLER[t.tip];
+      if (Math.abs(t.x - p.x) > T.L + 10 || Math.abs(t.z - p.z) > T.L + 10) continue;
+      const bas = KUTULAR.length;
+      I.donukKutu(KUTULAR, t.x, t.z, T.L * 0.92, T.B * 0.85, t.yaw, -1, T.H + 0.05, t.tip === 'vapur' ? 'vapur' : 'gemi');
+      for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].gemi = true; KUTULAR[j].tekne = t; }
+    }
+    // güvertedeki dron tekneyle birlikte gider
+    if (typeof uc !== 'undefined' && uc && uc.yerde && !uc.dustu) {
+      for (const t of TEKNE) {
+        const T = TIPLER[t.tip], o = once.get(t);
+        const c = Math.cos(o[2]), s = Math.sin(o[2]), dx = p.x - o[0], dz = p.z - o[1];
+        const lx = dx * c - dz * s, lz = dx * s + dz * c;   // teknenin yerel ekseni
+        if (Math.abs(lx) < T.L * 0.46 && Math.abs(lz) < T.B * 0.45 && p.y < T.H + 1.2) {
+          const dy = t.yaw - o[2], c2 = Math.cos(t.yaw), s2 = Math.sin(t.yaw);
+          p.x = t.x + lx * c2 + lz * s2; p.z = t.z - lx * s2 + lz * c2; uc.yaw += dy;
+          if (uc._son) uc._son.copy(p);   // tekneyle taşınmak ışınlanma sayılmasın
+          D.uzerinde = t; break;
+        }
+      }
+    } else D.uzerinde = null;
+  };
+  D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE;
+  window.IST_DENIZ = D;
+})();
