@@ -313,8 +313,15 @@
   parkEkle(41.1050, 29.0770, 35);   // Mihrabat Korusu
 
   /* ---------- kent dokusu: binalar, yalılar, ağaçlar ---------- */
-  const BOS = [];   // [x, z, yarıçap]: simge yapıların çevresi (bina dikilmez)
-  I.bosBirak = (x, z, r) => BOS.push([x, z, r]);
+  // boş bırakılacak daireler (simge yapı çevresi, köprü ayakları, yollar): 20 m'lik ızgarada tutulur, sorgu hızlı kalır
+  const BOS_IZ = new Map(), BOS_H = 20;
+  I.bosBirak = (x, z, r) => {
+    const q = [x, z, r];
+    for (let i = Math.floor((x - r) / BOS_H); i <= Math.floor((x + r) / BOS_H); i++) for (let j = Math.floor((z - r) / BOS_H); j <= Math.floor((z + r) / BOS_H); j++) {
+      const k = i * 100003 + j; let l = BOS_IZ.get(k); if (!l) BOS_IZ.set(k, l = []); l.push(q);
+    }
+  };
+  I.bosMu = (x, z, k = 1) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] * k); };
   const EVLER = [];  // çarpışma: { x0, x1, z0, z1, y0, ust }
   const AGACLAR = [];
   function kentKur(sahne) {
@@ -327,7 +334,7 @@
       const zy = I.zemin(jx, jz); if (zy.su) continue;
       const ky = kentYogun(jx, jz); if (rnd() > ky) continue;
       if (ormanMi(jx, jz, d / I.OLCEK)) continue;
-      if (BOS.some((q) => Math.hypot(jx - q[0], jz - q[1]) < q[2])) continue;
+      if (I.bosMu(jx, jz)) continue;
       if (Math.hypot(jx, jz) < 30) continue;   // başlangıç pedi
       // eğim: tepenin yamacında temel gömülür
       const y0 = Math.min(zy.y, I.zemin(jx + 3, jz).y, I.zemin(jx - 3, jz).y, I.zemin(jx, jz + 3).y, I.zemin(jx, jz - 3).y) - 0.3;
@@ -432,7 +439,7 @@
           const px = a[0] + tx * s, pz = a[1] + tz * s;
           if (I.suMu(px + nx * 6, pz + nz * 6)) { nx = -nx; nz = -nz; }
           const x = px + nx * 4.2, z = pz + nz * 4.2;
-          if (I.suMu(x, z) || BOS.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2])) continue;
+          if (I.suMu(x, z) || I.bosMu(x, z)) continue;
           yer.push({ x, z, aci: Math.atan2(nx, nz), w: 4.5 + rnd() * 3, d: 3.2 + rnd() * 1.4, h: 1.6 + ((rnd() * 2) | 0) * 0.8 });
         }
       }
@@ -471,7 +478,7 @@
       const d = I.uzak(x, z); if (d * I.OLCEK < 30) continue;
       const orman = ormanMi(x, z, d), ky = kentYogun(x, z);
       if (!orman && rnd() > 0.08 + (1 - ky) * 0.35) continue;
-      if (BOS.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] * 0.8) || Math.hypot(x, z) < 14) continue;
+      if (I.bosMu(x, z, 0.8) || Math.hypot(x, z) < 14) continue;
       yer.push({ x, z, y: zy.y, s: 0.8 + rnd() * 0.9, kozalak: rnd() < 0.35 });
     }
     const n = yer.length;
@@ -764,7 +771,10 @@
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
     if (Y) Y.kur(I, sahne, KUTULAR);
+    I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };
+    if (window.IST_TRAFIK) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
     kentKur(sahne);
+    if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
@@ -781,6 +791,7 @@
   I.adim = function (dt, p, KUTULAR, agaclar, ucusta) {
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
+    if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
     yakT -= dt;
     if (yakT <= 0) {
       yakT = 0.2;
