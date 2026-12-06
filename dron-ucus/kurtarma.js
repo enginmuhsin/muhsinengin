@@ -52,7 +52,7 @@
   const yerler = () => sehirModu ? (YERLER_S || (YERLER_S = SEHIR.saklanma())) : (YERLER || (YERLER = yerleriUret()));
   function yerleriUret() {
     const Y = [], kasabada = (x, z) => x > -144 && x < -18 && z > -82 && z < 28;
-    const icerde = (x, z, p = 0.3) => KUTULAR.some((k) => x > k.x0 - p && x < k.x1 + p && z > k.z0 - p && z < k.z1 + p);
+    const icerde = (x, z, p = 0.3) => KUTULAR.some((k) => !k.zemin && !k.hareketli && x > k.x0 - p && x < k.x1 + p && z > k.z0 - p && z < k.z1 + p);
     const ekle = (x, z, y, tur, ad) => { if (kasabada(x, z)) Y.push({ x, z, y, tur, ad }); };
     for (const k of KUTULAR) {
       const cx = (k.x0 + k.x1) / 2, cz = (k.z0 + k.z1) / 2, w = k.x1 - k.x0, d = k.z1 - k.z0;

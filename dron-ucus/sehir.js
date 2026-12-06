@@ -202,21 +202,61 @@
   }
   function filoGuncelle() { for (const p of parcalar) p.im.instanceMatrix.needsUpdate = true; if (taksiler) taksiler.im.instanceMatrix.needsUpdate = true; }
 
-  /* ---------- trafik: caddelerde akan arabalar (sağdan gider) ---------- */
-  const akan = [];   // { i, eksen, sabit, a0, a1, yon, s, v }
+  /* ---------- trafik: caddelerde akan arabalar (sağdan gider) ----------
+     Her arabanın kendisiyle birlikte kayan bir çarpışma kutusu var (ad: 'trafik'): dron içinden geçemez,
+     tavanına inebilir (araba onu taşır). Sürücüler dikkatli: şeritte önlerinde alçakta bir dron ya da
+     yavaşlayan bir araba görürlerse frene basar; dron yolu uzun süre kapatırsa korna çalarlar. */
+  const akan = [];   // { i, eksen, sabit, a0, a1, yon, s, v, v0, kutu }
   function serit(eksen, sabit, a0, a1, yon, adet) {
     for (let k = 0; k < adet; k++) {
       const L = a1 - a0, s = (k + rnd() * 0.6) / adet * L;
       const aci = eksen === 'x' ? (yon > 0 ? 0 : Math.PI) : (yon > 0 ? -Math.PI / 2 : Math.PI / 2);
       const i = S.araba(0, 0, aci, null, rnd() < 0.18 ? 'taksi' : rnd() < 0.08 ? 'minibus' : null);
-      akan.push({ i, eksen, sabit, a0, a1, yon, s, v: 7 + rnd() * 4 });
+      const v0 = 7 + rnd() * 4, o = TIP[araclar[i].tip] || TIP.sedan;
+      const kutu = { x0: 0, x1: 0, z0: 0, z1: 0, y0: 0, ust: 1.68 * o[1], ad: 'trafik', hareketli: true, dx: 0, dz: 0, boy: 2.2 * o[0], en: 0.95 * o[2] };
+      KUTULAR.push(kutu);
+      akan.push({ i, eksen, sabit, a0, a1, yon, s, v: v0, v0, kutu, bekle: 0, korna: 0 });
     }
   }
+  function trafikKonum(t) {
+    const k = t.yon > 0 ? t.a0 + t.s : t.a1 - t.s, a = araclar[t.i], B = t.kutu;
+    const ex = a.x, ez = a.z;
+    if (t.eksen === 'x') { a.x = k; a.z = t.sabit; B.x0 = k - B.boy; B.x1 = k + B.boy; B.z0 = t.sabit - B.en; B.z1 = t.sabit + B.en; }
+    else { a.z = k; a.x = t.sabit; B.z0 = k - B.boy; B.z1 = k + B.boy; B.x0 = t.sabit - B.en; B.x1 = t.sabit + B.en; }
+    B.dx = a.x - ex; B.dz = a.z - ez;
+  }
+  S.trafikKutu = (x, z) => { for (const t of akan) { const B = t.kutu; if (x > B.x0 && x < B.x1 && z > B.z0 && z < B.z1) return B; } return null; };
+  S.yakinArabalar = (x, z, n) => akan.map((t) => { const a = araclar[t.i]; return { x: a.x, z: a.z, v: t.v, d: Math.hypot(a.x - x, a.z - z), t }; }).sort((a, b) => a.d - b.d).slice(0, n);
+  S.dronKonum = null;   // ana betik her karede dronun konumunu verir (frenleme için)
+  S.korna = null;       // korna sesi çalan işlev (ana betik bağlar): (x, z, uzunMu)
   function trafikAdim(dt) {
+    const D = S.dronKonum;
     for (const t of akan) {
-      t.s += t.v * dt; const L = t.a1 - t.a0; if (t.s > L) t.s -= L;
-      const k = t.yon > 0 ? t.a0 + t.s : t.a1 - t.s, a = araclar[t.i];
-      if (t.eksen === 'x') { a.x = k; a.z = t.sabit; } else { a.z = k; a.x = t.sabit; }
+      const L = t.a1 - t.a0, B = t.kutu;
+      let hedef = t.v0, dronIcin = false;
+      if (D && D.y < B.ust + 1.4) {   // dron şeridin üstünde ve alçakta mı?
+        const yan = (t.eksen === 'x' ? D.z : D.x) - t.sabit;
+        if (Math.abs(yan) < 1.8) {
+          const k = t.yon > 0 ? t.a0 + t.s : t.a1 - t.s, ileri = ((t.eksen === 'x' ? D.x : D.z) - k) * t.yon;
+          if (ileri > B.boy && ileri < 16) { hedef = Math.min(hedef, Math.max(0, (ileri - B.boy - 3) * 1.4)); dronIcin = true; }
+        }
+      }
+      // tavanında dron taşıyan araba yolun sonunda durur ("son durak"): dron düşmesin
+      if (D && D.x > B.x0 && D.x < B.x1 && D.z > B.z0 && D.z < B.z1 && D.y < B.ust + 0.6 && t.s > L - 14) hedef = 0;
+      for (const o of akan) {   // aynı şeritte öndeki araç
+        if (o === t || o.eksen !== t.eksen || o.sabit !== t.sabit) continue;
+        let ara = o.s - t.s; if (ara < 0) ara += L;
+        if (ara > 0 && ara < 18) hedef = Math.min(hedef, Math.max(0, (ara - 6.5) * 1.3), o.v + (ara - 6.5) * 0.8);
+      }
+      hedef = Math.max(0, hedef);
+      const fark = hedef - t.v; t.v += Math.max(-9 * dt, Math.min(2.5 * dt, fark));
+      // dron yolu kapatıyorsa: kısa bir uyarı kornası, uzun beklerse uzun korna
+      t.korna -= dt;
+      if (dronIcin && t.v < 0.5) { t.bekle += dt; if (t.korna <= 0 && S.korna) { S.korna(B.x0 + (B.x1 - B.x0) / 2, B.z0 + (B.z1 - B.z0) / 2, t.bekle > 6); t.korna = t.bekle > 6 ? 5 : 3.5; } }
+      else t.bekle = 0;
+      t.s += t.v * dt; if (t.s > L) t.s -= L;
+      trafikKonum(t);
+      if (Math.abs(B.dx) > 5 || Math.abs(B.dz) > 5) B.dx = B.dz = 0;   // şeridin başına dönüş (taşıma yok)
       yerlestir(t.i);
     }
   }
@@ -271,7 +311,7 @@
     };
     S.acikPencereler = [];
     for (let k = 0; k < KATS; k++) for (const ad of ['S', 'N', 'W', 'E']) yuz(ad, k);
-    KUTULAR.push({ x0: X0 + T, x1: X1 - T, z0: Z0 + T, z1: Z1 - T, y0: 0, ust: 0.15, ad: 'ev' });   // zemin kat döşemesi (iniş yüzeyi)
+    KUTULAR.push({ x0: X0 + T, x1: X1 - T, z0: Z0 + T, z1: Z1 - T, y0: 0, ust: 0.19, ad: 'ev' });   // zemin kat döşemesi (iniş yüzeyi; görünen döşeme 0,19 m)
     // döşemeler (merdiven boşluğu doğu uçta, koridorda) ve çatı
     const DX0 = X1 - 4.1, DX1 = X1 - T, CZ0 = cz - 1.5, CZ1 = cz + 1.5;
     for (let k = 1; k <= KATS; k++) {
@@ -397,6 +437,7 @@
       if (yolC) kald.kutuYan((x0 + x1) / 2, (z0 + z0 + KALD) / 2, 0, x1 - x0, 0.15, KALD, 4, 4);
       if (yolD) kald.kutuYan((x0 + x1) / 2, (z1 - KALD + z1) / 2, 0, x1 - x0, 0.15, KALD, 4, 4);
       kald.ust(x0, x1, z0, z1, 0.15, 4, 4);
+      KUTULAR.push({ x0, x1, z0, z1, y0: 0, ust: 0.155, ad: 'kaldirim', yok: true, zemin: true });   // kaldırım ve plaza: iniş yüzeyi (dron zemine gömülmesin)
       bloklar.push({ x0: x0 + (yolA ? KALD : 1), x1: x1 - (yolB ? KALD : 1), z0: z0 + (yolC ? KALD : 1), z1: z1 - (yolD ? KALD : 1), yol: { A: yolA, B: yolB, C: yolC, D: yolD } });
     }
     const ozel = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
@@ -473,6 +514,7 @@
     const parkAgac = [];
     if (parkB) {
       cim.ust(parkB.x0, parkB.x1, parkB.z0, parkB.z1, 0.16, 6, 6);
+      KUTULAR.push({ x0: parkB.x0, x1: parkB.x1, z0: parkB.z0, z1: parkB.z1, y0: 0, ust: 0.16, ad: 'cim', yok: true, zemin: true });
       const cx = (parkB.x0 + parkB.x1) / 2, cz = (parkB.z0 + parkB.z1) / 2;
       S.park = { x: cx, z: cz, b: parkB };
       const gol = new THREE.Mesh(new THREE.CircleGeometry(9, 48), std({ color: '#3f7fa6', roughness: 0.1, metalness: 0.3 })); gol.rotation.x = -Math.PI / 2; gol.scale.set(1.4, 1, 1); gol.position.set(cx + 4, 0.18, cz + 2); grup.add(gol);
@@ -581,10 +623,7 @@
     }
     for (const z of EW) { serit('x', z + 1.8, ALAN.x0, ALAN.x1, 1, 3); serit('x', z - 1.8, ALAN.x0, ALAN.x1, -1, 3); }
     for (const x of [-66, -10, 50]) { serit('z', x - 1.8, EW[0] - YG / 2, ALAN.z1, 1, 2); serit('z', x + 1.8, EW[0] - YG / 2, ALAN.z1, -1, 2); }
-    for (const t of akan) {   // ilk konum
-      const k = t.yon > 0 ? t.a0 + t.s : t.a1 - t.s, a = araclar[t.i];
-      if (t.eksen === 'x') { a.x = k; a.z = t.sabit; } else { a.z = k; a.x = t.sabit; }
-    }
+    for (const t of akan) { trafikKonum(t); t.kutu.dx = t.kutu.dz = 0; }   // ilk konum
     filoKur(grup);
     // birleşik ağları sahneye ekle
     const as = asfaltDokusu();
@@ -606,7 +645,7 @@
 
   /* ---------- görevler için: şehirde saklanma yerleri, ihbar işaretleri, yarış kapıları ---------- */
   S.saklanma = function () {
-    const Y = [], icerde = (x, z, p = 0.3) => KUTULAR.some((k) => k.y0 < 1 && x > k.x0 - p && x < k.x1 + p && z > k.z0 - p && z < k.z1 + p);
+    const Y = [], icerde = (x, z, p = 0.3) => KUTULAR.some((k) => k.y0 < 1 && !k.zemin && !k.hareketli && x > k.x0 - p && x < k.x1 + p && z > k.z0 - p && z < k.z1 + p);
     const ekle = (x, z, y, tur, ad) => { if (S.icinde(x, z) && (tur !== 'acik' || !icerde(x, z, 0.25))) Y.push({ x, z, y, tur, ad }); };
     for (const b of S.binalar) {
       if (b.tur === 'kule') continue;
