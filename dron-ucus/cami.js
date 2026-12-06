@@ -62,6 +62,13 @@
     }
   };
 
+  // y ekseni boyunca uzanan bir parçayı (silindir) (dx, dy, dz) yönüne çeviren Euler açıları ve boy
+  const _yq = new THREE.Quaternion(), _yv = new THREE.Vector3(), _ye = new THREE.Euler(), _yY = new THREE.Vector3(0, 1, 0);
+  function boyuncaEuler(dx, dy, dz) {
+    const L = Math.hypot(dx, dy, dz) || 1e-6; _yq.setFromUnitVectors(_yY, _yv.set(dx / L, dy / L, dz / L)); _ye.setFromQuaternion(_yq);
+    return { x: _ye.x, y: _ye.y, z: _ye.z, L };
+  }
+
   // ---- dokular ----
   function doku(w, h, ciz) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); ciz(x, w, h);
@@ -744,10 +751,26 @@
        mümkün kıl"). Kaidede dışa bakan küçük bir kapı, içeride döner merdiven ve kandiller; her şerefeye doğuya
        bakan bir kapıdan çıkılır. Dron merdivenin ortasındaki boşluktan yükselir. Duyurulmaz: çocuklar keşfetsin. */
     const minareler = [];
-    const MR = C.MR = { odaI: 1.2, odaD: 1.43, kaide: 4.4, tavanOda: 4.38, ic: 0.74, bos: 0.42, kapiY: 2.8, kapiG: 0.48, sKapiY: 2.0, sKapiG: 0.5 };
+    const MR = C.MR = { odaI: 1.2, odaD: 1.43, kaide: 4.4, tavanOda: 4.38, ic: 0.74, bos: 0.42, kapiY: 2.8, kapiG: 0.48, sKapiY: 2.0, sKapiG: 0.5, penY: 0.75, penG: 0.18, penR: 0.12 };   // penR: pencereden geçebilen en büyük dron yarıçapı (≈3 inç)
     const icTas = std({ color: '#ece4d4', roughness: 0.95, side: THREE.BackSide, emissive: '#7a6648', emissiveIntensity: 0.22 });
-    const icTasO = std({ color: '#ece4d4', roughness: 0.95, emissive: '#7a6648', emissiveIntensity: 0.22 });
+    const icTasO = std({ color: '#ece4d4', roughness: 0.95, emissive: '#8a7656', emissiveIntensity: 0.45 });
     const basM = std({ color: '#d5c8b0', roughness: 0.9, emissive: '#4a3c28', emissiveIntensity: 0.15 });
+    const basK = std({ color: '#9c8f78', roughness: 0.9 }), demir = std({ color: '#2e2a26', roughness: 0.5, metalness: 0.5 });
+    // tuğla örgü (iç yüzler): kırmızımsı tuğlalar, açık derz, şaşırtmalı dizi. Doku dünya ölçüsünde: 1,2 m × 0,6 m
+    const tuglaDoku = doku(256, 128, (c, w, h) => {
+      c.fillStyle = '#d9cfbf'; c.fillRect(0, 0, w, h);
+      const sh = h / 8, sw = w / 4;
+      for (let r = 0; r < 8; r++) for (let k = -1; k < 5; k++) {
+        const x0 = k * sw + (r % 2 ? sw / 2 : 0), t = ((r * 7 + k * 13) % 9) / 9;
+        c.fillStyle = `rgb(${168 + t * 30 | 0},${92 + t * 18 | 0},${64 + t * 10 | 0})`; c.fillRect(x0 + 2, r * sh + 2, sw - 4, sh - 3);
+      }
+    });
+    const tugla = std({ map: tuglaDoku, roughness: 0.95, side: THREE.BackSide, emissive: '#5a3a28', emissiveIntensity: 0.25 });
+    const tuglaO = std({ map: tuglaDoku, roughness: 0.95, emissive: '#5a3a28', emissiveIntensity: 0.25 });
+    const tuglaUV = (geo, r, y0, h) => {   // silindirin uv'sini dünya ölçüsüne çevir (tuğlalar her yerde aynı boyda)
+      const uv = geo.attributes.uv, t0 = geo.parameters.thetaStart, tl = geo.parameters.thetaLength;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (t0 + uv.getX(i) * tl) * r / 1.2, (y0 + uv.getY(i) * h) / 0.6);
+    };
     const kandilM = std({ color: '#ffe2a8', emissive: '#ffc766', emissiveIntensity: 1.3 });
     const kapiAhsap = std({ color: '#5a3a22', roughness: 0.7 });
     // θ: three.js silindir açısı (x = sin θ, z = cos θ). delikli: θk yönünde, yarım açısı g olan boşluklu açık silindir
@@ -761,8 +784,8 @@
       Y.ekle(delikli(1.55, 1.55, MR.kapiY - 0.4, 8, thK, Math.PI / 8), duzTas, x, (0.4 + MR.kapiY) / 2, z);
       Y.ekle(yay(1.55, 1.55, MR.kaide - MR.kapiY, 8, o8, Math.PI * 2), duzTas, x, (MR.kapiY + MR.kaide) / 2, z);
       Y.ekle(halka(MR.ic, 1.55, 8, o8 - Math.PI / 2), duzTas, x, MR.kaide, z, -Math.PI / 2, 0, 0);
-      Y.ekle(delikli(1.25, 1.25, MR.kapiY - 0.4, 8, thK, Math.PI / 8), icTas, x, (0.4 + MR.kapiY) / 2, z);
-      Y.ekle(yay(1.25, 1.25, MR.tavanOda - MR.kapiY, 8, o8, Math.PI * 2), icTas, x, (MR.kapiY + MR.tavanOda) / 2, z);
+      { const g1 = delikli(1.25, 1.25, MR.kapiY - 0.4, 8, thK, Math.PI / 8); tuglaUV(g1, 1.25, 0.4, MR.kapiY - 0.4); Y.ekle(g1, tugla, x, (0.4 + MR.kapiY) / 2, z); }
+      { const g2 = yay(1.25, 1.25, MR.tavanOda - MR.kapiY, 8, o8, Math.PI * 2); tuglaUV(g2, 1.25, MR.kapiY, MR.tavanOda - MR.kapiY); Y.ekle(g2, tugla, x, (MR.kapiY + MR.tavanOda) / 2, z); }
       Y.ekle(halka(MR.ic, 1.25, 8, Math.PI / 2 - o8), icTasO, x, MR.tavanOda, z, Math.PI / 2, 0, 0);              // oda tavanı
       Y.ekle(new THREE.CircleGeometry(1.25, 8, o8 - Math.PI / 2), mermer, x, 0.43, z, -Math.PI / 2, 0, 0);        // oda zemini
       // kapı sövesi (yanaklar, lento) ve dışa açılmış ahşap kanat
@@ -772,22 +795,40 @@
         const vx = Math.sin(a2) * 1.55 + x - hx, vz = Math.cos(a2) * 1.55 + z - hz, L = Math.hypot(vx, vz), nx = Math.sin((a + a2) / 2), nz = Math.cos((a + a2) / 2);
         Y.ekle(G.kutu, kapiAhsap, hx + vx / L * 0.5 + nx * 0.05, (0.45 + MR.kapiY) / 2, hz + vz / L * 0.5 + nz * 0.05, 0, Math.atan2(-vz, vx), 0, 0.94, MR.kapiY - 0.5, 0.05); }
       Y.ekle(new THREE.CylinderGeometry(1.05, 1.55, 1.2, 16, 1, true), duzTas, x, 5.0, z);           // pabuç
-      // şerefe kapıları: [alt, üst] kotları
+      // açıklıklar: kaide kapısı, şerefe kapıları ve gövdedeki dar pencereler (yalnız mini dron sığar). g: yarım genişlik (m)
       const kapilar = [{ y0: 0.42, y1: MR.kapiY, th: thK, g: MR.kapiG, oda: true }];
-      let y = 5.6;
-      const govde = (y0, y1, r) => {          // gövde parçası; şerefe kapısı aralığında boşluklu
-        const k = kapilar.find((q) => !q.oda && q.y0 >= y0 - 0.01 && q.y0 < y1);
-        const ga = MR.sKapiG / r;
-        if (!k) { Y.ekle(yay(r, r, y1 - y0, 16, 0, Math.PI * 2), duzTas, x, (y0 + y1) / 2, z); return; }
-        Y.ekle(delikli(r, r, k.y1 - y0, 16, k.th, ga), duzTas, x, (y0 + k.y1) / 2, z);
-        if (y1 > k.y1) Y.ekle(yay(r, r, y1 - k.y1, 16, 0, Math.PI * 2), duzTas, x, (k.y1 + y1) / 2, z);
-        // kapı yanakları ve lento (duvar kalınlığı), dışa söve
-        for (const sg of [-1, 1]) { const a = k.th + sg * ga; Y.ekle(G.kutu, icTasO, x + Math.sin(a) * (r + MR.ic) / 2, (k.y0 + k.y1) / 2, z + Math.cos(a) * (r + MR.ic) / 2, 0, a, 0, 0.04, k.y1 - k.y0, r - MR.ic + 0.02); }
-        Y.ekle(G.kutu, mermer, x + Math.sin(k.th) * (r + 0.01), k.y1 + 0.06, z + Math.cos(k.th) * (r + 0.01), 0, k.th, 0, 2 * MR.sKapiG + 0.2, 0.14, 0.06);
-      };
       for (const ys of serefeler) kapilar.push({ y0: ys + 1.0, y1: ys + 1.0 + MR.sKapiY, th: thS, g: MR.sKapiG });
+      { let th = thK + Math.PI / 2;
+        for (let yp = 6.6; yp < serefeler[serefeler.length - 1] - 1; yp += 3.4) {
+          const y0 = yp, y1 = yp + MR.penY;
+          th += 2.4;
+          if (kapilar.some((k) => y1 > k.y0 - 0.4 && y0 < k.y1 + 0.4) || serefeler.some((ys) => y1 > ys - 0.3 && y0 < ys + 1.2)) continue;
+          kapilar.push({ y0, y1, th, g: MR.penG, pencere: true, maxR: MR.penR });
+        }
+      }
+      // silindir bandı [yA, yB]: açıklık hizalarında boşluklu; tuğla ise doku dünya ölçüsünde sarılır
+      const bant = (r, yA, yB, mat, tugla) => {
+        const ks = kapilar.filter((k) => !k.oda && k.y1 > yA + 1e-3 && k.y0 < yB - 1e-3);
+        const kes = [yA, yB, ...ks.flatMap((k) => [k.y0, k.y1])].filter((v) => v >= yA && v <= yB).sort((a, b) => a - b);
+        for (let i = 0; i + 1 < kes.length; i++) {
+          const a = kes[i], b = kes[i + 1]; if (b - a < 1e-3) continue;
+          const k = ks.find((q) => (a + b) / 2 > q.y0 && (a + b) / 2 < q.y1);
+          const geo = k ? delikli(r, r, b - a, 16, k.th, k.g / r) : yay(r, r, b - a, 16, 0, Math.PI * 2);
+          if (tugla) tuglaUV(geo, r, a, b - a);
+          Y.ekle(geo, mat, x, (a + b) / 2, z);
+        }
+      };
+      // açıklığın duvar kalınlığı (yanaklar, lento, eşik) ve dışta mermer söve
+      const sove = (k, r) => {
+        const ga = k.g / r, h = k.y1 - k.y0, rm = (r + MR.ic) / 2, d = r - MR.ic + 0.02;
+        for (const sg of [-1, 1]) { const a = k.th + sg * ga; Y.ekle(G.kutu, icTasO, x + Math.sin(a) * rm, (k.y0 + k.y1) / 2, z + Math.cos(a) * rm, 0, a, 0, 0.04, h, d); }
+        for (const yy of [k.y0, k.y1]) Y.ekle(G.kutu, icTasO, x + Math.sin(k.th) * rm, yy, z + Math.cos(k.th) * rm, 0, k.th, 0, 2 * k.g, 0.04, d);
+        Y.ekle(G.kutu, mermer, x + Math.sin(k.th) * (r + 0.02), k.y1 + 0.07, z + Math.cos(k.th) * (r + 0.02), 0, k.th, 0, 2 * k.g + 0.2, 0.14, 0.06);
+        if (k.pencere) Y.ekle(G.kutu, mermer, x + Math.sin(k.th) * (r + 0.03), k.y0 - 0.04, z + Math.cos(k.th) * (r + 0.03), 0, k.th, 0, 2 * k.g + 0.14, 0.08, 0.1);
+      };
+      let y = 5.6;
       for (const ys of serefeler) {
-        govde(y, ys, 1.0);
+        bant(1.0, y, ys, duzTas);
         Y.ekle(new THREE.CylinderGeometry(1.55, 1.0, 0.9, 16, 1, true), duzTas, x, ys + 0.45, z);    // mukarnaslı şerefe altı
         Y.ekle(yay(1.6, 1.6, 0.1, 32, 0, Math.PI * 2), duzTas, x, ys + 0.95, z);              // şerefe döşemesi: kenar ve üst halka (ortası kuyu)
         Y.ekle(halka(0.76, 1.6, 32), duzTas, x, ys + 1.0, z, -Math.PI / 2, 0, 0);
@@ -797,24 +838,42 @@
         y = ys + 1.0;
       }
       const petek = y + 2.8, tavan = y + MR.sKapiY + 0.3;
-      govde(y, petek, 0.78);                                                                   // petek (son şerefe kapısı burada)
+      bant(0.78, y, petek, duzTas);                                                            // petek (son şerefe kapısı burada)
+      for (const k of kapilar) if (!k.oda) sove(k, k.y0 >= y - 0.01 ? 0.78 : 1.0);
       Y.ekle(G.sil16, duzTas, x, petek + 0.15, z, 0, 0, 0, 0.98, 0.3, 0.98);                  // külah saçağı
       Y.ekle(new THREE.ConeGeometry(0.95, H - petek - 1.5, 16, 1), kursun, x, petek + 0.3 + (H - petek - 1.5) / 2, z);   // külah (kurşun)
       alem(x, H - 1.25, z, 1.0);
-      // iç kuyu: boşluklu iç yüz (şerefe kapılarında), tavan
-      { let a = MR.tavanOda;
-        for (const k of kapilar) { if (k.oda) continue;
-          if (k.y0 > a) Y.ekle(yay(MR.ic, MR.ic, k.y0 - a, 16, 0, Math.PI * 2), icTas, x, (a + k.y0) / 2, z);
-          Y.ekle(delikli(MR.ic, MR.ic, k.y1 - k.y0, 16, k.th, MR.sKapiG / MR.ic), icTas, x, (k.y0 + k.y1) / 2, z); a = k.y1; }
-        if (tavan > a) Y.ekle(yay(MR.ic, MR.ic, tavan - a, 16, 0, Math.PI * 2), icTas, x, (a + tavan) / 2, z);
-        Y.ekle(new THREE.CircleGeometry(MR.ic, 16), icTasO, x, tavan, z, Math.PI / 2, 0, 0); }
-      // döner merdiven: kaide odasında duvar dibinden, gövdede ortası boş (dron oradan yükselir); kapı önlerinde sahanlık
-      { const kapiOnu = (th, yy) => kapilar.some((k) => yy > k.y0 - 0.35 && yy < k.y1 && Math.abs(Math.atan2(Math.sin(th - k.th), Math.cos(th - k.th))) < (k.oda ? 0.75 : 0.62));
-        let th = thK + 0.8, yy = 0.55;
-        while (yy < MR.tavanOda - 0.35) { if (!kapiOnu(th, yy)) Y.ekle(G.kutu, basM, x + Math.sin(th) * 1.0, yy, z + Math.cos(th) * 1.0, 0, th, 0, 0.3, 0.07, 0.42); th += 0.3; yy += 0.2; }
-        yy = MR.kaide + 0.1;
-        while (yy < kapilar[kapilar.length - 1].y0) { if (!kapiOnu(th, yy)) Y.ekle(G.kutu, basM, x + Math.sin(th) * (MR.bos + MR.ic) / 2, yy, z + Math.cos(th) * (MR.bos + MR.ic) / 2, 0, th, 0, 0.24, 0.07, MR.ic - MR.bos); th += 0.42; yy += 0.2; }
-        for (const k of kapilar) if (!k.oda) { Y.ekle(G.kutu, basM, x + Math.sin(k.th) * (MR.bos + MR.ic) / 2, k.y0 - 0.04, z + Math.cos(k.th) * (MR.bos + MR.ic) / 2, 0, k.th, 0, 1.0, 0.08, MR.ic - MR.bos);
+      // iç kuyu: tuğla örgü, açıklıklarda boşluklu; tavan
+      bant(MR.ic, MR.tavanOda, tavan, tugla, true);
+      Y.ekle(new THREE.CircleGeometry(MR.ic, 16), icTasO, x, tavan, z, Math.PI / 2, 0, 0);
+      /* döner merdiven: her basamak duvara gömülü tek parça taş (önceki basamağın üstüne biner, altı testere dişi
+         gibi görünür); iç kenarda demir korkuluk. Ortası boş kalır, dron oradan yükselir. Kapı ve pencere önlerinde
+         basamak yok, şerefe kapısında sahanlık. */
+      { const onunde = (th, yy) => kapilar.some((k) => yy > k.y0 - 0.4 && yy < k.y1 + 0.05 && Math.abs(Math.atan2(Math.sin(th - k.th), Math.cos(th - k.th))) < (k.oda ? 0.75 : k.pencere ? 0.42 : 0.62));
+        const RS = 0.2, BH = 0.34;                               // rıht yüksekliği, basamak taşının boyu
+        const merdiven = (r0, r1, dth, yA, yB, th) => {          // r0 iç kenar, r1 duvara gömülü dış kenar
+          const rm = (r0 + r1) / 2, gen = dth * rm * 1.12, ray = [];
+          let yy = yA, i = 0;
+          while (yy < yB) {
+            if (!onunde(th, yy)) {
+              Y.ekle(G.kutu, basM, x + Math.sin(th) * rm, yy - BH / 2 + 0.035, z + Math.cos(th) * rm, 0, th, 0, gen, BH, r1 - r0);
+              Y.ekle(G.kutu, basK, x + Math.sin(th) * rm, yy + 0.04, z + Math.cos(th) * rm, 0, th, 0, gen + 0.01, 0.012, r1 - r0 + 0.01);   // basamak burnu çizgisi
+              ray.push([x + Math.sin(th) * (r0 + 0.04), yy + 0.85, z + Math.cos(th) * (r0 + 0.04), i % 3 === 0, yy]);
+            } else ray.push(null);
+            th += dth; yy += RS; i++;
+          }
+          for (let j = 0; j < ray.length; j++) {
+            const p = ray[j]; if (!p) continue;
+            if (p[3]) Y.ekle(G.sil8, demir, p[0], p[4] + 0.45, p[2], 0, 0, 0, 0.012, 0.8, 0.012);   // dikme
+            const q = ray[j + 1]; if (!q) continue;
+            const e = boyuncaEuler(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+            Y.ekle(G.sil8, demir, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, e.x, e.y, e.z, 0.018, e.L + 0.01, 0.018);   // tırabzan
+          }
+          return th;
+        };
+        let th = merdiven(0.8, 1.27, 0.3, 0.62, MR.tavanOda - 0.3, thK + 0.8);
+        merdiven(MR.bos, MR.ic + 0.1, 0.42, MR.kaide + 0.2, kapilar.filter((k) => !k.pencere).slice(-1)[0].y0, th);
+        for (const k of kapilar) if (!k.oda && !k.pencere) { Y.ekle(G.kutu, basM, x + Math.sin(k.th) * (MR.bos + MR.ic) / 2, k.y0 - 0.04, z + Math.cos(k.th) * (MR.bos + MR.ic) / 2, 0, k.th, 0, 1.0, 0.08, MR.ic - MR.bos);
           KUTULAR.push({ x0: x + MR.bos, x1: x + 1.05, z0: z - 0.5, z1: z + 0.5, y0: k.y0 - 0.1, ust: k.y0, ad: 'sahanlik', yok: true }); }
         for (let yk = 3.2; yk < tavan - 0.5; yk += 3.1) { const a = thK + Math.PI + yk * 0.9; Y.ekle(G.sil8, kandilM, x + Math.sin(a) * (yk < MR.kaide ? 1.2 : MR.ic - 0.03), yk, z + Math.cos(a) * (yk < MR.kaide ? 1.2 : MR.ic - 0.03), 0, 0, 0, 0.05, 0.12, 0.05); }
       }
@@ -832,10 +891,10 @@
       { const ys = serefeler[serefeler.length - 1] + 1.0; for (const [dx, dz] of [[1.28, 0], [-1.28, 0], [0, 1.28], [0, -1.28]]) Y.ekle(new THREE.RingGeometry(0.16, 0.22, 20), seref, x + dx, ys + 0.02, z + dz, -Math.PI / 2, 0, 0); }
       minareler.push({ x, z, H, ust: serefeler[serefeler.length - 1] + 1, serefeler, kapilar, tavan, petek, s });
     };
-    minare(HX1, cz - ZY - 2, 38, [17, 23, 28.5]);
-    minare(HX1, cz + ZY + 2, 38, [17, 23, 28.5]);
-    minare(AX1, cz - ZY - 2, 31, [16, 22]);
-    minare(AX1, cz + ZY + 2, 31, [16, 22]);
+    minare(HX1, cz - ZY - 2, 50, [22, 30, 37.5]);     // öğretmen isteği: minareler daha yüksek; ikisi uzun (3 şerefe), ikisi kısa (2 şerefe)
+    minare(HX1, cz + ZY + 2, 50, [22, 30, 37.5]);
+    minare(AX1, cz - ZY - 2, 41, [20.5, 28.5]);
+    minare(AX1, cz + ZY + 2, 41, [20.5, 28.5]);
 
     /* ===================== BAHÇE ===================== */
     // alçak bahçe duvarı (bloğun kenarında), girişlerde boşluk
@@ -869,9 +928,8 @@
       let px = x0, py = y0, pz = z0;
       for (let k = 1; k <= 12; k++) {
         const t = k / 12, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t - sark * 4 * t * (1 - t);
-        const L = Math.hypot(x - px, y - py, z - pz), mx = (x + px) / 2, my = (y + py) / 2, mz = (z + pz) / 2;
-        const o = new THREE.Object3D(); o.position.set(mx, my, mz); o.lookAt(x, y, z);
-        Y.ekle(G.sil8, metal, mx, my, mz, o.rotation.x + Math.PI / 2, o.rotation.y, o.rotation.z, 0.01, L, 0.01);
+        const e = boyuncaEuler(x - px, y - py, z - pz);
+        Y.ekle(G.sil8, metal, (x + px) / 2, (y + py) / 2, (z + pz) / 2, e.x, e.y, e.z, 0.01, e.L + 0.01, 0.01);
         px = x; py = y; pz = z;
       }
       for (let k = 1; k <= n; k++) { const t = k / (n + 1), x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t, y = y0 + (y1 - y0) * t - sark * 4 * t * (1 - t); fener(x, y - 0.2, z, i0 + k); }
@@ -1083,6 +1141,7 @@
     return y < m.ust ? 1.05 : 0.82;
   }
   function kapida(m, k, dx, dz, y, rD) {     // kapı koridorunun içinde mi (boşluktan geçiyor)
+    if (k.maxR && rD > k.maxR) return false;  // dar pencereden yalnız mini dron geçer
     const kx = Math.sin(k.th), kz = Math.cos(k.th), al = dx * kx + dz * kz, la = dx * kz - dz * kx;
     return al > 0 && Math.abs(la) < k.g - rD * 0.6 && y > k.y0 + rD * 0.5 && y < k.y1 - rD * 0.6;
   }
