@@ -2471,28 +2471,57 @@ function enkazBaslat() {
    SES: motor uğultusu (devirle orantılı frekans)
    ===================================================================== */
 let ses = null;
+/* Motor sesi (öğretmen isteği, Aralık 2026: "dron sesleri uzun sürede kafa ütülüyor"). Eski testere dişi uğultunun yerine
+   yumuşak bir ses: pervane hışırtısı (süzülmüş gürültü) + kanat geçiş tonunun alçak bir yankısı. Sesin şiddeti dronun
+   tasarımından gelir: laboratuvardaki "Hover gürültüsü" (uç hızı ve güç) yüksekse daha gür, büyük ve yavaş dönen
+   pervaneli dronlar daha sessiz. Ses düğmesi üç kademe: açık / kısık / kapalı (seçim tarayıcıda hatırlanır). */
+const SES_KADEME = [['açık', 1], ['kısık', 0.4], ['kapalı', 0]];
+let sesKademe = 0;
+try { const k = +localStorage.getItem('dron-ucus-ses'); if (k >= 0 && k < 3) sesKademe = k; } catch (e) { }
+sesAcik = SES_KADEME[sesKademe][1] > 0;
 function sesBaslat() {
   if (!sesAcik) return;
   try {
     if (!ses) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       const c = new AC(); const kazanc = c.createGain(); kazanc.gain.value = 0;
-      const filtre = c.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 1400;
-      const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sawtooth'; o2.type = 'triangle';
-      o1.connect(filtre); o2.connect(filtre); filtre.connect(kazanc); kazanc.connect(c.destination); o1.start(); o2.start();
-      ses = { c, kazanc, o1, o2 };
+      const ana = c.createBiquadFilter(); ana.type = 'lowpass'; ana.frequency.value = 1200; ana.Q.value = 0.5;
+      // pervane hışırtısı: pembe gürültüye yakın (yükseklere doğru kısılan) döngüsel tampon, bant geçiren süzgeçten
+      const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = 0.997 * b0 + 0.029 * w; b1 = 0.985 * b1 + 0.032 * w; b2 = 0.95 * b2 + 0.048 * w; d[i] = (b0 + b1 + b2 + w * 0.02) * 0.9; }
+      const gur = c.createBufferSource(); gur.buffer = buf; gur.loop = true;
+      const bant = c.createBiquadFilter(); bant.type = 'bandpass'; bant.frequency.value = 500; bant.Q.value = 0.7;
+      const gurK = c.createGain(); gurK.gain.value = 0.9;
+      gur.connect(bant); bant.connect(gurK); gurK.connect(ana);
+      // kanat geçiş tonu: yumuşak sinüs + bir oktav üstünde hafif üçgen
+      const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sine'; o2.type = 'triangle';
+      const tonK = c.createGain(); tonK.gain.value = 0.35; const ton2K = c.createGain(); ton2K.gain.value = 0.08;
+      o1.connect(tonK); o2.connect(ton2K); tonK.connect(ana); ton2K.connect(ana);
+      // yavaş genlik dalgalanması: dört pervanenin birbirine göre kayması (tekdüze vızıltıyı kırar)
+      const lfo = c.createOscillator(), lfoK = c.createGain(); lfo.frequency.value = 3.1; lfoK.gain.value = 0.12; lfo.connect(lfoK); lfoK.connect(tonK.gain);
+      ana.connect(kazanc); kazanc.connect(c.destination);
+      o1.start(); o2.start(); gur.start(); lfo.start();
+      ses = { c, kazanc, o1, o2, bant, ana };
     }
     ses.c.resume();
   } catch (e) { ses = null; }
 }
 function sesSus() { if (ses) ses.kazanc.gain.setTargetAtTime(0, ses.c.currentTime, 0.08); }
+function sesDugmesi() { const b = $('bSes'); if (b) { b.textContent = 'Ses: ' + SES_KADEME[sesKademe][0]; b.setAttribute('aria-label', 'Motor sesi: ' + SES_KADEME[sesKademe][0] + ' (değiştirmek için bas)'); } }
 function sesGuncelle() {
   if (!ses || !sesAcik || durum !== 'ucus' || uc.dustu) return;
-  const devir = fz.rpm * Math.sqrt(Math.max(uc.gaz, 0.08));
-  const fr = 40 + devir / 60 * 0.45;
-  ses.o1.frequency.setTargetAtTime(fr, ses.c.currentTime, 0.03);
-  ses.o2.frequency.setTargetAtTime(fr * 1.51, ses.c.currentTime, 0.03);
-  ses.kazanc.gain.setTargetAtTime((0.025 + 0.06 * uc.gaz) * (window.CEMAAT && CEMAAT.sessiz ? 0.35 : 1), ses.c.currentTime, 0.05);   // ezan ve hutbe sırasında dron sesi kısılır
+  const t = ses.c.currentTime, devir = fz.rpm * Math.sqrt(Math.max(uc.gaz, 0.08));
+  const bpf = devir / 60 * (+fz.t.kanat || 2);                           // kanat geçiş frekansı (Hz)
+  const f0 = Math.min(240, Math.max(55, 40 + bpf * 0.09));                // kulağı yormayan alçak ton
+  ses.o1.frequency.setTargetAtTime(f0, t, 0.05);
+  ses.o2.frequency.setTargetAtTime(f0 * 2, t, 0.05);
+  ses.bant.frequency.setTargetAtTime(Math.min(1800, Math.max(260, bpf * 0.45)), t, 0.08);
+  ses.ana.frequency.setTargetAtTime(Math.min(2400, Math.max(650, 500 + bpf * 0.6)), t, 0.08);
+  // tasarımın gürültüsü: 60 dB'den her 10 dB fazlası sesi ~2 kat gürleştirir (sınırlı)
+  const db = fz.gurultuDb || 62, tasarim = Math.min(1.7, Math.max(0.45, Math.pow(10, (db - 62) / 20)));
+  const seviye = SES_KADEME[sesKademe][1] * (window.CEMAAT && CEMAAT.sessiz ? 0.35 : 1);   // ezan ve hutbe sırasında dron sesi kısılır
+  ses.kazanc.gain.setTargetAtTime((0.012 + 0.03 * uc.gaz) * tasarim * seviye, t, 0.08);
 }
 
 /* =====================================================================
@@ -2824,7 +2853,8 @@ function menuKur() {
   $('bMenu').addEventListener('click', menuyeDon); $('bKamera').addEventListener('click', kameraDegis);
   $('bFizik').addEventListener('click', () => document.body.classList.toggle('fizikAcik'));
   $('bOto').addEventListener('click', otoDugme);
-  $('bSes').addEventListener('click', () => { sesAcik = !sesAcik; $('bSes').textContent = 'Ses: ' + (sesAcik ? 'açık' : 'kapalı'); if (sesAcik) sesBaslat(); else sesSus(); });
+  sesDugmesi();
+  $('bSes').addEventListener('click', () => { sesKademe = (sesKademe + 1) % SES_KADEME.length; sesAcik = SES_KADEME[sesKademe][1] > 0; try { localStorage.setItem('dron-ucus-ses', String(sesKademe)); } catch (e) { } sesDugmesi(); if (sesAcik) sesBaslat(); else sesSus(); });
 }
 function pidBilgiYaz() {
   const k = pidKazanc(), b = document.querySelector('[data-denge="pid"]');
