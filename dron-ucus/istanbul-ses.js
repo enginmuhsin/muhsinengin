@@ -1,12 +1,12 @@
 /* Boğaz sesi (öğretmen sorusu, Aralık 2026: "boğazdaki gemi, vapur, martı sesleri var değil mi?").
-   Maket İstanbul haritasında (?harita=istanbul) çalışır. sehir-ses.js gibi hiçbir kayıt kullanılmaz: hepsi
-   Web Audio ile sentezlenir. Bir deniz kenarında gözlerini kapatınca duyduklarını düşün:
-     • dalgalar: kıyıya vuran şıpırtı (yakın) ve açıkta yavaş kabarıp inen deniz uğultusu
+   Maket İstanbul haritasında (?harita=istanbul) çalışır. Öğretmen ilk sentez denemesini beğenmedi ("ses olmamış");
+   kıyı, kalabalık ve kuş sesleri artık gerçek kayıt (öğretmenin seçtiği Pixabay "freesound_community" kayıtları,
+   dron-ucus/ses/). Motor ve düdükler sentez. Bir deniz kenarında gözlerini kapatınca duyduklarını düşün:
+     • kıyı: Beşiktaş kıyısından gerçek ortam kaydı (deniz, iskele, insanlar); kıyıya yaklaştıkça açılır
+     • kara: yamaçlarda kalabalık ve kuş sesi (kayıt)
      • rüzgâr: yükseldikçe ve köprülerin üstünde güçlenen uğultu
      • vapurlar: en yakın iki vapurun dizel motoru (pistonların tok vuruşu); iskeleden kalkarken ve yanaşırken düdük
      • gemiler: tanker ve konteyner gemilerinin derin motor homurtusu; arada bir uzun, kalın gemi düdüğü
-     • martılar: kuşların bulunduğu yerden gelen çığlıklar (vapurların peşindekiler daha geveze)
-     • kıyı: karada yamaçların üstünde hafif şehir uğultusu
    Seviye kuralları sehir-ses.js ile aynı: ses düğmesine uyar, dron sesini bastırmaz, akşam martılar susar. */
 (function () {
   'use strict';
@@ -19,22 +19,14 @@
     const { kahverengi, pembe, dongu } = SEHIR_SES.yardim;
     try {
       const ana = c.createGain(); ana.gain.value = 0; ana.connect(c.destination);
-      const pb = pembe(c, 6), kb = kahverengi(c, 7);
-      // dalga: açık deniz uğultusu (kabarıp inen) + kıyı şıpırtısı (bant geçiren gürültü, düzensiz)
-      const acikF = c.createBiquadFilter(); acikF.type = 'lowpass'; acikF.frequency.value = 520; acikF.Q.value = 0.4;
-      const acikK = c.createGain(); acikK.gain.value = 0; const kabar = c.createGain(); kabar.gain.value = 0.7;
-      const lfo = c.createOscillator(), lfoK = c.createGain(); lfo.frequency.value = 0.11; lfoK.gain.value = 0.3; lfo.connect(lfoK); lfoK.connect(kabar.gain); lfo.start();
-      dongu(c, pb, acikF); acikF.connect(kabar); kabar.connect(acikK); acikK.connect(ana);
-      const kiyiF = c.createBiquadFilter(); kiyiF.type = 'bandpass'; kiyiF.frequency.value = 1300; kiyiF.Q.value = 0.7;
-      const kiyiK = c.createGain(); kiyiK.gain.value = 0; const sip = c.createGain(); sip.gain.value = 0;
-      dongu(c, pb, kiyiF, 2.4); kiyiF.connect(sip); sip.connect(kiyiK); kiyiK.connect(ana);
+      const pb = pembe(c, 6);
+      // kayıtlar: kıyı (Beşiktaş), kara (kalabalık), kuşlar; uzaklaştıkça tizleri azalır
+      const kat = (ad) => { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 8000; const k = c.createGain(); k.gain.value = 0; f.connect(k); k.connect(ana); SEHIR_SES.yardim.kayitDongu(c, ad, f); return { f, k }; };
+      const kiyi = kat('kiyi-besiktas'), kara = kat('kalabalik'), kus = kat('kuslar');
       // rüzgâr: süzgeç frekansı ve şiddeti yavaşça dalgalanır
       const ruzF = c.createBiquadFilter(); ruzF.type = 'bandpass'; ruzF.frequency.value = 380; ruzF.Q.value = 1.1;
       const ruzK = c.createGain(); ruzK.gain.value = 0;
       dongu(c, pb, ruzF, 4.1); ruzF.connect(ruzK); ruzK.connect(ana);
-      // kıyı şehri: uzak uğultu
-      const sehF = c.createBiquadFilter(); sehF.type = 'lowpass'; sehF.frequency.value = 300; const sehK = c.createGain(); sehK.gain.value = 0;
-      dongu(c, kb, sehF); sehF.connect(sehK); sehK.connect(ana);
       // motorlar: iki vapur yuvası + bir gemi yuvası (tok vuruşlu dizel: testere dişi, vuruş hızında genlik)
       const motor = (taban, vurus, ref) => {
         const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = taban;
@@ -46,7 +38,7 @@
       };
       const vapur = [motor(44, 6.5, 12), motor(47, 7.1, 12)], gemi = motor(29, 3.2, 35);
       const olay = c.createGain(); olay.gain.value = 1; olay.connect(ana);
-      A = { c, ana, acikK, kiyiK, sip, ruzF, ruzK, sehK, vapur, gemi, olay, bekle: new Map(), sonGemi: 0, sonMarti: 0, sonSip: 0 };
+      A = { c, ana, kiyi, kara, kus, ruzF, ruzK, vapur, gemi, olay, bekle: new Map(), sonGemi: 0 };
     } catch (e) { A = null; }
   };
 
@@ -66,24 +58,6 @@
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(tepe, t + 0.18); g.gain.setValueAtTime(tepe, t + sure - 0.25); g.gain.linearRampToValueAtTime(0, t + sure);
     son.onended = () => { try { p.disconnect(); } catch (e) { } };
   }
-  // martı çığlığı: tiz, burundan gelen "kyaa", 1-4 kez; ilk hece uzun, sonrakiler kısa ("kyaa-ha-ha")
-  function marti(x, y, z) {
-    const c = A.c, Y = SEHIR_SES.yardim, t0 = c.currentTime + 0.02;
-    const p = Y.panner(c, 3, 200); Y.konumla(p, x, y, z, t0 - 0.02);
-    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 2.2;
-    const g = c.createGain(); g.gain.value = 0; g.connect(f); f.connect(p); p.connect(A.olay);
-    const adet = 1 + Math.floor(Math.random() * 4), f0 = Y.rastgele(950, 1250);
-    let t = t0, son = null;
-    for (let i = 0; i < adet; i++) {
-      const s = i === 0 ? Y.rastgele(0.35, 0.55) : Y.rastgele(0.12, 0.2), o = c.createOscillator(); o.type = 'sawtooth';
-      o.frequency.setValueAtTime(f0 * 0.85, t); o.frequency.linearRampToValueAtTime(f0 * 1.35, t + s * 0.3); o.frequency.linearRampToValueAtTime(f0 * 0.9, t + s);
-      o.connect(g); o.start(t); o.stop(t + s + 0.02); son = o;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 0.03); g.gain.linearRampToValueAtTime(0.018, t + s * 0.6); g.gain.linearRampToValueAtTime(0, t + s);
-      t += s + Y.rastgele(0.05, 0.1);
-    }
-    son.onended = () => { try { p.disconnect(); } catch (e) { } };
-  }
-
   S.sus = function () { if (A) A.ana.gain.setTargetAtTime(0, A.c.currentTime, 0.15); };
 
   S.adim = function (kamera, seviye, durum) {
@@ -100,19 +74,18 @@
     A.ana.gain.setTargetAtTime(seviye * (durum.sessiz ? 0.5 : 1), t, 0.3);
     const zy = I.zemin(p.x, p.z), suda = zy.su, kiyi = Math.min(400, I.uzak ? I.uzak(p.x, p.z) : 50), h = Math.max(0, p.y - zy.y);
     const alcak = 1 / (1 + h / 18);
-    // dalgalar: kıyıya yakınken şıpırtı, açıkta uğultu; karada kıyıdan uzaklaştıkça azalır
-    const kiyiYakin = 1 / (1 + kiyi / (suda ? 10 : 18));
-    A.acikK.gain.setTargetAtTime((suda ? 0.009 : 0.005 * kiyiYakin) * (0.35 + 0.65 * alcak), t, 0.6);
-    A.kiyiK.gain.setTargetAtTime(0.03 * kiyiYakin * alcak, t, 0.4);
-    if (t > A.sonSip) {   // düzensiz şıpırtı: kısa kabarmalar
-      const s = Y.rastgele(0.6, 1.8); A.sip.gain.setTargetAtTime(Y.rastgele(0.4, 1), t, 0.12); A.sip.gain.setTargetAtTime(0.15, t + s * 0.5, 0.35); A.sonSip = t + s;
-    }
+    // kıyı kaydı: kıyıya yakın ve alçakta en güçlü; açık denizde ve yükseklerde azalır, tizleri kısılır
+    const kiyiYakin = 1 / (1 + kiyi / (suda ? 40 : 25));
+    A.kiyi.k.gain.setTargetAtTime(0.17 * kiyiYakin * (0.25 + 0.75 * alcak) * (durum.gece ? 0.7 : 1), t, 0.6);
+    A.kiyi.f.frequency.setTargetAtTime(1200 + 6800 * kiyiYakin * alcak, t, 0.5);
+    // karada: kıyıdan içeri girdikçe kalabalık ve kuşlar (gündüz)
+    const ic = suda ? 0 : Math.min(1, kiyi / 60);
+    A.kara.k.gain.setTargetAtTime(0.08 * ic * alcak * (durum.gece ? 0.3 : 1), t, 0.6);
+    A.kus.k.gain.setTargetAtTime(durum.gece ? 0 : 0.12 * ic * (0.4 + 0.6 * alcak), t, 1.2);
     // rüzgâr: 25 m'den sonra artar
     const ruz = Math.min(1, Math.max(0, (p.y - 25) / 90));
     A.ruzK.gain.setTargetAtTime(0.004 + 0.022 * ruz, t, 0.8);
     A.ruzF.frequency.setTargetAtTime(300 + 220 * Math.sin(t * 0.23) + 160 * Math.sin(t * 0.61), t, 0.5);
-    // kıyı şehri
-    A.sehK.gain.setTargetAtTime((suda ? 0.004 : 0.012) * (durum.gece ? 0.6 : 1) * (0.5 + 0.5 * alcak), t, 0.8);
     // tekneler
     const D = window.IST_DENIZ; if (!D || !D.TEKNE) return;
     const uzak = (o) => Math.hypot(o.x - p.x, o.z - p.z);
@@ -132,13 +105,6 @@
     }
     // gemi düdüğü: 50-110 saniyede bir, en yakın gemilerden biri
     if (t > A.sonGemi) { if (A.sonGemi > 0 && gemiler.length && uzak(gemiler[0]) < 900) { const g = gemiler[Math.floor(Math.random() * Math.min(3, gemiler.length))]; duduk(g.x, g.z, 'gemi'); } A.sonGemi = t + Y.rastgele(50, 110); }
-    // martılar: dinleyiciye yakın bir kuş arada bir bağırır (gündüz)
-    if (!durum.gece && D.KUS && t > A.sonMarti) {
-      let en = null, ed = 1e9;
-      for (const k of D.KUS) { if (k.x === undefined) continue; const d = Math.hypot(k.x - p.x, k.yy - p.y, k.z - p.z); if (d < ed && Math.random() < 0.5) { ed = d; en = k; } }
-      if (en && ed < 90) marti(en.x, en.yy, en.z);
-      A.sonMarti = t + (ed < 30 ? Y.rastgele(0.8, 2.5) : Y.rastgele(2.5, 6));
-    }
   };
   S._ic = () => A;   // test için
   window.ISTANBUL_SES = S;
