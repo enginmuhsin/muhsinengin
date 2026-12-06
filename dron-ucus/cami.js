@@ -411,6 +411,7 @@
     /* ===================== HARİM ===================== */
     // zemin, kaide (subasman)
     Y.ekle(G.kutu, duzTas, (HX0 + AX1) / 2, 0.2, cz, 0, 0, 0, AX1 - HX0 + 1.2, 0.4, 2 * ZY + 1.2);
+    KUT(HX0 - 0.6, AX1 + 0.6, cz - ZY - 0.6, cz + ZY + 0.6, 0, 0.4, 'kaide'); Object.assign(KUTULAR[KUTULAR.length - 1], { yok: true, zemin: true });   // kaide: iniş yüzeyi
     // ana gövde (yan galeriler dahil) 10 m. Kapı açıksa içi boş: dört duvar, harim kapısı, tavan.
     const ACIK = C.acik = C.acikMi();
     const WT = 1.0, KAPI_Y = 4.6, KAPI_Z = 1.6;             // duvar kalınlığı, harim kapısı yüksekliği ve yarı genişliği
@@ -723,7 +724,7 @@
     for (const s of [-1, 1]) Y.ekle(G.kutu, yesil, HX1 - WT - 0.75, 0.4 + KAPI_Y / 2, cz + s * (KAPI_Z - 0.06), 0, 0, 0, 1.5, KAPI_Y, 0.08);
     Y.ekle(G.kutu, mermer, HX1 - WT / 2, 0.42 + 0.02, cz, 0, 0, 0, WT, 0.04, 2 * KAPI_Z);
     if (!ACIK) {
-      KUT(HX1 - WT, HX1, cz - KAPI_Z, cz + KAPI_Z, 0, KAPI_Y + 0.4, 'cami');
+      KUT(HX1 - WT, HX1, cz - KAPI_Z, cz + KAPI_Z, 0, KAPI_Y + 0.4, 'cami'); KUTULAR[KUTULAR.length - 1].insanGecer = true;   // yalnız dronu durdurur
       const lv = std({ map: levhaDokusu(['DRONLA ZİYARET RAMAZAN\'DA', 'Caminin içi dronlara ilk teravih', 'akşamı açılıyor · 7 Şubat 2027']), emissive: '#ffffff', emissiveIntensity: 0 });
       lv.emissiveMap = lv.map; GECE.malz.push([lv, 0.7]);
       Y.ekle(new THREE.PlaneGeometry(3.2, 1.2), lv, HX1 + 0.05, 5.6, cz, 0, Math.PI / 2, 0);

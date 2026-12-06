@@ -407,6 +407,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="hastane-gorev.js"></script>
 <script src="fener.js"></script>
 <script src="sehir.js"></script>
+<script src="sehir-ses.js"></script>
 <script src="../ortak/mahya.js"></script>
 <script src="cami.js"></script>
 <script src="cemaat.js"></script>
@@ -662,6 +663,8 @@ function kasabaYap() {
       const kd = new THREE.Mesh(new THREE.BoxGeometry(uzun, 0.15, 1.6), std('#b9b3a7'));
       kd.rotation.y = -aci; const ox = -Math.sin(aci) * 0, oz = 0;
       kd.position.set(cx + (aci ? yon * 4.3 : ox), 0.075, cz + (aci ? oz : yon * 4.3)); kd.receiveShadow = true; k.add(kd);
+      const kx = kd.position.x, kz = kd.position.z, ux = aci ? 0.8 : uzun / 2, uz = aci ? uzun / 2 : 0.8;   // iniş yüzeyi: dron kaldırıma gömülmesin
+      KUTULAR.push({ x0: kx - ux, x1: kx + ux, z0: kz - uz, z1: kz + uz, y0: 0, ust: 0.15, ad: 'kaldirim', yok: true, zemin: true });
     }
   };
   yol(-78, -2, 124, 0);                 // okulun önünden geçen cadde (x: -140 … -16)
@@ -1040,7 +1043,11 @@ function okulYap() {
     const kol = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3, 12), sacakM); kol.position.set(cx + kx, 1.5, cz + 8.8); kol.castShadow = true; okul.add(kol);
   }
   const bsM = new THREE.MeshStandardMaterial({ color: '#b9b4ab' });
-  for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(6 - i * 0.6, 0.15, 3.2 - i * 0.6), bsM); b.position.set(cx, 0.075 + i * 0.15, cz + 6 + 1.6 - i * 0.3); b.receiveShadow = true; okul.add(b); }
+  for (let i = 0; i < 3; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(6 - i * 0.6, 0.15, 3.2 - i * 0.6), bsM); b.position.set(cx, 0.075 + i * 0.15, cz + 6 + 1.6 - i * 0.3); b.receiveShadow = true; okul.add(b);
+    const w = 3 - i * 0.3, d = 1.6 - i * 0.3, z = cz + 6 + 1.6 - i * 0.3;   // basamaklar iniş yüzeyi
+    KUTULAR.push({ x0: cx - w, x1: cx + w, z0: z - d, z1: z + d, y0: 0, ust: 0.15 * (i + 1), ad: 'basamak', yok: true, zemin: true });
+  }
 
   // isim tabelası: saçağın üstünde, cepheye monte
   const tabela = new THREE.Mesh(new THREE.BoxGeometry(14, 1.75, 0.18), [sacakM, sacakM, sacakM, sacakM, tabelaMalz(), sacakM]);
@@ -1989,11 +1996,12 @@ function fizikAdim(dt) {
     const surtunme = Math.exp(-dt * 8); u.hiz.x *= surtunme; u.hiz.z *= surtunme;
     if (u.T * Math.cos(egim) < W * 1.001) {
       if (!u.yerde && zy > 0.5) {
-        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline' }[zeminAd] || 'Bir çatıya';
+        const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', trafik: 'Yoldaki bir arabanın tavanına (seni taşıyor!)', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline' }[zeminAd] || 'Bir çatıya';
         bildir(`${yer} indin: ${tr(zy, 1)} m yükseklik`, 1800);
       }
       u.yerde = true; u.hiz.set(0, 0, 0); u.roll *= 0.9; u.pitch *= 0.9; u.rRoll = u.rPitch = 0; }
-  } else if (u.poz.y > taban + 0.02) u.yerde = false;
+    u.zeminKutu = zeminAd === 'trafik' ? SEHIR.trafikKutu(u.poz.x, u.poz.z) : null;   // yoldaki arabanın tavanı: araba dronu taşır
+  } else if (u.poz.y > taban + 0.02) { u.yerde = false; u.zeminKutu = null; }
 
   if (u.soc <= 0 && !u.yerde && !u.dustu && u.poz.y > 0.5) u.bataryaBitti = true;
   u.maksIrt = Math.max(u.maksIrt, u.poz.y);
@@ -2026,7 +2034,7 @@ function darbeAl(c) {
   bildir(u.hak > 0 ? `Çarpma! Koruma darbeyi aldı · ${u.hak} hak kaldı` : 'Çarpma! Koruma hakkın bitti: dikkatli uç', 1600);
   return true;
 }
-const KUTU_NE = { saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', pano: 'ev', cadir: 'ev', tezgah: 'ev', sahne: 'ev', masa: 'mobilya', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
+const KUTU_NE = { trafik: 'trafik', saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', pano: 'ev', cadir: 'ev', tezgah: 'ev', sahne: 'ev', masa: 'mobilya', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
 function engelKontrol() {
   const u = uc, f = fz, p = u.poz;
   const rD = f.kol + f.t.pervaneCap * 0.0254 / 2;
@@ -2362,7 +2370,7 @@ function dus(neden, v) {
     metin = `Yere <b>${tr(der(v.egim), 0)}°</b> eğik değdin. İnişten önce dronu düzle (sağ kolu bırak). Eğik dronda itkinin yalnızca T·cosθ kadarı yukarı çeker, gerisi dronu yana iter.`;
     formul = `cos ${tr(der(v.egim), 0)}° = ${tr(Math.cos(v.egim), 2)} → itkinin %${tr(100 * (1 - Math.cos(v.egim)), 0)}'i yana gidiyor`;
   } else if (neden === 'engel') {
-    const ad = { agac: ['Ağaca çarptın', 'ağacın dallarına'], bina: ['Binaya çarptın', 'okul binasının duvarına'], ev: ['Binaya çarptın', 'binanın duvarına'], arac: ['Arabaya çarptın', 'park etmiş arabaya'], direk: ['Direğe çarptın', 'direğe'], halka: ['Halkaya çarptın', 'halkanın çerçevesine'], kapi: ['Kapıya çarptın', 'yarış kapısının çerçevesine'], cam: ['Cama çarptın', 'kapalı bir pencerenin camına'], mobilya: ['Mobilyaya çarptın', 'odadaki eşyaya'], avize: ['Avizeye çarptın', 'avizenin halkasına'], duvar: ['Duvara çarptın', 'duvara'] }[v.ne] || ['Engele çarptın', 'engele'];
+    const ad = { agac: ['Ağaca çarptın', 'ağacın dallarına'], bina: ['Binaya çarptın', 'okul binasının duvarına'], ev: ['Binaya çarptın', 'binanın duvarına'], arac: ['Arabaya çarptın', 'park etmiş arabaya'], trafik: ['Arabaya çarptın', 'yoldaki bir arabaya'], direk: ['Direğe çarptın', 'direğe'], halka: ['Halkaya çarptın', 'halkanın çerçevesine'], kapi: ['Kapıya çarptın', 'yarış kapısının çerçevesine'], cam: ['Cama çarptın', 'kapalı bir pencerenin camına'], mobilya: ['Mobilyaya çarptın', 'odadaki eşyaya'], avize: ['Avizeye çarptın', 'avizenin halkasına'], duvar: ['Duvara çarptın', 'duvara'] }[v.ne] || ['Engele çarptın', 'engele'];
     const cap = f.t.pervaneCap * 2.54;
     baslik = ad[0];
     metin = `Dron ${ad[1]} <b>${tr(v.v, 1)} m/s</b> hızla değdi. Dakikada binlerce devirle dönen pervane bir dala ya da duvara değince kırılır; o köşenin itkisi bir anda kaybolur ve dron takla atar. Engelin yanından geçerken en az bir pervane çapı (<b>${tr(cap, 0)} cm</b>) boşluk bırak ve yavaşla. Hızı yarıya indirmek darbe enerjisini dörtte bire düşürür.`;
@@ -2503,11 +2511,12 @@ function sesBaslat() {
       ana.connect(kazanc); kazanc.connect(c.destination);
       o1.start(); o2.start(); gur.start(); lfo.start();
       ses = { c, kazanc, o1, o2, bant, ana };
+      if (window.SEHIR_SES) { SEHIR_SES.kur(c); SEHIR.korna = SEHIR_SES.korna; }   // şehir sesi aynı ses bağlamında
     }
     ses.c.resume();
   } catch (e) { ses = null; }
 }
-function sesSus() { if (ses) ses.kazanc.gain.setTargetAtTime(0, ses.c.currentTime, 0.08); }
+function sesSus() { if (ses) ses.kazanc.gain.setTargetAtTime(0, ses.c.currentTime, 0.08); if (window.SEHIR_SES) SEHIR_SES.sus(); }
 function sesDugmesi() { const b = $('bSes'); if (b) { b.textContent = 'Ses: ' + SES_KADEME[sesKademe][0]; b.setAttribute('aria-label', 'Motor sesi: ' + SES_KADEME[sesKademe][0] + ' (değiştirmek için bas)'); } }
 function sesGuncelle() {
   if (!ses || !sesAcik || durum !== 'ucus' || uc.dustu) return;
@@ -2522,6 +2531,7 @@ function sesGuncelle() {
   const db = fz.gurultuDb || 62, tasarim = Math.min(1.7, Math.max(0.45, Math.pow(10, (db - 62) / 20)));
   const seviye = SES_KADEME[sesKademe][1] * (window.CEMAAT && CEMAAT.sessiz ? 0.35 : 1);   // ezan ve hutbe sırasında dron sesi kısılır
   ses.kazanc.gain.setTargetAtTime((0.012 + 0.03 * uc.gaz) * tasarim * seviye, t, 0.08);
+  if (window.SEHIR_SES) SEHIR_SES.adim(kamera, SES_KADEME[sesKademe][1], { gece: geceAcik, icMekan: icMekanMi(kamera.position), sessiz: !!(window.CEMAAT && CEMAAT.sessiz) });
 }
 
 /* =====================================================================
@@ -2688,6 +2698,10 @@ function dongu(simdi) {
   const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi;
   if (durum === 'ucus' || (durum === 'sonuc' && uc)) {
     if (durum === 'ucus' && !uc.dustu) {
+      SEHIR.dronKonum = uc.poz;   // yoldaki sürücüler önlerindeki alçak dronu görüp fren yapar
+      if (uc.yerde && uc.zeminKutu && uc.zeminKutu.hareketli) {   // yoldaki bir arabanın tavanına inen dronu araba taşır
+        const K = uc.zeminKutu; uc.poz.x += K.dx; uc.poz.z += K.dz; if (uc._son) { uc._son.x += K.dx; uc._son.z += K.dz; }
+      }
       girdiOku(dt);
       birikim += dt;
       if (uc._son && uc._son.distanceToSquared(uc.poz) > 1e-6) hileIsaretle();   // kareler arasında konum değişmiş: ışınlanma

@@ -248,6 +248,7 @@
     }
     G = { grup, im, kisiler: [], cami, yard, gecici: [], son: -1, faz: null, ezanDiv: null };
     yerlesim(cami, yard);
+    izgaraKur(cami);
     C.hazir = true;
   };
 
@@ -441,6 +442,110 @@
     return yol;
   }
 
+  /* ---------------- engelleri dolanma: sütunlar, fil ayakları, kürsü, minber, kafes, şadırvan ----------------
+     Yürüyüş yolları birkaç ara noktadan oluşur. İki nokta arasındaki düz çizgi bir engeli keserse o parça,
+     20 cm'lik bir ızgarada A* ile bulunan kısa yolla değiştirilir: önce kareli kâğıda engeller boyanır
+     (gövde payı kadar şişirilerek), sonra boş karelerden hedefe en kısa yol aranır ve gereksiz kıvrımlar düzlenir. */
+  const IZ = 0.2, GOVDE = 0.3;
+  let IZG = null;
+  function izgaraKur(cami) {
+    const K = Y.kaide, x0 = Math.min(K.x0, Y.I0) - 2, x1 = Math.max(K.x1, Y.disari.x) + 3, z0 = K.z0 - 2, z1 = K.z1 + 2;
+    const nx = Math.ceil((x1 - x0) / IZ), nz = Math.ceil((z1 - z0) / IZ), dolu = new Uint8Array(nx * nz);
+    const kutu = (a0, a1, b0, b1) => {
+      const i0 = Math.max(0, Math.floor((a0 - x0) / IZ)), i1 = Math.min(nx - 1, Math.floor((a1 - x0) / IZ)), j0 = Math.max(0, Math.floor((b0 - z0) / IZ)), j1 = Math.min(nz - 1, Math.floor((b1 - z0) / IZ));
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) dolu[j * nx + i] = 1;
+    };
+    const daire = (cx, cz, r) => {
+      const i0 = Math.max(0, Math.floor((cx - r - x0) / IZ)), i1 = Math.min(nx - 1, Math.floor((cx + r - x0) / IZ)), j0 = Math.max(0, Math.floor((cz - r - z0) / IZ)), j1 = Math.min(nz - 1, Math.floor((cz + r - z0) / IZ));
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (Math.hypot(x0 + (i + 0.5) * IZ - cx, z0 + (j + 0.5) * IZ - cz) < r) dolu[j * nx + i] = 1;
+    };
+    const icinde = (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+    if (typeof KUTULAR !== 'undefined') for (const k of KUTULAR) {
+      if (k.insanGecer || k.dis || k.y0 > 1.2 || k.ust < 1.0 || k.x1 < x0 || k.x0 > x1 || k.z1 < z0 || k.z0 > z1) continue;
+      kutu(k.x0 - GOVDE, k.x1 + GOVDE, k.z0 - GOVDE, k.z1 + GOVDE);
+    }
+    if (typeof DIREKLER !== 'undefined') for (const d of DIREKLER) if (d.h > 1 && icinde(d.x, d.z)) daire(d.x, d.z, d.R + GOVDE);
+    for (const e of Y.eng.slice(0, 4)) kutu(e.x0 + 0.1 - GOVDE, e.x1 - 0.1 + GOVDE, e.z0 + 0.1 - GOVDE, e.z1 - 0.1 + GOVDE);   // fil ayakları
+    const KB = Y.KB;   // kafes: batı yüzü ve kuzey yüzü (doğu ucunda 1 m geçit)
+    kutu(KB.x0 - 0.05 - GOVDE, KB.x0 + 0.05 + GOVDE, KB.z0, KB.z1 + GOVDE);
+    kutu(KB.x0 - GOVDE, KB.x1 - 1.0 + 0.05, KB.z1 - 0.05 - GOVDE, KB.z1 + 0.05 + GOVDE);
+    if (Y.sadirvan) daire(Y.sadirvan.x, Y.sadirvan.z, 2.4 + GOVDE);   // havuz ve çardak sütunları
+    IZG = { x0, z0, nx, nz, dolu, onbellek: new Map() };
+  }
+  function bosMu(x, z) {
+    const g = IZG; if (!g) return true;
+    const i = Math.floor((x - g.x0) / IZ), j = Math.floor((z - g.z0) / IZ);
+    if (i < 0 || j < 0 || i >= g.nx || j >= g.nz) return true;
+    return !g.dolu[j * g.nx + i];
+  }
+  function gorus(a, b, pay = 0) {   // a'dan b'ye düz yürünebilir mi (uçlardaki pay kadar kısım sayılmaz)
+    const L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(L / 0.08);
+    for (let k = 0; k <= n; k++) {
+      const s = (k / n) * L; if (s < pay || s > L - pay) continue;
+      if (!bosMu(a.x + (b.x - a.x) * k / n, a.z + (b.z - a.z) * k / n)) return false;
+    }
+    return true;
+  }
+  function yakinBos(i, j) {   // en yakın boş hücre (uç nokta engelin şişirilmiş payına düşmüşse)
+    const g = IZG;
+    for (let r = 0; r < 12; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < g.nx && b < g.nz && !g.dolu[b * g.nx + a]) return b * g.nx + a;
+    }
+    return -1;
+  }
+  function aYildiz(a, b) {
+    const g = IZG, nx = g.nx, hc = (p) => [Math.min(nx - 1, Math.max(0, Math.floor((p.x - g.x0) / IZ))), Math.min(g.nz - 1, Math.max(0, Math.floor((p.z - g.z0) / IZ)))];
+    const [ai, aj] = hc(a), [bi, bj] = hc(b), s = yakinBos(ai, aj), h = yakinBos(bi, bj);
+    if (s < 0 || h < 0) return null;
+    const N = nx * g.nz, gS = new Float32Array(N).fill(Infinity), geldi = new Int32Array(N).fill(-1), kapali = new Uint8Array(N);
+    const hi = h % nx, hj = (h / nx) | 0, tah = (c) => { const di = Math.abs(c % nx - hi), dj = Math.abs(((c / nx) | 0) - hj); return Math.max(di, dj) + 0.414 * Math.min(di, dj); };
+    const yigin = [], f = [];   // ikili yığın (hücre, f)
+    const it = (c, v) => { yigin.push(c); f.push(v); let k = yigin.length - 1; while (k > 0) { const u = (k - 1) >> 1; if (f[u] <= f[k]) break; [yigin[u], yigin[k]] = [yigin[k], yigin[u]]; [f[u], f[k]] = [f[k], f[u]]; k = u; } };
+    const al = () => { const c = yigin[0], sc = yigin.pop(), sf = f.pop(); if (yigin.length) { yigin[0] = sc; f[0] = sf; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < yigin.length && f[l] < f[m]) m = l; if (r < yigin.length && f[r] < f[m]) m = r; if (m === k) break; [yigin[m], yigin[k]] = [yigin[k], yigin[m]]; [f[m], f[k]] = [f[k], f[m]]; k = m; } } return c; };
+    gS[s] = 0; it(s, tah(s));
+    const KOMSU = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+    let bulundu = false, adim = 0;
+    while (yigin.length && adim++ < 60000) {
+      const c = al(); if (kapali[c]) continue; kapali[c] = 1;
+      if (c === h) { bulundu = true; break; }
+      const ci = c % nx, cj = (c / nx) | 0;
+      for (const [di, dj, m] of KOMSU) {
+        const ni = ci + di, nj = cj + dj; if (ni < 0 || nj < 0 || ni >= nx || nj >= g.nz) continue;
+        const n = nj * nx + ni; if (g.dolu[n] || kapali[n]) continue;
+        if (di && dj && (g.dolu[cj * nx + ni] || g.dolu[nj * nx + ci])) continue;   // köşe kesilmez
+        const v = gS[c] + m; if (v < gS[n]) { gS[n] = v; geldi[n] = c; it(n, v + tah(n)); }
+      }
+    }
+    if (!bulundu) return null;
+    const hucre = []; for (let c = h; c >= 0; c = geldi[c]) hucre.push({ x: g.x0 + (c % nx + 0.5) * IZ, z: g.z0 + (((c / nx) | 0) + 0.5) * IZ });
+    hucre.reverse();
+    const nok = [a, ...hucre, b], out = [a];   // ip germe: görülebilen en uzak noktaya atla
+    let i = 0;
+    while (i < nok.length - 1) {
+      let j = nok.length - 1;
+      while (j > i + 1 && !gorus(nok[i], nok[j], i === 0 || j === nok.length - 1 ? 0.35 : 0)) j--;
+      out.push(nok[j]); i = j;
+    }
+    return out.slice(1, -1);
+  }
+  function temizle(yol) {   // yolun engel kesen parçalarını dolanarak yeniden kurar
+    if (!IZG || yol.length < 2) return yol;
+    yol = yol.filter((p, i) => i === 0 || i === yol.length - 1 || bosMu(p.x, p.z));   // engelin içine düşen ara noktayı at
+    const out = [yol[0]];
+    for (let i = 0; i + 1 < yol.length; i++) {
+      const a = yol[i], b = yol[i + 1];
+      if (!gorus(a, b, 0.35)) {
+        const anahtar = `${a.x.toFixed(2)},${a.z.toFixed(2)}>${b.x.toFixed(2)},${b.z.toFixed(2)}`;
+        let ara = IZG.onbellek.get(anahtar);
+        if (ara === undefined) { ara = aYildiz(a, b) || []; IZG.onbellek.set(anahtar, ara); }
+        out.push(...ara);
+      }
+      out.push(b);
+    }
+    return out;
+  }
+
   /* ---------------- kişinin o andaki durumu (zamandan hesaplanır: sahneye sonradan gelen de doğru anı görür) ---------------- */
   const _q = Object.assign({}, P.AYAKTA), _q2 = Object.assign({}, P.AYAKTA);
   function yolda(yol, t, hiz) {   // yol üzerinde t saniye yürümüş kişinin konumu ve yönü; bitti mi
@@ -481,7 +586,7 @@
     // döner: { x, z, yaw, poz, gorunur, y }
     const d = { x: 0, z: 0, y: 0, yaw: Y.kible, poz: null, gorunur: true, yurur: false };
     if (k.rol === 'imam') {
-      const gelis = ak.K - 260, yol = [Y.kapiIc, { x: Y.KB.x0 - 0.9, z: Y.cz + 0.6 }, { x: Y.I0 + 2.0, z: Y.cz + 0.6 }, Y.imam];
+      const gelis = ak.K - 260, yol = Y.imamYol || (Y.imamYol = temizle([Y.kapiIc, { x: Y.KB.x0 - 0.9, z: Y.cz + 0.6 }, { x: Y.I0 + 2.0, z: Y.cz + 0.6 }, Y.imam]));
       if (ak.ad === 'cuma') {   // cuma: hatip minberde hutbe okur, sonra mihraba geçer
         const hBas = ak.K - 15 * 60;
         if (t < hBas - 60) { d.gorunur = false; return d; }
@@ -511,22 +616,22 @@
     }
     // cemaat
     if (!k.yolDis) {
-      k.yolDis = disYol(k.abd); k.yolIc = icYol(k.yer, k.kadin);
-      k.disL = yolUzun(k.yolDis.slice(0, k.abd ? 6 : k.yolDis.length)); k.disL2 = yolUzun(k.yolDis.slice(k.abd ? 6 : k.yolDis.length - 1));
+      k.yolDis = disYol(k.abd); k.yolIc = temizle(icYol(k.yer, k.kadin));
+      k.yol1 = temizle(k.abd ? k.yolDis.slice(0, 6) : k.yolDis); k.yol2 = k.abd ? temizle(k.yolDis.slice(5)) : null;
       k.abdestSure = k.abd ? 70 + rnd() * 40 : 0;
     }
     let t0 = t - k.gel;
     if (t0 < 0) { d.gorunur = false; return d; }
     const h = k.hiz;
     // 1) bahçeden avluya ve (varsa) abdestliğe
-    const dis1 = k.abd ? k.yolDis.slice(0, 6) : k.yolDis;
+    const dis1 = k.yol1;
     const s1 = yolUzun(dis1) / h;
     if (t0 < s1) { const w = yolda(dis1, t0, h); return Object.assign(d, { x: w.x, z: w.z, yaw: w.yaw, poz: yurumePozu(t0, h), yurur: true }); }
     t0 -= s1;
     if (k.abd) {
       if (t0 < k.abdestSure) { const ph = Math.sin(t0 * 1.3) * 0.5 + 0.5; Object.assign(_q2, P.ABDEST); _q2.uaL += ph * 16; _q2.faL += ph * 50 - 20; _q2.uaR += (1 - ph) * 16; _q2.faR += (1 - ph) * 50 - 20; return Object.assign(d, { x: k.abd.x, z: k.abd.z, yaw: k.abd.yaw, poz: _q2 }); }
       t0 -= k.abdestSure;
-      const dis2 = k.yolDis.slice(5), s2 = yolUzun(dis2) / h;
+      const dis2 = k.yol2, s2 = yolUzun(dis2) / h;
       if (t0 < s2) { const w = yolda(dis2, t0, h); return Object.assign(d, { x: w.x, z: w.z, yaw: w.yaw, poz: yurumePozu(t0, h), yurur: true }); }
       t0 -= s2;
     }
@@ -561,7 +666,7 @@
       cikis += sS;
     }
     const ct = t - cikis;
-    const geri = yi.slice().reverse().concat([iceri, Y.kapiDis, { x: Y.sadirvan.x - 3.4, z: Y.cz - 3.6 }, { x: Y.sadirvan.x + 3.4, z: Y.cz - 3.6 }, Y.avluIc, Y.avluGiris, Y.bahceKapi, Y.disari]);
+    const geri = k.yolGeri || (k.yolGeri = yi.slice().reverse().concat(temizle([iceri, Y.kapiDis, { x: Y.sadirvan.x - 3.4, z: Y.cz - 3.6 }, { x: Y.sadirvan.x + 3.4, z: Y.cz - 3.6 }, Y.avluIc, Y.avluGiris, Y.bahceKapi, Y.disari])));
     const w = yolda(geri, ct, h);
     if (w.bitti) { d.gorunur = false; return d; }
     return Object.assign(d, { x: w.x, z: w.z, yaw: w.yaw, poz: yurumePozu(ct, h), yurur: true });
@@ -703,6 +808,6 @@
     tekler = adlar.map((ad, i) => { const k = kisiYap(tur || 'erkek'); k.rol = 'vitrin'; k.pozAd = ad; k.yaw = -Math.PI / 2; k.yer = { x: x0 + i * dx, z: z0 + i * dz }; return k; });
     C.vitrinde = true;
   };
-  C.P = P; C._ic = { iskeletKur, poza, BOY, aktifler: () => G && G.aktifler, Y: () => Y };
+  C.P = P; C._ic = { iskeletKur, poza, BOY, aktifler: () => G && G.aktifler, kisiler: () => G && G.kisiler, Y: () => Y, icYol, disYol, temizle, bosMu };
   window.CEMAAT = C;
 })();
