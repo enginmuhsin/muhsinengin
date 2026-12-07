@@ -292,6 +292,7 @@
 
   /* ---------- yükseklik ızgarası ---------- */
   const H = { x0: 0, z0: 0, adim: 5, nx: 0, nz: 0, y: null, d: null, su: null };
+  I.HIZ = H;   // su ve kıyı uzaklığı ızgarası (gemi rotaları kullanır)
   // çizilen arazi ızgarası (10 m): zemin yüksekliği de aynı ızgaradan okunur, dron arazinin içine gömülmesin
   let AD = 2;
   I.zemin = function (x, z, yy) {   // bilinear; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
