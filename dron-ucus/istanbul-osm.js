@@ -409,7 +409,7 @@
           runs[runs.length - 1].push([x, z]);
         }
       }
-      const w = YOL[y.sinif][0], yog = y.sinif === 1 ? 1.1 : 0.6;
+      const w = YOL[y.sinif][0], yog = (y.sinif === 1 ? 1.1 : 0.6) * (I.KADEME === 'tam' ? 1 : 0.4);   // tablette daha az araç
       for (const r of runs) {
         if (r.length < 10) continue;
         const pts = (o) => kaydir(r, o).map(([x, z]) => [x, I.zemin(x, z).y + 0.04, z]);
@@ -563,11 +563,12 @@
         }
       }
       const w = y.sinif === 1 ? 2.8 : 2.0;
+      const yg = I.KADEME === 'tam' ? 0.8 : 0.3;
       for (const r of runs) {
         if (r.length < 10) continue;
         const pts = (of) => kaydir(r.map((q) => [q[0], q[1]]), of).map(([x, z], i) => [x, r[i][2] + 0.06, z]);
-        if (y.tek) I.YOLLAR.push({ pts: pts(0), yog: 0.8 });
-        else I.YOLLAR.push({ pts: pts(w / 4), yog: 0.8 }, { pts: pts(-w / 4).reverse(), yog: 0.8 });
+        if (y.tek) I.YOLLAR.push({ pts: pts(0), yog: yg });
+        else I.YOLLAR.push({ pts: pts(w / 4), yog: yg }, { pts: pts(-w / 4).reverse(), yog: yg });
       }
     }
     O.lodSayisi = toplam;
