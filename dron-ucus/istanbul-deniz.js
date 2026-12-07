@@ -335,6 +335,7 @@
       k.a += k.w * dt;
       const mx = k.izle ? k.izle.x - Math.cos(k.izle.yaw) * 6 : k.mx, mz = k.izle ? k.izle.z + Math.sin(k.izle.yaw) * 6 : k.mz;
       const x = mx + Math.cos(k.a) * k.r, z = mz + Math.sin(k.a) * k.r, y = k.y + Math.sin(zaman * 0.7 + k.faz) * 0.8;
+      k.x = x; k.yy = y; k.z = z;   // istanbul-ses.js: martı sesleri kuşun yerinden gelir
       _o.position.set(x, y, z); _o.rotation.set(0, -k.a + (k.w > 0 ? -PI / 2 : PI / 2), Math.sin(zaman * 0.9 + k.faz) * 0.25);
       const c = Math.sin(zaman * 9 + k.faz); _o.scale.set(1, 0.4 + c * 1.6, 1); _o.updateMatrix(); MARTI.setMatrixAt(i, _o.matrix);
     });
@@ -375,6 +376,6 @@
       }
     } else D.uzerinde = null;
   };
-  D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE;
+  D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE; D.KUS = KUS;
   window.IST_DENIZ = D;
 })();
