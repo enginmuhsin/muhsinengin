@@ -2881,6 +2881,7 @@ function sinirUygula(dt) {
   }
   if (u.poz.y > SINIR.tavan) { u.poz.y = SINIR.tavan; if (u.hiz.y > 0) u.hiz.y = 0; }
 }
+let menuKare = 0;
 function dongu(simdi) {
   requestAnimationFrame(dongu);
   const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi;
@@ -2949,8 +2950,11 @@ function dongu(simdi) {
   if (window.CEMAAT) CEMAAT.adim(dt, kamera);
   if (gokKure) gokKure.position.copy(kamera.position);       // gökyüzü kubbesi kamerayla gelir: ufkun ötesinde boşluk görünmez
   if (yildizlar) yildizlar.position.copy(kamera.position);
+  // menüde arka plan sahnesi yarım hızda çizilir (göz fark etmez; menü kaydırma ve dokunma akıcı kalır, eski bilgisayar rahatlar)
+  menuKare = durum === 'menu' ? menuKare + 1 : 0;
+  if (menuKare % 2 === 1) return;
   if (!KURTARMA.ciz() && !(window.IKI && IKI.ciz())) renderer.render(sahne, kamera);
-  kaliteOlc(dt);
+  if (durum !== 'menu') kaliteOlc(dt);
 }
 
 /* ---------- otomatik kalite: kare hızı düşerse önce çözünürlük, sonra gölge ----------
@@ -3125,7 +3129,8 @@ function boyutla() {
 }
 addEventListener('resize', boyutla);
 menuKur(); boyutla(); kolDuzenUygula();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// çevrimdışı önbellek: sayfa açılıp oturduktan sonra kaydedilir (ilk açılışta indirmelerle yarışmasın)
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 4000));
 if (location.hash.includes('kv=')) { $('labLink').value = location.hash; labYukle(); }
 // sayfa açıkken adres çubuğuna yeni bir laboratuvar linki yapıştırılırsa da yükle (uçuş sırasında değil)
 addEventListener('hashchange', () => { if (durum === 'menu' && location.hash.includes('kv=')) { $('labLink').value = location.hash; labYukle(); } });
