@@ -1,10 +1,17 @@
 /* Dron Uçuş Simülatörü çevrimdışı önbelleği (Oyun Salonu ile aynı yöntem). */
-const SURUM = 'ucus-v47';
+const SURUM = 'ucus-v48';
 const DOSYALAR = ['./', 'index.html', 'ek-gorevler.js', 'kurtarma.js', 'tasima.js', 'hastane-gorev.js', 'fener.js', 'sehir.js', 'sehir-ses.js', 'cami.js', 'cemaat.js', 'okul.js', 'okul-gorev.js', 'istanbul.js', 'istanbul-yapilar.js', 'istanbul-deniz.js', 'istanbul-trafik.js', 'istanbul-ses.js', 'istanbul-agac.js', 'istanbul-tramvay.js', 'istanbul-otoyol.js', 'istanbul-insan.js', 'istanbul-gece.js', 'istanbul-osm.js', 'istanbul-kiyi.js', 'istanbul-surpriz.js', 'istanbul-ic.js', 'istanbul-gezinti.js', 'tahta.js', 'iki-pilot.js', '../ortak/mahya.js', 'ornek-kayit.csv', 'manifest.webmanifest', '../dron-lab/hesap.js', '../dron-lab/gorunum.js', '../ortak/kutuphane/three-r128.min.js', '../simge.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('ucus-') && x !== SURUM).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request).then((r) => { const k = r.clone(); caches.open(SURUM).then((c) => c.put(e.request, k)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html')))); return; }
-  e.respondWith(caches.match(e.request).then((onbellek) => { const ag = fetch(new Request(e.request, { cache: 'no-cache' })).then((r) => { if (r.ok) { const k = r.clone(); caches.open(SURUM).then((c) => c.put(e.request, k)); } return r; }).catch(() => onbellek); return onbellek || ag; }));
+  // Önce ağ (tarayıcının kendi HTTP önbelleğiyle hızlı), ağ yoksa bu sürümün önbelleği.
+  // Eskiden önce önbellek veriliyordu: yeni yayından sonra yeni sayfa eski betiklerle açılıp takılabiliyordu.
+  // Büyük veri dosyaları (İstanbul haritası, birkaç MB) her sürümde yalnız bir kez önbelleğe yazılır (çevrimdışı için).
+  e.respondWith(fetch(e.request).then((r) => {
+    if (r.ok && r.type === 'basic') { const k = r.clone(), buyuk = /-veri\.js$/.test(u.pathname);
+      caches.open(SURUM).then((c) => buyuk ? c.match(e.request).then((m) => m || c.put(e.request, k)) : c.put(e.request, k)); }
+    return r;
+  }).catch(() => caches.open(SURUM).then((c) => c.match(e.request)).then((r) => r || caches.match(e.request))));
 });
