@@ -421,7 +421,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script>');</script>
+<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
@@ -1898,6 +1898,7 @@ function tahminTamam() {
 }
 
 function menuyeDon() {
+  if (window.GEZINTI && GEZINTI.aktif) GEZINTI.bitir(true);
   durum = 'menu'; $('hud').hidden = true; $('sonuc').hidden = true; $('menu').hidden = false; $('tahminP').hidden = true;
   for (const k in EK) ek(k, 'kapat');
   KURTARMA.kapat();
@@ -2624,6 +2625,7 @@ function kameraEngel(p, k) {
   if (tmin < 1) { const t = Math.max(0.08, tmin - 0.12); k.set(p.x + dx * t, p.y + dy * t, p.z + dz * t); }
 }
 function kameraGuncelle(dt) {
+  if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); return; }
   const u = uc, f = fz, p = u.poz;
   const yer = Math.max(0.15, f.kol * 2);
   if (kameraModu === 0) {
@@ -2772,7 +2774,9 @@ function dongu(simdi) {
   requestAnimationFrame(dongu);
   const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi;
   if (durum === 'ucus' || (durum === 'sonuc' && uc)) {
-    if (durum === 'ucus' && !uc.dustu) {
+    const gezinti = durum === 'ucus' && window.GEZINTI && GEZINTI.aktif;   // otomatik İstanbul gezintisi: fizik yerine rota
+    if (gezinti) GEZINTI.adim(dt);
+    if (durum === 'ucus' && !uc.dustu && !gezinti) {
       SEHIR.dronKonum = uc.poz;   // yoldaki sürücüler önlerindeki alçak dronu görüp fren yapar
       if (uc.yerde && uc.zeminKutu && uc.zeminKutu.hareketli) {   // yoldaki bir arabanın tavanına inen dronu araba taşır
         const K = uc.zeminKutu; uc.poz.x += K.dx; uc.poz.z += K.dz; if (uc._son) { uc._son.x += K.dx; uc._son.z += K.dz; }
@@ -2821,7 +2825,9 @@ function dongu(simdi) {
   FENER.adim(dt);
   if (IST) {
     const p = uc ? uc.poz : kamera.position;
-    ISTANBUL.adim(dt, p, KUTULAR, agaclar, durum === 'ucus' && uc && !uc.dustu);
+    const gez = !!(window.GEZINTI && GEZINTI.aktif);
+    ISTANBUL.adim(dt, p, KUTULAR, agaclar, durum === 'ucus' && uc && !uc.dustu && !gez);
+    if (window.GEZINTI) { if (durum === 'ucus') GEZINTI.her(dt, p); else GEZINTI.sus(); }
     // iskele başındaki şarj pedinde batarya dolar (yaklaşık 12 saniyede tam)
     if (durum === 'ucus' && uc && uc.yerde && !uc.dustu && uc.soc < 1 && ISTANBUL.pedde(uc.poz)) { uc.soc = Math.min(1, uc.soc + dt / 12); uc.bataryaBitti = false; }
   } else SEHIR.adim(dt, performance.now() / 1000);
