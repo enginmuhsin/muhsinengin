@@ -66,14 +66,14 @@
       } else if (y.su) y.taban = 0;
       else y.taban = I.dogalYuk(x, z);
       y.x = x; y.z = z; y.aci = aci;
-      if (!y.su) { const r = Math.max(y.r, 10); I.duzle(x, z, r, r * 1.6 + 8, y.taban); I.bosBirak(x, z, y.r * 1.25 + 3); }
+      if (!y.su) { const r = Math.max(y.r, 10); I.duzle(x, z, r, r * 1.6 + 8, y.taban); I.bosBirak(x, z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([x, z, y.r * 1.25 + 3]); }
       I.YER[id] = { x, z, yuk: 15 };
     }
     for (const [id, k] of Object.entries(KOPRU)) {
       const A = I.P(...k.a), B = I.P(...k.b);
-      I.YER[id] = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: k.kule / I.OLCEK * I.DIKEY };
+      I.YER[id] = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: k.kule / I.OLCEK * 2.4 };
       // köprü ayakları ve ankrajlar: bina dikilmesin
-      const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yan = k.yan / I.OLCEK + 40;
+      const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yan = k.yan / I.OLCEK + 120;
       for (let t = -yan; t <= L + yan; t += 8) I.bosBirak(A[0] + ux * t, A[1] + uz * t, 9);
     }
     I.YER.bogaz = { x: 0, z: -30, yuk: 5 };
@@ -415,82 +415,103 @@
   }
 
   /* ---------- köprüler (harita ölçeğinde) ---------- */
+  // Köprü yükseklikleri: kuleler ve tabla simge yapılarla aynı oranda (≈1:4) büyütülür; yoksa
+  // 1:10 harita ölçeğinde kuleler minarelerden kısa kalır (gerçekte 15 Temmuz kulesi 165 m, Sultanahmet minaresi 64 m).
+  const KOPRU_DIKEY = 2.4, TABLA_DIKEY = 2.0;
   function kopruKur(sahne, KUTULAR, id, K) {
     const A = I.P(...K.a), B = I.P(...K.b);
     const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
-    const s = 1 / I.OLCEK, hK = K.kule * s * I.DIKEY, hT = K.tabla * s * I.DIKEY, gen = K.gen * s * (K.tip === 'karma' ? 1.5 : 2), yan = K.yan * s;
+    const s = 1 / I.OLCEK, hK = K.kule * s * KOPRU_DIKEY, hT = K.tabla * s * TABLA_DIKEY, gen = K.gen * s * (K.tip === 'karma' ? 1.5 : 2), yan = K.yan * s;
+    const karma = K.tip === 'karma';
     const g = new THREE.Group();
     const nok = (t, o, y) => new THREE.Vector3(A[0] + ux * t + nx * o, y, A[1] + uz * t + nz * o);
     const aci = Math.atan2(-uz, ux);   // yerel x → köprü ekseni
     const parca = (w, h, d, t, o, y, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.copy(nok(t, o, y + h / 2)); k.rotation.y = aci; g.add(k); return k; };
+    // iki nokta arasında kalın çubuk (kule bacağı): uçlar tam noktalara oturur, kopukluk kalmaz
+    const _y = new THREE.Vector3(0, 1, 0);
+    const cubuk = (p1, p2, k1, k2, m) => {
+      const d = p2.clone().sub(p1), u = d.length();
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(k2, k1, u, 4), m);
+      c.geometry.rotateY(PI / 4);
+      c.position.copy(p1).addScaledVector(d, 0.5); c.quaternion.setFromUnitVectors(_y, d.normalize());
+      g.add(c); return c;
+    };
     // tabla: ana açıklık + yan açıklıklar; uçlarda araziye kavuşana kadar viyadük
     let t0 = -yan, t1 = L + yan;
     const yer = (t) => I.zemin(A[0] + ux * t, A[1] + uz * t).y;
-    while (t0 > -yan - 60 && yer(t0) < hT - 0.8) t0 -= 2;
-    while (t1 < L + yan + 60 && yer(t1) < hT - 0.8) t1 += 2;
+    while (t0 > -yan - 160 && yer(t0) < hT - 0.8) t0 -= 2;
+    while (t1 < L + yan + 160 && yer(t1) < hT - 0.8) t1 += 2;
     const TL = t1 - t0;
-    parca(TL, 0.7, gen, (t0 + t1) / 2, 0, hT - 0.7, M.kopru);
+    parca(TL, 0.9, gen, (t0 + t1) / 2, 0, hT - 0.9, M.kopru);
     parca(TL, 0.06, gen * 0.86, (t0 + t1) / 2, 0, hT + 0.0, M.asfalt);
-    for (const o of [-1, 1]) parca(TL, 0.35, 0.12, (t0 + t1) / 2, o * gen / 2, hT, M.kopruKoyu);   // korkuluk
-    for (let t = t0 + 4; t < t1; t += 9) { if (t > -yan + 2 && t < L + yan - 2) continue; const y0 = yer(t); if (hT - y0 > 1) parca(1.1, hT - y0, gen * 0.6, t, 0, y0, M.kopru); }   // viyadük ayakları
+    parca(TL, 0.08, 0.25, (t0 + t1) / 2, 0, hT, M.kopru);   // orta refüj
+    for (const o of [-1, 1]) parca(TL, 0.45, 0.14, (t0 + t1) / 2, o * gen / 2, hT, M.kopruKoyu);   // korkuluk
+    for (let t = t0 + 4; t < t1; t += 9) { if (t > -yan + 2 && t < L + yan - 2) continue; const y0 = yer(t); if (hT - y0 > 1) parca(1.4, hT - y0, gen * 0.6, t, 0, y0, M.kopru); }   // viyadük ayakları
     // kuleler
+    const tepe = (o) => karma ? o * 1.1 : o * gen * 0.5;      // kablonun kuleye bağlandığı yan konum
     const kule = (t) => {
-      if (K.tip === 'karma') {   // A biçimli: iki bacak tepede birleşir
-        for (const o of [-1, 1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.6, hK, 1.6), M.kopru); const p = nok(t, o * gen * 0.42, hK / 2); k.position.copy(p); k.rotation.y = aci; k.rotateX(-o * Math.atan((gen * 0.42 - 0.6) / (hK / 2))); g.add(k); }
-        parca(1.8, 1.2, gen * 1.0, t, 0, hT - 1.8, M.kopru);
-        parca(2.0, hK * 0.12, 2.4, t, 0, hK * 0.9, M.kopru);
+      const y0 = Math.min(0, yer(t));
+      if (karma) {   // A biçimli: iki bacak tabanda açılır, tepede birleşir; tabla bacakların arasından geçer
+        const taban = gen * 0.82, tY = hK;
+        for (const o of [-1, 1]) cubuk(nok(t, o * taban, y0), nok(t, o * 1.1, tY), 1.5, 1.0, M.kopru);
+        const yanAt = (y) => taban + (1.1 - taban) * (y - y0) / (tY - y0);   // bacağın o yükseklikteki yan konumu
+        parca(2.2, 1.6, yanAt(hT - 2.4) * 2 + 1.6, t, 0, hT - 2.4, M.kopru);   // tablayı taşıyan kiriş: iki bacağa değer
+        parca(2.0, 2.4, yanAt(hK * 0.72) * 2 + 1.4, t, 0, hK * 0.72, M.kopru);   // üst bağ kirişi
+        parca(2.4, hK * 0.1, 3.2, t, 0, hK * 0.95, M.kopru);   // birleşik tepe
       } else {
-        for (const o of [-1, 1]) parca(1.4, hK, 1.4, t, o * gen * 0.5, 0, M.kopru);
-        for (const f of [0.45, 0.72, 0.97]) parca(1.2, 1.0, gen + 1.4, t, 0, hK * f - 1, M.kopru);
+        for (const o of [-1, 1]) cubuk(nok(t, o * gen * 0.5, y0), nok(t, o * gen * 0.5, hK), 1.15, 0.95, M.kopru);
+        for (const f of [0.38, 0.7, 0.98]) parca(1.3, 1.3, gen + 1.6, t, 0, hK * f - 1.3, M.kopru);
       }
-      const y0 = Math.min(0, yer(t)); parca(5, 1.2 - y0, gen + 4, t, 0, y0 - 0.6, M.tasKoyu);   // temel
-      for (const o of [-1, 1]) KUTULAR.push(kutuNokta(nok(t, o * gen * (K.tip === 'karma' ? 0.3 : 0.5), 0), 1.2, 0, hK, 'kule'));
+      parca(6, 1.4 - y0, gen * (karma ? 1.9 : 1) + 5, t, 0, y0 - 0.7, M.tasKoyu);   // temel
+      if (karma) { KUTULAR.push(kutuNokta(nok(t, 0, 0), 1.6, hK * 0.6, hK * 1.05, 'kule')); for (const o of [-1, 1]) for (const f of [0, 0.3]) KUTULAR.push(kutuNokta(nok(t, o * (gen * 0.82 * (1 - f) + 1.1 * f), 0), 1.4, 0, hK * (f + 0.35), 'kule')); }
+      else for (const o of [-1, 1]) KUTULAR.push(kutuNokta(nok(t, o * gen * 0.5, 0), 1.2, 0, hK, 'kule'));
     };
     kule(0); kule(L);
-    // ana kablolar: kule tepeleri arası sarkma + yan açıklıklarda ankraja iniş
-    const kabloY = (t) => {
-      if (t < 0) return hT + 0.4 + (hK - hT - 0.4) * (1 - (t / -yan)) ** 1.2;
-      if (t > L) return hT + 0.4 + (hK - hT - 0.4) * (1 - ((t - L) / yan)) ** 1.2;
-      const u = t / L * 2 - 1; return hT + 1.0 + (hK - hT - 1.0) * u * u;
+    // ana kablolar: kule tepesinden kule tepesine sarkar, yan açıklıklarda karadaki ankraja iner
+    const kabloO = gen * 0.48;
+    const anaY = (t) => { const u = t / L * 2 - 1; return hT + 1.0 + (hK * 0.97 - hT - 1.0) * u * u; };
+    const anaO = (t) => { if (!karma) return kabloO; const v = 1 - Math.abs(t / L * 2 - 1); return 1.1 + (kabloO - 1.1) * Math.min(1, v * 2.5); };
+    const kabloNok = (o) => {
+      const pts = [], ank = -yan * 0.95;
+      for (let i = 0; i <= 14; i++) { const t = ank * (1 - i / 14); pts.push(nok(t, o * (karma ? kabloO + (1.1 - kabloO) * i / 14 : kabloO), hT + 0.4 + (hK * 0.97 - hT - 0.4) * (i / 14) ** 1.25)); }
+      for (let i = 1; i < 60; i++) { const t = L * i / 60; pts.push(nok(t, o * anaO(t), anaY(t))); }
+      for (let i = 0; i <= 14; i++) { const t = L + (-ank) * i / 14; pts.push(nok(t, o * (karma ? 1.1 + (kabloO - 1.1) * i / 14 : kabloO), hT + 0.4 + (hK * 0.97 - hT - 0.4) * (1 - i / 14) ** 1.25)); }
+      return pts;
     };
-    const kabloO = K.tip === 'karma' ? gen * 0.46 : gen * 0.5;
-    const kablo = K.tip === 'karma'
-      ? (o) => { const pts = []; for (let i = 0; i <= 40; i++) { const t = L * (0.2 + 0.6 * i / 40); const u = (t / L - 0.5) / 0.3; pts.push(nok(t, o * kabloO, hT + 1 + (hK * 0.78 - hT - 1) * u * u)); } return pts; }
-      : (o) => { const pts = []; for (let i = 0; i <= 60; i++) { const t = -yan + (L + 2 * yan) * i / 60; pts.push(nok(t, o * kabloO, kabloY(t))); } return pts; };
-    for (const o of [-1, 1]) {
-      const egri = new THREE.CatmullRomCurve3(kablo(o));
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(egri, 80, K.tip === 'karma' ? 0.18 : 0.22, 6, false), M.kablo));
-    }
-    // askılar (ince çizgiler) ve eğik askılar
+    for (const o of [-1, 1]) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kabloNok(o)), 120, 0.26, 6, false), M.kablo));
+    // askılar ve eğik askılar
     const cizgi = [];
     for (const o of [-1, 1]) {
-      if (K.tip === 'karma') {
-        for (let t = L * 0.22; t < L * 0.78; t += 2.4) { const u = (t / L - 0.5) / 0.3; const p = nok(t, o * kabloO, hT + 1 + (hK * 0.78 - hT - 1) * u * u); cizgi.push(p, nok(t, o * kabloO, hT)); }
+      if (karma) {
+        for (let t = L * 0.25; t < L * 0.75; t += 2.4) cizgi.push(nok(t, o * anaO(t), anaY(t)), nok(t, o * kabloO, hT));
         for (const T of [0, L]) {
-          const ic = T === 0 ? 1 : -1;   // ana açıklığa doğru
-          for (let i = 1; i <= 16; i++) {
-            const yk = hK * (0.6 + 0.32 * i / 16), ust = nok(T, o * gen * 0.1, yk);
-            cizgi.push(ust, nok(T - ic * i * yan / 16, o * kabloO, hT));            // yan açıklık
-            cizgi.push(ust, nok(T + ic * i * L * 0.22 / 16, o * kabloO, hT));       // ana açıklığın kenarı
+          const ic = T === 0 ? 1 : -1;
+          for (let i = 1; i <= 18; i++) {
+            const ust = nok(T, o * 1.1, hK * (0.62 + 0.3 * i / 18));
+            cizgi.push(ust, nok(T - ic * i * yan * 0.9 / 18, o * kabloO, hT));        // yan açıklık
+            cizgi.push(ust, nok(T + ic * i * L * 0.27 / 18, o * kabloO, hT));         // ana açıklığın kenarı
           }
         }
       } else {
-        for (let t = -yan + 2; t < L + yan - 1; t += 2.6) { if (Math.abs(t) < 0.8 || Math.abs(t - L) < 0.8) continue; cizgi.push(nok(t, o * kabloO, kabloY(t)), nok(t, o * kabloO, hT + 0.3)); }
+        for (let t = 2; t < L - 1; t += 2.6) cizgi.push(nok(t, o * kabloO, anaY(t)), nok(t, o * kabloO, hT + 0.3));
       }
     }
     const cg = new THREE.BufferGeometry().setFromPoints(cizgi);
     const cm = new THREE.LineBasicMaterial({ color: '#c3c8cd' }); g.add(new THREE.LineSegments(cg, cm));
-    // gece: kule ve kablo ışıkları (köprü gece renkli aydınlatılır)
+    // gece: kablo boyunca ışıklar (köprü gece renkli aydınlatılır)
     const isikM = new THREE.MeshStandardMaterial({ color: '#cfe8ff', emissive: '#9fd0ff', emissiveIntensity: 0 });
     if (I.ctx.GECE) I.ctx.GECE.malz.push([isikM, 1.8]);
-    const ip = []; for (const o of [-1, 1]) for (const p of kablo(o).filter((_, i) => i % 3 === 0)) ip.push(p);
-    const ig = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 6, 4), isikM, ip.length); const ob = new THREE.Object3D();
+    const ip = []; for (const o of [-1, 1]) for (const p of kabloNok(o).filter((_, i) => i % 3 === 0)) ip.push(p);
+    const ig = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 6, 4), isikM, ip.length); const ob = new THREE.Object3D();
     ip.forEach((p, i) => { ob.position.copy(p); ob.updateMatrix(); ig.setMatrixAt(i, ob.matrix); }); g.add(ig);
-    // birleştir ve sahneye koy
     const ayrik = g.children.filter((c) => c.isLineSegments || c.isInstancedMesh);
     const b = I.birlestir(g, false); b.add(...ayrik); sahne.add(b);
     // tabla çarpışması: eksen boyunca küçük kutular (üstüne inilebilir)
-    for (let t = t0 + gen / 2; t < t1; t += gen * 0.8) KUTULAR.push(kutuNokta(nok(t, 0, 0), gen * 0.5, hT - 0.7, hT + 0.06, 'kopru'));
+    for (let t = t0 + gen / 2; t < t1; t += gen * 0.8) KUTULAR.push(kutuNokta(nok(t, 0, 0), gen * 0.5, hT - 0.9, hT + 0.06, 'kopru'));
+    // araç trafiği için şeritler: tabla üstü, sağdan akış
+    I.YOLLAR = I.YOLLAR || [];
+    const serit = (o, yon) => { const pts = []; for (let t = t0; t <= t1; t += 6) pts.push([A[0] + ux * t + nx * o, hT + 0.06, A[1] + uz * t + nz * o]); return yon > 0 ? pts : pts.reverse(); };
+    for (const o of [0.18, 0.34]) { I.YOLLAR.push({ pts: serit(gen * o, 1), yog: 1.0, kopru: true }); I.YOLLAR.push({ pts: serit(-gen * o, -1), yog: 1.0, kopru: true }); }
   }
   const kutuNokta = (p, r, y0, ust, ad) => ({ x0: p.x - r, x1: p.x + r, z0: p.z - r, z1: p.z + r, y0, ust, ad });
 
@@ -504,6 +525,11 @@
     for (let s = -L / 2 + 4; s < L / 2; s += 6) for (const o of [-2.6, 2.6]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 5), M.koyu); d.position.set(cx + dx / Math.hypot(dx, dz) * s - dz / Math.hypot(dx, dz) * o, 2.4, cz + dz / Math.hypot(dx, dz) * s + dx / Math.hypot(dx, dz) * o); g.add(d); }
     sahne.add(I.birlestir(g, false));
     I.donukKutu(KUTULAR, cx, cz, L, 6.5, aci, 0.4, 1.65, 'kopru');
+    // trafik şeritleri (tramvay yolunun iki yanında)
+    const ux = Math.cos(aci), uz = -Math.sin(aci), nx = -uz, nz = ux;
+    const serit = (o, yon) => { const pts = []; for (let t = -L / 2; t <= L / 2; t += 4) pts.push([cx + ux * t + nx * o, 1.65, cz + uz * t + nz * o]); return yon > 0 ? pts : pts.reverse(); };
+    I.YOLLAR = I.YOLLAR || [];
+    I.YOLLAR.push({ pts: serit(1.6, 1), yog: 0.9, kopru: true }, { pts: serit(-1.6, -1), yog: 0.9, kopru: true });
   }
 
 
