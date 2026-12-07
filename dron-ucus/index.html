@@ -1857,6 +1857,7 @@ function baslat() {
   g.twrSonra = fz.TWR;
   dronYap(fz);
   if (g.kutu) { const s = fz.kol * 0.55; g.kutu.scale.set(s, s * 0.7, s); g.kutu.position.set(0, -s * 0.35, 0); dron.add(g.kutu); fz.ayak += s * 0.7; }
+  if (uc && uc.batiyor) for (const o of [...uc.batiyor.damla, ...uc.batiyor.kabarcik]) sahne.remove(o.m);
   uc = {
     poz: new THREE.Vector3(0, fz.ayak, 0), hiz: new THREE.Vector3(), onceki: new THREE.Vector3(0, fz.ayak, 0),
     roll: 0, pitch: 0, yaw: 0, rRoll: 0, rPitch: 0,
@@ -2407,7 +2408,7 @@ function gorevGorsel(dt) {
 function dus(neden, v) {
   const u = uc; u.dustu = true; u.gaz = 0; u.gazK = 0;
   if (u.bataryaBitti) neden = 'batarya';
-  enkazBaslat();
+  if (neden === 'su') suyaBat(); else enkazBaslat();
   sesSus();
   const f = fz, E = 0.5 * f.m * Math.pow(v.v || u.hiz.length(), 2);
   let baslik, metin, formul;
@@ -2518,6 +2519,53 @@ function sonucGoster(kas, baslik, metin, formul, olcum) {
 function tozYap(p) {
   const m = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.25, 32), new THREE.MeshBasicMaterial({ color: '#d9cfb8', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }));
   m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.02, p.z); sahne.add(m); tozlar.push({ m, t: 0 });
+}
+/* Suya düşme (kullanıcı isteği, 7 Ara 2026): "suya düşünce bir su sesi ve batma efekti olsun".
+   Şapırtı: süzgeci hızla kapanan gürültü patlaması; ardından yükselen kabarcık blipleri. Dron dağılmaz,
+   yalpalayarak suyun altına iner; yüzeyde genişleyen halkalar, sıçrayan damlalar ve kabarcıklar. */
+function suyaBat() {
+  const p = uc.poz.clone(); p.y = 0.02;
+  uc.batiyor = { t: 0, y0: uc.poz.y, x: p.x, z: p.z, damla: [], kabarcik: [] };
+  for (let k = 0; k < 3; k++) { const m = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.2, 32), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.04, p.z); m.userData.gec = k * 0.35; m.scale.setScalar(0.001); sahne.add(m); tozlar.push({ m, t: -k * 0.35, su: true }); }
+  const dm = new THREE.MeshBasicMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.85 });
+  for (let k = 0; k < 28; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.025 + Math.random() * 0.02, 5, 4), dm); m.position.set(p.x, 0.05, p.z); const a = Math.random() * Math.PI * 2, h = 0.6 + Math.random() * 1.2; sahne.add(m); uc.batiyor.damla.push({ m, v: new THREE.Vector3(Math.cos(a) * h, 2 + Math.random() * 2.5, Math.sin(a) * h) }); }
+  suSesi(Math.min(1, 0.4 + (uc.hiz.length() / 8)));
+}
+function suSesi(guc) {
+  if (!sesAcik && !ortamAcik) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const c = suSesi.c || (suSesi.c = new AC()), t = c.currentTime, sr = c.sampleRate;
+    if (c.state === 'suspended') c.resume();
+    const ana = c.createGain(); ana.gain.value = 0.55 * guc; ana.connect(c.destination);
+    // şapırtı
+    const b = c.createBuffer(1, sr * 1.2, sr), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const n = c.createBufferSource(); n.buffer = b; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(320, t + 0.9);
+    const k = c.createGain(); k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(1, t + 0.015); k.gain.exponentialRampToValueAtTime(0.001, t + 1.15);
+    n.connect(f); f.connect(k); k.connect(ana); n.start(t);
+    // alçak "gup" (kütle suya girer)
+    const o = c.createOscillator(), ok = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.3);
+    ok.gain.setValueAtTime(0.5, t); ok.gain.exponentialRampToValueAtTime(0.001, t + 0.35); o.connect(ok); ok.connect(ana); o.start(t); o.stop(t + 0.4);
+    // kabarcıklar
+    for (let i = 0; i < 16; i++) {
+      const tt = t + 0.35 + i * 0.12 + Math.random() * 0.1, bo = c.createOscillator(), bk = c.createGain(), f0 = 380 + Math.random() * 500;
+      bo.type = 'sine'; bo.frequency.setValueAtTime(f0, tt); bo.frequency.exponentialRampToValueAtTime(f0 * 2.2, tt + 0.07);
+      bk.gain.setValueAtTime(0, tt); bk.gain.linearRampToValueAtTime(0.12 * (1 - i / 18), tt + 0.008); bk.gain.exponentialRampToValueAtTime(0.001, tt + 0.08);
+      bo.connect(bk); bk.connect(ana); bo.start(tt); bo.stop(tt + 0.1);
+    }
+  } catch (e) {}
+}
+function batmaAdim(dt) {
+  const B = uc.batiyor; if (!B) return;
+  B.t += dt;
+  // dron yalpalayarak iner (deniz yüzeyinin altında kalır, su onu örter)
+  const hedef = -1.6, h = Math.max(hedef, (B.t < 0.25 ? B.y0 - (B.y0 - 0.05) * (B.t / 0.25) : 0.05 - (B.t - 0.25) * 0.45));
+  uc.poz.set(B.x, h, B.z); uc.hiz.set(0, 0, 0);
+  uc.roll = Math.sin(B.t * 2.1) * 0.35 + B.t * 0.15; uc.pitch = Math.sin(B.t * 1.6 + 1) * 0.25;
+  for (let i = B.damla.length - 1; i >= 0; i--) { const d = B.damla[i]; d.v.y -= 9.8 * dt; d.m.position.addScaledVector(d.v, dt * 0.6); if (d.m.position.y < 0) { sahne.remove(d.m); B.damla.splice(i, 1); } }
+  if (B.t > 0.3 && B.t < 3.5 && Math.random() < dt * 14) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.02 + Math.random() * 0.03, 6, 4), new THREE.MeshBasicMaterial({ color: '#f4fbff', transparent: true, opacity: 0.8 })); m.position.set(B.x + (Math.random() - 0.5) * 0.4, 0.03, B.z + (Math.random() - 0.5) * 0.4); sahne.add(m); B.kabarcik.push({ m, t: 0 }); }
+  for (let i = B.kabarcik.length - 1; i >= 0; i--) { const k = B.kabarcik[i]; k.t += dt; k.m.scale.setScalar(1 + k.t * 2); k.m.material.opacity = Math.max(0, 0.8 - k.t * 1.6); if (k.t > 0.5) { sahne.remove(k.m); B.kabarcik.splice(i, 1); } }
 }
 function enkazBaslat() {
   const merkez = uc.poz.clone();
@@ -2650,6 +2698,7 @@ function kameraGuncelle(dt) {
   }
   kameraAni = false;
   kamera.clearViewOffset();
+  if (uc && uc.batiyor && kamera.position.y < 0.7) { kamera.position.y = 0.7; kamera.lookAt(uc.batiyor.x, 0, uc.batiyor.z); }   // batarken kamera suyun üstünde kalır
   kamera.updateProjectionMatrix();
 }
 
@@ -2789,6 +2838,7 @@ function dongu(simdi) {
       hileKontrol(adimSay * ADIM, vMaks); (uc._son || (uc._son = new THREE.Vector3())).copy(uc.poz);
       if (uc.bataryaBitti && uc.yerde && !uc.dustu) dus('batarya', {});
     }
+    if (uc.batiyor) batmaAdim(dt);
     // enkaz
     if (uc.enkaz) for (const e of uc.enkaz) {
       e.v.y -= G * dt; e.p.position.addScaledVector(e.v, dt * 0.6); e.p.rotation.x += e.w.x * dt; e.p.rotation.z += e.w.z * dt;
@@ -2818,7 +2868,9 @@ function dongu(simdi) {
     kol.rotation.z = -Math.min(1, 0.25 + hiz / 6) * Math.PI / 2 + Math.PI / 2 - 0.05;
   }
   for (let i = tozlar.length - 1; i >= 0; i--) {
-    const t = tozlar[i]; t.t += dt; const s = 1 + t.t * 10; t.m.scale.set(s, s, s); t.m.material.opacity = Math.max(0, 0.6 - t.t);
+    const t = tozlar[i]; t.t += dt;
+    if (t.su) { const s = Math.max(0.001, 1 + t.t * 7); t.m.scale.set(s, s, s); t.m.material.opacity = t.t < 0 ? 0 : Math.max(0, 0.7 - t.t * 0.45); if (t.t > 1.6) { sahne.remove(t.m); tozlar.splice(i, 1); } continue; }
+    const s = 1 + t.t * 10; t.m.scale.set(s, s, s); t.m.material.opacity = Math.max(0, 0.6 - t.t);
     if (t.t > 0.6) { sahne.remove(t.m); tozlar.splice(i, 1); }
   }
   geceAdim(performance.now() / 1000);
