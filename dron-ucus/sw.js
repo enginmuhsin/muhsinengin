@@ -1,5 +1,5 @@
 /* Dron Uçuş Simülatörü çevrimdışı önbelleği (Oyun Salonu ile aynı yöntem). */
-const SURUM = 'ucus-v38';
+const SURUM = 'ucus-v39';
 const DOSYALAR = ['./', 'index.html', 'ek-gorevler.js', 'kurtarma.js', 'tasima.js', 'hastane-gorev.js', 'fener.js', 'sehir.js', 'sehir-ses.js', 'cami.js', 'cemaat.js', 'okul.js', 'okul-gorev.js', 'istanbul.js', 'istanbul-yapilar.js', 'istanbul-deniz.js', 'istanbul-trafik.js', 'istanbul-osm.js', 'istanbul-kiyi.js', 'istanbul-surpriz.js', 'istanbul-ic.js', 'tahta.js', '../ortak/mahya.js', 'ornek-kayit.csv', 'manifest.webmanifest', '../dron-lab/hesap.js', '../dron-lab/gorunum.js', '../ortak/kutuphane/three-r128.min.js', '../simge.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYALAR.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('ucus-') && x !== SURUM).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });

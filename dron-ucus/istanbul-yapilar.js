@@ -258,7 +258,7 @@
     silindir(g, 9.4, 9.8, 4, 0, 0, 0, M.tasKoyu, 24);
     silindir(g, 8.2, 8.9, 43, 0, 4, 0, M.galata, 24);
     for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { const a = (i + k * 0.5) / 6 * PI * 2; kutu(g, 1.2, 2.2, 0.4, Math.cos(a) * 8.6, 10 + k * 9, Math.sin(a) * 8.6, M.cam, -a + PI / 2); }
-    silindir(g, 9.6, 9.0, 1.2, 0, 47, 0, M.tasKoyu, 24);                        // seyir balkonu
+    silindir(g, 13.6, 9.0, 1.2, 0, 47, 0, M.tasKoyu, 32);                       // seyir balkonu (dron sığsın diye geniş)
     silindir(g, 7.8, 7.8, 5.5, 0, 48, 0, M.galata, 24);
     for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; kutu(g, 1.8, 3.2, 0.4, Math.cos(a) * 7.9, 49, Math.sin(a) * 7.9, M.cam, -a + PI / 2); }
     const k = new THREE.Mesh(new THREE.ConeGeometry(8.6, 13, 24), M.kursun); k.position.set(0, 53.5 + 6.5, 0); g.add(k);
