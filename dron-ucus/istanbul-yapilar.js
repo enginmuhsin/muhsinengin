@@ -709,5 +709,6 @@
     bozdogan(sahne, KUTULAR);
     halicKopruleri(sahne, KUTULAR);
   };
+  Y.YER = YER;
   window.IST_YAPILAR = Y;
 })();

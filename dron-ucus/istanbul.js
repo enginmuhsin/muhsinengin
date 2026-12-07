@@ -923,10 +923,12 @@
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
     if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
+    if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
       const y = I.YER[k.id]; if (!y) continue;
       k.x = y.x; k.z = y.z; k.yuk = y.yuk || 15;
+      if (k.gizli) continue;
       const e = etiketYap(k.ad); e.position.set(y.x, y.yuk + 4, y.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
     }
     I.yakinlar = [];   // dronun çevresindeki ev ve ağaçlar (ana betiğin çarpışma dizilerine eklenir)
@@ -940,6 +942,7 @@
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
     if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
+    if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     yakT -= dt;
     if (yakT <= 0) {
       yakT = 0.2;
@@ -970,9 +973,10 @@
     for (const q of I.PEDLER) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r && p.y < q.y + 0.8) return q;
     return null;
   };
+  I.anaKartSayisi = () => I.KARTLAR.filter((k) => !k.gizli).length;   // gizli (sürpriz) kartlar sayılmaz
   I.enYakinKart = function (p) {   // görev paneli: henüz görülmemiş en yakın yer
     let en = null;
-    for (const k of I.KARTLAR) { if (k.x == null || (I.toplanan[k.id] && I.toplanan[k.id].gordu)) continue; const d = Math.hypot(p.x - k.x, p.z - k.z); if (!en || d < en.d) en = { k, d }; }
+    for (const k of I.KARTLAR) { if (k.gizli || k.x == null || (I.toplanan[k.id] && I.toplanan[k.id].gordu)) continue; const d = Math.hypot(p.x - k.x, p.z - k.z); if (!en || d < en.d) en = { k, d }; }
     return en;
   };
   I.yon = function (dx, dz) {   // 8 yön (x doğu, z güney)
@@ -993,23 +997,23 @@
       if (typeof uc === 'undefined' || !uc) return; const u = uc;
       if (g.onceki) g.mesafe += Math.hypot(u.poz.x - g.onceki.x, u.poz.z - g.onceki.z);
       g.onceki = { x: u.poz.x, z: u.poz.z };
-      const n = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
-      if (n >= I.KARTLAR.length && !g.tamam) { g.tamam = true; setTimeout(() => { if (gorevD === g && !g.bitti) bitir(true); }, 1500); }
+      const n = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
+      if (n >= I.anaKartSayisi() && !g.tamam) { g.tamam = true; setTimeout(() => { if (gorevD === g && !g.bitti) bitir(true); }, 1500); }
     },
     hud(g) {
-      const u = typeof uc !== 'undefined' ? uc : null; const n = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
-      const yil = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
+      const u = typeof uc !== 'undefined' ? uc : null; const n = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
+      const yil = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
       const en = u ? I.enYakinKart(u.poz) : null;
       const ped = u && I.pedde(u.poz);
       const hedef = ped && u.yerde ? `${ped.ad} şarj pedindesin: batarya doluyor.` : en ? `En yakın keşfedilmemiş yer: <b>${en.k.ad}</b>, ${say(en.d * I.OLCEK / 1000, 1)} km (maket ${say(en.d)} m) ${I.yon(en.k.x - u.poz.x, en.k.z - u.poz.z)}.` : 'Bütün kartları topladın!';
-      return { hedef, ek: `Kâşif kartı <b>${n}/${I.KARTLAR.length}</b> · ★ ${yil} · Uçulan ${say(g.mesafe * I.OLCEK / 1000, 1)} km (gerçek)` };
+      return { hedef, ek: `Kâşif kartı <b>${n}/${I.anaKartSayisi()}</b> · ★ ${yil} · Uçulan ${say(g.mesafe * I.OLCEK / 1000, 1)} km (gerçek)` };
     },
     bitir(g, olcum) {
-      const n = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
-      const yil = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
-      olcum.push(['Kâşif kartı', `${n}/${I.KARTLAR.length}`], ['Doğru cevap', '★ ' + yil], ['Uçulan yol', `${say(g.mesafe, 0)} m maket = ${say(g.mesafe * I.OLCEK / 1000, 1)} km gerçek`]);
+      const n = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
+      const yil = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
+      olcum.push(['Kâşif kartı', `${n}/${I.anaKartSayisi()}`], ['Doğru cevap', '★ ' + yil], ['Uçulan yol', `${say(g.mesafe, 0)} m maket = ${say(g.mesafe * I.OLCEK / 1000, 1)} km gerçek`]);
       return {
-        baslik: n >= I.KARTLAR.length ? 'Boğaz\'ın kâşifi oldun!' : 'Keşif kaydedildi',
+        baslik: n >= I.anaKartSayisi() ? 'Boğaz\'ın kâşifi oldun!' : 'Keşif kaydedildi',
         metin: `Bu uçuşta <b>${g.yeni}</b> yeni yer keşfettin; defterinde toplam <b>${n}</b> kart var. Maket 1:10 ölçekli: haritada uçtuğun her 1 metre gerçekte 10 metre. Yapılar uzaktan tanınsın diye haritadan 2,5 kat büyük çizildi; Miniatürk\'teki gibi.`,
         formul: `gerçek uzunluk = maket uzunluğu × 10   ·   ${say(g.mesafe, 0)} m × 10 = ${say(g.mesafe * 10, 0)} m`,
       };
