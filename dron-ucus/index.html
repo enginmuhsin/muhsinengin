@@ -167,14 +167,16 @@ kbd{font-family:var(--f-govde);background:rgba(255,255,255,.08);border:1px solid
 #uyari{position:absolute;left:50%;top:calc(110px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(255,93,108,.9);color:#fff;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:700}
 
 /* dokunmatik kollar */
-.kol{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;background:rgba(11,18,32,.35);border:1px solid var(--cizgi);pointer-events:auto;touch-action:none}
+.kol{--kolW:150px;position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:var(--kolW);height:var(--kolW);border-radius:50%;background:rgba(11,18,32,.35);border:1px solid var(--cizgi);pointer-events:auto;touch-action:none}
 #kolSol{left:calc(22px + env(safe-area-inset-left,0px))}#kolSag{right:calc(22px + env(safe-area-inset-right,0px))}
-.kol i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(238,243,250,.85);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+/* parmak halkanın biraz dışına kaysa da kol tutulur: görünmez geniş tutma alanı */
+.kol::before{content:"";position:absolute;inset:-34px;border-radius:50%}
+.kol i{position:absolute;left:50%;top:50%;width:calc(var(--kolW) * .39);height:calc(var(--kolW) * .39);margin:calc(var(--kolW) * -.195) 0 0 calc(var(--kolW) * -.195);border-radius:50%;background:rgba(238,243,250,.85);box-shadow:0 2px 8px rgba(0,0,0,.4)}
 .kol small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:10px;color:var(--soluk)}
 .kol.csc{border-color:var(--itki);box-shadow:0 0 0 3px rgba(255,176,74,.35)}
 /* akıllı tahta: iki kol yan yana, tek öğrenci iki eliyle yetişir; ortadaki tutamaçla tahtada sağa sola taşınır */
 #kolTasi{display:none}
-body.bitisik #kolSol{left:calc(var(--kx,50vw) - 178px);right:auto}
+body.bitisik #kolSol{left:calc(var(--kx,50vw) - var(--kolW) - 28px);right:auto}
 body.bitisik #kolSag{left:calc(var(--kx,50vw) + 28px);right:auto}
 body.bitisik #kolTasi{display:flex;position:absolute;left:var(--kx,50vw);bottom:calc(68px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
   width:44px;height:60px;align-items:center;justify-content:center;flex-direction:column;gap:2px;background:var(--gece);border:1px solid var(--cizgi);
@@ -212,7 +214,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
   #gazG .kolon,body.dokun #gazG .kolon{height:86px}
   body.dokun #telem{top:calc(84px + env(safe-area-inset-top,0px));font-size:10.5px;padding:5px 8px;gap:1px 8px}
   body.dokun #ok{top:calc(96px + env(safe-area-inset-top,0px))}
-  .kol{width:136px;height:136px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .kol{--kolW:136px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
   #bildirim{top:42%;font-size:clamp(18px,3.2vw,26px)}
 }
 
@@ -332,8 +334,8 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
         <kbd>Esc</kbd><span>Menüye dön</span>
         <kbd>T</kbd><span>Otomatik kalkış: motorlar çalışır, dron 2 m'ye çıkar ve hover gazında asılı kalıp komut bekler. Havadayken T otomatik iniş yapar.</span>
         <kbd>Kol komutu</kbd><span>Gerçek kumandalardaki gibi: iki kolu birden içe-aşağı (sol kol sağ alta, sağ kol sol alta) yarım saniye tut → otomatik kalkış. Gamepad'de de çalışır.</span>
-        <kbd>Gamepad</kbd><span>Mode 2: sol kol gaz + dönüş, sağ kol eğim</span>
-        <kbd>Dokunmatik</kbd><span>Ekranda iki kol çıkar. Akıllı tahtada <b>Kollar: bitişik</b> seç: iki kol yan yana gelir, tek öğrenci iki eliyle yetişir; ortadaki ⇔ tutamaçla kumandayı durduğun yere sürükle.</span>
+        <kbd>Oyun kolu</kbd><span>PS ya da Xbox tipi kolu USB/Bluetooth ile bağla, bir tuşuna bas. Mode 2: sol çubuk gaz + dönüş, sağ çubuk eğim. A/✕ oto kalkış · iniş, Y/△ kamera, Start uçuşa başla, Back/Share 1 sn basılı menü. Çarpınca kol titrer.</span>
+        <kbd>Dokunmatik</kbd><span>Ekranda iki kol çıkar. Akıllı tahtada Ayarlar'dan <b>Ekran: Akıllı tahta</b> seç (büyük kollar, tam ekran, avuç koruması). <b>Kollar: bitişik</b> seç: iki kol yan yana gelir, tek öğrenci iki eliyle yetişir; ortadaki ⇔ tutamaçla kumandayı durduğun yere sürükle.</span>
       </div>
     </details>
     <p class="alt-not">Fizik: Dron Tasarım Laboratuvarı'nın <code>hesap.js</code> dosyası, değiştirilmeden. Sonuçlar basitleştirilmiş modellere dayanan tahminlerdir. <a id="labaGit" href="../dron-lab/index.html" target="_blank" rel="noopener">Bu tasarımı Laboratuvar'da aç ↗</a></p>
@@ -421,6 +423,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
+<script src="tahta.js" defer></script>
 
 <script>
 'use strict';
@@ -1553,21 +1556,23 @@ addEventListener('blur', () => { for (const k in tus) tus[k] = false; });
 const kollar = {};
 function kolKur(id, sabitY) {
   const el = $(id), top = el.querySelector('i'); const k = { x: 0, y: 0, aktif: false, sabitY };
-  const R = 46;
+  let R = 46, pid = null;   // R: topun gidebileceği yarıçap (kol büyüyünce o da büyür); pid: kolu tutan parmak
   const guncelle = (e) => {
-    const r = el.getBoundingClientRect();
+    const r = el.getBoundingClientRect(); R = r.width * 0.307;
     let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
     const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
     k.x = dx / R; k.y = -dy / R; top.style.transform = `translate(${dx}px,${dy}px)`;
   };
-  el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); k.aktif = true; k.kilit = false; k.t0 = performance.now(); guncelle(e); });
-  el.addEventListener('pointermove', (e) => { if (k.aktif) guncelle(e); });
-  const birak = () => {
-    k.aktif = false; k.kilit = false; k.x = 0;
+  // kolu ilk tutan parmak bırakana kadar ikinci bir parmak ya da avuç kolu kaçıramaz (akıllı tahtada avuç da dokunuş sayılır)
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); if (k.aktif && pid !== e.pointerId) return; pid = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (er) { /* */ } k.aktif = true; k.kilit = false; k.t0 = performance.now(); guncelle(e); });
+  el.addEventListener('pointermove', (e) => { if (k.aktif && e.pointerId === pid) guncelle(e); });
+  const birak = (e) => {
+    if (e && e.pointerId !== undefined && e.pointerId !== pid) return;
+    pid = null; k.aktif = false; k.kilit = false; k.x = 0;
     if (!k.sabitY()) k.y = 0;
     top.style.transform = `translate(0px,${-k.y * R}px)`;
   };
-  el.addEventListener('pointerup', birak); el.addEventListener('pointercancel', birak);
+  el.addEventListener('pointerup', birak); el.addEventListener('pointercancel', birak); el.addEventListener('lostpointercapture', birak);
   k.sifirla = () => { k.kilit = false; k.x = 0; k.y = k.sabitY() ? -1 : 0; top.style.transform = `translate(0px,${-k.y * R}px)`; };
   kollar[id] = k;
 }
@@ -1581,7 +1586,7 @@ function kolDuzenUygula() {
   if (!kolAyar.secildi) kolAyar.bitisik = innerWidth >= 1400;
   const bit = dokunmatik && kolAyar.bitisik;
   document.body.classList.toggle('bitisik', bit);
-  const kx = sinirla(kolAyar.kx * innerWidth, 190, innerWidth - 190);
+  const kw = $('kolSol').offsetWidth || 150, kx = sinirla(kolAyar.kx * innerWidth, kw + 40, innerWidth - kw - 40);
   $('hud').style.setProperty('--kx', kx + 'px');
   $('bKol').textContent = kolAyar.bitisik ? 'Kollar: bitişik' : 'Kollar: ayrık';
 }
@@ -2918,7 +2923,13 @@ function menuKur() {
   $('labLink').addEventListener('keydown', (e) => { if (e.key === 'Enter') labYukle(); });
   $('basla').addEventListener('click', baslat);
   $('sTekrar').addEventListener('click', baslat); $('sMenu').addEventListener('click', menuyeDon);
-  $('bMenu').addEventListener('click', menuyeDon); $('bKamera').addEventListener('click', kameraDegis);
+  // dokunmatikte menü düğmesine yanlışlıkla değen el uçuşu bitirmesin: ikinci dokunuşta menüye döner
+  let menuOnay = 0;
+  $('bMenu').addEventListener('click', () => {
+    if (!dokunmatik || durum !== 'ucus' || performance.now() - menuOnay < 2500) { menuOnay = 0; $('bMenu').textContent = 'Menü'; menuyeDon(); return; }
+    menuOnay = performance.now(); $('bMenu').textContent = 'Çıkmak için tekrar dokun';
+    setTimeout(() => { if (performance.now() - menuOnay >= 2400) $('bMenu').textContent = 'Menü'; }, 2500);
+  }); $('bKamera').addEventListener('click', kameraDegis);
   $('bFizik').addEventListener('click', () => document.body.classList.toggle('fizikAcik'));
   $('bOto').addEventListener('click', otoDugme);
   sesDugmesi();
@@ -2955,7 +2966,7 @@ function boyutla() {
   renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix();
 }
 addEventListener('resize', boyutla);
-menuKur(); boyutla();
+menuKur(); boyutla(); kolDuzenUygula();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (location.hash.includes('kv=')) { $('labLink').value = location.hash; labYukle(); }
 // sayfa açıkken adres çubuğuna yeni bir laboratuvar linki yapıştırılırsa da yükle (uçuş sırasında değil)
