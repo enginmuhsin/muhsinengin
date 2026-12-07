@@ -688,7 +688,7 @@
     hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, mihrimah, semsipasa, nusretiye, kilicalipasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
   const AD = { ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
   Y.kur = function (I_, sahne, KUTULAR) {
-    I = I_; malzKur();
+    I = I_; malzKur(); Y.M = M;
     for (const [id, y] of Object.entries(YER)) {
       const { g, kati, bayrak } = KURUCU[id]();
       const s = y.olcek;
@@ -699,7 +699,9 @@
       for (const [w, h, d, lx, lz] of kati) {
         const c = Math.cos(y.aci), sn = Math.sin(y.aci);
         const wx = y.x + (lx * c + lz * sn) * s, wz = y.z + (-lx * sn + lz * c) * s;
+        const bas = KUTULAR.length;
         I.donukKutu(KUTULAR, wx, wz, w * s, d * s, y.aci, y.taban, y.taban + h * s, AD[id]);
+        for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].yapi = id; KUTULAR[j].kati = kati.indexOf(kati.find((q) => q[0] === w && q[1] === h && q[2] === d && q[3] === lx && q[4] === lz)); }   // iç mekân bu kutuları kaldırabilsin
         yuk = Math.max(yuk, h * s);
       }
       I.YER[id].yuk = y.taban + Math.max(yuk, 8);

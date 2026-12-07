@@ -420,7 +420,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script>');</script>
+<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script>');</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
@@ -880,7 +880,7 @@ const DIREKLER = [{ x: -6, z: -2, h: 4, R: 0.05 }];                   // rüzgâ
 let zeminAd = '';   // son bulunan yüzeyin adı (iniş bildirimi için)
 function zeminY(x, z, y = Infinity) {
   let h = 0; zeminAd = '';
-  if (IST) { const a = ISTANBUL.zemin(x, z); h = a.y; zeminAd = a.su ? 'deniz' : ''; }
+  if (IST) { const a = ISTANBUL.zemin(x, z, y); h = a.y; zeminAd = a.su ? 'deniz' : ''; }
   const icCami = !!(window.CAMI && CAMI.acik && CAMI.icMekan({ x, y, z }));   // caminin içindeyken kubbenin dış kutuları zemin sayılmaz
   for (const k of KUTULAR) if ((!k.dis || !icCami) && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && k.ust <= y + 0.3 && k.ust > h) { h = k.ust; zeminAd = k.ad; }
   return h;
@@ -2069,7 +2069,7 @@ const _n = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3
       bir darbede dron kırılmaz, seker ve bir hak eksilir. Kolay modda 3, normal modda 2 hak.
    3) İç mekânda yumuşak hız sınırı (yukarıda, fizik adımında). */
 const KORUMA_HAK = () => (ayar.mod === 'kolay' ? 3 : 2);
-function icMekanMi(p) { if (IST) return false; return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
+function icMekanMi(p) { if (IST) return !!(window.IST_IC && IST_IC.icMekan(p)); return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
 function darbeAl(c) {
   const u = uc;
   if (u.zaman < u.darbeBekle) return true;              // aynı temasın devamı: hak bir kez eksilir

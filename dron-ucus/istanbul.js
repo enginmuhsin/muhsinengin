@@ -289,7 +289,8 @@
   const H = { x0: 0, z0: 0, adim: 5, nx: 0, nz: 0, y: null, d: null, su: null };
   // çizilen arazi ızgarası (10 m): zemin yüksekliği de aynı ızgaradan okunur, dron arazinin içine gömülmesin
   let AD = 2;
-  I.zemin = function (x, z) {   // bilinear; deniz = 0 ('deniz')
+  I.zemin = function (x, z, yy) {   // bilinear; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
+    if (I.yerAlti) { const r = I.yerAlti(x, z, yy); if (r) return r; }
     if (I.bolgeZemin) { const b = I.bolgeZemin(x, z); if (b) return b; }
     const fx = (x - H.x0) / (H.adim * AD), fz = (z - H.z0) / (H.adim * AD);
     if (fx < 0 || fz < 0 || fx >= (H.nx - 1) / AD - 1 || fz >= (H.nz - 1) / AD - 1) return { y: 0, su: true };
@@ -913,6 +914,7 @@
     }
     const Y = window.IST_YAPILAR;
     if (Y) Y.yerAyir(I);            // yapıların yerleri: düzlük ve boş alan
+    if (window.IST_IC) IST_IC.yerAyir(I);   // içine girilebilen yapılar: yer altı sarnıcının ağzı
     pedlerKur(sahne);               // ped düzlüklerini de arazi kurulmadan önce kaydet
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
@@ -924,6 +926,7 @@
     if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
+    if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
       const y = I.YER[k.id]; if (!y) continue;
@@ -943,28 +946,30 @@
     if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
+    if (window.IST_IC) IST_IC.adim(dt, p);
     yakT -= dt;
     if (yakT <= 0) {
       yakT = 0.2;
       for (let i = KUTULAR.length - 1; i >= 0; i--) if (KUTULAR[i].gecici) KUTULAR.splice(i, 1);
       for (const e of EVLER) if (e.x1 > p.x - 40 && e.x0 < p.x + 40 && e.z1 > p.z - 40 && e.z0 < p.z + 40) KUTULAR.push(Object.assign({ gecici: true }, e));
       agaclar.length = 0;
-      for (const a of AGACLAR) if (Math.abs(a.x - p.x) < 30 && Math.abs(a.z - p.z) < 30) agaclar.push(a);
+      if (!(window.IST_IC && IST_IC.yerAltinda(p))) for (const a of AGACLAR) if (Math.abs(a.x - p.x) < 30 && Math.abs(a.z - p.z) < 30) agaclar.push(a);
     }
     // etiketler: 220 m içinde görünür, uzaklıkla ölçeklenir
+    const iceride = !!(window.IST_IC && IST_IC.icMekan(p));   // iç mekânda isim etiketleri gizlenir
     for (const { e, k } of ETIKET) {
       const d = Math.hypot(p.x - k.x, p.z - k.z);
-      e.visible = d < 260;
+      e.visible = d < 260 && !iceride;
       if (e.visible) { const s = Math.max(2.2, d * 0.045); e.scale.set(s * e.userData.oran * 0.45, s * 0.45, 1); }
     }
     if (!ucusta) { if (acikKart) kartKapat(); return; }
     // kart: yarıçapın içine girince açılır, 1,6 katı dışına çıkınca kapanır
     if (acikKart) {
-      if (Math.hypot(p.x - acikKart.x, p.z - acikKart.z) > acikKart.r * 1.6) { delete kapatilan[acikKart.id]; kartKapat(); }
+      if (acikKart.kosul ? !acikKart.kosul(p, true) : Math.hypot(p.x - acikKart.x, p.z - acikKart.z) > acikKart.r * 1.6) { delete kapatilan[acikKart.id]; kartKapat(); }
     } else {
       for (const k of I.KARTLAR) {
-        if (k.x == null || kapatilan[k.id]) { if (k.x != null && kapatilan[k.id] && Math.hypot(p.x - k.x, p.z - k.z) > k.r * 1.6) delete kapatilan[k.id]; continue; }
-        if (Math.hypot(p.x - k.x, p.z - k.z) < k.r && p.y < k.yuk + 60) { kartAc(k); break; }
+        if (k.x == null || kapatilan[k.id]) { if (k.x != null && kapatilan[k.id] && (k.kosul ? !k.kosul(p, true) : Math.hypot(p.x - k.x, p.z - k.z) > k.r * 1.6)) delete kapatilan[k.id]; continue; }
+        if (k.kosul ? k.kosul(p) : Math.hypot(p.x - k.x, p.z - k.z) < k.r && p.y < k.yuk + 60) { kartAc(k); break; }
       }
     }
   };

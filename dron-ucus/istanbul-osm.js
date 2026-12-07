@@ -92,6 +92,7 @@
       }
       return null;
     };
+    const delikte = (x, z) => !!(I.DELIKLER && I.DELIKLER.some((d) => x > d[0] && x < d[1] && z > d[2] && z < d[3]));   // yer altına inen ağızlar
     for (const g of IZ) {
       const doku = sokakDokusu(g.b, V, tam);
       const pos = new Float32Array(g.nx * g.nz * 3), uv = new Float32Array(g.nx * g.nz * 2), idx = [];
@@ -100,7 +101,7 @@
         const v = j * g.nx + i, x = g.x0 + i * g.st, z = g.z0 + j * g.st;
         pos[v * 3] = x; pos[v * 3 + 1] = g.y[v]; pos[v * 3 + 2] = z;
         uv[v * 2] = (x - g.x0) / W; uv[v * 2 + 1] = 1 - (z - g.z0) / D;
-        if (i < g.nx - 1 && j < g.nz - 1) idx.push(v, v + g.nx, v + 1, v + 1, v + g.nx, v + g.nx + 1);
+        if (i < g.nx - 1 && j < g.nz - 1 && !delikte(x + g.st / 2, z + g.st / 2)) idx.push(v, v + g.nx, v + 1, v + 1, v + g.nx, v + g.nx + 1);
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
