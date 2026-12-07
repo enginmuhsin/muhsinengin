@@ -235,6 +235,10 @@
     en.nx = nx; en.nz = nz; return en;
   };
   // döndürülmüş dikdörtgeni (w: yerel x, d: yerel z, θ: rotation.y) uzun ekseni boyunca karelere bölüp kutu olarak ekler
+  // kiremit çatı (dört yana eğik): basamaklı üç kutuyla yaklaşık; çatıya inen dron çatının içine gömülmesin
+  I.catiKutu = function (KUTULAR, cx, cz, w, d, th, ust, yuk, ad) {
+    for (const [k, f] of [[0.8, 0.28], [0.55, 0.52], [0.3, 0.76]]) I.donukKutu(KUTULAR, cx, cz, w * k, d * k, th, ust - 0.05, ust + yuk * f, ad);
+  };
   I.donukKutu = function (KUTULAR, cx, cz, w, d, th, y0, ust, ad) {
     const c = Math.cos(th), s = Math.sin(th);
     const uzunX = w >= d, L = uzunX ? w : d, k = Math.max(1, uzunX ? d : w), n = Math.max(1, Math.round(L / k)), adim = L / n;
@@ -612,32 +616,35 @@
     const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; return d;
   }
   function agaclarKur(sahne) {
-    const yer = [];
-    const deneme = 45000;
-    for (let i = 0; i < deneme && yer.length < 11000; i++) {
+    // ayrıntılı bölgelerin dışı: orman/park maskesinin hücrelerine (100 m) türlere göre ağaç; uzaktan görüldüğü için iri
+    const yer = [], AG = window.IST_AGAC;
+    const SINIR = I.KADEME === 'tam' ? 45000 : 14000;
+    if (I.HARITA_DOKU && AG) {
+      const HD = I.HARITA_DOKU;
+      for (let z = H.z0; z < H.z0 + H.nz * H.adim; z += 10) for (let x = H.x0; x < H.x0 + H.nx * H.adim; x += 10) {
+        const mk = IST_OSM.maske(x + 5, z + 5); if (!mk) continue;
+        const n = mk === 2 ? 4 : 1.3;
+        for (let k = 0; k < n; k++) {
+          if (k + 1 > n && rnd() > n % 1) break;
+          const px = x + rnd() * 10, pz = z + rnd() * 10;
+          if (I.bolgede(px, pz) || I.bosMu(px, pz, 0.8)) continue;
+          const zy = I.zemin(px, pz); if (zy.su) continue;
+          const kuzey = pz < -1400;   // Belgrad ormanı ve Karadeniz yakası: daha çok meşe ve çam
+          yer.push({ x: px, z: pz, y: zy.y, s: 0.7 + rnd() * 0.6, tur: AG.sec(mk === 2 ? (kuzey ? 'orman' : 'koru') : 'sokak') });
+        }
+      }
+    }
+    // kent içine seyrek ağaç
+    for (let i = 0; i < 30000 && yer.length < SINIR; i++) {
       const x = H.x0 + rnd() * H.nx * H.adim, z = H.z0 + rnd() * H.nz * H.adim;
       const zy = I.zemin(x, z); if (zy.su) continue;
       const d = I.uzak(x, z); if (d * I.OLCEK < 30) continue;
-      let orman, ky;
-      if (I.HARITA_DOKU) { const mk = IST_OSM.maske(x, z); orman = mk === 2; ky = mk === 1 ? 0.55 : 1.15; }
-      else { orman = ormanMi(x, z, d); ky = kentYogun(x, z); }
-      if (!orman && rnd() > 0.08 + (1 - ky) * 0.35) continue;
-      if (I.bosMu(x, z, 0.8) || Math.hypot(x, z) < 14 || I.bolgede(x, z)) continue;
-      yer.push({ x, z, y: zy.y, s: 0.8 + rnd() * 0.9, kozalak: rnd() < 0.35 });
+      if (rnd() > 0.12 || I.bosMu(x, z, 0.8) || Math.hypot(x, z) < 14 || I.bolgede(x, z)) continue;
+      yer.push({ x, z, y: zy.y, s: 0.7 + rnd() * 0.6, tur: AG ? AG.sec('sokak') : 0 });
     }
-    const n = yer.length;
-    const tac = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), I.malz('#3d6b33', { flatShading: true }), n);
-    const gov = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1, 4, 1, true), I.malz('#5d4330'), n);
-    const o = new THREE.Object3D(), c = new THREE.Color();
-    yer.forEach((a, i) => {
-      o.rotation.set(0, rnd() * 6, 0);
-      // boyutlar ana betiğin ağaç çarpışmasıyla uyumlu: gövde 0–1,6s, taç 1,4s–5s
-      o.position.set(a.x, a.y + 0.8 * a.s, a.z); o.scale.set(a.s, 1.6 * a.s, a.s); o.updateMatrix(); gov.setMatrixAt(i, o.matrix);
-      o.position.set(a.x, a.y + 3.2 * a.s, a.z); o.scale.set(a.kozalak ? 0.9 * a.s : 1.3 * a.s, 1.8 * a.s, a.kozalak ? 0.9 * a.s : 1.3 * a.s); o.updateMatrix(); tac.setMatrixAt(i, o.matrix);
-      tac.setColorAt(i, c.setHSL(0.27 + rnd() * 0.06, 0.38, a.kozalak ? 0.22 : 0.28 + rnd() * 0.08).convertSRGBToLinear());
-      AGACLAR.push({ x: a.x, z: a.z, y: a.y, s: a.s });
-    });
-    tac.castShadow = false; sahne.add(gov, tac);   // binlerce ağaç gölge haritasına çizilmesin (akıllı tahta)
+    for (let i = yer.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = yer[i]; yer[i] = yer[j]; yer[j] = t; }
+    if (yer.length > SINIR) yer.length = SINIR;
+    if (AG) { AG.kur(I, sahne, yer, AGACLAR, I.KADEME === 'tam'); return; }
   }
 
   /* ---------- şarj pedleri: iskelelerin yanında; inince batarya dolar ---------- */
@@ -920,9 +927,12 @@
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
     if (Y) Y.kur(I, sahne, KUTULAR);
+    // şarj pedleri 16 cm yüksek: üstüne inen dron pedin içine gömülmesin (artı biçimli iki kutu daireyi kaplar)
+    for (const q of I.PEDLER) if (q.ad !== 'Sarayburnu') for (const [hx, hz] of [[2.25, 1.0], [1.0, 2.25], [1.75, 1.75]]) KUTULAR.push({ x0: q.x - hx, x1: q.x + hx, z0: q.z - hz, z1: q.z + hz, y0: q.y - 0.6, ust: q.y, ad: 'ped' });
     I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };
     if (window.IST_TRAFIK) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
     kentKur(sahne);
+    I.KUTULAR = KUTULAR;
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
     if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar

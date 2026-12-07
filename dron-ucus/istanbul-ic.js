@@ -417,8 +417,8 @@
       const hali = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), basic({ map: hd, side: THREE.FrontSide }));
       hali.rotation.x = -PI / 2; hali.position.set((od.x0 + od.x1) / 2, 0.22, (od.z0 + od.z1) / 2); g.add(hali);
       // tavan (kubbe deliği saydam)
-      const tv = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), basic({ map: tavanDoku(od, t.stil), alphaTest: 0.5 }));
-      tv.rotation.x = PI / 2; tv.position.set((od.x0 + od.x1) / 2, H, (od.z0 + od.z1) / 2); g.add(tv);
+      const tv = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), basic({ map: tavanDoku(od, t.stil), alphaTest: 0.5, side: THREE.FrontSide }));   // yalnız aşağıdan görünür: dış çatıyla çakışmasın
+      tv.rotation.x = PI / 2; tv.position.set((od.x0 + od.x1) / 2, H - 0.08, (od.z0 + od.z1) / 2); g.add(tv);
       // tavan çarpışması: kubbe ağzı açık
       const Rg = od.R ? od.R * 0.8 : 0, mx = od.merkezX || 0;
       alan(b, od.x0, od.x1, od.z0, od.z1, H - 1.5, H + 0.3, 'cami', Rg ? (lx, lz) => Math.hypot(lx - mx, lz) < Rg : null);

@@ -353,7 +353,8 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
     <button id="bKamera" type="button">Kamera: Takip</button>
     <button id="bKol" type="button" hidden title="Ayrık: kollar ekranın iki ucunda (telefon, iki kişilik takım). Bitişik: kollar yan yana, tek öğrenci kullanır; ortadaki tutamaçla taşınır.">Kollar: ayrık</button>
     <button id="bFizik" type="button" hidden>Fizik</button>
-    <button id="bSes" type="button">Ses: açık</button>
+    <button id="bSes" type="button" title="Dron (motor) sesi: açık, kısık, kapalı">Dron sesi: açık</button>
+    <button id="bOrtam" type="button" title="Şehir, deniz ve kalabalık sesleri">Ortam: açık</button>
     <button id="bTam" type="button" hidden>Tam ekran</button>
     <button id="bMenu" type="button">Menü</button>
   </div>
@@ -420,7 +421,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script>');</script>
+<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
@@ -1897,6 +1898,7 @@ function tahminTamam() {
 }
 
 function menuyeDon() {
+  if (window.GEZINTI && GEZINTI.aktif) GEZINTI.bitir(true);
   durum = 'menu'; $('hud').hidden = true; $('sonuc').hidden = true; $('menu').hidden = false; $('tahminP').hidden = true;
   for (const k in EK) ek(k, 'kapat');
   KURTARMA.kapat();
@@ -2539,8 +2541,12 @@ const SES_KADEME = [['açık', 1], ['kısık', 0.4], ['kapalı', 0]];
 let sesKademe = 0;
 try { const k = +localStorage.getItem('dron-ucus-ses'); if (k >= 0 && k < 3) sesKademe = k; } catch (e) { }
 sesAcik = SES_KADEME[sesKademe][1] > 0;
+// ortam sesleri (şehir, deniz, kalabalık) dron sesinden ayrı açılıp kapatılır; müzik kendi düğmesiyle (istanbul-gezinti.js)
+let ortamAcik = true;
+try { ortamAcik = localStorage.getItem('dron-ucus-ortam') !== '0'; } catch (e) { }
+window.ORTAM_SES = ortamAcik ? 1 : 0;
 function sesBaslat() {
-  if (!sesAcik) return;
+  if (!sesAcik && !ortamAcik) return;
   try {
     if (!ses) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -2556,37 +2562,43 @@ function sesBaslat() {
       gur.connect(bant); bant.connect(gurK); gurK.connect(ana);
       // kanat geçiş tonu: yumuşak sinüs + bir oktav üstünde hafif üçgen
       const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sine'; o2.type = 'triangle';
-      const tonK = c.createGain(); tonK.gain.value = 0.35; const ton2K = c.createGain(); ton2K.gain.value = 0.08;
+      const tonK = c.createGain(); tonK.gain.value = 0.35; const ton2K = c.createGain(); ton2K.gain.value = 0.16;
       o1.connect(tonK); o2.connect(ton2K); tonK.connect(ana); ton2K.connect(ana);
+      // dizüstü hoparlörde de duyulsun: pervane uğultusunun 3. ve 4. harmoniği (yumuşak sinüs)
+      const o3 = c.createOscillator(); o3.type = 'sine'; const ton3K = c.createGain(); ton3K.gain.value = 0.07; o3.connect(ton3K); ton3K.connect(ana); o3.start();
       // yavaş genlik dalgalanması: dört pervanenin birbirine göre kayması (tekdüze vızıltıyı kırar)
       const lfo = c.createOscillator(), lfoK = c.createGain(); lfo.frequency.value = 3.1; lfoK.gain.value = 0.12; lfo.connect(lfoK); lfoK.connect(tonK.gain);
       ana.connect(kazanc); kazanc.connect(c.destination);
       o1.start(); o2.start(); gur.start(); lfo.start();
-      ses = { c, kazanc, o1, o2, bant, ana };
+      ses = { c, kazanc, o1, o2, o3, bant, ana };
       if (window.SEHIR_SES) { SEHIR_SES.kur(c); SEHIR.korna = SEHIR_SES.korna; }   // şehir sesi aynı ses bağlamında
       if (window.ISTANBUL_SES) ISTANBUL_SES.kur(c);   // maket İstanbul: Boğaz sesi
     }
     ses.c.resume();
   } catch (e) { ses = null; }
 }
-function sesSus() { if (ses) ses.kazanc.gain.setTargetAtTime(0, ses.c.currentTime, 0.08); if (window.SEHIR_SES) SEHIR_SES.sus(); if (window.ISTANBUL_SES) ISTANBUL_SES.sus(); }
-function sesDugmesi() { const b = $('bSes'); if (b) { b.textContent = 'Ses: ' + SES_KADEME[sesKademe][0]; b.setAttribute('aria-label', 'Motor sesi: ' + SES_KADEME[sesKademe][0] + ' (değiştirmek için bas)'); } }
+function sesSus(yalnizDron) { if (ses) ses.kazanc.gain.setTargetAtTime(0, ses.c.currentTime, 0.08); if (!yalnizDron) { if (window.SEHIR_SES) SEHIR_SES.sus(); if (window.ISTANBUL_SES) ISTANBUL_SES.sus(); } }
+function sesDugmesi() {
+  const b = $('bSes'); if (b) { b.textContent = 'Dron sesi: ' + SES_KADEME[sesKademe][0]; b.setAttribute('aria-label', 'Dron motor sesi: ' + SES_KADEME[sesKademe][0] + ' (değiştirmek için bas)'); }
+  const o = $('bOrtam'); if (o) { o.textContent = 'Ortam: ' + (ortamAcik ? 'açık' : 'kapalı'); o.setAttribute('aria-label', 'Ortam sesleri: ' + (ortamAcik ? 'açık' : 'kapalı')); }
+}
 function sesGuncelle() {
-  if (!ses || !sesAcik || durum !== 'ucus' || uc.dustu) return;
+  if (!ses || durum !== 'ucus' || uc.dustu) return;
   const t = ses.c.currentTime, devir = fz.rpm * Math.sqrt(Math.max(uc.gaz, 0.08));
   const bpf = devir / 60 * (+fz.t.kanat || 2);                           // kanat geçiş frekansı (Hz)
   const f0 = Math.min(240, Math.max(55, 40 + bpf * 0.09));                // kulağı yormayan alçak ton
   ses.o1.frequency.setTargetAtTime(f0, t, 0.05);
   ses.o2.frequency.setTargetAtTime(f0 * 2, t, 0.05);
-  ses.bant.frequency.setTargetAtTime(Math.min(1800, Math.max(260, bpf * 0.45)), t, 0.08);
-  ses.ana.frequency.setTargetAtTime(Math.min(2400, Math.max(650, 500 + bpf * 0.6)), t, 0.08);
+  if (ses.o3) ses.o3.frequency.setTargetAtTime(f0 * 3.02, t, 0.05);
+  ses.bant.frequency.setTargetAtTime(Math.min(1800, Math.max(380, bpf * 0.5)), t, 0.08);
+  ses.ana.frequency.setTargetAtTime(Math.min(2600, Math.max(1100, 800 + bpf * 0.6)), t, 0.08);
   // tasarımın gürültüsü: 60 dB'den her 10 dB fazlası sesi ~2 kat gürleştirir (sınırlı)
   const db = fz.gurultuDb || 62, tasarim = Math.min(1.7, Math.max(0.45, Math.pow(10, (db - 62) / 20)));
   const seviye = SES_KADEME[sesKademe][1] * (window.CEMAAT && CEMAAT.sessiz ? 0.35 : 1);   // ezan ve hutbe sırasında dron sesi kısılır
-  ses.kazanc.gain.setTargetAtTime((0.012 + 0.03 * uc.gaz) * tasarim * seviye, t, 0.08);
+  ses.kazanc.gain.setTargetAtTime((0.03 + 0.05 * uc.gaz) * tasarim * seviye, t, 0.08);   // hafif ama hissedilir
   const ortam = { gece: geceAcik, icMekan: icMekanMi(kamera.position), sessiz: !!(window.CEMAAT && CEMAAT.sessiz) };
-  if (window.SEHIR_SES) SEHIR_SES.adim(kamera, SES_KADEME[sesKademe][1], ortam);
-  if (window.ISTANBUL_SES) ISTANBUL_SES.adim(kamera, SES_KADEME[sesKademe][1], ortam);
+  if (window.SEHIR_SES) SEHIR_SES.adim(kamera, ortamAcik ? 1 : 0, ortam);
+  if (window.ISTANBUL_SES) ISTANBUL_SES.adim(kamera, ortamAcik ? 1 : 0, ortam);
 }
 
 /* =====================================================================
@@ -2613,6 +2625,7 @@ function kameraEngel(p, k) {
   if (tmin < 1) { const t = Math.max(0.08, tmin - 0.12); k.set(p.x + dx * t, p.y + dy * t, p.z + dz * t); }
 }
 function kameraGuncelle(dt) {
+  if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); return; }
   const u = uc, f = fz, p = u.poz;
   const yer = Math.max(0.15, f.kol * 2);
   if (kameraModu === 0) {
@@ -2761,7 +2774,9 @@ function dongu(simdi) {
   requestAnimationFrame(dongu);
   const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi;
   if (durum === 'ucus' || (durum === 'sonuc' && uc)) {
-    if (durum === 'ucus' && !uc.dustu) {
+    const gezinti = durum === 'ucus' && window.GEZINTI && GEZINTI.aktif;   // otomatik İstanbul gezintisi: fizik yerine rota
+    if (gezinti) GEZINTI.adim(dt);
+    if (durum === 'ucus' && !uc.dustu && !gezinti) {
       SEHIR.dronKonum = uc.poz;   // yoldaki sürücüler önlerindeki alçak dronu görüp fren yapar
       if (uc.yerde && uc.zeminKutu && uc.zeminKutu.hareketli) {   // yoldaki bir arabanın tavanına inen dronu araba taşır
         const K = uc.zeminKutu; uc.poz.x += K.dx; uc.poz.z += K.dz; if (uc._son) { uc._son.x += K.dx; uc._son.z += K.dz; }
@@ -2810,7 +2825,9 @@ function dongu(simdi) {
   FENER.adim(dt);
   if (IST) {
     const p = uc ? uc.poz : kamera.position;
-    ISTANBUL.adim(dt, p, KUTULAR, agaclar, durum === 'ucus' && uc && !uc.dustu);
+    const gez = !!(window.GEZINTI && GEZINTI.aktif);
+    ISTANBUL.adim(dt, p, KUTULAR, agaclar, durum === 'ucus' && uc && !uc.dustu && !gez);
+    if (window.GEZINTI) { if (durum === 'ucus') GEZINTI.her(dt, p); else GEZINTI.sus(); }
     // iskele başındaki şarj pedinde batarya dolar (yaklaşık 12 saniyede tam)
     if (durum === 'ucus' && uc && uc.yerde && !uc.dustu && uc.soc < 1 && ISTANBUL.pedde(uc.poz)) { uc.soc = Math.min(1, uc.soc + dt / 12); uc.bataryaBitti = false; }
   } else SEHIR.adim(dt, performance.now() / 1000);
@@ -2949,7 +2966,8 @@ function menuKur() {
   $('bFizik').addEventListener('click', () => document.body.classList.toggle('fizikAcik'));
   $('bOto').addEventListener('click', otoDugme);
   sesDugmesi();
-  $('bSes').addEventListener('click', () => { sesKademe = (sesKademe + 1) % SES_KADEME.length; sesAcik = SES_KADEME[sesKademe][1] > 0; try { localStorage.setItem('dron-ucus-ses', String(sesKademe)); } catch (e) { } sesDugmesi(); if (sesAcik) sesBaslat(); else sesSus(); });
+  $('bSes').addEventListener('click', () => { sesKademe = (sesKademe + 1) % SES_KADEME.length; sesAcik = SES_KADEME[sesKademe][1] > 0; try { localStorage.setItem('dron-ucus-ses', String(sesKademe)); } catch (e) { } sesDugmesi(); if (sesAcik) sesBaslat(); else sesSus(true); });
+  $('bOrtam').addEventListener('click', () => { ortamAcik = !ortamAcik; window.ORTAM_SES = ortamAcik ? 1 : 0; try { localStorage.setItem('dron-ucus-ortam', ortamAcik ? '1' : '0'); } catch (e) { } sesDugmesi(); if (ortamAcik) sesBaslat(); else { if (window.SEHIR_SES) SEHIR_SES.sus(); if (window.ISTANBUL_SES) ISTANBUL_SES.sus(); } });
 }
 function pidBilgiYaz() {
   const k = pidKazanc(), b = document.querySelector('[data-denge="pid"]');

@@ -68,7 +68,7 @@
       } else if (y.su) y.taban = 0;
       else y.taban = I.dogalYuk(x, z);
       y.x = x; y.z = z; y.aci = aci;
-      if (!y.su) { const r = Math.max(y.r, 10); I.duzle(x, z, r, r * 1.6 + 8, y.taban); I.bosBirak(x, z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([x, z, y.r * 1.25 + 3]); }
+      if (!y.su) { const r = Math.max(y.r, 10); I.duzle(x, z, r, r * 1.6 + 8, y.taban); I.bosBirak(x, z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([x, z, y.r * 1.25 + 3, id]); }
       I.YER[id] = { x, z, yuk: 15 };
     }
     for (const [id, k] of Object.entries(KOPRU)) {

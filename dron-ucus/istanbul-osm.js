@@ -144,6 +144,12 @@
       x.fillStyle = ALAN_RENK[a.tur] || '#c4bba9'; x.beginPath(); polCiz(a.p); x.fill();
       if (a.tur === 1 || a.tur === 6) { x.strokeStyle = 'rgba(40,70,30,0.25)'; x.lineWidth = 0.15; x.stroke(); }
     }
+    // saray bahçeleri: simge yapının çevresi çimen (binalar ayrıca çizilmiyor)
+    for (const [cx, cz, r, id] of I.YAPI_DAIRE || []) {
+      if (!/^(topkapi|dolmabahce|beylerbeyi|ciragan|kucuksu|hidiv|selimiye)$/.test(id)) continue;
+      const g = x.createRadialGradient(cx, cz, r * 0.5, cx, cz, r); g.addColorStop(0, '#86ad63'); g.addColorStop(0.8, '#8db36a'); g.addColorStop(1, 'rgba(141,179,106,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cz, r, 0, Math.PI * 2); x.fill();
+    }
     // yollar: önce kaldırım kenarı, sonra asfalt; küçükten büyüğe (ana cadde üstte)
     x.lineCap = 'round'; x.lineJoin = 'round';
     const yollar = V.yol.filter((y) => kutuda(y.p));
@@ -172,6 +178,7 @@
     x.fillStyle = 'rgba(40,35,30,0.28)';
     for (const bn of V.bina) {
       const p = bn.p; if (!kutuda(p)) continue;
+      if (I.bosMu(p[0][0], p[0][1], 0.9)) continue;   // simge yapı alanında bina dikilmiyor: gölgesi de olmasın
       x.beginPath(); x.moveTo(p[0][0] + 0.35, p[0][1] + 0.25); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0] + 0.35, p[i][1] + 0.25); x.closePath(); x.fill();
     }
     const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.anisotropy = 8;
@@ -298,6 +305,7 @@
       // çarpışma: dönük dikdörtgen (en küçük alanlı) parçalara bölünür
       const ob = dikdortgen(p);
       I.donukKutu(EVLER, ob.x, ob.z, ob.w * 0.92, ob.d * 0.92, ob.aci, y0, tavan, bn.tur === 2 ? 'cami' : 'ev');
+      if (kiremit) I.catiKutu(EVLER, ob.x, ob.z, ob.w * 0.92, ob.d * 0.92, ob.aci, ust, Math.min(0.7, 0.3 * Math.sqrt(A)), 'cati');
       sayi++;
     });
     // ağları kur
@@ -359,43 +367,91 @@
     }
   }
 
-  /* ---------- ağaçlar: OSM ağaçları + parklara, korulara, mezarlıklara serpiştirilenler ---------- */
+  /* ---------- ağaçlar: OSM ağaçları, parklar/korular/mezarlıklar ve boş arsalar (avlu, bahçe, yol kenarı) ----------
+     Doluluk ızgarası (0,6 m): binalar, dolgu kutuları, yollar, raylar, meydan/otopark/saha/su alanları. Boş hücrelere
+     bağlama göre tür seçilerek ağaç dikilir: Tarihi Yarımada'da çınar ağırlıklı, Boğaz'da fıstık çamı, sedir, erguvan. */
   function agacKur(sahne, V, AGACLAR, tam) {
+    const AG = window.IST_AGAC; if (!AG) return;
     const yer = [];
-    const ekle = (x, z, s, tur) => {
-      if (!I.bolgede(x, z) || I.bosMu(x, z, 0.8)) return;
-      const g = I.zemin(x, z); if (g.su) return;
-      yer.push({ x, z, y: g.y, s, tur });
+    const HC = 0.6;
+    let gx0 = 1e9, gz0 = 1e9, gx1 = -1e9, gz1 = -1e9;
+    for (const b of I.BOLGELER) { gx0 = Math.min(gx0, b.x0); gz0 = Math.min(gz0, b.z0); gx1 = Math.max(gx1, b.x1); gz1 = Math.max(gz1, b.z1); }
+    const GW = Math.ceil((gx1 - gx0) / HC) + 1, GH = Math.ceil((gz1 - gz0) / HC) + 1;
+    const dolu = new Uint8Array(GW * GH);
+    const kutuDoldur = (x0, z0, x1, z1) => {
+      const i0 = Math.max(0, Math.floor((x0 - gx0) / HC)), i1 = Math.min(GW - 1, Math.floor((x1 - gx0) / HC));
+      const j0 = Math.max(0, Math.floor((z0 - gz0) / HC)), j1 = Math.min(GH - 1, Math.floor((z1 - gz0) / HC));
+      for (let j = j0; j <= j1; j++) dolu.fill(1, j * GW + i0, j * GW + i1 + 1);
     };
-    for (const [x, z] of V.agac) ekle(x, z, 0.3 + rnd() * 0.15, 0);
-    const SINIR = tam ? 9000 : 3000;
+    const polDoldur = (p, pay) => {
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+      if ((x1 - x0) * (z1 - z0) < 6) { kutuDoldur(x0 - pay, z0 - pay, x1 + pay, z1 + pay); return; }
+      for (let z = z0 - pay; z <= z1 + pay; z += HC) for (let x = x0 - pay; x <= x1 + pay; x += HC) if (icinde(p, x, z)) kutuDoldur(x - pay, z - pay, x + pay, z + pay);
+    };
+    const cizgiDoldur = (p, r) => {
+      for (let i = 0; i + 1 < p.length; i++) {
+        const a = p[i], b = p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let t = 0; t <= L; t += HC * 0.8) { const x = a[0] + (b[0] - a[0]) * t / L, z = a[1] + (b[1] - a[1]) * t / L; kutuDoldur(x - r, z - r, x + r, z + r); }
+      }
+    };
+    const bos = (x, z) => { const i = Math.floor((x - gx0) / HC), j = Math.floor((z - gz0) / HC); return i >= 0 && j >= 0 && i < GW && j < GH && !dolu[j * GW + i]; };
+    for (const bn of V.bina) polDoldur(bn.p, 0.45);
+    for (const y of V.yol) cizgiDoldur(y.p, (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) / 2 + 0.25);
+    for (const r of V.ray) cizgiDoldur(r.p, 0.7);
+    for (const a of V.alan) if (a.tur >= 4) polDoldur(a.p, 0.3);
+    { const S = sehirCoz(); const [a16, a8, n] = S.ic;   // OSM'de çizilmemiş binalar için dolgu kutuları
+      for (let k = 0; k < n; k++) { if (!(a8[k * 4 + 2] & 16)) continue; const x = a16[k * 4] / 10, z = a16[k * 4 + 1] / 10, r = Math.max(a16[k * 4 + 2], a16[k * 4 + 3]) / 10 + 0.4; if (x > gx0 && x < gx1 && z > gz0 && z < gz1) kutuDoldur(x - r, z - r, x + r, z + r); } }
+    // simge yapılar: dairesel boşluk yerine yapının kendi kutuları (saray avluları, cami bahçeleri ağaçlansın)
+    for (const k of I.KUTULAR || []) if (k.yapi || k.kati) kutuDoldur(k.x0 - 0.5, k.z0 - 0.5, k.x1 + 0.5, k.z1 + 0.5);
+    const baglam = (x, z, tur) => {
+      const b = I.bolgede(x, z), ad = b ? b.ad : '';
+      if (tur === 3) return 'mezarlik';
+      if (ad.startsWith('Tarihi')) return tur === 2 ? 'koru' : 'yarimada';
+      if (ad.startsWith('Boğaz')) return tur ? 'koru' : 'sokak';
+      return tur === 2 ? 'orman' : tur === 1 ? 'koru' : 'sokak';
+    };
+    const ekle = (x, z, s, tur, isaretle) => {
+      const b = I.bolgede(x, z); if (!b) return false;
+      const g = I.zemin(x, z); if (g.su) return false;
+      yer.push({ x, z, y: g.y, s, tur, bogaz: b && b.ad.startsWith('Boğaz') });
+      if (isaretle) kutuDoldur(x - 0.5, z - 0.5, x + 0.5, z + 0.5);
+      return true;
+    };
+    // 1) OSM'de tek tek çizilmiş ağaçlar
+    for (const [x, z] of V.agac) if (bos(x, z)) ekle(x, z, 0.3 + rnd() * 0.15, AG.sec(baglam(x, z, 0)), true);
+    // 2) park, koru, mezarlık: büyük parklar ormanlık (Gülhane, Yıldız, Emirgan gibi)
     for (const a of V.alan) {
       if (a.tur !== 1 && a.tur !== 2 && a.tur !== 3) continue;
-      const A = Math.abs(alanHesap(a.p)), yog = a.tur === 2 ? 0.7 : a.tur === 3 ? 0.45 : 0.22;
-      const n = Math.min(400, Math.round(A * yog));
+      const A = Math.abs(alanHesap(a.p));
+      const yog = a.tur === 2 ? 1.5 : a.tur === 3 ? 0.9 : A > 120 ? 1.15 : A > 25 ? 0.7 : 0.35;
+      const n = Math.min(9000, Math.round(A * yog));
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of a.p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+      const [cx, cz] = merkez(a.p), bg = baglam(cx, cz, a.tur);
       for (let k = 0, t = 0; k < n && t < n * 4; t++) {
         const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
-        if (!icinde(a.p, x, z)) continue; k++;
-        ekle(x, z, 0.28 + rnd() * 0.2, a.tur === 3 && rnd() < 0.7 ? 1 : 0);   // mezarlıkta selviler
+        if (!icinde(a.p, x, z) || !bos(x, z)) continue; k++;
+        ekle(x, z, 0.3 + rnd() * 0.2, AG.sec(bg), true);
       }
     }
-    while (yer.length > SINIR) yer.splice((rnd() * yer.length) | 0, 1);
-    const n = yer.length; if (!n) return;
-    const tac = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 0.9 }), n);
-    const gov = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1, 5, 1, true), new THREE.MeshStandardMaterial({ color: '#5d4330' }), n);
-    const o = new THREE.Object3D(), c = new THREE.Color();
-    yer.forEach((a, i) => {
-      o.rotation.set(0, rnd() * 6, 0);
-      o.position.set(a.x, a.y + 0.8 * a.s, a.z); o.scale.set(a.s, 1.6 * a.s, a.s); o.updateMatrix(); gov.setMatrixAt(i, o.matrix);
-      if (a.tur === 1) { o.position.set(a.x, a.y + 3.4 * a.s, a.z); o.scale.set(0.55 * a.s, 2.6 * a.s, 0.55 * a.s); }   // selvi
-      else { o.position.set(a.x, a.y + 3.0 * a.s, a.z); o.scale.set(1.35 * a.s, 1.7 * a.s, 1.35 * a.s); }
-      o.updateMatrix(); tac.setMatrixAt(i, o.matrix);
-      tac.setColorAt(i, c.setHSL(0.25 + rnd() * 0.07, 0.4, a.tur === 1 ? 0.2 : 0.27 + rnd() * 0.09).convertSRGBToLinear());
-      AGACLAR.push({ x: a.x, z: a.z, y: a.y, s: a.s });
-    });
-    tac.castShadow = false; sahne.add(gov, tac);
-    O.agacSayisi = n;
+    // 3) boş arsalar: avlular, bahçeler, yol kenarları
+    const ADIM = 1.25;
+    for (const b of I.BOLGELER) {
+      const tarihi = b.ad.startsWith('Tarihi'), bogaz = b.ad.startsWith('Boğaz');
+      const olas = bogaz ? 0.5 : tarihi ? 0.42 : 0.34;
+      const saray = (I.YAPI_DAIRE || []).filter((d) => /^(topkapi|dolmabahce|beylerbeyi|ciragan|kucuksu|hidiv|selimiye)$/.test(d[3]));
+      for (let z = b.z0 + ADIM / 2; z < b.z1; z += ADIM) for (let x = b.x0 + ADIM / 2; x < b.x1; x += ADIM) {
+        const bahce = saray.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2]);
+        if (rnd() > (bahce ? 0.75 : olas)) continue;
+        const jx = x + (rnd() - 0.5) * ADIM * 0.8, jz = z + (rnd() - 0.5) * ADIM * 0.8;
+        if (!bos(jx, jz) || !bos(jx + 0.6, jz) || !bos(jx - 0.6, jz) || !bos(jx, jz + 0.6) || !bos(jx, jz - 0.6)) continue;
+        if (I.kiyiUzak && I.kiyiUzak(jx, jz) < 0.8) continue;
+        ekle(jx, jz, 0.26 + rnd() * 0.18, AG.sec(bogaz && rnd() < 0.6 ? 'koru' : baglam(jx, jz, 0)), true);
+      }
+    }
+    const SINIR = tam ? 70000 : 22000;
+    if (yer.length > SINIR) { for (let i = yer.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = yer[i]; yer[i] = yer[j]; yer[j] = t; } yer.length = SINIR; }
+    AG.kur(I, sahne, yer, AGACLAR, tam);
+    O.agacSayisi = yer.length;
   }
 
   /* ---------- cadde trafiği: ana caddelerin şeritleri (istanbul-trafik.js araçları) ---------- */
@@ -523,6 +579,7 @@
           }
         }
         if (!ufuk) I.donukKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y - 0.3, y + Hm + (tur === 5 ? Math.min(3, 0.42 * Math.sqrt(w * d)) : 0), tur === 5 ? 'cami' : 'ev');
+        if (!ufuk && cati && !kule) I.catiKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y + Hm, Math.min(0.7, 0.25 * Math.sqrt(w * d)) + 0.05, 'cati');
       }
     };
     ekle(S.ic, false);
@@ -608,6 +665,7 @@
     gT -= dt; if (gT > 0) return; gT = 0.5;
     const R = I.KADEME === 'tam' ? 1e9 : 420, R2 = R * R, RL = I.KADEME === 'tam' ? 1e9 : 900, RL2 = RL * RL;
     for (const q of PARCALAR) q.m.visible = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < (q.lod ? RL2 : R2);
+    if (window.IST_AGAC) IST_AGAC.adim(I, 0.5, p);
   };
 
   window.IST_OSM = O;
