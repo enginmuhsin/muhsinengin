@@ -742,6 +742,10 @@
     if (ak && (!aktif || aktif.E !== ak.E || aktif.ad !== ak.ad)) { aktif = ak; etkinlikKur(aktif); }
     if (!ak && aktif) { aktif = null; G.kisiler = []; }
     ezanGuncelle(aktif, s.sn);
+    // şehir sesi için: vakit dışında Kur'an okuyan kişinin yeri (sehir-ses.js tilaveti oradan çalar)
+    if (!tekler && Y) tekleriKur();
+    C.okuyan = null;
+    if ((!aktif || C.vitrinde) && tekler) { const d = tekDurum(tekler[0], s); if (d.gorunur) C.okuyan = { x: d.x, y: yerY(d.x, d.z) + 0.9, z: d.z }; }
     // uzaktan bakılırken seyrek güncelle
     const uzak = kamera ? Math.hypot(kamera.position.x - G.cami.harim.cx, kamera.position.z - Y.cz) : 0;
     const gorunsun = uzak < 260;
