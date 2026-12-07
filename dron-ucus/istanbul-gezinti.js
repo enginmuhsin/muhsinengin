@@ -137,6 +137,42 @@
   function tahminSure(y) { let t = 0; for (let s = 0; s < y.L; s += 5) t += 5 / hizAt(s); return t; }
 
   /* ---------------- REHBER DRON: "Hezarfen" ---------------- */
+  // İMZA DAMGASI: sitenin yörüngeli küp simgesi, yuvarlak gövdenin sırtına mühür gibi basılır.
+  // Gövdeyle aynı küreden kesilmiş ince bir "kabuk" parçası; doku düz izdüşümle (yukarıdan / yandan bakınca dümdüz okunur) yerleşir.
+  let damgaDoku = null;
+  function damgaDokusu() {
+    if (damgaDoku) return damgaDoku;
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    damgaDoku = new THREE.CanvasTexture(c); damgaDoku.anisotropy = 4;
+    const img = new Image();
+    img.onload = () => {   // yuvarlak mühür: lacivert daire, beyaz ince halka, içinde simge
+      const x = c.getContext('2d'); x.clearRect(0, 0, 256, 256);
+      x.save(); x.beginPath(); x.arc(128, 128, 116, 0, Math.PI * 2); x.clip(); x.fillStyle = '#1d3b8b'; x.fillRect(0, 0, 256, 256); x.drawImage(img, 6, 6, 244, 244); x.restore();
+      x.beginPath(); x.arc(128, 128, 113, 0, Math.PI * 2); x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke();
+      damgaDoku.needsUpdate = true; };
+    img.src = '../simge.svg';
+    return damgaDoku;
+  }
+  function imzaDamga(govde) {
+    const r = govde.geometry.parameters.radius * 1.012, S = govde.scale;
+    const malz = new THREE.MeshStandardMaterial({ map: damgaDokusu(), transparent: true, roughness: 0.5, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
+    // eksen: 'y' üst, 'x' yanlar; boy: damganın gerçek (ölçekli) genişliği
+    const parca = (eksen, isaret, boy) => {
+      const g = new THREE.SphereGeometry(r, 40, 24), P = g.attributes.position, uv = g.attributes.uv, tut = [];
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i) * S.x, y = P.getY(i) * S.y, z = P.getZ(i) * S.z;   // gerçek (ölçekli) konum
+        let u, v, on;
+        if (eksen === 'y') { u = x / boy + 0.5; v = -z / boy + 0.5; on = P.getY(i) * isaret > 0; }
+        else { u = (isaret > 0 ? -z : z) / boy + 0.5; v = y / boy + 0.5; on = P.getX(i) * isaret > 0; }
+        uv.setXY(i, u, v); tut.push(on && u > -0.25 && u < 1.25 && v > -0.25 && v < 1.25);   // kenar dokunun saydamlığıyla çizilir
+      }
+      const idx = g.index.array, yeni = [];
+      for (let i = 0; i < idx.length; i += 3) if (tut[idx[i]] && tut[idx[i + 1]] && tut[idx[i + 2]]) yeni.push(idx[i], idx[i + 1], idx[i + 2]);
+      g.setIndex(yeni);
+      const m = new THREE.Mesh(g, malz); m.renderOrder = 1; govde.add(m);
+    };
+    parca('y', 1, 0.16);
+  }
   let rehber = null;
   function rehberYap() {
     const g = new THREE.Group();
@@ -155,7 +191,7 @@
       const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 10), m('#d9a63c')); motor.position.set(x, 0.03, z); g.add(motor);
     }
     const isik = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), new THREE.MeshBasicMaterial({ color: '#7dffb0' })); isik.position.set(0, -0.05, 0.14); g.add(isik);
-    if (window.imzaYap) { const im = imzaYap(0.11); im.position.set(0, 0.12, 0); g.add(im); }   // imza: yörüngeli küp
+    imzaDamga(govde);   // imza: yörüngeli küp, gövdenin sırtına basılı yuvarlak mühür
     g.userData = { pervaneler, isik };
     g.scale.setScalar(2.4);
     return g;
@@ -347,5 +383,6 @@ body.gezinti #gazG,body.gezinti #kolSol,body.gezinti #kolSag,body.gezinti #kolTa
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arayuz); else arayuz();
   G._yol = () => yol;
+  G._rehberYap = rehberYap;   // test/önizleme için
   window.GEZINTI = G;
 })();
