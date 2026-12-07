@@ -453,7 +453,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-tramvay.js"><\/script><script src="istanbul-otoyol.js"><\/script><script src="istanbul-insan.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
+<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-gece.js"><\/script><script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-tramvay.js"><\/script><script src="istanbul-otoyol.js"><\/script><script src="istanbul-insan.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
@@ -618,13 +618,13 @@ function zamanUygula(zorla) {
   const gece = !!zorla || ayar.zaman === 'aksam'; geceAcik = gece;
   if (gokMat) {
     gokMat.uniforms.ust.value.set(gece ? '#071026' : '#3f7fc8');
-    gokMat.uniforms.alt.value.set(gece ? '#3b4568' : '#cfe0ee');
+    gokMat.uniforms.alt.value.set(gece ? (IST ? '#1f2848' : '#3b4568') : '#cfe0ee');
     if (gokMat.userData.dokuHazir) gokMat.uniforms.dokuVar.value = gece ? 0 : 1;
   }
-  sahne.fog.color.set(gece ? '#1b2440' : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
+  sahne.fog.color.set(gece ? (IST ? '#121a30' : '#1b2440') : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
   if (IST) { sahne.fog.near = gece ? 120 : 250; sahne.fog.far = gece ? 1100 : 1900; }   // Boğaz: uzaklar puslu ama görünür
-  if (hemiIsik) { hemiIsik.intensity = gece ? 0.2 : 0.75; hemiIsik.color.set(gece ? '#6d7fb0' : '#dcecff'); hemiIsik.groundColor.set(gece ? '#141a10' : '#4a5d2e'); }
-  gunes.color.set(gece ? '#a9bbff' : '#fff3df'); gunes.intensity = gece ? 0.32 : 1.15;   // gece: ay ışığı
+  if (hemiIsik) { hemiIsik.intensity = gece ? (IST ? 0.08 : 0.2) : 0.75; hemiIsik.color.set(gece ? '#6d7fb0' : '#dcecff'); hemiIsik.groundColor.set(gece ? '#141a10' : '#4a5d2e'); }
+  gunes.color.set(gece ? '#a9bbff' : '#fff3df'); gunes.intensity = gece ? (IST ? 0.13 : 0.32) : 1.15;   // gece: ay ışığı
   GECE.nesne.forEach((o) => { o.visible = gece; });
   GECE.malz.forEach(([m, k]) => { m.emissiveIntensity = gece ? k : (m.userData.gunduz || 0); });
   GECE.isik.forEach(([l, k]) => { l.intensity = gece ? k : 0; l.visible = gece; });   // gündüz ışık hesaplamaya hiç girmesin
@@ -1213,6 +1213,32 @@ function dronOrtamYap() {
 // Logo çıkartması: koyu zemin sürümü (ortak/imza-koyu.svg), oranı korunur, çevresinde
 // en az altıgen yarıçapı kadar boşluk bırakılır (marka kılavuzu: koruma alanı).
 let logoDoku = null;
+/* İMZA: yörüngeli küp (site simgesi simge.svg'nin üç boyutlusu). Beyaz küp, çevresinde eğik turuncu yörünge,
+   yörüngede dönen üç turuncu küre. Bir atomun çekirdeği ve elektronları gibi: küp ortada durur, küreler çevresinde döner.
+   Dronların tepesinde taşınır; gezinti rehberi Hezarfen'de de var. */
+function imzaYap(boy) {
+  const g = new THREE.Group(); g.name = 'imza';
+  const yuz = (c, e) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.1, emissive: e || c, emissiveIntensity: 0.18 });
+  const k = boy * 0.42;
+  // küp: üç görünen yüz farklı açıklıkta (simgedeki gibi), kenarlar beyaz çizgi
+  const kg = new THREE.BoxGeometry(k, k, k);
+  const kup = new THREE.Mesh(kg, [yuz('#dfe6f5'), yuz('#9fb0d8'), yuz('#ffffff'), yuz('#6f84bd'), yuz('#c3cff0'), yuz('#8a9cd0')]);
+  const kenar = new THREE.LineSegments(new THREE.EdgesGeometry(kg), new THREE.LineBasicMaterial({ color: '#ffffff' }));
+  const kupG = new THREE.Group(); kupG.add(kup, kenar); kupG.rotation.set(Math.atan(1 / Math.SQRT2), Math.PI / 4, 0, 'YXZ'); g.add(kupG);
+  // yörünge: eğik ince halka
+  const yor = new THREE.Group(); yor.rotation.set(0.42, 0, -0.28); g.add(yor);
+  const turuncu = new THREE.MeshStandardMaterial({ color: '#ff9a3c', emissive: '#ff8a2a', emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.2 });
+  const R = boy * 0.62;
+  const halka = new THREE.Mesh(new THREE.TorusGeometry(R, boy * 0.018, 6, 48), new THREE.MeshStandardMaterial({ color: '#ffb35c', emissive: '#ffb35c', emissiveIntensity: 0.6 }));
+  halka.rotation.x = Math.PI / 2; yor.add(halka);
+  const doner = new THREE.Group(); yor.add(doner);
+  for (const [a, r] of [[0, 0.11], [2.2, 0.085], [4.1, 0.07]]) { const s = new THREE.Mesh(new THREE.SphereGeometry(boy * r, 14, 10), turuncu); s.position.set(Math.cos(a) * R, 0, Math.sin(a) * R); doner.add(s); }
+  // dönüş: çizilmeden hemen önce (her dron, ikinci pilot ve rehber için ayrı döngü gerekmez)
+  halka.onBeforeRender = () => { const t = performance.now() / 1000; doner.rotation.y = t * 1.6; kupG.rotation.y = Math.PI / 4 + Math.sin(t * 0.5) * 0.25; };
+  g.traverse((o) => { o.userData.golgesiz = true; });
+  return g;
+}
+window.imzaYap = imzaYap;
 function logoDokusu() {
   if (logoDoku) return logoDoku;
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -1578,6 +1604,8 @@ function dronYap(f) {
   dron.children.forEach((c) => { if (!pervaneler.includes(c)) kutuS.expandByObject(c); });
   const kaydir = -0.8 * f.ayak - kutuS.min.y;
   dron.children.forEach((c) => { c.position.y += kaydir; });
+  // imza: yörüngeli küp dronun tepesinde (kullanıcı isteği, 7 Ara 2026)
+  { const boy = Math.max(L * 0.42, 0.05), im = imzaYap(boy); im.position.set(0, kutuS.max.y + kaydir + boy * 0.55, 0); dron.add(im); }
 
   dron.traverse((o) => { if (o.isMesh) o.castShadow = !o.userData.golgesiz; });
   sahne.add(dron);

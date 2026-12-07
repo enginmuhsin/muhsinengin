@@ -970,6 +970,7 @@
       const e = etiketYap(k.ad); e.position.set(y.x, y.yuk + 4, y.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
     }
     if (window.IST_INSAN) IST_INSAN.kur(I, sahne);   // kalabalık, balıkçılar, seyyar satıcılar, balık-ekmek tekneleri, güvercinler
+    if (window.IST_GECE) IST_GECE.kur(I, sahne);   // gece: pencereler, sokak lambaları, şerefeler (en sonda: ışıklar toplandıktan sonra)
     I.yakinlar = [];   // dronun çevresindeki ev ve ağaçlar (ana betiğin çarpışma dizilerine eklenir)
   };
   I.YER = {};   // yapı adı → { x, z, yuk } (IST_YAPILAR doldurur)
@@ -1057,6 +1058,7 @@
     if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
     if (window.IST_TRAMVAY) IST_TRAMVAY.adim(dt, p, KUTULAR);
     if (window.IST_INSAN) IST_INSAN.adim(dt, p, KUTULAR);
+    if (window.IST_YAPILAR && IST_YAPILAR.isikAdim) IST_YAPILAR.isikAdim(performance.now() / 1000);   // köprü ışık gösterisi
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     if (window.IST_IC) IST_IC.adim(dt, p);
