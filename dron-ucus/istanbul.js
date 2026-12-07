@@ -943,6 +943,7 @@
     kentKur(sahne);
     I.KUTULAR = KUTULAR;
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
+    if (window.IST_OTOYOL) IST_OTOYOL.kur(I, sahne, KUTULAR);   // otoyollar: köprüleri haritanın kenarına bağlar
     if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
     if (window.IST_TRAMVAY) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar

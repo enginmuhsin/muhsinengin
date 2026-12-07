@@ -152,6 +152,7 @@
   }
   T.kur = function (I_, sahne) {
     I = I_;
+    if (window.IST_OTOYOL) I.YOLLAR = IST_OTOYOL.ayikla(I.YOLLAR || []);
     I.YOLLAR = tramvayAyikla(I.YOLLAR || []);
     for (const y of I.YOLLAR || []) {
       const p = y.pts; if (p.length < 2) continue;
