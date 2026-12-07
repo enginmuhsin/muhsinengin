@@ -64,7 +64,7 @@
   const BOLGE = [];  // { ad, x, z, r, aktif, kisiler: [] }
   function kisi(o) {
     const k = Object.assign({ y: 0, yaw: rnd() * PI * 2, v: 0, faz: rnd() * 10, tip: 'duran', kadin: rnd() < 0.48 }, o);
-    k.ortu = k.kadin && rnd() < 0.55; k.etek = k.kadin && (k.ortu ? rnd() < 0.75 : rnd() < 0.35);
+    k.ortu = o.ortu != null ? o.ortu : k.kadin && rnd() < 0.55; k.etek = k.kadin && (k.ortu ? rnd() < 0.75 : rnd() < 0.35);
     k.ust = k.ust || sec(RENK_UST); k.alt = sec(RENK_ALT); k.ortuR = sec(RENK_ORTU); k.ten = sec(TEN);
     k.olcek = (k.kadin ? 0.93 : 1) * (0.94 + rnd() * 0.12) * (k.cocuk ? 0.72 : 1);
     KISI.push(k); return k;
@@ -270,6 +270,19 @@
     for (let i = 0; i < 7; i++) { const s = 8 + i * 17, [x, z, yaw] = H.hatNokta(BI, s, (i % 2 ? 1 : -1) * 0.75), y = I.zemin(x, z).y; satici(x, z, y, yaw, i % 3 === 1 ? 'misir' : 'simit', BI); }
     koprubalikcilari(); halicBalikcilari(); balikEkmek();
     guvercinler(em[0] - 6, em[1] + 3, tam ? 140 : 60);
+    // tarihi camiler: kapıda görevli, harem kapısında kadınlar, selamlık önünde girip çıkan cemaat
+    for (const k of I.CAMI_KAPI || []) {
+      const dx = Math.sin(k.yaw), dz = Math.cos(k.yaw), yuz = Math.atan2(-dz, dx), yx = dz, yz = -dx;   // dışarı bakış ve kapıya paralel yön
+      const y = I.zemin(k.x, k.z).y;
+      if (k.tur !== 'avlu') H.ekle({ x: k.x + yx * 0.28, y, z: k.z + yz * 0.28, yaw: yuz, tip: 'duran', kadin: false, ust: '#262b36', gorevli: true });   // koyu takım: cami görevlisi
+      const n = Math.round((k.tur === 'harem' ? 3 : k.tur === 'selam' ? 5 : 4) * K + 1);
+      for (let i = 0; i < n; i++) {
+        const u = 0.6 + rnd() * 2.2, a = (rnd() - 0.5) * 2.4;
+        const x = k.x + dx * u + yx * a, z = k.z + dz * u + yz * a;
+        if (yurunur(x, z) == null) continue;
+        H.ekle({ x, y: I.zemin(x, z).y, z, yaw: rnd() * PI * 2, tip: 'duran', kadin: k.tur === 'harem' ? true : k.tur === 'selam' ? false : rnd() < 0.4, ortu: k.tur === 'harem' ? true : undefined });   // camiye girenler başörtülü
+      }
+    }
     // örnekli ağlar
     const n = KISI.length + 200;   // sonradan eklenecek (cami görevlileri, çarşı esnafı) için pay
     const mat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
