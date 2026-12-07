@@ -418,7 +418,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-osm.js"><\/script>');</script>
+<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-osm.js"><\/script>');</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
@@ -581,6 +581,7 @@ function zamanUygula(zorla) {
   if (gokMat) {
     gokMat.uniforms.ust.value.set(gece ? '#071026' : '#3f7fc8');
     gokMat.uniforms.alt.value.set(gece ? '#3b4568' : '#cfe0ee');
+    if (gokMat.userData.dokuHazir) gokMat.uniforms.dokuVar.value = gece ? 0 : 1;
   }
   sahne.fog.color.set(gece ? '#1b2440' : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
   if (IST) { sahne.fog.near = gece ? 120 : 250; sahne.fog.far = gece ? 1100 : 1900; }   // Boğaz: uzaklar puslu ama görünür
@@ -811,10 +812,14 @@ function kasabaYap() {
   const geo = new THREE.SphereGeometry(900, 32, 16);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { ust: { value: new THREE.Color('#3f7fc8') }, alt: { value: UFUK } },
-    vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 ust; uniform vec3 alt; varying float h; void main(){ float k = pow(clamp(h,0.0,1.0),0.55); gl_FragColor = vec4(mix(alt,ust,k),1.0); }',
+    uniforms: { ust: { value: new THREE.Color('#3f7fc8') }, alt: { value: UFUK }, gokDoku: { value: null }, dokuVar: { value: 0 } },
+    // maket İstanbul: gündüz gerçek bulutlu gökyüzü (Poly Haven, CC0; eşdikdörtgen, yalnız üst yarı)
+    vertexShader: 'varying vec3 yon; void main(){ yon = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 ust; uniform vec3 alt; uniform sampler2D gokDoku; uniform float dokuVar; varying vec3 yon; void main(){ vec3 d = normalize(yon); float h = d.y; float k = pow(clamp(h,0.0,1.0),0.55); vec3 c = mix(alt,ust,k);'
+      + ' if (dokuVar > 0.0) { float u = atan(d.z, d.x) / 6.2831853 + 0.5; float v = 1.0 - (1.5707963 - asin(clamp(h,-1.0,1.0))) / 1.626; vec3 g = texture2D(gokDoku, vec2(u, clamp(v, 0.002, 0.998))).rgb; c = mix(c, g, dokuVar * smoothstep(-0.03, 0.06, h)); }'
+      + ' gl_FragColor = vec4(c,1.0); }',
   });
+  if (IST) new THREE.TextureLoader().load('istanbul-gok.jpg', (t) => { t.wrapS = THREE.RepeatWrapping; mat.uniforms.gokDoku.value = t; mat.uniforms.dokuVar.value = geceAcik ? 0 : 1; mat.userData.dokuHazir = true; });
   gokKure = new THREE.Mesh(geo, mat); sahne.add(gokKure); gokMat = mat;
 }
 hemiIsik = new THREE.HemisphereLight('#dcecff', '#4a5d2e', 0.75); sahne.add(hemiIsik);

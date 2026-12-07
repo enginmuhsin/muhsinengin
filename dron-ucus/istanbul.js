@@ -373,11 +373,17 @@
     const ad = AD, gx = Math.floor((H.nx - 1) / ad) + 1, gz = Math.floor((H.nz - 1) / ad) + 1;
     const pos = new Float32Array(gx * gz * 3), renk = new Float32Array(gx * gz * 3), idx = [];
     const c = new THREE.Color();
+    // gerçek harita dokusu (istanbul-harita.webp: OSM orman, park, yol; 1 piksel = 10 m)
+    const SEHIR = !!(window.IST_OSM && IST_OSM.sehirHazir && IST_OSM.sehirHazir());
+    if (SEHIR) I.HARITA_DOKU = { x0: a[0], z0: a[1], x1: a[0] + Math.ceil(b[0] - a[0]), z1: a[1] + Math.ceil(b[1] - a[1]) };
+    const uvs = SEHIR ? new Float32Array(gx * gz * 2) : null;
     for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) {
       const k = (j * ad) * H.nx + i * ad, x = H.x0 + i * ad * H.adim, z = H.z0 + j * ad * H.adim, y = H.y[k], v = j * gx + i;
       pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
       const d = H.d[k] * I.OLCEK, ky = kentYogun(x, z), orman = ormanMi(x, z, H.d[k]);
+      if (uvs) { const T = I.HARITA_DOKU; uvs[v * 2] = (x - T.x0) / (T.x1 - T.x0); uvs[v * 2 + 1] = 1 - (z - T.z0) / (T.z1 - T.z0); }
       if (H.su[k]) c.set('#2e5b6e');
+      else if (uvs) c.set(d < 25 ? '#ece6da' : '#ffffff');   // renk dokudan gelir
       else if (d < 25) c.set('#b9b2a3');                        // rıhtım, sahil yolu
       else if (orman) c.setRGB(0.20 + 0.04 * Math.sin(x * 0.2), 0.36 + 0.05 * Math.sin(z * 0.17), 0.18);
       else if (ky > 0.15) c.setRGB(0.58 + 0.04 * Math.sin(x * 0.7), 0.56, 0.52);   // kent dokusu: sokaklar, avlular
@@ -387,8 +393,14 @@
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(renk, 3));
+    if (uvs) g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    const arazi = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    const araziM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    if (uvs) {
+      araziM.color.set('#cdc6b8');   // doku yüklenene kadar kent rengi
+      new THREE.TextureLoader().load('istanbul-harita.webp', (t) => { t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; araziM.map = t; araziM.color.set('#ffffff'); araziM.needsUpdate = true; });
+    }
+    const arazi = new THREE.Mesh(g, araziM);
     arazi.receiveShadow = true; sahne.add(arazi);
     if (I.BOLGELER.length) IST_OSM.zeminKur(I, sahne);   // ayrıntılı bölgelerin ince arazisi ve sokak dokusu
     // deniz: hafif dalgalı doku, yarı mat
@@ -400,6 +412,7 @@
     deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
     I.denizDoku = dd;
     // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
+    if (SEHIR) { IST_OSM.ufukKur(I, sahne, { x0: a[0], x1: b[0], z0: a[1], z1: b[1] }); return; }   // ufukta dağ değil metropol
     const ufukM = I.malz('#7d93a6', { flatShading: true });
     for (let i = 0; i < 18; i++) {
       const t = i / 18, yan = i % 2 ? b[0] + 500 : a[0] - 500, z = a[1] + (b[1] - a[1]) * t;
@@ -445,6 +458,11 @@
   const EVLER = [];  // çarpışma: { x0, x1, z0, z1, y0, ust }
   const AGACLAR = [];
   function kentKur(sahne) {
+    if (window.IST_OSM && IST_OSM.sehirHazir && IST_OSM.sehirHazir()) {
+      IST_OSM.sehirKur(I, sahne, EVLER);   // gerçek konumlu binalar, camiler, gökdelenler; ufuk silueti
+      agaclarKur(sahne);
+      return;
+    }
     const kat = (I.YAPI / I.OLCEK) * 3.1 * 4;   // bir kat ≈ 3,1 m (gerçek) × ölçek ... maket
     const bloklar = [];
     const ADIM = 11;
@@ -598,7 +616,9 @@
       const x = H.x0 + rnd() * H.nx * H.adim, z = H.z0 + rnd() * H.nz * H.adim;
       const zy = I.zemin(x, z); if (zy.su) continue;
       const d = I.uzak(x, z); if (d * I.OLCEK < 30) continue;
-      const orman = ormanMi(x, z, d), ky = kentYogun(x, z);
+      let orman, ky;
+      if (I.HARITA_DOKU) { const mk = IST_OSM.maske(x, z); orman = mk === 2; ky = mk === 1 ? 0.55 : 1.15; }
+      else { orman = ormanMi(x, z, d); ky = kentYogun(x, z); }
       if (!orman && rnd() > 0.08 + (1 - ky) * 0.35) continue;
       if (I.bosMu(x, z, 0.8) || Math.hypot(x, z) < 14 || I.bolgede(x, z)) continue;
       yer.push({ x, z, y: zy.y, s: 0.8 + rnd() * 0.9, kozalak: rnd() < 0.35 });
