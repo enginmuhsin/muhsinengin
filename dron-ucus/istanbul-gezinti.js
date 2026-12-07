@@ -76,7 +76,7 @@
   const ROTA = {
     kisa: { ad: 'Kısa gezinti', alt: 'Tarihi Yarımada', duraklar: [...YARIMADA, 'yenicami', 'galata'] },
     orta: { ad: 'Orta gezinti', alt: 'Tarihi Yarımada, Haliç, Galata', duraklar: [...YARIMADA, 'bozdogan', 'fatih', 'yavuzselim', 'halic', 'yenicami', 'galata', 'kilicalipasa', 'dolmabahce', 'kizkulesi'] },
-    uzun: { ad: 'Uzun gezinti', alt: 'Yarımada, Haliç ve Boğaz', duraklar: [...YARIMADA, 'bozdogan', 'fatih', 'halic', 'yenicami', 'galata', 'dolmabahce', 'ciragan', 'ortakoy', 'kopru1', 'kuleli', 'rumelihisari', 'kopru2', 'anadoluhisari', 'kucuksu', 'beylerbeyi', 'kizkulesi', 'selimiye', 'haydarpasa'] },
+    uzun: { ad: 'Uzun gezinti', alt: 'Yarımada, Haliç ve Boğaz', duraklar: [...YARIMADA, 'bozdogan', 'fatih', 'halic', 'yenicami', 'galata', 'dolmabahce', 'ciragan', 'ortakoy', 'kopru1', 'kuleli', 'rumelihisari', 'kopru2', 'anadoluhisari', 'kucuksu', 'beylerbeyi', 'camlica', 'camlicakule', 'kizkulesi', 'selimiye', 'haydarpasa'] },
   };
   G.ROTA = ROTA;
   let yol = null;   // { egri, L, duraklar: [{k, x, z, y, R, s0, s1}], s }
@@ -215,6 +215,7 @@
     bilgiYaz(_p);
     $('gezIlerleme').style.width = (u * 100).toFixed(1) + '%';
   };
+  G.rehberPoz = () => (G.aktif && rehber ? rehber.position : null);
   G.kamera = function (dt) {
     if (typeof dron !== 'undefined' && dron) dron.visible = false;
     const yer = I().zemin(_p.x, _p.z).y;
@@ -332,7 +333,7 @@ body.gezinti #gazG,body.gezinti #kolSol,body.gezinti #kolSag,body.gezinti #kolTa
     const dg = document.querySelector('.dugmeler');
     if (dg) {
       const bg = document.createElement('button'); bg.id = 'bGezinti'; bg.type = 'button'; bg.textContent = 'Gezinti'; bg.title = 'Otomatik İstanbul gezintisi: kısa, orta, uzun';
-      const bm = document.createElement('button'); bm.id = 'bMuzik'; bm.type = 'button'; bm.title = 'Müzik: aç, kıs, kapat ya da parça seç';
+      const bm = document.createElement('button'); bm.id = 'bMuzik'; bm.className = 'ek'; bm.type = 'button'; bm.title = 'Müzik: aç, kıs, kapat ya da parça seç';
       const ref = $('bSes'); dg.insertBefore(bg, dg.firstChild); if (ref) ref.after(bm); else dg.append(bm);
       bg.addEventListener('click', () => {
         if (G.aktif) { G.bitir(); return; }

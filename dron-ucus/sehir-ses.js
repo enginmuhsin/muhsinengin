@@ -136,7 +136,7 @@
     const yak = SEHIR.yakinArabalar ? SEHIR.yakinArabalar(p.x, p.z, 12) : [];
     let ugultu = 0;
     yak.forEach((a, i) => {
-      const hiz = Math.min(1, a.v / 10);
+      const hiz = Math.min(1, Math.abs(a.v || 0) / 10);
       if (i < 3) {
         const y = A.yuva[i]; konumla(y.p, a.x, 0.6, a.z, t);
         y.g.gain.setTargetAtTime(0.08 * (0.15 + hiz) * (gece ? 0.8 : 1), t, 0.12);

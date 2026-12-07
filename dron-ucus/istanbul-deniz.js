@@ -132,9 +132,104 @@
     // güneyde Marmara'ya açılış (Kadıköy önü) ve kuzeyde Karadeniz
     const g = ORTA[0]; ORTA.unshift([g[0] - 40, g[1] + 180, 300], [g[0] - 20, g[1] + 90, 300]);
     const k = ORTA[ORTA.length - 1]; ORTA.push([k[0] + 60, k[1] - 120, 300], [k[0] + 120, k[1] - 260, 300]);
+    // gemi yolu: uçlar arasında su ızgarasında en az 12 m açıklıklı rota; genişlik = kıyı uzaklığının iki katı
+    const H = I.HIZ;
+    if (H && H.su) {
+      if (!UZ) uzaklikIzgara();
+      const dAt = (x, z) => { const i = Math.round((x - H.x0) / H.adim), j = Math.round((z - H.z0) / H.adim); return i < 0 || j < 0 || i >= H.nx || j >= H.nz ? 0 : H.su[j * H.nx + i] ? UZ[j * H.nx + i] : 0; };
+      const uygun = ORTA.filter((o) => dAt(o[0], o[1]) > 14);
+      if (uygun.length > 4) {
+        const S = suYolu([uygun[0][0], uygun[0][1]], [uygun[uygun.length - 1][0], uygun[uygun.length - 1][1]], 12);
+        if (S && S.length > 1) {
+          const Y = yumusat(S, 3), R = [];
+          let art = 0; R.push(Y[0]);
+          for (let i = 1; i < Y.length; i++) { const a = Y[i - 1], b = Y[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 12 - art; t < L; t += 12) R.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]); art = (art + L) % 12; }
+          R.push(Y[Y.length - 1]);
+          ORTA = R.map((p) => [p[0], p[1], Math.min(400, 2 * Math.min(dAt(p[0], p[1]) + 2, I.kiyiUzak(p[0], p[1])))]);
+        }
+      }
+    }
+  }
+  /* ---------- su ızgarasında yol bulma (A*) ----------
+     Kullanıcı (7 Ara 2026): "yük gemileri ve vapurlar karada dönüyor." Rota, kıyıdan en az r uzaktaki
+     su hücrelerinden geçer; kıyıya yaklaştıkça pahalılaşır, böylece tekne kanalın ortasını tutar. */
+  // kara hücrelerine uzaklık (adacıklar dahil; kıyı kenarı listesinde olmayan küçük adalar da görülsün)
+  let UZ = null;
+  function uzaklikIzgara() {
+    const T0 = performance.now(), H = I.HIZ, nx = H.nx, nz = H.nz, ad = H.adim, d = new Float32Array(nx * nz);
+    // hücre içindeki küçük kara parçaları (Kız Kulesi adacığı gibi) için dört alt örnek
+    const q = ad * 0.3;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i; d[k] = H.su[k] ? 1e9 : 0;
+      if (d[k]) { const x = H.x0 + i * ad, z = H.z0 + j * ad; if (!I.suMu(x - q, z - q) || !I.suMu(x + q, z - q) || !I.suMu(x - q, z + q) || !I.suMu(x + q, z + q)) d[k] = 0; }
+    }
+    // suyun içindeki yapılar (Kız Kulesi) engel sayılır
+    for (const y of [I.YER && I.YER.kizkulesi]) if (y && y.x != null) {
+      const R = 9; for (let j = Math.floor((y.z - R - H.z0) / ad); j <= Math.ceil((y.z + R - H.z0) / ad); j++) for (let i = Math.floor((y.x - R - H.x0) / ad); i <= Math.ceil((y.x + R - H.x0) / ad); i++) if (i >= 0 && j >= 0 && i < nx && j < nz && Math.hypot(H.x0 + i * ad - y.x, H.z0 + j * ad - y.z) < R) d[j * nx + i] = 0;
+    }
+    const a = ad, b = ad * 1.414;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (!d[k]) continue; let v = d[k]; if (i) v = Math.min(v, d[k - 1] + a); if (j) { v = Math.min(v, d[k - nx] + a); if (i) v = Math.min(v, d[k - nx - 1] + b); if (i < nx - 1) v = Math.min(v, d[k - nx + 1] + b); } d[k] = v; }
+    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; if (!d[k]) continue; let v = d[k]; if (i < nx - 1) v = Math.min(v, d[k + 1] + a); if (j < nz - 1) { v = Math.min(v, d[k + nx] + a); if (i < nx - 1) v = Math.min(v, d[k + nx + 1] + b); if (i) v = Math.min(v, d[k + nx - 1] + b); } d[k] = v; }
+    for (let k = 0; k < d.length; k++) if (H.su[k]) d[k] = Math.min(H.d[k], Math.max(0, d[k] - ad * 0.5));
+    D._uzMs = performance.now() - T0;
+    UZ = d;
+  }
+  function suYolu(A, B, r) {
+    const H = I.HIZ; if (!H || !H.su) return null;
+    if (!UZ) uzaklikIzgara();
+    const nx = H.nx, nz = H.nz, ad = H.adim;
+    const hucre = (x, z) => [Math.max(0, Math.min(nx - 1, Math.round((x - H.x0) / ad))), Math.max(0, Math.min(nz - 1, Math.round((z - H.z0) / ad)))];
+    const uygun = (k) => H.su[k] && UZ[k] >= r;
+    // başlangıç/bitiş hücresi uygun değilse en yakın uygun hücre
+    const yakinUygun = (x, z) => {
+      const [i0, j0] = hucre(x, z);
+      for (let R = 0; R < 12; R++) { let en = -1, ed = 1e9; for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) { if (i < 0 || j < 0 || i >= nx || j >= nz) continue; const k = j * nx + i; if (uygun(k)) { const d = (i - i0) ** 2 + (j - j0) ** 2; if (d < ed) { ed = d; en = k; } } } if (en >= 0) return en; }
+      return -1;
+    };
+    const s = yakinUygun(A[0], A[1]), h = yakinUygun(B[0], B[1]); if (s < 0 || h < 0) return null;
+    const hi = h % nx, hj = (h / nx) | 0;
+    const g = new Float32Array(nx * nz).fill(Infinity), once = new Int32Array(nx * nz).fill(-1), kapali = new Uint8Array(nx * nz);
+    const yigin = [], push = (k, f) => { yigin.push([f, k]); let i = yigin.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (yigin[p][0] <= yigin[i][0]) break; [yigin[p], yigin[i]] = [yigin[i], yigin[p]]; i = p; } };
+    const pop = () => { const top = yigin[0], son = yigin.pop(); if (yigin.length) { yigin[0] = son; let i = 0; for (;;) { const l = 2 * i + 1, rr = l + 1; let m = i; if (l < yigin.length && yigin[l][0] < yigin[m][0]) m = l; if (rr < yigin.length && yigin[rr][0] < yigin[m][0]) m = rr; if (m === i) break; [yigin[m], yigin[i]] = [yigin[i], yigin[m]]; i = m; } } return top; };
+    g[s] = 0; push(s, 0);
+    const KOMSU = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+    let say = 0;
+    while (yigin.length && say++ < 400000) {
+      const [, k] = pop(); if (kapali[k]) continue; kapali[k] = 1; if (k === h) break;
+      const i = k % nx, j = (k / nx) | 0;
+      for (const [di, dj, w] of KOMSU) {
+        const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+        const kk = jj * nx + ii; if (kapali[kk] || !uygun(kk)) continue;
+        const ceza = 1 + 10 / Math.max(1, UZ[kk] - r + 1);
+        const ng = g[k] + w * ceza; if (ng < g[kk]) { g[kk] = ng; once[kk] = k; push(kk, ng + Math.hypot(ii - hi, jj - hj)); }
+      }
+    }
+    if (once[h] < 0 && h !== s) return null;
+    const P = []; for (let k = h; k >= 0; k = once[k]) { P.push([H.x0 + (k % nx) * ad, H.z0 + ((k / nx) | 0) * ad]); if (k === s) break; }
+    P.reverse();
+    // ip çekme: aradaki hücreler uygunsa ara noktaları at
+    const acik = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L; t += ad * 0.5) { const [i, j] = hucre(a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L); if (!uygun(j * nx + i)) return false; } return true; };
+    const Q = [P[0]]; let i = 0;
+    while (i < P.length - 1) { let j = P.length - 1; while (j > i + 1 && !acik(P[i], P[j])) j--; Q.push(P[j]); i = j; }
+    return Q;
+  }
+  // köşeleri yumuşat (Chaikin), uçlar sabit
+  function yumusat(P, tur = 2) {
+    for (let t = 0; t < tur; t++) {
+      if (P.length < 3) return P;
+      const Q = [P[0]];
+      for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1]; if (i > 0) Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]); if (i + 2 < P.length) Q.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+      Q.push(P[P.length - 1]); P = Q;
+    }
+    return P;
   }
   // iki nokta arası, karaya değmeyen yol: gerekirse orta hat üzerinden
-  function yol(A, B) {
+  function yol(A, B, r = 3) {
+    const S = suYolu(A, B, r);
+    if (S) return yumusat([A, ...S.slice(1, -1), B]);
+    return yolEski(A, B);
+  }
+  function yolEski(A, B) {
     const temiz = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 6; s < L - 6; s += 4) { const t = s / L; if (!I.suMu(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; } return true; };
     if (temiz(A, B)) return [A, B];
     const yak = (p) => { let e = 1e9, j = 0; ORTA.forEach((o, i) => { const d = Math.hypot(o[0] - p[0], o[1] - p[1]); if (d < e) { e = d; j = i; } }); return j; };
@@ -157,12 +252,18 @@
   function iskeleKur(sahne) {
     const m = I.malz('#6b5a48'), cati = I.malz('#d9d4c8');
     for (const [ad, ll] of Object.entries(ISKELE)) {
-      const [x, z] = I.P(...ll), k = I.kiyiNokta(x, z);
-      const uc = [k.x + k.nx * 9, k.z + k.nz * 9];   // vapurun yanaştığı nokta
-      ISK[ad] = { x: uc[0], z: uc[1], tx: k.tx, tz: k.tz, aci: Math.atan2(-k.nz, k.nx) };
-      // iskele: kıyıdan denize uzanan ahşap platform ve bekleme salonu
+      // yanaşma noktası: iskelenin yakınında kıyıdan en az 6 m açıkta su (koy, mendirek ve dar kıyılarda karaya oturmasın)
+      const [x0, z0] = I.P(...ll);
+      let dok = null;
+      for (let R = 0; R <= 80 && !dok; R += 2) for (let a = 0; a < (R ? 24 : 1); a++) { const x = x0 + Math.cos(a / 24 * PI * 2) * R, z = z0 + Math.sin(a / 24 * PI * 2) * R; if (I.suMu(x, z) && I.kiyiUzak(x, z) >= 6.5) { dok = [x, z]; break; } }
+      if (!dok) { const k0 = I.kiyiNokta(x0, z0); dok = [k0.x + k0.nx * 9.8, k0.z + k0.nz * 9.8]; }
+      const k = I.kiyiNokta(dok[0], dok[1]);
+      let nx = dok[0] - k.x, nz = dok[1] - k.z; const kd = Math.hypot(nx, nz) || 1; nx /= kd; nz /= kd;
+      k.nx = nx; k.nz = nz; k.tx = -nz; k.tz = nx;
+      ISK[ad] = { x: dok[0], z: dok[1], tx: k.tx, tz: k.tz, nx, nz, aci: Math.atan2(-nz, nx) };
+      // iskele: kıyıdan vapurun yanına uzanan ahşap platform ve bekleme salonu
       const g = new THREE.Group();
-      const L = 8, aci = Math.atan2(-k.nz, k.nx);
+      const L = Math.max(3, Math.min(24, kd - 1.6)), aci = Math.atan2(-k.nz, k.nx);
       const p = new THREE.Mesh(new THREE.BoxGeometry(L, 0.4, 4), m); p.position.set(k.x + k.nx * L / 2, 0.35, k.z + k.nz * L / 2); p.rotation.y = aci; g.add(p);
       const s = new THREE.Mesh(new THREE.BoxGeometry(3, 1.6, 3.4), I.malz('#efe6d4')); s.position.set(k.x + k.nx * 2, 1.35, k.z + k.nz * 2); s.rotation.y = aci; g.add(s);
       const c = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 4), cati); c.position.set(k.x + k.nx * 2, 2.3, k.z + k.nz * 2); c.rotation.y = aci; g.add(c);
@@ -175,8 +276,12 @@
   /* ---------- tekneler ---------- */
   const TEKNE = [];   // { tip, x, z, yaw, v, yol, i, bekle, ... }
   const TIPLER = {};
+  // ölçek (7 Ara 2026, kullanıcı: "vapurlar çok büyük görünüyor"): yapılarla uyumlu ≈1:8
+  const OLC = { vapur: 0.65, tanker: 0.8, konteyner: 0.8 };
   function tipKur(sahne, ad, n) {
-    const m = MODEL[ad]();
+    const m = MODEL[ad](), f = OLC[ad] || 1;
+    if (f !== 1) { m.geo.scale(f, f, f); m.geo.computeBoundingSphere(); m.L *= f; m.B *= f; m.H *= f; }
+    m.olcek = f;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: m.cift ? THREE.DoubleSide : THREE.FrontSide });
     const im = new THREE.InstancedMesh(m.geo, mat, n); im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false;
     sahne.add(im); TIPLER[ad] = Object.assign(m, { im, say: 0 });
@@ -190,13 +295,21 @@
     ['akavak', 'rkavak', 'sariyer', 'kanlica', 'bebek', 'besiktas', 'karakoy'],
   ];
   function hatYolu(adlar, hi) {
-    const kay = ((hi % 3) - 1) * 6;   // aynı iskeleyi kullanan hatlar yan yana yanaşsın
+    const kay = ((hi % 3) - 1) * 11;   // aynı iskeleyi kullanan hatlar yan yana (vapur boyu ≈9 m)   // aynı iskeleyi kullanan hatlar yan yana yanaşsın
     const P = [];
     const tum = adlar.concat(adlar.slice(0, -1).reverse());   // gidiş + dönüş
     for (let i = 0; i + 1 < tum.length; i++) {
       const A = ISK[tum[i]], B = ISK[tum[i + 1]];
-      const y = yol([A.x + A.tx * kay, A.z + A.tz * kay], [B.x + B.tx * kay, B.z + B.tz * kay]);
-      for (let j = i === 0 ? 0 : 1; j < y.length; j++) P.push({ x: y[j][0], z: y[j][1], durak: j === y.length - 1 || (i === 0 && j === 0) });
+      const kaydir = (K) => { for (const k of [kay, kay + 3 * Math.sign(kay || 1), kay - 3 * Math.sign(kay || 1), kay + 6 * Math.sign(kay || 1), kay * 0.5, 0]) { const x = K.x + K.tx * k, z = K.z + K.tz * k; if (I.suMu(x, z) && I.kiyiUzak(x, z) >= 6) return [x, z]; } return [K.x, K.z]; };
+      const a = kaydir(A), b = kaydir(B);
+      // iskeleden açığa çık, kanalda git, açıktan iskeleye gir
+      const a2 = [a[0] + A.nx * 10, a[1] + A.nz * 10], b2 = [b[0] + B.nx * 10, b[1] + B.nz * 10];
+      const orta = yol(a2, b2, 5);
+      const y = [a, ...orta, b];
+      for (let j = i === 0 ? 0 : 1; j < y.length; j++) {
+        const son = j === y.length - 1;
+        P.push({ x: y[j][0], z: y[j][1], durak: son || (i === 0 && j === 0), iskele: son ? B : (i === 0 && j === 0 ? A : null) });
+      }
     }
     P.pop();   // son nokta ilk iskeleyle aynı: döngü
     return P;
@@ -269,23 +382,33 @@
   let ORTA_L = 0;
   function konumla(t, dt) {
     if (t.yol) {
-      if (t.bekle > 0) { t.bekle -= dt; t.hiz = 0; return; }
+      if (t.bekle > 0) {
+        t.bekle -= dt; t.hiz = 0;
+        if (t.iskele) { const K = t.iskele; let h = Math.atan2(-K.tz, K.tx); if (Math.cos(h - t.yaw) < 0) h += PI; let fark = h - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 0.5); }
+        return;
+      }
       const n = yoldaNokta(t.yol, t.U, t.s);
       // iskeleye yaklaşırken yavaşla, yanaşınca bekle
-      const yav = n.sonraki.durak ? Math.min(1, Math.max(0.18, n.kalan / 14)) : 1;
-      t.hiz = t.v * yav;
+      const yav = n.sonraki.durak ? Math.min(1, Math.max(0.18, n.kalan / 12)) : 1;
+      const ilk = t.U.S[n.i] !== undefined ? t.s - t.U.S[n.i] : 9;
+      const kalk = n.i > 0 && t.yol[n.i].durak ? Math.min(1, Math.max(0.25, ilk / 8)) : 1;   // iskeleden yavaş ayrıl
+      t.hiz = t.v * yav * kalk;
       t.s += t.hiz * dt;
       const m = yoldaNokta(t.yol, t.U, t.s);
-      if (n.sonraki.durak && m.i !== n.i) t.bekle = 9 + Math.random() * 5;
+      if (n.sonraki.durak && m.i !== n.i) { t.bekle = 9 + Math.random() * 5; t.iskele = n.sonraki.iskele; } else if (!t.bekle) t.iskele = null;
       t.x = m.x; t.z = m.z;
-      let fark = m.yaw - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.2);
+      // burun yolun biraz ilerisine bakar (dönüşler yumuşak, gövde kıyıya savrulmaz)
+      const q = yoldaNokta(t.yol, t.U, t.s + 3);
+      const hedef = Math.hypot(q.x - m.x, q.z - m.z) > 0.2 ? Math.atan2(-(q.z - m.z), q.x - m.x) : m.yaw;
+      let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.6);
     } else if (t.orta) {
       if (!ORTA_L) for (let i = 1; i < ORTA.length; i++) ORTA_L += Math.hypot(ORTA[i][0] - ORTA[i - 1][0], ORTA[i][1] - ORTA[i - 1][1]);
       t.s += t.yon * t.v * dt / ORTA_L;
       if (t.s > 1) t.s -= 1; if (t.s < 0) t.s += 1;   // uçlarda sisin içinde öbür uca döner
-      const o = ortaNokta(t.s), yan = Math.min(o.w * 0.2, 45) * t.yon;   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
+      const o = ortaNokta(t.s), yan = Math.max(0, Math.min(o.w * 0.2, 45, o.w / 2 - TIPLER[t.tip].B - 8)) * t.yon;   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
       t.x = o.x - o.dz * yan; t.z = o.z + o.dx * yan;
-      const hedef = Math.atan2(-o.dz * t.yon, o.dx * t.yon); let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 0.6);
+      const o2 = ortaNokta(Math.min(1, Math.max(0, t.s + t.yon * 14 / (ORTA_L || 1)))), hx = o2.x - o2.dz * yan - t.x, hz = o2.z + o2.dx * yan - t.z;
+      const hedef = Math.hypot(hx, hz) > 0.5 ? Math.atan2(-hz, hx) : Math.atan2(-o.dz * t.yon, o.dx * t.yon); let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.2);
       t.hiz = t.v;
     } else if (t.gezgin) {
       t.a += t.v * dt / t.r;
@@ -306,9 +429,9 @@
       _o.position.set(t.x - Math.cos(t.yaw) * T.L * 0.45, 0.06, t.z + Math.sin(t.yaw) * T.L * 0.45); _o.rotation.set(0, t.yaw, 0); _o.scale.set(L, 1, T.B * 2.6); _o.updateMatrix(); D.iz.setMatrixAt(i, _o.matrix);
       // fenerler: direk tepesi ve kıç
       _o.scale.set(1, 1, 1); _o.rotation.set(0, 0, 0);
-      const yuk = t.tip === 'vapur' ? 4.3 : t.tip === 'tanker' || t.tip === 'konteyner' ? 8 : t.tip === 'yelkenli' ? 5.5 : 1.6;
+      const yuk = (t.tip === 'vapur' ? 4.3 : t.tip === 'tanker' || t.tip === 'konteyner' ? 8 : t.tip === 'yelkenli' ? 5.5 : 1.6) * (T.olcek || 1);
       _o.position.set(t.x + Math.cos(t.yaw) * T.L * 0.3, yuk, t.z - Math.sin(t.yaw) * T.L * 0.3); _o.updateMatrix(); D.fener.setMatrixAt(f++, _o.matrix);
-      _o.position.set(t.x - Math.cos(t.yaw) * T.L * 0.48, 1.2, t.z + Math.sin(t.yaw) * T.L * 0.48); _o.updateMatrix(); D.fener.setMatrixAt(f++, _o.matrix);
+      _o.position.set(t.x - Math.cos(t.yaw) * T.L * 0.48, 1.2 * (T.olcek || 1), t.z + Math.sin(t.yaw) * T.L * 0.48); _o.updateMatrix(); D.fener.setMatrixAt(f++, _o.matrix);
     });
     for (const ad in TIPLER) TIPLER[ad].im.instanceMatrix.needsUpdate = true;
     D.iz.instanceMatrix.needsUpdate = true; D.fener.instanceMatrix.needsUpdate = true;
@@ -376,6 +499,7 @@
       }
     } else D.uzerinde = null;
   };
+  D.ISK = ISK;
   D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE; D.KUS = KUS;
   window.IST_DENIZ = D;
 })();

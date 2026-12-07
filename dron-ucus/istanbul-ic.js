@@ -307,6 +307,16 @@
 
   /* ---------------- cami tarifleri (yerel metre; −z kıble) ---------------- */
   const TARIF = {
+    camlica: {
+      ad: 'Büyük Çamlıca Camii', kaldir: [0, 1], stil: 'cini', B: 8, kible: 'cini',
+      odalar: [{ x0: -33.8, x1: 33.8, z0: -33.8, z1: 33.8, H: 30, R: 16.4, kasnak: 22, pandantif: 0.55, oran: 1.0, pencere: 32, kubbe: { zemin: '#f3f1ea', rib: '#1e5d7a', merkez: '#1a4a66', altin: '#c9a548', koyu: '#2c6f6a' },
+        kapilar: [{ duvar: '+x', t: 20, w: 10, h: 13 }, { duvar: '-x', t: 20, w: 10, h: 13 }] }],
+      gecitler: [{ eksen: 'x', t: 20, n0: 33.8, n1: 35.3, w: 10, h: 13, dis: 1 }, { eksen: 'x', t: 20, n0: -35.3, n1: -33.8, w: 10, h: 13, dis: -1 }],
+      fil: [[-16, -16, 3], [16, -16, 3], [-16, 16, 3], [16, 16, 3]],
+      galeri: [[28, 33.8, -28, 8, 11], [-33.8, -28, -28, 8, 11], [-27, 27, 28, 33.8, 11]],
+      hali: ['#1f6a6a', '#267a78', '#d7b25a'],
+      mihrap: { x: 0, a: 0 }, minber: { x: 7, a: 0 }, mahfil: [-17, -3], avize: [12, 6.5],
+    },
     sultanahmet: {
       ad: 'Sultanahmet Camii', kaldir: [0, 2], stil: 'cini', B: 8, kible: 'cini',
       odalar: [{ x0: -30.8, x1: 30.8, z0: -30.8, z1: 30.8, H: 24, R: 11.2, kasnak: 5, oran: 1.0, pencere: 28, kubbe: { zemin: '#eef1f2', rib: '#1f4f8f', merkez: '#1d3f7a', altin: '#c9a548', koyu: '#a33a2c' },
@@ -652,89 +662,125 @@
   }
 
   /* ---------------- Galata Kulesi: içinden yukarı uçup seyir balkonuna çıkılır ---------------- */
-  function kuleKur(sahne) {
-    const y = Y.YER.galata; if (!y || y.x == null) return null;
-    const b = { id: 'galata', x: y.x, z: y.z, mx: y.x, mz: y.z, taban: y.taban, o: y.olcek, c: Math.cos(y.aci), s: Math.sin(y.aci), kut: [], ekli: false };
-    b.r = 12 * b.o + 2;
-    for (let i = KUT.length - 1; i >= 0; i--) if (KUT[i].yapi === 'galata') KUT.splice(i, 1);
+  /* kuleler: gövde boyunca içi boş (ortası açık katlar, döner merdiven), üstte seyir katı ve balkonu, tepeye iniş.
+     Yerel metre; zemin kapısı +z yönünde. */
+  const KULE = {
+    galata: { esik: 3.6, RI: 6.4, RU: 7.0, HG: 47, HU: 53.5, KH: 7, KW: 5, UH: 4.6, UW: 3.6, katlar: [12, 24, 36], BR: 13.45, kapiZ: 10, kapiKes: [8.6, 2.0], ustKes: [7.6, 1.0],
+      kes: [7.2, 27, 27.6], tepe: [[8.4, 0, 6], [4.6, 6, 13]], tas: ['#7d705e', 128, 112, 90], ustRenk: '#e9dcc3', merdiven: true, balkonY: 48.2 },
+    beyazit: { RI: 3.4, RU: 3.8, HG: 52.8, HU: 56, KH: 5, KW: 3.2, UH: 2.9, UW: 2.9, katlar: [13, 26, 39], BR: 8.45, kapiZ: 5.1, kapiKes: [4.5, 1.0], ustKes: [4.4, 0.6],
+      kes: [4.2, 25.6, 25.4], tepe: [[3.6, 0, 8], [2.5, 8, 14]], tas: ['#d9d3c6', 225, 220, 208], ustRenk: '#f2eee6', merdiven: true, kare: 4.5, oyna: 14 },
+    camlicakule: { RI: 8.5, RU: 15.2, HG: 148, HU: 158, KH: 8, KW: 6, UH: 6, UW: 5, katlar: [37, 74, 111], BR: 22.5, kapiZ: 30.6, kapiKes: [19.5, 11.5], ustKes: [16.6, 1.6],
+      kes: [14.5, 74, 74.5], tepe: [[18.6, 0, 46], [11.8, 46, 63], [3.4, 63, 211]], tas: ['#c9cdd1', 205, 208, 212], ustRenk: '#eef1f3', merdiven: false, oyna: 8,
+      dis: [[29.5, 0, 10, true], [14.2, 10, 60], [12.2, 60, 110], [11.2, 110, 140], [13.8, 140, 147]], catilar: [[14.6, 29.4, 8, 10]], asansor: true, koridor: [8.5, 30.6] },
+  };
+  function kuleKur(sahne, id) {
+    const y = Y.YER[id], P = KULE[id]; if (!y || y.x == null || !P) return null;
+    const b = { id, x: y.x, z: y.z, mx: y.x, mz: y.z, taban: y.taban, o: y.olcek, c: Math.cos(y.aci), s: Math.sin(y.aci), kut: [], ekli: false };
+    b.r = (P.BR + 4) * b.o + 2;
+    for (let i = KUT.length - 1; i >= 0; i--) if (KUT[i].yapi === id) KUT.splice(i, 1);
     const g = new THREE.Group(); g.position.set(y.x, y.taban, y.z); g.rotation.y = y.aci; g.scale.setScalar(b.o); b.g = g;
-    const RI = 6.4, RU = 7.0, HG = 47, HU = 53.5, KH = 7, KW = 5, UH = 4.6, UW = 3.6;
+    const { RI, RU, HG, HU, KH, KW, UH, UW } = P, BY = P.balkonY || HG, ES = P.esik || 0;   // ES: kapı eşiği (yüksek giriş merdiveni)
     const tasD = tuval(256, 256, (gc, w, h) => {
-      gc.fillStyle = '#7d705e'; gc.fillRect(0, 0, w, h);
-      for (let yy = 0, j = 0; yy < h; yy += 14, j++) for (let xx = -(j % 2) * 18; xx < w; xx += 36) { gc.fillStyle = `rgb(${(128 + rnd() * 34) | 0},${(112 + rnd() * 28) | 0},${(90 + rnd() * 22) | 0})`; gc.fillRect(xx + 1, yy + 1, 34, 12); }
+      gc.fillStyle = P.tas[0]; gc.fillRect(0, 0, w, h);
+      for (let yy = 0, j = 0; yy < h; yy += 14, j++) for (let xx = -(j % 2) * 18; xx < w; xx += 36) { { const v = rnd() * (P.oyna || 28); gc.fillStyle = `rgb(${(P.tas[1] + v) | 0},${(P.tas[2] + v * 0.9) | 0},${(P.tas[3] + v * 0.8) | 0})`; } gc.fillRect(xx + 1, yy + 1, 34, 12); }
       for (let k = 0; k < 2; k++) { const xx = w * (k + 0.5) / 2; gc.fillStyle = '#3a3128'; gc.fillRect(xx - 7, h * 0.3 - 2, 14, h * 0.4 + 4); gc.fillStyle = '#fff3d0'; gc.fillRect(xx - 4, h * 0.3, 8, h * 0.4); }
     });
-    tasD.repeat.set(4, 6);
+    tasD.repeat.set(Math.max(2, Math.round(RI * 0.6)), Math.max(3, Math.round(HG / 8)));
     const mTas = basic({ map: tasD, side: THREE.BackSide });
     const kesik = (r, y0, y1, bosluk) => {   // kapı boşluklu silindir duvar
       const a0 = bosluk ? bosluk / 2 : 0;
       const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, 40, 1, true, a0, PI * 2 - 2 * a0), mTas); m.position.y = (y0 + y1) / 2; g.add(m);
     };
     kesik(RI, 0, KH, KW / RI); kesik(RI, KH, HG);
-    // üst kat: geniş kemerli pencereler
-    const ustD = tuval(128, 128, (gc, w, h) => { gc.fillStyle = '#e9dcc3'; gc.fillRect(0, 0, w, h); pencere(gc, w * 0.25, h * 0.12, w * 0.5, h * 0.72, true, false); gc.fillStyle = '#8a6a44'; gc.fillRect(0, h * 0.92, w, h * 0.08); });
-    ustD.repeat.set(12, 1);
+    // üst kat: geniş pencereler
+    const ustD = tuval(128, 128, (gc, w, h) => { gc.fillStyle = P.ustRenk; gc.fillRect(0, 0, w, h); pencere(gc, w * 0.25, h * 0.12, w * 0.5, h * 0.72, true, false); gc.fillStyle = '#8a6a44'; gc.fillRect(0, h * 0.92, w, h * 0.08); });
+    ustD.repeat.set(Math.max(8, Math.round(RU * 1.7)), 1);
     const mUst = basic({ map: ustD, side: THREE.BackSide });
     { const a0 = (UW / RU) / 2; const m = new THREE.Mesh(new THREE.CylinderGeometry(RU, RU, UH, 48, 1, true, a0, PI * 2 - 2 * a0), mUst); m.position.y = HG + UH / 2; g.add(m);
-      const m2 = new THREE.Mesh(new THREE.CylinderGeometry(RU, RU, HU - HG - UH, 48, 1, true), basic({ color: '#e9dcc3', side: THREE.BackSide })); m2.position.y = HG + UH + (HU - HG - UH) / 2; g.add(m2); }
-    // döşemeler: zemin taş, sahanlıklar ve üst kat ahşap (ortası açık: dron yukarı uçabilsin)
+      const m2 = new THREE.Mesh(new THREE.CylinderGeometry(RU, RU, HU - HG - UH, 48, 1, true), basic({ color: P.ustRenk, side: THREE.BackSide })); m2.position.y = HG + UH + (HU - HG - UH) / 2; g.add(m2); }
+    // döşemeler: zemin taş, ara katlar ahşap (ortası açık: dron yukarı uçabilsin)
     const ahsap = tuval(128, 128, (gc, w, h) => { for (let i = 0; i < 8; i++) { gc.fillStyle = i % 2 ? '#7a5434' : '#8a603c'; gc.fillRect(0, i * h / 8, w, h / 8); } gc.strokeStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 8; i++) { gc.beginPath(); gc.moveTo(0, i * h / 8); gc.lineTo(w, i * h / 8); gc.stroke(); } });
     const mAhsap = basic({ map: ahsap });
-    const zm = new THREE.Mesh(new THREE.CircleGeometry(RI, 40), basic({ color: '#6d6252' })); zm.rotation.x = -PI / 2; zm.position.y = 0.25; g.add(zm);
-    const DELIK = 3.2;
-    for (const [yy, R] of [[12, RI], [24, RI], [36, RI], [HG, RU]]) {
+    const zm = new THREE.Mesh(new THREE.CircleGeometry(RI, 40), basic({ color: '#6d6252' })); zm.rotation.x = -PI / 2; zm.position.y = 0.25 + ES; g.add(zm);
+    if (ES) alan(b, -RI, RI, -RI, RI, ES - 1, ES + 0.25, 'kule', (lx, lz) => Math.hypot(lx, lz) > RI + 0.3);
+    const DELIK = Math.max(2.6, RI * 0.5);
+    for (const [yy, R] of [...P.katlar.map((k) => [k, RI]), [HG, RU]]) {
       const m = new THREE.Mesh(new THREE.RingGeometry(DELIK, R, 40, 1), mAhsap); m.rotation.x = -PI / 2; m.position.y = yy; g.add(m);
       const ys = new THREE.Mesh(new THREE.TorusGeometry(DELIK, 0.12, 6, 32), basic({ color: '#2b2f33' })); ys.rotation.x = PI / 2; ys.position.y = yy + 1; g.add(ys);
       alan(b, -R, R, -R, R, yy - 1.6, yy, 'kule', (lx, lz) => { const r = Math.hypot(lx, lz); return r < DELIK + 0.6 || r > R + 0.5; });
     }
-    const tv = new THREE.Mesh(new THREE.CircleGeometry(RU, 40), mAhsap); tv.rotation.x = PI / 2; tv.position.y = HU; g.add(tv);
-    // duvara yaslanan döner merdiven
-    {
-      const n = tam() ? 150 : 90, m = new THREE.InstancedMesh(new THREE.BoxGeometry(1.9, 0.25, 0.9), basic({ color: '#8f8270', side: THREE.FrontSide }), n), o = new THREE.Object3D();
-      for (let i = 0; i < n; i++) { const a = i / n * PI * 2 * 4.5 + 0.4, yy = 0.3 + i / n * (HG - 0.6), r = RI - 1.0; o.position.set(Math.sin(a) * r, yy, Math.cos(a) * r); o.rotation.set(0, a + PI / 2, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
+    const tv = new THREE.Mesh(new THREE.CircleGeometry(RU, 40), basic({ map: ahsap, side: THREE.FrontSide })); tv.rotation.x = PI / 2; tv.position.y = HU - 0.05; g.add(tv);
+    if (P.merdiven) {   // duvara yaslanan döner merdiven
+      const n = tam() ? 150 : 90, m = new THREE.InstancedMesh(new THREE.BoxGeometry(Math.min(1.9, RI * 0.3), 0.25, 0.9), basic({ color: '#8f8270', side: THREE.FrontSide }), n), o = new THREE.Object3D();
+      for (let i = 0; i < n; i++) { const a = i / n * PI * 2 * 4.5 + 0.4, yy = 0.3 + i / n * (HG - 0.6), r = RI - Math.min(1.0, RI * 0.16); o.position.set(Math.sin(a) * r, yy, Math.cos(a) * r); o.rotation.set(0, a + PI / 2, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
       g.add(m);
     }
-    // duvar lambaları
+    if (P.asansor) {   // cam asansör kabinleri ve rayları (kule ortasında)
+      const mR = basic({ color: '#7c858d' }), mK = new THREE.MeshBasicMaterial({ color: '#9fd3ef', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+      for (const sx of [-1, 1]) {
+        const ray = new THREE.Mesh(new THREE.BoxGeometry(0.3, HG, 0.3), mR); ray.position.set(sx * (RI - 1.2), HG / 2, -RI + 1.6); g.add(ray);
+        const kab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 2.6), mK); kab.position.set(sx * (RI - 2.6), sx > 0 ? HG * 0.35 : HG * 0.7, -RI + 2.2); g.add(kab);
+        kutu(b, sx * (RI - 2.6), -RI + 2.2, 1.3, 1.3, 0, HG, 'kule');
+      }
+    }
+    // lambalar
     {
-      const pos = []; for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + k; pos.push(Math.sin(a) * (RI - 0.3), 5 + k * 11, Math.cos(a) * (RI - 0.3)); }
+      const pos = [], kat = Math.max(4, P.katlar.length + 1);
+      for (let k = 0; k < kat; k++) for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2 + k; pos.push(Math.sin(a) * (RI - 0.3), 5 + k * (HG - 8) / kat, Math.cos(a) * (RI - 0.3)); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; pos.push(Math.sin(a) * (RU - 0.4), HU - 0.6, Math.cos(a) * (RU - 0.4)); }
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const pm = new THREE.PointsMaterial({ map: isikNoktasi(), size: 0.16, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffd9a0' });
       g.add(new THREE.Points(pg, pm)); b.kandil = pm;
     }
-    // kapı söveleri: zeminde ve balkona çıkışta
+    // kapı söveleri ve (gerekirse) kaide içinden geçen koridor
     const mSove = basic({ color: '#5d5346' });
-    for (const [r0, r1, yy0, hh, ww] of [[RI, 9.9, 0, KH, KW], [RU, 8.0, HG, UH, UW]]) {
+    const kz = P.koridor ? P.koridor[1] : P.kapiZ - 0.1;
+    for (const [r0, r1, yy0, hh, ww] of [[RI, kz, ES, KH, KW], [RU, RU + 1.0, HG, UH, UW]]) {
       for (const sg of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, hh, r1 - r0), mSove); m.position.set(sg * (ww / 2 + 0.2), yy0 + hh / 2, (r0 + r1) / 2); g.add(m); }
       const l = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.8, 0.4, r1 - r0), mSove); l.position.set(0, yy0 + hh + 0.2, (r0 + r1) / 2); g.add(l);
     }
-    { const mD = new THREE.MeshStandardMaterial({ color: '#cbbd9f', roughness: 0.9 });   // dışarıdan görünen kemerli kapı çerçevesi
-      for (const sg of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, KH + 1.5, 0.8), mD); m.position.set(sg * (KW / 2 + 0.6), (KH + 1.5) / 2, 10.0); g.add(m); }
-      const l = new THREE.Mesh(new THREE.BoxGeometry(KW + 2.4, 1.5, 0.8), mD); l.position.set(0, KH + 0.75, 10.0); g.add(l); }
+    if (P.koridor) { const [k0, k1] = P.koridor; for (const sg of [-1, 1]) { const n = Math.ceil((k1 - k0) / 1.5); for (let i = 0; i <= n; i++) kutu(b, sg * (KW / 2 + 0.6), k0 + (k1 - k0) * i / n, 0.5, 0.9, 0, KH + 1, 'kule'); }
+      alan(b, -KW / 2 - 0.4, KW / 2 + 0.4, k0, k1, KH, KH + 2, 'kule'); }
+    { const mD = new THREE.MeshStandardMaterial({ color: '#cbbd9f', roughness: 0.9 });   // dışarıdan görünen kapı çerçevesi
+      for (const sg of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, KH + 1.5, 0.8), mD); m.position.set(sg * (KW / 2 + 0.6), ES + (KH + 1.5) / 2, P.kapiZ); g.add(m); }
+      const l = new THREE.Mesh(new THREE.BoxGeometry(KW + 2.4, 1.5, 0.8), mD); l.position.set(0, ES + KH + 0.75, P.kapiZ); g.add(l);
+      if (ES) {   // kullanıcı (7 Ara 2026): "Galata'nın girişi yüksek merdivenli" → taş basamaklar, iki yanda korkuluk duvarı
+        const N = 12, BAS = ES / N, DER = 0.75, W = KW + 1.6, mB = new THREE.MeshStandardMaterial({ color: '#9d927e', roughness: 0.95 });
+        for (let i = 0; i < N; i++) { const zz = P.kapiZ + 0.4 + (N - 1 - i) * DER + DER / 2, yy = (i + 1) * BAS; const m = new THREE.Mesh(new THREE.BoxGeometry(W, yy, DER), mB); m.position.set(0, yy / 2, zz); g.add(m); kutu(b, 0, zz, W / 2, DER / 2, -0.5, yy, 'kule'); }
+        const pl = new THREE.Mesh(new THREE.BoxGeometry(W, ES, 0.8), mB); pl.position.set(0, ES / 2, P.kapiZ); g.add(pl); kutu(b, 0, P.kapiZ, W / 2, 0.4, -0.5, ES, 'kule');
+        const Ld = N * DER + 0.8, mK = new THREE.MeshStandardMaterial({ color: '#7a6f5c', roughness: 0.95 });
+        for (const sg of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, ES + 1.0, Ld), mK); m.position.set(sg * (W / 2 + 0.25), (ES + 1.0) / 2, P.kapiZ + Ld / 2); m.rotation.x = 0; g.add(m); kutu(b, sg * (W / 2 + 0.25), P.kapiZ + Ld / 2, 0.25, Ld / 2, -0.5, ES + 1.0, 'kule'); }
+      } }
     // balkon korkuluğu
     { const mK = basic({ color: '#2b2f33' });
-      const h = new THREE.Mesh(new THREE.TorusGeometry(13.45, 0.08, 6, 96), mK); h.rotation.x = PI / 2; h.position.y = 49.3; g.add(h);
-      const n = 64, dm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), mK, n), o = new THREE.Object3D();
-      for (let i = 0; i < n; i++) { const a = i / n * PI * 2; o.position.set(Math.sin(a) * 13.45, 48.75, Math.cos(a) * 13.45); o.updateMatrix(); dm.setMatrixAt(i, o.matrix); }
-      g.add(dm); }
-    // çarpışma: gövde (zemin kapısı boşluklu), üst kat (balkon kapısı boşluklu), balkon, külah
+      const h = new THREE.Mesh(new THREE.TorusGeometry(P.BR, 0.08, 6, 96), mK); h.rotation.x = PI / 2; h.position.y = BY + 1.1; g.add(h);
+      const n = Math.round(P.BR * 5), dm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), mK, n), o = new THREE.Object3D();
+      for (let i = 0; i < n; i++) { const a = i / n * PI * 2; o.position.set(Math.sin(a) * P.BR, BY + 0.55, Math.cos(a) * P.BR); o.updateMatrix(); dm.setMatrixAt(i, o.matrix); }
+      g.add(dm);
+      if (id === 'camlicakule') { const ds = new THREE.Mesh(new THREE.RingGeometry(RU, P.BR + 0.2, 48, 1), basic({ color: '#bcb5a8', side: THREE.FrontSide })); ds.rotation.x = -PI / 2; ds.position.y = BY + 0.02; g.add(ds);
+        const alt = new THREE.Mesh(new THREE.RingGeometry(RU, P.BR + 0.2, 48, 1), basic({ color: '#9aa1a6', side: THREE.FrontSide })); alt.rotation.x = PI / 2; alt.position.y = BY - 1.2; g.add(alt);
+        const kn = new THREE.Mesh(new THREE.CylinderGeometry(P.BR + 0.2, P.BR + 0.2, 1.2, 64, 1, true), basic({ color: '#cfd4d8' })); kn.position.y = BY - 0.6; g.add(kn); }
+    }
+    // çarpışma: gövde (zemin kapısı boşluklu), üst kat (balkon kapısı boşluklu), balkon, tepe
     const h = 0.15 / b.o;
-    const cember = (r, y0, y1, bos, by) => {
+    const cember = (r, y0, y1, bos, by, alt) => {
       const n = Math.max(24, Math.ceil(2 * PI * r * b.o / 0.26));
       for (let i = 0; i < n; i++) {
         const a = i / n * PI * 2, fark = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
         const kapida = bos && fark * r < bos / 2 + h;
         kutu(b, Math.sin(a) * r, Math.cos(a) * r, h, h, kapida ? by : y0, y1, 'kule');
+        if (kapida && alt) kutu(b, Math.sin(a) * r, Math.cos(a) * r, h, h, y0, alt, 'kule');
       }
     };
-    cember(RI + h, 0, HG, KW, KH); cember(RU + h, HG, HU, UW, HG + UH);
-    alan(b, -13.8, 13.8, -13.8, 13.8, 46, 48.2, 'kule', (lx, lz) => { const r = Math.hypot(lx, lz); return r < RU + 1.4 || r > 13.7; });
-    cember(13.5, 48.2, 49.4);   // seyir balkonu dronun sığacağı kadar geniş (gerçekte daha dar)
-    alan(b, -8, 8, -8, 8, HU, HU + 6, 'kule', (lx, lz) => Math.hypot(lx, lz) > 8.4);
-    alan(b, -4, 4, -4, 4, HU + 6, HU + 13, 'kule', (lx, lz) => Math.hypot(lx, lz) > 4.6);
+    cember(RI + h, 0, HG, KW, ES + KH, ES); cember(RU + h, HG, HU, UW, HG + UH);
+    for (const [r, y0, y1, kapili] of P.dis || []) cember(r, y0, y1, kapili ? KW : 0, KH);   // dış kabuk (gövde içten geniş)
+    alan(b, -P.BR - 0.4, P.BR + 0.4, -P.BR - 0.4, P.BR + 0.4, BY - 2.2, BY, 'kule', (lx, lz) => { const r = Math.hypot(lx, lz); return r < RU + 1.4 || r > P.BR + 0.25; });
+    cember(P.BR + 0.05, BY, BY + 1.2);
+    for (const [r0, r1, y0, y1] of P.catilar || []) alan(b, -r1, r1, -r1, r1, y0, y1, 'kule', (lx, lz) => { const r = Math.hypot(lx, lz); return r < r0 || r > r1; });   // kaide çatısı   // seyir balkonu dronun sığacağı kadar geniş (gerçekte daha dar)
+    for (const [R, y0, y1] of P.tepe) alan(b, -R, R, -R, R, HU + y0, HU + y1, 'kule', (lx, lz) => Math.hypot(lx, lz) > R + 0.3);   // tepeye iniş: üstü düz
     // dış kabukta kapılar ve içerideki yatay yüzler
     const ek = (lx, ly, lz, hx, hy, hz, w) => { const [wx, wz] = donus(b, lx, lz); KAPI_A.push(new THREE.Vector4(wx, b.taban + ly * b.o, wz, Math.atan2(b.s, b.c))); KAPI_B.push(new THREE.Vector4(hx * b.o, hy * b.o, hz * b.o, w)); };
-    ek(0, KH / 2, 8.6, KW / 2, KH / 2, 2.0, 0); ek(0, HG + UH / 2 + 0.6, 7.6, UW / 2, UH / 2, 1.0, 0); ek(0, 27, 0, 7.2, 27.6, 0, 2);
+    ek(0, ES + KH / 2, P.kapiKes[0], KW / 2, KH / 2, P.kapiKes[1], 0); ek(0, HG + UH / 2 + 0.6, P.ustKes[0], UW / 2, UH / 2, P.ustKes[1], 0); ek(0, P.kes[1], 0, P.kes[0], P.kes[2], 0, 2);
     sahne.add(g); g.visible = false;
     b.tepe = HU;
     b.icinde = (p) => { const [lx, lz] = yerel(b, p.x, p.z), r = Math.hypot(lx, lz); return p.y > b.taban - 0.3 && p.y < b.taban + HU * b.o && r < (p.y > b.taban + HG * b.o ? RU : RI); };
@@ -897,15 +943,34 @@
         gc.beginPath(); gc.moveTo(52, 57); gc.lineTo(60, 55); gc.moveTo(68, 55); gc.lineTo(76, 57); gc.stroke();
       }, false);
       const mm = basic({ map: md, side: THREE.FrontSide }), mY = basic({ color: '#7d7262', side: THREE.FrontSide });
+      const haleDoku = tuval(64, 64, (gc, w) => { const gr = gc.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gc.fillStyle = gr; gc.fillRect(0, 0, w, w); }, false);
       s.medusa = [];
       s.MEDUSA.forEach(([i, j], k) => {
         const x = s.x0 + sx * (i + 0.5), z = s.z0 + sz * (j + 0.5);
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), [mm, mm, mY, mY, mm, mm]);
-        m.position.set(x, s.taban + 0.13, z);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), [mm, mm, mY, mY, mm, mm]);
+        m.position.set(x, s.taban + 0.21, z);
         if (k === 0) m.rotation.set(0, 0, PI / 2); else m.rotation.set(0, 0, PI);   // biri yan yatık, biri baş aşağı
         g.add(m); s.medusa.push([x, z]);
-        K(x - 0.14, x + 0.14, z - 0.14, z + 0.14, s.taban - 0.1, s.taban + 0.26, 'direk');
+        K(x - 0.22, x + 0.22, z - 0.22, z + 0.22, s.taban - 0.1, s.taban + 0.42, 'direk');
+        // kullanıcı (7 Ara 2026): "Medusa başını göremedim" → sıcak ışıkla aydınlat: tabanda ışık havuzu, arkada hale
+        const hale = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: haleDoku, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffb066' }));
+        hale.rotation.x = -PI / 2; hale.position.set(x, s.taban + 0.012, z); g.add(hale);
+        for (const a of [0, PI / 2]) { const h2 = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), new THREE.MeshBasicMaterial({ map: haleDoku, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ff9a4a', opacity: 0.55, side: THREE.DoubleSide })); h2.position.set(x, s.taban + 0.3, z); h2.rotation.y = a; g.add(h2); }
       });
+      // yol gösterici: merdiven dibinden Medusa'ya yerde turuncu ışık noktaları ve tabela
+      if (s.hx0 != null) {
+        const bx = (s.hx0 + s.hx1) / 2, bz = (s.hz0 + s.hz1) / 2, [tx, tz] = s.medusa[0];
+        const L = Math.hypot(tx - bx, tz - bz), n = Math.max(2, Math.floor(L / 0.7));
+        const nm = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 10), new THREE.MeshBasicMaterial({ color: '#ffb36b' }), n);
+        for (let i = 1; i <= n; i++) { const u = i / (n + 1); o.position.set(bx + (tx - bx) * u, s.taban + 0.015, bz + (tz - bz) * u); o.rotation.set(-PI / 2, 0, 0); o.scale.set(1, 1, 1); o.updateMatrix(); nm.setMatrixAt(i - 1, o.matrix); }
+        g.add(nm);
+        const tb = tuval(256, 96, (gc, w, h) => { gc.fillStyle = '#2b2016'; gc.fillRect(0, 0, w, h); gc.strokeStyle = '#c9a24a'; gc.lineWidth = 4; gc.strokeRect(4, 4, w - 8, h - 8); gc.fillStyle = '#f3dca0'; gc.font = 'bold 40px serif'; gc.textAlign = 'center'; gc.textBaseline = 'middle'; gc.fillText('MEDUSA  →', w / 2, h / 2 + 2); }, false);
+        const yaw = Math.atan2(-(tz - bz), tx - bx), u0 = Math.min(1.4, L * 0.3) / L;
+        const px = bx + (tx - bx) * u0, pz = bz + (tz - bz) * u0;
+        const dk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.5, 0.03), basic({ color: '#3a2e24' })); dk.position.set(px, s.taban + 0.25, pz); g.add(dk);
+        const tm = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.19), basic({ map: tb, side: THREE.FrontSide })); tm.position.set(px - Math.cos(yaw) * 0.02, s.taban + 0.56, pz + Math.sin(yaw) * 0.02); tm.rotation.y = yaw - PI / 2; g.add(tm);
+        const ar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.19, 0.02), basic({ color: '#2b2016' })); ar.position.set(px, s.taban + 0.56, pz); ar.rotation.y = yaw - PI / 2; g.add(ar);
+      }
     }
     // tonozlar: her açıklıkta kubbemsi kemer (yan yana gelince çapraz tonoz görünür)
     {
@@ -966,7 +1031,7 @@
         const b = { cx: s.x0 + 1 + rnd() * (s.L - 2), cz: s.z0 + 0.6 + rnd() * (s.W - 1.2), rx: 0.4 + rnd() * 1.2, rz: 0.2 + rnd() * 0.6, h: rnd() * 6, w: (0.25 + rnd() * 0.3) * (rnd() < 0.5 ? -1 : 1) };
         s.baliklar.push(b); renk.set(k % 3 ? '#e07a2e' : '#9a8f80'); fm.setColorAt(k, renk);
       }
-      s.balikM = fm; g.add(fm);
+      s.balikM = fm; fm.userData.dinamik = true; g.add(fm);
     }
     // sokaktaki ağız: tabela ve korkuluk
     {
@@ -1002,6 +1067,18 @@
 
   /* ---------------- iç mekân kartları ---------------- */
   const KART = {
+    beyazit: { ad: 'Beyazıt Kulesi (iç)', yil: '85 metre',
+      metin: 'Ahşap evlerin çok olduğu eski İstanbul\'da bekçiler bu kulenin tepesinden bütün şehri gözlerdi. Yangın görünce gündüz sepet, gece fener asarak hangi semtte yangın çıktığını haber verirlerdi. Kule 85 metre; içinde yukarı dolanan merdiven var.',
+      benzetme: 'Kule, şehrin gözü gibi: yükseğe çıkan bekçi, sokaktan görünmeyen dumanı ilk o görürdü.',
+      soru: 'Bekçiler gece yangını nasıl haber verirdi?', siklar: ['Fener asarak', 'Davul çalarak', 'Güvercin uçurarak'], dogru: 0 },
+    camlicakule: { ad: 'Çamlıca Kulesi (iç)', yil: '369 metre',
+      metin: 'Anteniyle birlikte yerden 369 metre; tepenin kendisi de 218 metre olduğu için deniz seviyesinden 587 metreye ulaşır. Tepede dağınık duran eski anten kulelerinin yerini almak için yapıldı ve 2021\'de açıldı. Seyir terasları yaklaşık 150 metre yükseklikte.',
+      benzetme: 'Kulenin başı bir lale gibi açılır; anteni de lalenin sapı gibi göğe uzanır. Yayın sinyalleri ise oradan şehre su gibi yayılır.',
+      soru: 'Çamlıca Kulesi anteniyle birlikte yerden yaklaşık kaç metre?', siklar: ['369 metre', '85 metre', '1000 metre'], dogru: 0 },
+    camlica: { ad: 'Büyük Çamlıca Camii (iç)', yil: '72 metrelik kubbe',
+      metin: 'Türkiye\'nin en büyük camisi; 2019\'da ibadete açıldı. Ana kubbe yerden 72 metre yüksekte, çapı 34 metre. Dört minaresi 107,1 metre: bu sayı 1071 Malazgirt Zaferi\'ni hatırlatır. Avludaki iki minare 90 metre.',
+      benzetme: 'Kubbe bir gökyüzü kubbesi gibi: altında on binlerce kişi aynı anda saf tutabilir.',
+      soru: 'Dört büyük minarenin 107,1 metre olması neyi hatırlatır?', siklar: ['1071 Malazgirt Zaferi', '1453 İstanbul\'un fethi', '1923 Cumhuriyet'], dogru: 0 },
     sultanahmet: { ad: 'Sultanahmet Camii (iç)', yil: 'İznik çinileri',
       metin: 'İçerisi 20.000\'den fazla el yapımı İznik çinisiyle kaplı; mavi tonlar ağır bastığı için Avrupalılar bu camiye "Mavi Cami" der. 260 kadar pencereden süzülen ışık kubbenin altını aydınlatır. Kubbeyi dört dev "fil ayağı" taşır. Mimarı Sedefkâr Mehmed Ağa, Mimar Sinan\'ın öğrencisiydi.',
       benzetme: 'Fil ayakları bir masanın dört bacağı gibi: kubbenin bütün ağırlığı bu dört ayağa iner, duvarlar da pencerelerle dolabilir.',
@@ -1028,14 +1105,16 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'dolmabahce']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };
       I.KARTLAR.push(Object.assign({ id: 'ic_' + id, gizli: true, r: 1, kosul: (p) => b.icinde(p) }, k));
     }
-    const kb = kuleKur(sahne);
-    if (kb) { I.YER.ic_galata = { x: kb.x, z: kb.z, yuk: kb.taban + 4 }; I.KARTLAR.push(Object.assign({ id: 'ic_galata', gizli: true, r: 1, kosul: (p) => kb.icinde(p) }, KART.galata)); }
+    for (const id of ['galata', 'beyazit', 'camlicakule']) {
+      const kb = kuleKur(sahne, id);
+      if (kb && KART[id]) { I.YER['ic_' + id] = { x: kb.x, z: kb.z, yuk: kb.taban + 4 }; I.KARTLAR.push(Object.assign({ id: 'ic_' + id, gizli: true, r: 1, kosul: (p) => kb.icinde(p) }, KART[id])); }
+    }
     // dış kabukta kapı delikleri
     while (KAPI_A.length < 24 && KAPI_A.length) { KAPI_A.push(new THREE.Vector4(0, -1e5, 0, 0)); KAPI_B.push(new THREE.Vector4(0, 0, 0, 0)); }
     if (Y.M) for (const k of ['camiDuvar', 'ayasofya', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);

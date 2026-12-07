@@ -292,6 +292,7 @@
 
   /* ---------- yükseklik ızgarası ---------- */
   const H = { x0: 0, z0: 0, adim: 5, nx: 0, nz: 0, y: null, d: null, su: null };
+  I.HIZ = H;   // su ve kıyı uzaklığı ızgarası (gemi rotaları kullanır)
   // çizilen arazi ızgarası (10 m): zemin yüksekliği de aynı ızgaradan okunur, dron arazinin içine gömülmesin
   let AD = 2;
   I.zemin = function (x, z, yy) {   // bilinear; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
@@ -414,7 +415,8 @@
     x.fillStyle = '#3f7f96'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${200 + rnd() * 55},${230 + rnd() * 25},255,${0.05 + rnd() * 0.1})`; x.fillRect(rnd() * 256, rnd() * 256, 6 + rnd() * 14, 1.5); }
     const dd = new THREE.CanvasTexture(dc); dd.wrapS = dd.wrapT = THREE.RepeatWrapping; dd.repeat.set(160, 220); dd.encoding = THREE.sRGBEncoding;
-    const deniz = new THREE.Mesh(new THREE.PlaneGeometry(b[0] - a[0] + 4000, b[1] - a[1] + 4000), new THREE.MeshStandardMaterial({ map: dd, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: true, opacity: 0.93 }));
+    // deniz opak: yarı saydamken alttaki harita dokusunun çizgileri (vapur hatları, sınırlar) suyun içinde beliren çizgiler gibi görünüyordu
+    const deniz = new THREE.Mesh(new THREE.PlaneGeometry(b[0] - a[0] + 4000, b[1] - a[1] + 4000), new THREE.MeshStandardMaterial({ map: dd, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: false }));
     deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
     I.denizDoku = dd;
     // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
@@ -462,6 +464,7 @@
   };
   I.bosMu = (x, z, k = 1) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] * k); };
   const EVLER = [];  // çarpışma: { x0, x1, z0, z1, y0, ust }
+  I.EVLER = EVLER;
   const AGACLAR = [];
   function kentKur(sahne) {
     if (window.IST_OSM && IST_OSM.sehirHazir && IST_OSM.sehirHazir()) {
@@ -798,6 +801,14 @@
       metin: 'Sultan II. Mahmud yaptırdı. Şehrin tepelerinden birinde yangın gözetleme kulesiydi: bekçiler yangın görünce gündüz sepetler, gece fenerlerle hangi semtte olduğunu haber verirdi. Bugün İstanbul Üniversitesi\'nin bahçesinde.',
       benzetme: 'Eski İstanbul\'un itfaiye radarı gibi: ahşap evlerin çok olduğu şehirde yangını erken görmek hayat kurtarırdı.',
       soru: 'Kule ne için yapıldı?', siklar: ['Yangın gözetlemek', 'Su depolamak', 'Saat göstermek'], dogru: 0 },
+    { id: 'camlica', ad: 'Büyük Çamlıca Camii', yil: '2019', r: 40,
+      metin: 'Çamlıca Tepesi\'nde, Asya yakasında; Türkiye\'nin en büyük camisi. Ana kubbesi 72 metre, altı minaresi var. Klasik Osmanlı mimarisinin kubbe ve yarım kubbe düzenini bugünün yapı teknikleriyle sürdürür.',
+      benzetme: 'Tepedeki cami, uzaktan bakınca şehrin üstüne konmuş bir taç gibi görünür.',
+      soru: 'Büyük Çamlıca Camii\'nin kaç minaresi var?', siklar: ['6', '4', '2'], dogru: 0 },
+    { id: 'camlicakule', ad: 'Çamlıca Kulesi', yil: '2021', r: 30,
+      metin: 'İstanbul\'un en yüksek yapısı: anteniyle yerden 369 metre, deniz seviyesinden 587 metre. Radyo ve televizyon yayınlarını şehre dağıtır; ortasında seyir terasları ve restoranlar var. İçine girip seyir katına çıkabilir, en tepeye de inebilirsin.',
+      benzetme: 'Tepedeki onlarca anten yerine tek bir dev anten: dağınık musluklar yerine tek bir büyük çeşme gibi.',
+      soru: 'Çamlıca Kulesi deniz seviyesinden yaklaşık kaç metre yükselir?', siklar: ['587 metre', '87 metre', '5870 metre'], dogru: 0 },
     { id: 'bozdogan', ad: 'Bozdoğan Kemeri', yil: '4. yüzyıl', r: 45,
       metin: 'Roma imparatoru Valens döneminde bitirilen su kemeri. Şehrin dışındaki kaynaklardan gelen suyu vadinin üstünden geçirip şehre ulaştırıyordu; Osmanlı döneminde de onarılıp kullanıldı.',
       benzetme: 'Bir köprü ama üstünden insan değil su geçer. Pompa yok: su, hafif eğimli kanalda yerçekimiyle akar.',
@@ -874,6 +885,14 @@
 #kasifKart .kk-kapat{position:absolute;right:6px;top:4px;background:none;border:0;color:#9fb0b8;font-size:20px;cursor:pointer;padding:4px 8px}
 #kasifKart .kk-alt{margin-top:6px;font-size:12px;color:#9fb0b8}
 @media (max-width:760px){#kasifKart{top:auto;bottom:200px;font-size:13px}#kasifKart .kk-benz{display:none}}
+#kasifKart .kk-ac{display:none}
+#kasifKart.kucuk{width:auto;max-width:min(300px,calc(100% - 24px));padding:6px 10px;font-size:13px;opacity:.94}
+#kasifKart.kucuk>p,#kasifKart.kucuk .kk-sik{display:none}
+#kasifKart.kucuk h3{font-size:15px}
+#kasifKart.kucuk .kk-ac{display:block;margin-top:4px;background:none;border:0;color:#ffb04a;font:700 13px/1.2 inherit;padding:4px 0;cursor:pointer;text-decoration:underline}
+@media (max-width:760px),(max-height:560px){#kasifKart.kucuk{top:auto;bottom:calc(170px + env(safe-area-inset-bottom,0px))}}
+@media (orientation:landscape) and (max-height:560px){#kasifKart{top:56px;bottom:auto;max-height:calc(100% - 70px);overflow:auto}#kasifKart.kucuk{top:56px;bottom:auto;right:50%;transform:translateX(50%)}}
+
 `;
   document.head.append(css);
   let panel = null, acikKart = null, kapatilan = {};
@@ -883,6 +902,7 @@
     panel.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || !acikKart) return;
       if (b.classList.contains('kk-kapat')) { kapatilan[acikKart.id] = true; kartKapat(); return; }
+      if (b.classList.contains('kk-ac')) { panel.classList.remove('kucuk'); return; }
       const i = +b.dataset.i; if (Number.isNaN(i)) return;
       const k = acikKart, kayit = I.toplanan[k.id] || {};
       if (kayit.cevap != null) return;
@@ -901,7 +921,9 @@
       <p>${k.metin}</p><p class="kk-benz">${k.benzetme}</p>
       <p class="kk-soru">${k.soru}</p>
       <div class="kk-sik">${k.siklar.map((s, i) => `<button type="button" data-i="${i}" class="${kayit.cevap != null ? (i === k.dogru ? 'dogru' : i === kayit.cevap ? 'yanlis' : '') : ''}">${s}</button>`).join('')}</div>
+      <button class="kk-ac" type="button">Oku${kayit.cevap != null ? '' : ' ve soruyu cevapla'} ›</button>
       <p class="kk-alt">${kayit.cevap != null ? (kayit.dogru ? 'Bu kartı yıldızla topladın.' : 'Bu kart defterinde.') : 'Uçmaya devam edebilirsin; kart uzaklaşınca kapanır.'}</p>`;
+    panel.classList.toggle('kucuk', document.body.classList.contains('sade'));
     panel.hidden = false;
     if (!kayit.gordu) { kayit.gordu = true; I.toplanan[k.id] = kayit; sakla(I.toplanan); if (I.kartDegisti) I.kartDegisti(k); }
   }
@@ -934,7 +956,9 @@
     kentKur(sahne);
     I.KUTULAR = KUTULAR;
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
+    if (window.IST_OTOYOL) IST_OTOYOL.kur(I, sahne, KUTULAR);   // otoyollar: köprüleri haritanın kenarına bağlar
     if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
+    if (window.IST_TRAMVAY) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
@@ -945,16 +969,94 @@
       if (k.gizli) continue;
       const e = etiketYap(k.ad); e.position.set(y.x, y.yuk + 4, y.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
     }
+    if (window.IST_INSAN) IST_INSAN.kur(I, sahne);   // kalabalık, balıkçılar, seyyar satıcılar, balık-ekmek tekneleri, güvercinler
     I.yakinlar = [];   // dronun çevresindeki ev ve ağaçlar (ana betiğin çarpışma dizilerine eklenir)
   };
   I.YER = {};   // yapı adı → { x, z, yuk } (IST_YAPILAR doldurur)
 
   // her kare: yakındaki evleri ve ağaçları çarpışma dizilerine koy, etiketleri ve kartları yönet
   let yakT = 0, ciz = 0;
+
+  /* ---------- PARÇALAMA: hareketsiz çoklu (instanced) nesneleri 250'lik karelere böl ----------
+     three r128 çoklu nesnenin tek parçasının sınır küresine bakarak ekrandan ayıklar; bu yüzden
+     bütün şehre yayılmış ağaç, kubbe, pencere gibi kümeler her karede (gölge geçişinde de) baştan
+     sona çiziliyordu. Kümeyi kareler hâlinde alt kümelere bölünce yalnız görünen kareler çizilir;
+     küçük nesneler (ağaç, direk) uzakta hiç çizilmez. Kütüphane dolabını raflara ayırmak gibi:
+     aradığın rafa bakarsın, bütün dolabı boşaltmazsın. */
+  // Harita verisi sonradan da yüklendiği için sahne birkaç saniyede bir taranır: ilk görüldüğünde sürümü not edilen
+  // küme, bir sonraki taramada hâlâ değişmemişse hareketsiz sayılır ve parçalanır.
+  const PAR = { sahne: null, gor: new Map(), parca: [], t: 0, sayT: 0 };
+  I.parcaSayi = 0;
+  I.parcaAday = function (sahne) { PAR.sahne = window.PARCA_YOK ? null : sahne; PAR.t = 0; };
+  const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
+  function parcala(o) {
+    const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+    const gr = g.boundingSphere.radius + g.boundingSphere.center.length();
+    const n = o.count, A = o.instanceMatrix.array, X = new Float32Array(n), Z = new Float32Array(n), Y = new Float32Array(n);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, smax = 0;
+    for (let i = 0; i < n; i++) {
+      const b = i * 16; X[i] = A[b + 12]; Y[i] = A[b + 13]; Z[i] = A[b + 14];
+      const sc = Math.max(Math.hypot(A[b], A[b + 1], A[b + 2]), Math.hypot(A[b + 4], A[b + 5], A[b + 6]), Math.hypot(A[b + 8], A[b + 9], A[b + 10]));
+      if (sc > smax) smax = sc;
+      if (X[i] < x0) x0 = X[i]; if (X[i] > x1) x1 = X[i]; if (Z[i] < z0) z0 = Z[i]; if (Z[i] > z1) z1 = Z[i];
+    }
+    const r = gr * smax; if (!(r > 0) || !Number.isFinite(x0)) return false;
+    const ucgen = (g.index ? g.index.count : g.attributes.position.count) / 3 * n;
+    const yayilim = Math.max(x1 - x0, z1 - z0);   // şehrin bir ucundan öbürüne yayılmış küme her durumda bölünür
+    const C = (ucgen > 40000 && (o.castShadow || r < 4)) || yayilim > 1500 ? 600 : 1e9, kume = new Map();
+    for (let i = 0; i < n; i++) { const k = Math.floor((X[i] - x0) / C) + ',' + Math.floor((Z[i] - z0) / C); let a = kume.get(k); if (!a) kume.set(k, a = []); a.push(i); }
+    const renk = o.instanceColor;
+    // küçük nesne uzakta çizilmez (ağaç 2 birim: ~800'de kaybolur; büyük yapı hep çizilir)
+    const uzak = r < 4 && C < 1e9 ? 300 + r * 250 : Infinity;
+    if (kume.size === 1 && uzak === Infinity) {   // tek kare: yalnız sınır küresini düzelt
+      const gk = new THREE.BufferGeometry(); for (const ad in g.attributes) gk.setAttribute(ad, g.attributes[ad]); gk.setIndex(g.index); for (const gr2 of g.groups) gk.addGroup(gr2.start, gr2.count, gr2.materialIndex);
+      let cx = 0, cy = 0, cz = 0; for (let i = 0; i < n; i++) { cx += X[i]; cy += Y[i]; cz += Z[i]; } cx /= n; cy /= n; cz /= n;
+      let R = 0; for (let i = 0; i < n; i++) R = Math.max(R, Math.hypot(X[i] - cx, Y[i] - cy, Z[i] - cz));
+      gk.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), R + r); gk.boundingBox = null;
+      o.geometry = gk; o.frustumCulled = true; return true;
+    }
+    for (const a of kume.values()) {
+      const gk = new THREE.BufferGeometry(); for (const ad in g.attributes) gk.setAttribute(ad, g.attributes[ad]); gk.setIndex(g.index); for (const gr2 of g.groups) gk.addGroup(gr2.start, gr2.count, gr2.materialIndex);
+      const m = new THREE.InstancedMesh(gk, o.material, a.length);
+      let cx = 0, cy = 0, cz = 0;
+      a.forEach((i, j) => { _m.fromArray(A, i * 16); m.setMatrixAt(j, _m); cx += X[i]; cy += Y[i]; cz += Z[i]; if (renk) { m.setColorAt(j, new THREE.Color().fromArray(renk.array, i * 3)); } });
+      cx /= a.length; cy /= a.length; cz /= a.length;
+      let R = 0; for (const i of a) R = Math.max(R, Math.hypot(X[i] - cx, Y[i] - cy, Z[i] - cz));
+      gk.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), R + r);
+      m.castShadow = o.castShadow; m.receiveShadow = o.receiveShadow; m.renderOrder = o.renderOrder; m.name = o.name;
+      m.customDepthMaterial = o.customDepthMaterial; m.customDistanceMaterial = o.customDistanceMaterial;
+      m.userData.parca = true; m.frustumCulled = true; m.matrixAutoUpdate = false;
+      o.add(m);   // asıl kümenin çocuğu: başka betikler asıl kümeyi gizleyince parçalar da gizlenir
+      if (uzak < Infinity) PAR.parca.push({ m, c: new THREE.Vector3(cx, cy, cz), R: R + r, uzak });
+    }
+    o.updateMatrixWorld(true);
+    o.layers.set(31);   // asıl küme artık çizilmez (ne kamerada ne gölgede), yalnız çocukları çizilir
+    return true;
+  }
+  I.parcaAdim = function (dt, p) {
+    const simdi = performance.now();   // gerçek saat: yavaş cihazda da aynı aralıkla
+    if (PAR.sahne && simdi - PAR.t > 2500) {
+      PAR.t = simdi;
+      // gizli olanlar da işlenir (uzak ağaç parçaları, iç mekânlar): parçalar asıl kümeyle birlikte gizlenip görünür
+      PAR.sahne.traverse((o) => {
+        if (!o.isInstancedMesh || o.userData.dinamik || o.userData.parca || o.userData.parcalandi || !o.count) return;
+        const v = PAR.gor.get(o);
+        if (v === undefined) { PAR.gor.set(o, o.instanceMatrix.version); return; }
+        if (v !== o.instanceMatrix.version) { o.userData.dinamik = true; PAR.gor.delete(o); return; }
+        o.userData.parcalandi = true; PAR.gor.delete(o);
+        try { if (parcala(o)) I.parcaSayi++; } catch (e) { console.warn('parçalama', e); }
+      });
+    }
+    PAR.sayT -= dt; if (PAR.sayT > 0 || !PAR.parca.length) return; PAR.sayT = 0.25;
+    for (const q of PAR.parca) { _v.copy(q.c).applyMatrix4(q.m.matrixWorld); q.m.visible = _v.distanceTo(p) - q.R < q.uzak; }
+  };
   I.adim = function (dt, p, KUTULAR, agaclar, ucusta) {
+    I.parcaAdim(dt, p);
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
     if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
+    if (window.IST_TRAMVAY) IST_TRAMVAY.adim(dt, p, KUTULAR);
+    if (window.IST_INSAN) IST_INSAN.adim(dt, p, KUTULAR);
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     if (window.IST_IC) IST_IC.adim(dt, p);

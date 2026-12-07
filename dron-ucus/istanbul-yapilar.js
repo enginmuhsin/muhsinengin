@@ -46,6 +46,8 @@
     yoros:        { lat: 41.1795, lon: 29.0975, olcek: 0.2, r: 18, yon: 20 },
     rumelifeneri: { lat: 41.2335, lon: 29.1105, olcek: 0.3, r: 6, kiyi: 4 },
     anadolufeneri:{ lat: 41.2175, lon: 29.1495, olcek: 0.3, r: 6, kiyi: 4 },
+    camlica:      { lat: 41.03414, lon: 29.07052, olcek: 0.2, r: 20, yon: 151 },   // Büyük Çamlıca Camii (OSM minare konumlarından)
+    camlicakule:  { lat: 41.01638, lon: 29.06554, olcek: 0.2, r: 9 },             // Çamlıca Kulesi (OSM; zemin kotu 218 m)
   };
   // köprüler: kule konumları (enlem, boylam) ve ölçüler (gerçek m)
   const KOPRU = {
@@ -107,7 +109,7 @@
     M = {
       kursun: S('#6c777e', { roughness: 0.6, metalness: 0.15 }),
       tas: S('#ddd5c4'), tasKoyu: S('#b9ae98'), beyaz: S('#f2eee6'), krem: S('#ece2cc'),
-      ayasofya: S('#d49c78'), tugla: S('#a8553f'), galata: S('#bba78a'), hisar: S('#a89c86'),
+      ayasofya: S('#d49c78'), tugla: S('#a8553f'), galata: S('#9c8a6c'), hisar: S('#a89c86'),
       altin: S('#d8b04c', { metalness: 0.6, roughness: 0.35 }), koyu: S('#4d5961'), cam: S('#33475a', { roughness: 0.3 }),
       kopru: S('#d9dcdf', { roughness: 0.6 }), kopruKoyu: S('#8a9298'), kablo: S('#c9ccd0', { roughness: 0.4, metalness: 0.4 }), asfalt: S('#4a4d52'),
       kizil: S('#a35a3e'), yesil: S('#4f7a43'), kaya: S('#6e685d', { flatShading: true }),
@@ -548,6 +550,23 @@
     if (o.avlu) avlu(g, W, W * 0.85, 0, W * 0.93, o.h * 0.45, W / 22);
     if (o.revak) { kutu(g, W, o.h * 0.55, W * 0.28, 0, 0, W * 0.64, M.tas); for (let x = -W / 2 + W / 10; x < W / 2; x += W / 5) kubbe(g, W / 12, x, o.h * 0.55, W * 0.64, M.kursun, 0.8, 10); }
     for (const [x, z, H, n] of o.minareler) minare(g, x, z, H, o.minareR || W / 22, n, 0, o.minareM);
+    // maket görünümünden çıkarmak için mimari ayrıntılar (kullanıcı, 7 Ara 2026: "Fatih maket gibi duruyor")
+    const ky = o.h + (o.yarim ? R * 0.35 : 0);   // kasnak tabanı
+    // kasnak pencereleri: kubbenin eteğinde ışık şeridi (kubbe ışıktan bir taç üstünde durur)
+    const pn = Math.max(12, Math.round(R * 1.6));
+    for (let i = 0; i < pn; i++) { const a = i / pn * PI * 2, k = kutu(g, R * 0.16, R * 0.2, 0.3, Math.cos(a) * R * 1.05, ky + R * 0.07, Math.sin(a) * R * 1.05, M.cam); k.rotation.y = -a + PI / 2; }
+    // saçak: duvarın üstünde taşan mermer silme
+    kutu(g, W + 1.2, 0.7, W + 1.2, 0, o.h - 0.7, 0, M.beyaz);
+    if (W >= 28) {
+      // ağırlık kuleleri: kubbenin itkisini karşılayan, tepesi küçük kubbeli kuleler
+      const ak = R * 1.05;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { silindir(g, R * 0.16, R * 0.18, R * 0.5, sx * ak, ky, sz * ak, M.tas, 8); kubbe(g, R * 0.17, sx * ak, ky + R * 0.5, sz * ak, M.kursun, 1, 10); }
+      // payandalar: yan duvarlar boyunca dışa taşan destek ayakları
+      const pa = Math.max(3, Math.round(W / 12));
+      for (let i = 0; i <= pa; i++) { const t = -W / 2 + W * i / pa; for (const sx of [-1, 1]) kutu(g, 1.6, o.h * 0.92, 2.2, sx * (W / 2 + 0.8), 0, t * 0.92, M.tasKoyu); }
+      // yarım kubbelerin eteğinde küçük pencereler
+      if (o.yarim) for (const [x, z, a] of [[0, -R, PI], [0, R, 0], [-R, 0, -PI / 2], [R, 0, PI / 2]].slice(0, o.yarim)) for (let i = -2; i <= 2; i++) { const yon = a + i * 0.32, k = kutu(g, R * 0.12, R * 0.14, 0.3, x + Math.sin(yon) * R * 0.98, o.h + R * 0.36, z + Math.cos(yon) * R * 0.98, M.cam); k.rotation.y = yon; }
+    }
     const zf = o.avlu ? W * 1.36 : o.revak ? W * 0.8 : W;
     return { g, kati: [[W, o.h, W, 0, 0], [R * 2, kb + R, R * 2, 0, 0]].concat(o.avlu ? [[W, o.h * 0.45, W * 0.85, 0, W * 0.93]] : []), zf };
   }
@@ -593,13 +612,51 @@
     const g = new THREE.Group();
     kutu(g, 9, 50, 9, 0, 0, 0, M.beyaz);
     for (let k = 0; k < 4; k++) kutu(g, 9.4, 0.8, 9.4, 0, 10 + k * 10, 0, M.tas);
-    silindir(g, 4.6, 4.6, 6, 0, 50, 0, M.beyaz, 12); silindir(g, 5.6, 5.6, 0.8, 0, 52, 0, M.tas, 12);
+    silindir(g, 4.6, 4.6, 6, 0, 50, 0, M.beyaz, 12); silindir(g, 8.8, 5.0, 0.8, 0, 52, 0, M.tas, 24);   // seyir balkonu (dron sığsın diye geniş)
     silindir(g, 3.4, 3.4, 8, 0, 56, 0, M.beyaz, 12); silindir(g, 2.3, 2.3, 6, 0, 64, 0, M.beyaz, 12);
     const isik = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), I.ctx.isikMalz || M.altin); isik.position.set(0, 71, 0); g.add(isik);
     // Bâb-ı Seraskerî: büyük kemerli kapı
     kutu(g, 30, 22, 8, 0, 0, 70, M.beyaz); kutu(g, 10, 15, 8.6, 0, 0, 70, M.koyu);
     for (const sx of [-1, 1]) { kutu(g, 6, 26, 9, sx * 16, 0, 70, M.beyaz); kubbe(g, 3, sx * 16, 26, 70, M.kursun, 1, 10); }
     return { g, kati: [[9, 70, 9, 0, 0], [44, 26, 9, 0, 70]] };
+  }
+  function camlica() {   // Büyük Çamlıca Camii: merkez kubbe 72 m, 4 minare 107,1 m, avlu minareleri 90 m
+    const g = new THREE.Group();
+    kutu(g, 70, 30, 70, 0, 0, 0, M.camiDuvar);
+    for (const [x, z, a] of [[0, -17, PI], [0, 17, 0], [-17, 0, -PI / 2], [17, 0, PI / 2]]) yarimKubbe(g, 17, x, 30, z, a, M.kursun);
+    kasnak(g, 17.6, 8, 0, 47, 0, M.tas);
+    for (let i = 0; i < 32; i++) { const a = i / 32 * PI * 2; kutu(g, 1.3, 3.2, 0.6, Math.cos(a) * 17.7, 49, Math.sin(a) * 17.7, M.cam, -a + PI / 2); }   // kasnak pencereleri
+    kubbe(g, 17, 0, 55, 0, M.kursun, 1.0, 32);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      kasnak(g, 7.4, 3, sx * 26, 30, sz * 26); kubbe(g, 7.2, sx * 26, 33, sz * 26, M.kursun, 0.9, 16);
+      silindir(g, 3, 3, 12, sx * 17, 30, sz * 17, M.tas, 8); kubbe(g, 3.1, sx * 17, 42, sz * 17, M.kursun, 1.0, 10);   // ağırlık kuleleri
+      kubbe(g, 4.2, sx * 26, 30, sz * 12, M.kursun, 0.8, 12); kubbe(g, 4.2, sx * 12, 30, sz * 26, M.kursun, 0.8, 12);
+    }
+    for (let i = 0; i < 4; i++) { const sx = i % 2 ? 1 : -1, sz = i < 2 ? -1 : 1; kutu(g, 8, 18, 3, sx * 22, 0, sz * 36.5, M.tas); }   // yan revaklar
+    avlu(g, 70, 62, 0, 68, 13, 3.2);
+    for (const [x, z] of [[-40, -40], [40, -40], [-40, 40], [40, 40]]) minare(g, x, z, 107.1, 2.6, 3);
+    for (const [x, z] of [[-40, 100], [40, 100]]) minare(g, x, z, 90, 2.4, 2);
+    // geniş meydan ve merdivenler (tepeye oturan külliye)
+    kutu(g, 150, 1, 190, 0, -1, 25, M.tas);
+    return { g, kati: [[70, 30, 70, 0, 0], [36, 72, 36, 0, 0], [70, 13, 62, 0, 68]] };
+  }
+  function camlicakule() {   // Çamlıca Kulesi: 221 m betonarme gövde + 148 m çelik anten (toplam 369 m); lale biçimli baş
+    const g = new THREE.Group();
+    const beton = I.malz('#e6e8ea', { roughness: 0.55 }), camK = I.malz('#3b5a74', { roughness: 0.15, metalness: 0.4 });
+    silindir(g, 24, 30, 10, 0, 0, 0, beton, 40);   // giriş kaidesi
+    for (let i = 0; i < 24; i++) { const a = i / 24 * PI * 2; kutu(g, 4.2, 7, 0.6, Math.cos(a) * 27.3, 1, Math.sin(a) * 27.3, camK, -a + PI / 2).rotation.z = 0; }
+    const pr = [[15, 0], [14.6, 10], [12.6, 50], [11, 100], [10.4, 130], [11.2, 140], [15.5, 146], [15.5, 147.6], [15.0, 148], [15.0, 155], [17.6, 158], [18.5, 172], [17.6, 190], [15, 204], [11.5, 214], [9, 221], [0.01, 221.2]];   // 148–155: seyir katı (içe çekik, teras önünde)
+    const lat = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 40); const m = new THREE.Mesh(lat, beton); g.add(m);
+    // başın cam bantları
+    for (const [y0, y1, r0, r1] of [[148.6, 154.4, 14.95, 14.95], [159, 162, 17.9, 18.1], [164, 169, 18.3, 18.5], [174, 179, 18.5, 18.3], [184, 188.5, 18, 17.7], [194, 198, 17, 16.3]]) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.15, r0 + 0.15, y1 - y0, 40, 1, true), camK); c.position.y = (y0 + y1) / 2; g.add(c);
+    }
+    // dikey kanatlar (lale yaprakları)
+    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + PI / 8; kutu(g, 1.1, 46, 2.2, Math.cos(a) * 18.4, 158, Math.sin(a) * 18.4, beton, -a); }
+    // anten: kırmızı-beyaz bantlı
+    for (let k = 0; k < 12; k++) { const r0 = 3.2 - k * 0.2, r1 = 3.2 - (k + 1) * 0.2; silindir(g, r1, r0, 12.3, 0, 221 + k * 12.3, 0, k % 2 ? M.beyaz : M.kizil, 10); }
+    const isik = new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), I.ctx.isikMalz || M.altin); isik.position.set(0, 370, 0); g.add(isik);
+    return { g, kati: [[30, 10, 30, 0, 0], [28, 221, 28, 0, 0], [6, 369, 6, 0, 0]] };
   }
   function selimiye() {   // dört köşesi kuleli kare kışla
     const g = new THREE.Group();
@@ -644,21 +701,60 @@
   }
 
   // Bozdoğan Kemeri: iki katlı kemer dizisi (harita ölçeğinde, yüksekliği 1:4)
+  /* Bozdoğan Su Kemeri (Valens): kullanıcı (7 Ara 2026) "gerçekten oval kemerli, taş ve tuğla örgülü olsun".
+     Gerçeğine göre: vadide iki kat yuvarlak kemer, yüksek yerde tek kat; kesme taş sıraları arasında tuğla
+     kuşaklar (almaşık örgü), kemer yüzlerinde tuğla kemer taşları, tepede su kanalı ve yer yer otlar. */
   function bozdogan(sahne, KUTULAR) {
     const A = I.P(41.0158, 28.9528), B = I.P(41.0163, 28.9602);
     const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, aci = Math.atan2(-uz, ux);
-    const g = new THREE.Group(), m = M.hisar;
-    let tepe = 0; for (let t = 0; t <= L; t += 4) tepe = Math.max(tepe, I.zemin(A[0] + ux * t, A[1] + uz * t).y);
-    const ust = tepe + 7.2;
-    for (let t = 1.5; t < L; t += 3.2) {
-      const x = A[0] + ux * t, z = A[1] + uz * t, y0 = I.zemin(x, z).y - 0.5;
-      const ayak = new THREE.Mesh(new THREE.BoxGeometry(1.1, ust - y0, 1.8), m); ayak.position.set(x, (ust + y0) / 2, z); ayak.rotation.y = aci; g.add(ayak);
+    const yer = (t) => I.zemin(A[0] + ux * t, A[1] + uz * t).y;
+    let tepe = 0, dip = 1e9; for (let t = 0; t <= L; t += 1) { const y = yer(t); tepe = Math.max(tepe, y); dip = Math.min(dip, y); }
+    const ust = tepe + 7.2, y0 = dip - 0.6, KAL = 1.5;
+    // almaşık doku: 1,2 m × 0,6 m bir karo (taş sıraları, araya üçer sıra tuğla)
+    const doku = tuval(256, 128, (x, w, h) => {
+      x.fillStyle = '#b8ab92'; x.fillRect(0, 0, w, h);
+      const tas = (y, hh) => { for (let k = 0, xx = (y % 2) * 20; xx < w; k++) { const bw = 34 + ((k * 37 + y) % 22); x.fillStyle = `rgb(${172 + (k * 13 + y) % 26},${160 + (k * 7 + y) % 22},${134 + (k * 11) % 20})`; x.fillRect(xx + 1, y + 1, bw - 2, hh - 2); xx += bw; } };
+      const tugla = (y) => { for (let r = 0; r < 3; r++) { x.fillStyle = '#d8cdb4'; x.fillRect(0, y + r * 6, w, 6); for (let xx = (r % 2) * 7; xx < w; xx += 14) { x.fillStyle = `rgb(${150 + (xx * 3 + r * 17) % 30},${70 + (xx + r * 5) % 18},${52 + (xx * 7) % 14})`; x.fillRect(xx + 1, y + r * 6 + 1, 12, 4); } } };
+      tas(0, 23); tas(23, 23); tugla(46); tas(64, 23); tas(87, 23); tugla(110);
+      x.fillStyle = 'rgba(60,50,35,0.10)'; for (let k = 0; k < 40; k++) x.fillRect((k * 53) % w, (k * 29) % h, 8 + (k % 5) * 4, 3);
+    });
+    doku.repeat.set(1 / 1.2, 1 / 0.6);
+    const mat = new THREE.MeshStandardMaterial({ map: doku, roughness: 0.92 });
+    // cephe: kemer açıklıkları delik olan tek şekil, kalınlık boyunca çekilir
+    const sekil = new THREE.Shape(); sekil.moveTo(0, y0); sekil.lineTo(L, y0); sekil.lineTo(L, ust); sekil.lineTo(0, ust); sekil.lineTo(0, y0);
+    const BAY = 2.1, AYAK = 0.62, AC = BAY - AYAK, R = AC / 2;
+    const kemerTasi = [];   // tuğla kemer kuşakları (yarım halkalar)
+    const delik = (x0, yb, yt) => {   // yb taban, yt kemer tepesi
+      const ys = yt - R; if (ys - yb < 0.15) return;
+      const h = new THREE.Path(); h.moveTo(x0, yb); h.lineTo(x0 + AC, yb); h.lineTo(x0 + AC, ys); h.absarc(x0 + R, ys, R, 0, PI, false); h.lineTo(x0, yb);
+      sekil.holes.push(h); kemerTasi.push([x0 + R, ys]);
+    };
+    for (let x0 = 0.4; x0 + BAY < L - 0.3; x0 += BAY) {
+      const a = x0 + AYAK / 2, yb = Math.max(yer(a), yer(a + AC)) + 0.02;
+      const yuk = ust - 1.3 - yb;
+      if (yuk > 4.2) {   // vadide iki kat
+        const orta = yb + yuk * 0.56;
+        delik(a, yb, orta - 0.25); delik(a, orta + 0.35, ust - 1.25);
+      } else delik(a, yb, ust - 1.25);
     }
-    for (const [h, k] of [[ust - 3.6, 0.7], [ust - 0.4, 1.0]]) {   // kemer kuşakları
-      const b = new THREE.Mesh(new THREE.BoxGeometry(L, k, 1.9), m); b.position.set((A[0] + B[0]) / 2, h, (A[1] + B[1]) / 2); b.rotation.y = aci; g.add(b);
-    }
-    sahne.add(I.birlestir(g));
-    I.donukKutu(KUTULAR, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, L, 1.9, aci, ust - 4, ust + 0.6, 'kemer');
+    const g = new THREE.ExtrudeGeometry(sekil, { depth: KAL, bevelEnabled: false, curveSegments: 10 });
+    g.translate(0, 0, -KAL / 2);
+    const govde = new THREE.Mesh(g, mat); govde.castShadow = govde.receiveShadow = true;
+    const grup = new THREE.Group(); grup.position.set(A[0], 0, A[1]); grup.rotation.y = aci; grup.add(govde);
+    // kemer yüzlerinde tuğla kemer kuşağı, tepede saçak ve su kanalı, üstte ot
+    const halka = new THREE.RingGeometry(R, R + 0.14, 14, 1, 0, PI), tuglaM = new THREE.MeshStandardMaterial({ color: '#9c4f3a', roughness: 0.9, side: THREE.DoubleSide });
+    const hm = new THREE.InstancedMesh(halka, tuglaM, kemerTasi.length * 2), o = new THREE.Object3D(); let n = 0;
+    for (const [cx, cy] of kemerTasi) for (const sz of [-1, 1]) { o.position.set(cx, cy, sz * (KAL / 2 + 0.005)); o.rotation.set(0, sz > 0 ? 0 : PI, 0); o.updateMatrix(); hm.setMatrixAt(n++, o.matrix); }
+    grup.add(hm);
+    const sacak = new THREE.Mesh(new THREE.BoxGeometry(L, 0.16, KAL + 0.22), new THREE.MeshStandardMaterial({ color: '#a99c84', roughness: 0.9 })); sacak.position.set(L / 2, ust - 1.05, 0); grup.add(sacak);
+    const kanal = new THREE.Mesh(new THREE.BoxGeometry(L, 0.08, KAL * 0.5), new THREE.MeshStandardMaterial({ color: '#7c7462' })); kanal.position.set(L / 2, ust + 0.01, 0); grup.add(kanal);
+    const ot = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: '#5f7a3a', roughness: 1, flatShading: true }), 70);
+    for (let k = 0; k < 70; k++) { const t = (k * 0.618 % 1) * L, yan = ((k * 7) % 3 - 1) * KAL * 0.3; o.position.set(t, ust + 0.05, yan); o.rotation.set(k, k * 2, 0); o.scale.set(1 + (k % 3) * 0.4, 0.5 + (k % 4) * 0.2, 1); o.updateMatrix(); ot.setMatrixAt(k, o.matrix); }
+    grup.add(ot);
+    sahne.add(grup);
+    // çarpışma: üst kat (iniş yüzeyi) ve ayaklar
+    I.donukKutu(KUTULAR, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, L, KAL, aci, ust - 1.3, ust + 0.06, 'kemer');
+    for (let x0 = 0.4; x0 + BAY < L - 0.3; x0 += BAY) { const t = x0 + AYAK / 2 - AYAK / 2; I.donukKutu(KUTULAR, A[0] + ux * (t + AYAK / 2 - AYAK / 2), A[1] + uz * (t + AYAK / 2 - AYAK / 2), AYAK, KAL, aci, y0, ust - 1.3, 'kemer'); }
     I.YER.bozdogan = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: ust };
     I.bosBirak((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0);   // (yer ayrımı yerAyir'de)
   }
@@ -683,16 +779,85 @@
     kopru([41.0219, 28.9622], [41.0273, 28.9618], 2.4, 5, 'Atatürk', false);
     kopru([41.0196, 28.9697], [41.0236, 28.9705], 3.4, 4, 'Haliç Metro', true);
   }
+
+  /* ---------- tarihi camilerin kapıları: taçkapı ve kitabe, harem ve selamlık girişleri, ayakkabılık ----------
+     Selamlık (erkekler) girişi avludan, harimin ön yüzündeki taçkapıdır. Haremlik (kadınlar) girişi yan yüzdedir ve
+     üstünde "KADINLAR" tabelası bulunur. Bir apartmanın ana kapısıyla yan kapısı gibi: ikisi de aynı binaya açılır,
+     ama herkes kendi kapısından girer. Kapıların yerleri I.CAMI_KAPI'ya yazılır; kapı görevlileri istanbul-insan.js'te. */
+  const KITABE = {};
+  function kitabeDoku(tur) {
+    if (KITABE[tur]) return KITABE[tur];
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d');
+    if (tur === 'kitabe') {
+      // yeşil zemin üstünde altın yaldızlı hat: harfler yerine kalem darbelerine benzeyen süslü çizgiler (uydurma yazı yok)
+      x.fillStyle = '#1f4a3a'; x.fillRect(0, 0, 256, 96);
+      x.strokeStyle = '#d8b04c'; x.lineWidth = 4; x.strokeRect(5, 5, 246, 86); x.lineWidth = 1.5; x.strokeRect(11, 11, 234, 74);
+      x.strokeStyle = '#e8c766'; x.lineCap = 'round';
+      let t = 7;
+      const r = () => { t = (t * 9301 + 49297) % 233280; return t / 233280; };
+      for (const sat of [34, 62]) for (let i = 0; i < 11; i++) {
+        const cx = 24 + i * 19.5 + r() * 4; x.lineWidth = 2 + r() * 2.2; x.beginPath();
+        x.moveTo(cx - 6, sat + 4); x.quadraticCurveTo(cx, sat - 14 - r() * 6, cx + 4 + r() * 4, sat + 6); x.stroke();
+        if (r() < 0.5) { x.beginPath(); x.moveTo(cx + 2, sat - 18); x.lineTo(cx + 3, sat - 2); x.stroke(); }
+        if (r() < 0.4) { x.beginPath(); x.arc(cx - 2, sat + 9, 1.6, 0, PI * 2); x.fillStyle = '#e8c766'; x.fill(); }
+      }
+    } else {
+      // tabela: yeşil zemin, beyaz büyük harf
+      x.fillStyle = '#18523c'; x.fillRect(0, 0, 256, 96); x.strokeStyle = '#f2efe6'; x.lineWidth = 3; x.strokeRect(6, 6, 244, 84);
+      x.fillStyle = '#f7f4ec'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = '700 30px system-ui, sans-serif'; x.fillText(tur === 'kadin' ? 'KADINLAR' : 'ERKEKLER', 128, 40);
+      x.font = '600 16px system-ui, sans-serif'; x.fillText(tur === 'kadin' ? 'mahfil girişi' : 'son cemaat yeri', 128, 70);
+    }
+    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.anisotropy = 4;
+    return (KITABE[tur] = new THREE.MeshStandardMaterial({ map: d, roughness: 0.6, metalness: tur === 'kitabe' ? 0.2 : 0 }));
+  }
+  function levha(g, w, h, x, y, z, ry, m) { const k = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); k.position.set(x, y, z); k.rotation.y = ry; g.add(k); return k; }
+  function camiKapilari(g, kati, s, id) {
+    const [W, Hh, D, lx, lz] = kati[0], u = 1 / s;   // u: 1 harita birimi (≈10 m) kaç yerel birim
+    const kapilar = [];
+    const ahsap = M.ahsap || (M.ahsap = I.malz('#5a3a24')), nis = M.nis || (M.nis = I.malz('#8e8574')), mermer = M.mermer || (M.mermer = I.malz('#eeeae1'));
+    // taçkapı: duvardan taşan yüksek mermer çerçeve, içinde mukarnaslı niş, kapı ve kitabe
+    const tac = (cx, cz, ry, buyuk) => {
+      const ph = Math.min(Hh * 0.62, (buyuk ? 2.6 : 1.7) * u), pw = ph * 0.58, pd = pw * 0.22;
+      const g2 = new THREE.Group(); g2.position.set(cx, 0, cz); g2.rotation.y = ry; g.add(g2);
+      kutu(g2, pw, ph, pd, 0, 0, pd / 2, mermer);
+      kutu(g2, pw * 0.7, ph * 0.8, pd * 0.6, 0, 0, pd * 0.72, nis);   // niş (içeri gömük görünür)
+      for (let i = 0; i < 4; i++) kutu(g2, pw * (0.62 - i * 0.12), ph * 0.035, pd * 0.25, 0, ph * (0.66 + i * 0.035), pd * 1.02, mermer);   // mukarnas kademeleri
+      const kh = Math.min(ph * 0.42, 1.0 * u), kw = Math.min(pw * 0.36, 0.55 * u);
+      kutu(g2, kw, kh, pd * 0.2, 0, 0, pd * 1.05, ahsap);   // kapı
+      levha(g2, pw * 0.56, pw * 0.2, 0, kh + (ph * 0.66 - kh) * 0.5, pd * 1.09, 0, kitabeDoku('kitabe'));   // kitabe
+      return g2;
+    };
+    tac(lx, lz + D / 2, 0, true);
+    kapilar.push({ lx, lz: lz + D / 2 + 0.55 * u, yaw: 0, tur: 'selam' });
+    // ayakkabılık: ana kapının iki yanında ahşap raflar
+    for (const sx of [-1, 1]) kutu(g, 0.5 * u, 0.32 * u, 0.12 * u, lx + sx * Math.min(W * 0.3, 1.2 * u), 0, lz + D / 2 + 0.1 * u, ahsap);
+    // erkekler tabelası ana kapının yanında
+    levha(g, 0.42 * u, 0.16 * u, lx + Math.min(W * 0.22, 0.9 * u), Math.min(Hh * 0.3, 0.75 * u), lz + D / 2 + 0.02 * u, 0, kitabeDoku('erkek'));
+    // haremlik: yan yüzde (doğu), kendi küçük kapısı ve "KADINLAR" tabelası
+    const hx = lx + W / 2, hz = lz + D * 0.22;
+    const yg = tac(hx, hz, PI / 2, false);
+    levha(yg, 0.42 * u, 0.16 * u, 0, Math.min(Hh * 0.62, 1.7 * u) + 0.12 * u, 0.06 * u, 0, kitabeDoku('kadin'));
+    kutu(g, 0.12 * u, 0.32 * u, 0.5 * u, hx + 0.1 * u, 0, hz + 0.55 * u, ahsap);
+    kapilar.push({ lx: hx + 0.55 * u, lz: hz, yaw: PI / 2, tur: 'harem' });
+    // avlu: ana kapı (avlunun ön duvarında) taçkapı ve kitabe
+    const av = kati.find((k, i) => i > 0 && k[4] > lz + D / 2 - 1 && k[0] > W * 0.6 && k[1] < Hh * 0.7);
+    if (av) { const az = av[4] + av[2] / 2; tac(av[3], az, 0, false); kapilar.push({ lx: av[3], lz: az + 0.55 * u, yaw: 0, tur: 'avlu' }); }
+    return kapilar;
+  }
   /* ---------- kur ---------- */
-  const KURUCU = { ayasofya, sultanahmet, topkapi, suleymaniye, yenicami, galata, kizkulesi, dolmabahce, ciragan, ortakoy, beylerbeyi, kuleli, rumelihisari, anadoluhisari, haydarpasa,
+  const KURUCU = { camlica, camlicakule, ayasofya, sultanahmet, topkapi, suleymaniye, yenicami, galata, kizkulesi, dolmabahce, ciragan, ortakoy, beylerbeyi, kuleli, rumelihisari, anadoluhisari, haydarpasa,
     hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, mihrimah, semsipasa, nusretiye, kilicalipasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
-  const AD = { ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
+  const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
     for (const [id, y] of Object.entries(YER)) {
       const { g, kati, bayrak } = KURUCU[id]();
       const s = y.olcek;
+      let kapilar = null;
+      if (AD[id] === 'cami' && id !== 'camlica') try { kapilar = camiKapilari(g, kati, s, id); } catch (e) { console.warn('cami kapıları', id, e); }
       const dis = new THREE.Group(); dis.add(g); g.scale.setScalar(s); dis.position.set(y.x, y.taban, y.z); dis.rotation.y = y.aci;
+      if (kapilar) { const c = Math.cos(y.aci), sn = Math.sin(y.aci); I.CAMI_KAPI = I.CAMI_KAPI || []; for (const k of kapilar) I.CAMI_KAPI.push({ id, tur: k.tur, x: y.x + (k.lx * c + k.lz * sn) * s, z: y.z + (-k.lx * sn + k.lz * c) * s, y: y.taban, yaw: k.yaw + y.aci }); }
       const b = I.birlestir(dis); sahne.add(b);
       if (bayrak) I.bayrak = b.children.find((c) => c.material === bayrak.material);
       let yuk = 0;
