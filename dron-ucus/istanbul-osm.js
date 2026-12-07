@@ -64,7 +64,7 @@
      ===================================================================== */
   const IZ = [];   // { b, x0, z0, st, nx, nz, y }
   O.zeminKur = function (I_, sahne) {
-    I = I_; const V = coz(); GKAT = I.KADEME === 'tam' ? 1 : 0.45;
+    I = I_; const V = coz(); GKAT = I.KADEME === 'tam' ? 1 : 0.45; if (GN) GN.SINIR = I.KADEME === 'tam' ? 260000 : 90000;   // pencere ışığı tavanı: açılış hızlı, eski bilgisayar kasmasın
     const tam = I.KADEME === 'tam';
     const st = tam ? 1.25 : 2.5;
     for (const b of I.BOLGELER) {
@@ -270,7 +270,7 @@
         ucgen(B, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], ust, b[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1 - vA], [u1, 1], dr);
         ucgen(B, [a[0], y0, a[1]], [b[0], ust, b[1]], [a[0], ust, a[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1], [u0, 1], dr);
         // gece: bu duvardaki yanan pencereler (ışık noktası)
-        if (GN && bn.tur !== 7) { const nk = Math.max(1, Math.floor((ust - y0 - 0.15) / KAT)), np = Math.floor(L / 0.7), ol = (yali ? 0.5 : 0.24) * GKAT;
+        if (GN && bn.tur !== 7) { const nk = Math.max(1, Math.floor((ust - y0 - 0.15) / KAT)), np = Math.floor(L / 0.7), ol = (yali ? 0.35 : 0.08) * GKAT;
           for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = (j + 0.5) / np; GN.ekle('pencere', a[0] + dx * u + nx * 0.04, y0 + 0.2 + (k + 0.5) * KAT, a[1] + dz * u + nz * 0.04, GN.pencereRengi(rnd)); } }
       }
       // çatı
@@ -595,7 +595,7 @@
         const renk = cam ? CAM_RENK[(rnd() * CAM_RENK.length) | 0] : tur === 2 ? '#c9c6bf' : tur === 5 || tur === 6 ? '#e7dfcf' : KENT_RENK[(rnd() * KENT_RENK.length) | 0];
         b.l.push([x, y - 0.3, z, w, d, Hm + 0.3, aci, renk, cati && !kule]);
         if (GN) {   // gece: kutunun dört yüzünde yanan pencereler (uzaktan şehir ışıltısı)
-          const c = Math.cos(aci), sn = Math.sin(aci), nk = Math.max(1, Math.floor(Hm / KAT)), ol = (ufuk ? 0.09 : 0.16) * GKAT;
+          const c = Math.cos(aci), sn = Math.sin(aci), nk = Math.max(1, Math.floor(Hm / KAT)), ol = (ufuk ? 0.003 : 0.015) * GKAT;
           for (let f = 0; f < 4; f++) { const yanX = f < 2, L = yanX ? d : w, sg = f % 2 ? 1 : -1, np = Math.max(1, Math.floor(L * 2 / 0.9));
             for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = ((j + 0.5) / np - 0.5) * 2 * L * 0.5;
               const lx = yanX ? sg * (w * 0.5 + 0.04) : u, lz = yanX ? u : sg * (d * 0.5 + 0.04);

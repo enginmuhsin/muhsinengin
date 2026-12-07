@@ -20,7 +20,8 @@
   const VERI = {}; for (const t in TUR) VERI[t] = { p: [], c: [] };
   const _c = new THREE.Color();
   G.ekle = function (tur, x, y, z, renk) {
-    const v = VERI[tur]; if (!v) return;
+    const v = VERI[tur]; if (!v || !v.p) return;
+    if (tur === 'pencere' && v.p.length >= (G.SINIR || 260000) * 3) return;   // tavan: çok fazla nokta açılışı ve her kareyi yavaşlatır
     v.p.push(x, y, z);
     if (typeof renk === 'string') _c.set(renk); else _c.copy(renk);
     v.c.push(_c.r, _c.g, _c.b);
