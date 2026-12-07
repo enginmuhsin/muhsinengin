@@ -270,6 +270,43 @@
     for (let i = 0; i < 7; i++) { const s = 8 + i * 17, [x, z, yaw] = H.hatNokta(BI, s, (i % 2 ? 1 : -1) * 0.75), y = I.zemin(x, z).y; satici(x, z, y, yaw, i % 3 === 1 ? 'misir' : 'simit', BI); }
     koprubalikcilari(); halicBalikcilari(); balikEkmek();
     guvercinler(em[0] - 6, em[1] + 3, tam ? 140 : 60);
+    // ESNAF: İstiklal'de dükkân önleri (tente, vitrin tezgâhı, kapıda esnaf), Kapalıçarşı kapılarında tezgâhlar
+    const TEZ = [], TENTE = [], MAL = [], LAMBA = [];
+    const TENTE_R = ['#b8322a', '#1f6b4f', '#2c5aa0', '#d49a2a', '#7a2f55', '#3e3e46', '#c4552b'];
+    const MAL_R = ['#a8322b', '#c98b2b', '#2f5f8a', '#6f2a4e', '#d9c27a', '#3d6b3a', '#8a5a3a', '#e3dccb'];
+    const dukkan = (x, z, yaw, y, tur) => {   // yaw: insanın yüzü (caddeye bakar)
+      const fx = Math.cos(yaw), fz = -Math.sin(yaw), yx = -fz, yz = fx;
+      TENTE.push([x + fx * 0.1, y + 0.78, z + fz * 0.1, yaw, 0.45, 0.03, 0.6, sec(TENTE_R)]);   // ölçüler: [caddeye doğru, yükseklik, dükkân boyunca]
+      TEZ.push([x + fx * 0.22 + yx * 0.32, y, z + fz * 0.22 + yz * 0.32, yaw, 0.24, 0.26, 0.42, '#6b4a30']);
+      for (let i = 0; i < 4; i++) MAL.push([x + fx * (0.16 + (i % 2) * 0.1) + yx * (0.2 + (i >> 1) * 0.22), y + 0.27, z + fz * (0.16 + (i % 2) * 0.1) + yz * (0.2 + (i >> 1) * 0.22), yaw, 0.1, 0.07, 0.1, sec(MAL_R)]);
+      if (tur === 'lamba') for (let i = 0; i < 5; i++) LAMBA.push([x + yx * (-0.35 + i * 0.17) + fx * 0.05, y + 0.62 - (i % 2) * 0.06, z + yz * (-0.35 + i * 0.17) + fz * 0.05, sec(['#e0503a', '#3a7be0', '#e8b23a', '#3ab07a', '#b04ac0'])]);
+      if (tur === 'hali') TEZ.push([x - fx * 0.02 + yx * -0.36, y, z - fz * 0.02 + yz * -0.36, yaw, 0.06, 0.4, 0.55, sec(['#8f2a2a', '#7a3a1e', '#2a3f7a'])]);
+      H.ekle({ x: x + fx * 0.1 - yx * 0.1, y, z: z + fz * 0.1 - yz * 0.1, yaw, tip: 'duran', kadin: rnd() < 0.2, esnaf: true });
+    };
+    for (let sb = 6; sb < BI.L - 4; sb += tam ? 7 : 12) for (const yan of [-1, 1]) {
+      // dükkân önü: caddenin kenarı (İstiklal maket ölçeğinde yaklaşık 2,4 birim geniş); bina duvarına girerse içeri alınır
+      let x, z, yaw; for (const g of [1.05, 0.9, 0.75]) { [x, z, yaw] = H.hatNokta(BI, sb + (yan > 0 ? 3 : 0), yan * g); if (yurunur(x, z) != null) break; }
+      const y = I.zemin(x, z).y;
+      dukkan(x, z, yaw + (yan > 0 ? PI / 2 : -PI / 2), y, rnd() < 0.3 ? 'lamba' : 'vitrin');
+    }
+    const KC = window.IST_YAPILAR && IST_YAPILAR.YER.kapalicarsi;
+    if (KC) {
+      const s = KC.olcek, c = Math.cos(KC.aci), sn = Math.sin(KC.aci);
+      for (const [lx, lz] of [[0, -101], [0, 101], [-121, 0], [121, 0]]) {
+        const L = Math.hypot(lx, lz), ox = lx / L, oz = lz / L;
+        for (let i = -3; i <= 3; i++) {
+          if (i === 0) continue;   // kapının önü açık
+          const px = lx + ox * 4 + oz * i * 4.2, pz = lz + oz * 4 - ox * i * 4.2;   // kapının iki yanında, duvar boyunca
+          const x = KC.x + (px * c + pz * sn) * s, z = KC.z + (-px * sn + pz * c) * s, y = I.zemin(x, z).y;
+          const wx = ox * c + oz * sn, wz = -ox * sn + oz * c;   // dışarı bakış
+          dukkan(x, z, Math.atan2(-wz, wx), y, Math.abs(i) % 3 === 1 ? 'lamba' : Math.abs(i) % 3 === 2 ? 'hali' : 'vitrin');
+        }
+        // kapıdan girip çıkan alışverişçiler
+        const gx = KC.x + ((lx + ox * 7) * c + (lz + oz * 7) * sn) * s, gz = KC.z + (-(lx + ox * 7) * sn + (lz + oz * 7) * c) * s;
+        for (let i = 0; i < Math.round(6 * K) + 2; i++) { const x = gx + (rnd() - 0.5) * 3, z = gz + (rnd() - 0.5) * 3; if (yurunur(x, z) != null) H.ekle({ x, y: I.zemin(x, z).y, z, yaw: rnd() * PI * 2, tip: 'duran' }); }
+      }
+    }
+    H.ESNAF = { TEZ, TENTE, MAL, LAMBA };
     // tarihi camiler: kapıda görevli, harem kapısında kadınlar, selamlık önünde girip çıkan cemaat
     for (const k of I.CAMI_KAPI || []) {
       const dx = Math.sin(k.yaw), dz = Math.cos(k.yaw), yuz = Math.atan2(-dz, dx), yx = dz, yz = -dx;   // dışarı bakış ve kapıya paralel yön
@@ -302,6 +339,21 @@
       sahne.add(m1);
     }
     if (KUS.length) { H.kusM = new THREE.InstancedMesh(kusGeo(), mat(), KUS.length); H.kusM.frustumCulled = false; H.kusM.userData.dinamik = true; sahne.add(H.kusM); }
+    // esnaf tezgâhları, tenteler, mallar ve renkli lambalar (hareketsiz)
+    { const o = new THREE.Object3D(), cc = new THREE.Color(), kutuG = new THREE.BoxGeometry(1, 1, 1); kutuG.translate(0, 0.5, 0);
+      for (const [l, m] of [[H.ESNAF.TEZ, null], [H.ESNAF.TENTE, null], [H.ESNAF.MAL, null]]) {
+        if (!l.length) continue;
+        const im = new THREE.InstancedMesh(kutuG, new THREE.MeshStandardMaterial({ roughness: 0.8 }), l.length);
+        l.forEach(([x, y, z, yaw, w, h, d, r], i) => { o.position.set(x, y, z); o.rotation.set(0, yaw, l === H.ESNAF.TENTE ? -0.35 : 0, 'YXZ'); o.scale.set(w, h, d); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, cc.set(r).convertSRGBToLinear()); });
+        im.castShadow = l !== H.ESNAF.MAL; sahne.add(im);
+      }
+      if (H.ESNAF.LAMBA.length) {
+        const lm = new THREE.MeshStandardMaterial({ roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.35 }); lm.userData.gunduz = 0.35;
+        const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 8, 6), lm, H.ESNAF.LAMBA.length);
+        H.ESNAF.LAMBA.forEach(([x, y, z, r], i) => { o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.set(1, 1.2, 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, cc.set(r).convertSRGBToLinear()); });
+        sahne.add(im); if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([lm, 1.6]);
+      }
+    }
     H.sayi = () => KISI.length;
   };
   function dumanKur() {
