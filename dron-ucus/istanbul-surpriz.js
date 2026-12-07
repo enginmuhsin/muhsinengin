@@ -1,0 +1,146 @@
+/* =====================================================================
+   MAKET İSTANBUL — GİZLİ KEŞİFLER (Aralık 2026)
+   Duyurularda tek tek ilan edilmez; çocuklar uçarak kendileri bulsun.
+   • Gece Sultanahmet'in minareleri arasında haftanın mahyası yanar (ortak/mahya.js; yalnız onaylı sözler).
+   • Gece Kız Kulesi'nin feneri döner, ışık huzmesi Boğaz'ı tarar.
+   • Beyoğlu sırtlarında alçaktan uçan, 1453'te karadan yürütülen gemilerin izine rastlar.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const S = {};
+  const PI = Math.PI;
+  let I = null;
+  // cami.js'in mahya harf kalıbı: maket İstanbul açılınca ana betik CAMI'yi kapatmadan önce yakala
+  const CAMI0 = window.CAMI;
+
+  function donustur(y, lx, ly, lz) {   // simge yapının yerel koordinatı (gerçek m) → maket
+    const s = y.olcek, c = Math.cos(y.aci), sn = Math.sin(y.aci);
+    return [y.x + (lx * c + lz * sn) * s, y.taban + ly * s, y.z + (-lx * sn + lz * c) * s];
+  }
+
+  /* ---------- 1) Haftanın mahyası: Sultanahmet ---------- */
+  function mahyaKur(sahne) {
+    const Y = window.IST_YAPILAR && IST_YAPILAR.YER, M = window.MAHYA && MAHYA.aktif && MAHYA.aktif();
+    if (!Y || !Y.sultanahmet || !M || !CAMI0 || !CAMI0.mahyaNoktalari) return;
+    const y = Y.sultanahmet;
+    const sira = [[M.ust, 33, 64], [M.alt, 97, 58]];   // [söz, minare çiftinin z'si, minare boyu] (gerçek m)
+    const P = [], H = [];
+    for (const [metin, lz, mh] of sira) {
+      if (!metin) continue;
+      const { N, gen } = CAMI0.mahyaNoktalari(String(metin).normalize('NFC'));
+      const L = 66 - 10, dx = Math.min(L / gen, 0.9), dy = dx, x0 = -gen * dx / 2, ust = mh - 6;
+      for (const [c, r] of N) P.push(...donustur(y, x0 + c * dx, ust - r * dy, lz));
+      for (let i = 0; i <= 30; i++) { const t = i / 30, lx = -33 + 66 * t; H.push(...donustur(y, lx, ust + 1.2 - 2.5 * (1 - Math.pow(2 * t - 1, 2)), lz)); }
+    }
+    if (!P.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    const doku = CAMI0.ampulDokusu ? CAMI0.ampulDokusu() : null;
+    const boy = 0.9 * y.olcek * 1.4;
+    const ampul = new THREE.Points(g, new THREE.PointsMaterial({ map: doku, size: boy, sizeAttenuation: true, transparent: true, depthWrite: false, color: '#fff6dc', fog: false }));
+    const hale = new THREE.Points(g, new THREE.PointsMaterial({ map: doku, size: boy * 2.4, sizeAttenuation: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffc46a', fog: false }));
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(H, 3));
+    const halat = new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ color: '#3a332c', transparent: true, opacity: 0.5 }));
+    for (const o of [ampul, hale, halat]) { o.visible = false; sahne.add(o); if (I.ctx && I.ctx.GECE) I.ctx.GECE.nesne.push(o); }
+  }
+
+  /* ---------- 2) Kız Kulesi feneri ---------- */
+  let fener = null;
+  function fenerKur(sahne) {
+    const Y = window.IST_YAPILAR && IST_YAPILAR.YER; if (!Y || !Y.kizkulesi) return;
+    const y = Y.kizkulesi, [x, h, z] = donustur(y, 9, 19.3, 0);
+    const huzme = new THREE.Group(); huzme.position.set(x, h, z);
+    const g = new THREE.ConeGeometry(4, 60, 24, 1, true); g.translate(0, -30, 0); g.rotateZ(PI / 2);   // tepe fenerde, huzme +x yönünde
+    const m = new THREE.MeshBasicMaterial({ color: '#fff2c0', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    for (const a of [0, PI]) { const k = new THREE.Mesh(g, m); k.rotation.y = a; huzme.add(k); }
+    const kor = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshBasicMaterial({ color: '#fff6d0', fog: false })); huzme.add(kor);
+    huzme.visible = false; sahne.add(huzme);
+    if (I.ctx && I.ctx.GECE) I.ctx.GECE.nesne.push(huzme);
+    fener = huzme;
+  }
+
+  /* ---------- 3) 1453: gemiler karadan yürür ---------- */
+  // Dolmabahçe kıyısından Beyoğlu sırtlarını aşıp Kasımpaşa'dan Haliç'e (21–22 Nisan 1453 gecesi)
+  const YOL_LL = [[41.0382, 29.0004], [41.0393, 28.9958], [41.0398, 28.9905], [41.0392, 28.9858], [41.0380, 28.9805], [41.0365, 28.9752], [41.0352, 28.9712], [41.0340, 28.9672]];
+  let gemi = null;
+  const USTU = 4.2;   // bugünkü çatıların üstünden: geçmişin izi, yarı saydam altın ışıkla
+  function gemiGeo() {
+    // kadırga: uzun ince tekne, kıç ve baş yükseltisi, tek direk, latin yelken, iki yanda kürekler (köşe renkli tek geometri)
+    const par = [];
+    const ekle = (geo, renk, x, y, z, ry = 0, rz = 0) => { geo.rotateZ(rz); geo.rotateY(ry); geo.translate(x, y, z); const c = new THREE.Color(renk), n = geo.attributes.position.count, col = []; for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); par.push(geo.index ? geo.toNonIndexed() : geo); };
+    ekle(new THREE.BoxGeometry(3.4, 0.32, 0.55), '#6b4426', 0, 0.16, 0);
+    ekle(new THREE.ConeGeometry(0.28, 0.9, 4), '#6b4426', 2.1, 0.2, 0, 0, -PI / 2);
+    ekle(new THREE.BoxGeometry(0.5, 0.35, 0.5), '#7a4e2c', -1.6, 0.45, 0);
+    ekle(new THREE.CylinderGeometry(0.035, 0.045, 2.2, 6), '#4b3320', 0.3, 1.3, 0);
+    const yel = new THREE.BufferGeometry(); yel.setAttribute('position', new THREE.Float32BufferAttribute([-0.6, 0.5, 0, 1.6, 2.4, 0, 0.3, 2.3, 0, -0.6, 0.5, 0, 0.3, 2.3, 0, 1.6, 2.4, 0], 3)); yel.computeVertexNormals();
+    ekle(yel, '#efe6cf', 0, 0, 0.02);
+    for (let i = -5; i <= 5; i++) for (const s of [-1, 1]) ekle(new THREE.BoxGeometry(0.04, 0.04, 0.9), '#5a3a20', i * 0.26, 0.2, s * 0.6, 0, s * 0.25);
+    let n = 0; par.forEach((g) => (n += g.attributes.position.count));
+    const P = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
+    for (const g of par) { P.set(g.attributes.position.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
+    return g;
+  }
+  function gemilerKur(sahne) {
+    const yol = YOL_LL.map(([la, lo]) => I.P(la, lo));
+    const kum = [0]; for (let i = 1; i < yol.length; i++) kum.push(kum[i - 1] + Math.hypot(yol[i][0] - yol[i - 1][0], yol[i][1] - yol[i - 1][1]));
+    const N = 7;
+    const m = new THREE.InstancedMesh(gemiGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.78, emissive: '#c99a3a', emissiveIntensity: 0.55, depthWrite: false }), N);
+    m.frustumCulled = false; m.visible = false; sahne.add(m);
+    // kızaklar: yol boyunca yağlanmış kalaslar
+    const kalas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.06, 1.0), new THREE.MeshStandardMaterial({ color: '#9b7448', roughness: 0.6, emissive: '#a77a30', emissiveIntensity: 0.45, transparent: true, opacity: 0.7, depthWrite: false }), 400);
+    let k = 0; const o = new THREE.Object3D();
+    for (let d = 0; d < kum[kum.length - 1] && k < 400; d += 0.7, k++) {
+      const q = noktada(yol, kum, d); o.position.set(q.x, I.zemin(q.x, q.z).y + USTU - 0.12, q.z); o.rotation.set(0, q.yaw, 0); o.updateMatrix(); kalas.setMatrixAt(k, o.matrix);
+    }
+    kalas.count = k; kalas.visible = false; sahne.add(kalas);
+    const orta = yol[3];
+    gemi = { m, kalas, yol, kum, N, t: 0, acik: false, x: orta[0], z: orta[1] };
+    I.YER.gemiler1453 = { x: orta[0], z: orta[1], yuk: 8 };
+    I.KARTLAR.push({ id: 'gemiler1453', gizli: true, ad: 'Gemiler karadan yürüdü', yil: '1453', r: 22,
+      metin: 'Bizans, Haliç\'in ağzını kalın bir zincirle kapatmıştı. 21–22 Nisan 1453 gecesi Fatih Sultan Mehmed\'in donanmasından 70 kadar gemi, yağlanmış kalasların üstünde kızaklarla Dolmabahçe kıyısından Beyoğlu sırtlarını aşıp Kasımpaşa\'dan Haliç\'e indirildi. Şimdi altında uçtuğun yol, o gecenin yolu.',
+      benzetme: 'Kapı kilitliyse duvarın üstünden geçmek gibi: gemiler zinciri aşamadı, tepeyi aştı.',
+      soru: 'Bizans Haliç\'in ağzını neyle kapatmıştı?', siklar: ['Kalın bir zincirle', 'Bir taş köprüyle', 'Batık gemilerle'], dogru: 0 });
+  }
+  function noktada(yol, kum, d) {
+    let i = 0; while (i < kum.length - 2 && kum[i + 1] < d) i++;
+    const u = Math.max(0, Math.min(1, (d - kum[i]) / ((kum[i + 1] - kum[i]) || 1))), A = yol[i], B = yol[i + 1];
+    return { x: A[0] + (B[0] - A[0]) * u, z: A[1] + (B[1] - A[1]) * u, yaw: Math.atan2(-(B[1] - A[1]), B[0] - A[0]) };
+  }
+  const _o = new THREE.Object3D();
+  function gemiAdim(dt, p) {
+    if (!gemi) return;
+    // en yakın yol noktasına uzaklık: alçaktan (60 m maket altında) ve yakından geçen görür
+    let yakin = 1e9; for (const q of gemi.yol) yakin = Math.min(yakin, Math.hypot(p.x - q[0], p.z - q[1]));
+    const gor = yakin < 70 && p.y < 60;
+    if (gor && !gemi.acik) { gemi.acik = true; gemi.t = 0; }
+    if (!gor && gemi.acik && yakin > 110) gemi.acik = false;
+    gemi.m.visible = gemi.kalas.visible = gemi.acik;
+    if (!gemi.acik) return;
+    gemi.t += dt;
+    const L = gemi.kum[gemi.kum.length - 1];
+    for (let i = 0; i < gemi.N; i++) {
+      const d = ((gemi.t * 2.2 + i * L / gemi.N) % (L + 8)) - 4;
+      const q = noktada(gemi.yol, gemi.kum, Math.max(0, Math.min(L, d)));
+      const y = I.zemin(q.x, q.z).y + USTU;
+      const sol = Math.max(0.001, Math.min(1, (d + 4) / 4, (L + 4 - d) / 4));
+      _o.position.set(q.x, y, q.z); _o.rotation.set(0, q.yaw, Math.sin(gemi.t * 3 + i) * 0.03); _o.scale.setScalar(sol * 2.2); _o.updateMatrix();   // maket simge ölçeğinde (≈1:4)
+      gemi.m.setMatrixAt(i, _o.matrix);
+    }
+    gemi.m.instanceMatrix.needsUpdate = true;
+  }
+
+  S.kur = function (I_, sahne) {
+    I = I_;
+    try { mahyaKur(sahne); } catch (e) { console.warn('mahya', e); }
+    try { fenerKur(sahne); } catch (e) { console.warn('fener', e); }
+    try { gemilerKur(sahne); } catch (e) { console.warn('gemiler', e); }
+  };
+  let t = 0;
+  S.adim = function (dt, p) {
+    t += dt;
+    if (fener && fener.visible) fener.rotation.y = t * 0.9;
+    gemiAdim(dt, p);
+  };
+  S._gemi = () => gemi;
+  window.IST_SURPRIZ = S;
+})();

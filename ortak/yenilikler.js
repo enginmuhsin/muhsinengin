@@ -23,6 +23,36 @@
 
   var YENILIKLER = [
     {
+      id: 'haftanin-sorulari-2026-H50', tarih: '2026-12-07',
+      baslik: 'Haftanın Soruları: Köşegenleri boyalı tahtada kaleler ve Kenarortay değil, ama yarı',
+      metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Köşegenleri boyalı tahtada kaleler", geometride "Kenarortay değil, ama yarı" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 13 Aralık Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',
+      adres: 'https://masterclass.muhsinengin.com/hafta/', sayfalar: []
+    },
+    {
+      id: 'maket-istanbul', tarih: '2026-12-07',
+      baslik: 'Yeni harita: Maket İstanbul, Boğaz\'ı uçtan uca uç',
+      metin: 'Simülatörün menüsünde artık harita seçebilirsin. İlk şehir İstanbul: Sarayburnu\'ndan Karadeniz\'e kadar bütün Boğaz 1:10 ölçekli bir maket olarak uçulabiliyor. Boğaz yaşıyor: iskeleler arasında sefer yapan vapurlar, tankerler, konteyner gemileri, balıkçı tekneleri, yelkenliler ve vapurların peşindeki martılar. Bir vapurun güvertesine inersen seni de taşır! Üç Boğaz köprüsü, Haliç köprüleri, Galata ve Kız Kulesi, Ayasofya, Sultanahmet, Süleymaniye, Fatih, Yavuz Selim, Mihrimah Sultan, Selimiye Kışlası, Kapalıçarşı, Bozdoğan Kemeri, Hipodrom, Topkapı, Dolmabahçe, Küçüksu, Hidiv Kasrı, Yoros Kalesi, hisarlar ve fenerler seni bekliyor. Gece modunda şehrin pencereleri yanar. Bir yapıya yaklaşınca Kâşif kartı açılır: kim, ne zaman, neden yaptırdı; benzetmeli bir bilgi ve küçük bir soru. 37 kartın hepsini toplayan Boğaz\'ın kâşifi olur. Kıyılardaki ⚡ pedlere inersen batarya dolar; denize değme, dronlar yüzmez!',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
+      id: 'trafik-dikkat', tarih: '2026-12-07',
+      baslik: 'Yoldaki arabalar dronu görüyor',
+      metin: 'Caddelerde akan arabaların içinden artık geçilemiyor. Sürücüler dikkatli: şeritte önlerinde alçakta bir dron görürlerse fren yapıyor, yolu uzun süre kapatırsan korna çalıyorlar. Bir arabanın tavanına inersen seni taşıyor! Dron kaldırıma, meydana ve basamaklara indiğinde de artık zeminin üstünde duruyor.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/']
+    },
+    {
+      id: 'sehir-sesi', tarih: '2026-12-07',
+      baslik: 'Şehir artık sesli: trafik, kalabalık, kuşlar, korna',
+      metin: 'Simülatördeki şehrin artık kendi sesi var: caddelerden geçen arabalar, meydanda kalabalığın mırıltısı, parkta kuşlar ve arada bir korna. Bütün sesler tarayıcıda, kayıt kullanılmadan üretiliyor. Yükseldikçe ve şehirden uzaklaştıkça sesler azalıyor; akşam şehir sakinleşiyor. Ses düğmesi (açık, kısık, kapalı) şehir sesini de ayarlıyor.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
+      id: 'dron-sesi-yumusak', tarih: '2026-12-07',
+      baslik: 'Dron sesi yumuşadı, sessiz dron tasarlayabilirsin',
+      metin: 'Simülatördeki motor sesi daha yumuşak ve daha kısık. Ses düğmesi artık üç kademeli: açık, kısık, kapalı; seçimini hatırlar. Dron Lab\'da yeni "Hover gürültüsü" kartı tasarladığın dronun ne kadar ses çıkaracağını gösteriyor; simülatörde de dronun sesi buna göre değişiyor. İpucu: büyük ve yavaş dönen pervane daha sessizdir, tıpkı vızıldayan sineğe karşı süzülen kartal gibi. Denemek için yeni "Sessiz gezgin 8,5 inç" şablonuna bak.',
+      adres: '/dron-lab/', sayfalar: ['/dron-ucus/', '/dron-lab/', '/dron/']
+    },
+    {
       id: 'cami-canlandi', tarih: '2026-12-06',
       baslik: 'Osmaniye Camii artık yaşıyor: ezan vakitleri ve cemaat',
       metin: 'Simülatördeki camide beş vakit gerçek takvimle (Kahramankazan) hesaplanıyor; ezan vaktinde ezanın her cümlesi anlamıyla ekranda görünüyor. Ezan vaktinde cemaat gelir, saf tutar, imamla birlikte namaz kılar. Cuma günü öğle vaktinde hutbeyi de görebilirsin. Dron insanlara yaklaşamaz; içeriyi pencerelerden saygıyla izle.',

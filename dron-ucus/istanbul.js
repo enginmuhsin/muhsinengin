@@ -29,6 +29,21 @@
   const MX = 111320 * Math.cos(LAT0 * PI / 180) / I.OLCEK, MZ = 110950 / I.OLCEK;
   I.P = (lat, lon) => [(lon - LON0) * MX, -(lat - LAT0) * MZ];
   I.etkin = new URLSearchParams(location.search).get('harita') === 'istanbul';
+  // Ayrıntı kademesi: okul bilgisayarında 'tam', tablet ve dokunmatik tahtada 'hafif' (?kalite=tam|hafif ile seçilebilir)
+  {
+    const q = new URLSearchParams(location.search).get('kalite');
+    const dokunmatik = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    const zayif = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+    I.KADEME = q === 'tam' || q === 'hafif' ? q : dokunmatik || zayif ? 'hafif' : 'tam';
+  }
+  // Ayrıntılı bölgeler: OpenStreetMap'ten gerçek bina tabanları, sokaklar, parklar (istanbul-osm.js)
+  const BOLGE_LL = window.IST_BOLGELER || [   // [boylam0, boylam1, enlem0, enlem1, ad] (veri dosyası Boğaz şeritlerini de getirir)
+    [28.925, 28.99, 41.00, 41.03, 'Tarihi Yarımada ve Eminönü'],
+    [28.96, 28.99, 41.03, 41.04, 'Karaköy ve Galata'],
+    [28.99, 29.04, 41.02, 41.06, 'Beşiktaş, Ortaköy ve Üsküdar'],
+  ];
+  I.BOLGELER = [];
+  I.bolgede = (x, z) => { for (const b of I.BOLGELER) if (x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1) return b; return null; };
 
   /* ---------- kıyı çizgileri (enlem, boylam), güneyden kuzeye ---------- */
   // Avrupa yakası: Marmara kıyısı → Sarayburnu → (Haliç ağzı atlanır) → Karaköy → Boğaz → Rumeli Feneri → Karadeniz
@@ -73,22 +88,89 @@
 
   /* ---------- poligonlar ve kıyı kenarları (maket metresi) ---------- */
   const KUTU = { lat0: 40.972, lat1: 41.258, lon0: 28.925, lon1: 29.195 };
+  I.KUTU = KUTU;
   const p = (a) => I.P(a[0], a[1]);
-  let DENIZ = [], HALIC = [], KENAR = [];   // KENAR: kıyı doğru parçaları [x0, z0, x1, z1]
+  let DENIZ = [], HALIC = [], KENAR = [], ADALAR = [];   // KENAR: kıyı doğru parçaları [x0, z0, x1, z1]
+  // Gerçek kıyı (istanbul-kiyi.js, OpenStreetMap): varsa elle çizilen kıyının yerine geçer
+  const OSM_KIYI = window.IST_KIYI && window.IST_KIYI.length >= 2 ? window.IST_KIYI : null;
+  I.gercekKiyi = !!OSM_KIYI;
+  I.LL = (x, z) => [LAT0 - z / MZ, LON0 + x / MX];   // maket → enlem, boylam
   function poligonlar() {
-    const av = [], kiy = [[]];
-    for (const a of AVRUPA) { if (a === '|') { kiy.push([]); continue; } const q = p(a); av.push(q); kiy[kiy.length - 1].push(q); }
-    const as = ASYA.map(p);
-    kiy.push(as);
-    // deniz: Avrupa kıyısı (güney→kuzey), haritanın üst kenarı, Asya kıyısı (kuzey→güney), alt kenar
-    DENIZ = [p([KUTU.lat0, KUTU.lon0]), ...av, p([KUTU.lat1, KUTU.lon0]), p([KUTU.lat1, KUTU.lon1]), ...as.slice().reverse(), p([KUTU.lat0, 29.0300]), p([KUTU.lat0, KUTU.lon0])];
-    const g = HALIC_G.map(p), k = HALIC_K.map(p);
-    // ağız tarafı biraz denize taşar: Haliç ile deniz arasında boşluk kalmasın
-    const ag = [p([41.0190, 28.9790]), p([41.0205, 28.9785])];
-    HALIC = [ag[0], ...g, ...k.slice().reverse(), ag[1]];
-    kiy.push(g, k);
-    KENAR = [];
-    for (const c of kiy) for (let i = 0; i + 1 < c.length; i++) KENAR.push([c[i][0], c[i][1], c[i + 1][0], c[i + 1][1]]);
+    if (OSM_KIYI) {
+      const av = OSM_KIYI[0], as = OSM_KIYI[1];
+      let zMin = 1e9, zMax = -1e9;
+      for (const c of OSM_KIYI) for (const q of c) { if (q[1] < zMin) zMin = q[1]; if (q[1] > zMax) zMax = q[1]; }
+      zMin -= 300; zMax += 300;
+      // deniz: Avrupa (Marmara → Haliç → Boğaz → Karadeniz), üst kenar, Asya (Karadeniz → Marmara), alt kenar
+      DENIZ = [...av, [av[av.length - 1][0], zMin], [as[0][0], zMin], ...as, [as[as.length - 1][0], zMax], [av[0][0], zMax]];
+      HALIC = [];
+      ADALAR = OSM_KIYI.slice(2);
+      KENAR = [];
+      for (const c of OSM_KIYI) for (let i = 0; i + 1 < c.length; i++) KENAR.push([c[i][0], c[i][1], c[i + 1][0], c[i + 1][1]]);
+      for (const c of ADALAR) KENAR.push([c[c.length - 1][0], c[c.length - 1][1], c[0][0], c[0][1]]);
+      I.KIYI_ZINCIR = OSM_KIYI; I.DENIZ_POL = DENIZ;
+      // eski yardımcılar (trafik, yalılar) için kıyıların enlem-boylam hâli (≈20 m sadeleştirilmiş)
+      const ll = (c) => sade(c, 2).map((q) => I.LL(q[0], q[1]));
+      AVRUPA.length = 0; AVRUPA.push(...ll(av)); ASYA.length = 0; ASYA.push(...ll(as).reverse());
+      HALIC_G.length = 0; HALIC_K.length = 0;
+    } else {
+      const av = [], kiy = [[]];
+      for (const a of AVRUPA) { if (a === '|') { kiy.push([]); continue; } const q = p(a); av.push(q); kiy[kiy.length - 1].push(q); }
+      const as = ASYA.map(p);
+      kiy.push(as);
+      // deniz: Avrupa kıyısı (güney→kuzey), haritanın üst kenarı, Asya kıyısı (kuzey→güney), alt kenar
+      DENIZ = [p([KUTU.lat0, KUTU.lon0]), ...av, p([KUTU.lat1, KUTU.lon0]), p([KUTU.lat1, KUTU.lon1]), ...as.slice().reverse(), p([KUTU.lat0, 29.0300]), p([KUTU.lat0, KUTU.lon0])];
+      const g = HALIC_G.map(p), k = HALIC_K.map(p);
+      // ağız tarafı biraz denize taşar: Haliç ile deniz arasında boşluk kalmasın
+      const ag = [p([41.0190, 28.9790]), p([41.0205, 28.9785])];
+      HALIC = [ag[0], ...g, ...k.slice().reverse(), ag[1]];
+      kiy.push(g, k);
+      KENAR = [];
+      for (const c of kiy) for (let i = 0; i + 1 < c.length; i++) KENAR.push([c[i][0], c[i][1], c[i + 1][0], c[i + 1][1]]);
+    }
+    dizinKur();
+  }
+  function sade(c, tol) {   // Douglas–Peucker
+    if (c.length < 3) return c.slice();
+    const tut = new Uint8Array(c.length); tut[0] = tut[c.length - 1] = 1;
+    const yig = [[0, c.length - 1]];
+    while (yig.length) {
+      const [a, b] = yig.pop(); const A = c[a], B = c[b], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) || 1e-9;
+      let en = -1, ei = 0;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((c[i][0] - A[0]) * dz - (c[i][1] - A[1]) * dx) / L; if (d > en) { en = d; ei = i; } }
+      if (en > tol) { tut[ei] = 1; yig.push([a, ei], [ei, b]); }
+    }
+    return c.filter((q, i) => tut[i]);
+  }
+  I.sade = sade;
+  // hız dizinleri: deniz poligonunun kenarları z şeritlerinde, kıyı kenarları 16 m'lik hücrelerde
+  const SERIT_H = 8, HUCRE = 16;
+  let SERITLER = null, SERIT_Z0 = 0, KIYI_IZ = null;
+  function dizinKur() {
+    const pols = [DENIZ, HALIC, ...ADALAR].filter((q) => q.length > 2);
+    let z0 = 1e9, z1 = -1e9;
+    for (const pol of pols) for (const q of pol) { if (q[1] < z0) z0 = q[1]; if (q[1] > z1) z1 = q[1]; }
+    SERIT_Z0 = z0; const n = Math.ceil((z1 - z0) / SERIT_H) + 1;
+    SERITLER = pols.map(() => Array.from({ length: n }, () => []));
+    pols.forEach((pol, pi) => {
+      for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) {
+        const a = pol[j], b = pol[i], s0 = Math.floor((Math.min(a[1], b[1]) - z0) / SERIT_H), s1 = Math.floor((Math.max(a[1], b[1]) - z0) / SERIT_H);
+        for (let s = s0; s <= s1; s++) SERITLER[pi][s].push([a[0], a[1], b[0], b[1]]);
+      }
+    });
+    I._pols = pols;
+    KIYI_IZ = new Map();
+    KENAR.forEach((e, ei) => {
+      const i0 = Math.floor(Math.min(e[0], e[2]) / HUCRE), i1 = Math.floor(Math.max(e[0], e[2]) / HUCRE);
+      const j0 = Math.floor(Math.min(e[1], e[3]) / HUCRE), j1 = Math.floor(Math.max(e[1], e[3]) / HUCRE);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * 100003 + j; let l = KIYI_IZ.get(k); if (!l) KIYI_IZ.set(k, l = []); l.push(ei); }
+    });
+  }
+  function icindeHizli(pi, x, z) {
+    const s = Math.floor((z - SERIT_Z0) / SERIT_H), L = SERITLER[pi][s]; if (!L) return false;
+    let ic = false;
+    for (const e of L) if ((e[1] > z) !== (e[3] > z) && x < (e[2] - e[0]) * (z - e[1]) / (e[3] - e[1]) + e[0]) ic = !ic;
+    return ic;
   }
   function icinde(pol, x, z) {
     let ic = false;
@@ -98,8 +180,34 @@
     }
     return ic;
   }
-  I.suMu = (x, z) => icinde(DENIZ, x, z) || icinde(HALIC, x, z);
+  I.suMu = (x, z) => {
+    if (!SERITLER) return icinde(DENIZ, x, z) || icinde(HALIC, x, z);
+    if (icindeHizli(0, x, z)) { for (let k = I._pols.length - ADALAR.length; k < I._pols.length; k++) if (icindeHizli(k, x, z)) return false; return true; }
+    return HALIC.length > 2 && icindeHizli(1, x, z);
+  };
+  // en yakın kıyı kenarı: hücreleri halka halka tara (en çok 320 m; daha uzaksa 320 döner)
+  function enYakinKenar(x, z, sinir = 320) {
+    const ci = Math.floor(x / HUCRE), cj = Math.floor(z / HUCRE);
+    let e2 = sinir * sinir, en = -1, et = 0;
+    const R = Math.ceil(sinir / HUCRE);
+    const gor = new Set();
+    for (let r = 0; r <= R; r++) {
+      if (en >= 0 && (r - 1) * HUCRE > Math.sqrt(e2)) break;
+      for (let i = ci - r; i <= ci + r; i++) for (let j = cj - r; j <= cj + r; j++) {
+        if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+        const l = KIYI_IZ.get(i * 100003 + j); if (!l) continue;
+        for (const ei of l) {
+          if (gor.has(ei)) continue; gor.add(ei);
+          const s = KENAR[ei], dx = s[2] - s[0], dz = s[3] - s[1], L = dx * dx + dz * dz;
+          let t = ((x - s[0]) * dx + (z - s[1]) * dz) / (L || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const ex = x - s[0] - t * dx, ez = z - s[1] - t * dz, d = ex * ex + ez * ez; if (d < e2) { e2 = d; en = ei; et = t; }
+        }
+      }
+    }
+    return { d: Math.sqrt(e2), ei: en, t: et };
+  }
   function kiyiUzak(x, z) {   // en yakın kıyıya uzaklık (maket m)
+    if (KIYI_IZ) return enYakinKenar(x, z).d;
     let e = 1e9;
     for (const s of KENAR) {
       const dx = s[2] - s[0], dz = s[3] - s[1], L = dx * dx + dz * dz;
@@ -112,7 +220,11 @@
   // en yakın kıyı noktası, kıyının yönü (tx, tz) ve denize bakan normal (nx, nz)
   I.kiyiNokta = function (x, z) {
     let e = 1e18, en = null;
-    for (const s of KENAR) {
+    if (KIYI_IZ) {
+      const r = enYakinKenar(x, z, 2000);
+      if (r.ei >= 0) { const s = KENAR[r.ei], dx = s[2] - s[0], dz = s[3] - s[1], l = Math.hypot(dx, dz) || 1; en = { x: s[0] + r.t * dx, z: s[1] + r.t * dz, tx: dx / l, tz: dz / l }; }
+    }
+    if (!en) for (const s of KENAR) {
       const dx = s[2] - s[0], dz = s[3] - s[1], L = dx * dx + dz * dz;
       let t = ((x - s[0]) * dx + (z - s[1]) * dz) / (L || 1); t = t < 0 ? 0 : t > 1 ? 1 : t;
       const qx = s[0] + t * dx, qz = s[1] + t * dz, d = (x - qx) ** 2 + (z - qz) ** 2;
@@ -170,14 +282,17 @@
   }
   // düzlükler: yapıların oturduğu yerler [x, z, iç yarıçap, dış yarıçap, yükseklik]
   const DUZ = [];
+  I.yukseklik = (x, z, su, d) => yukseklik(x, z, su, d);
   I.dogalYuk = (x, z) => yukseklik(x, z, I.suMu(x, z), kiyiUzak(x, z), true);
   I.duzle = (x, z, ic, dis, y) => DUZ.push([x, z, ic, dis, y]);
 
   /* ---------- yükseklik ızgarası ---------- */
   const H = { x0: 0, z0: 0, adim: 5, nx: 0, nz: 0, y: null, d: null, su: null };
   // çizilen arazi ızgarası (10 m): zemin yüksekliği de aynı ızgaradan okunur, dron arazinin içine gömülmesin
-  const AD = 2;
-  I.zemin = function (x, z) {   // bilinear; deniz = 0 ('deniz')
+  let AD = 2;
+  I.zemin = function (x, z, yy) {   // bilinear; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
+    if (I.yerAlti) { const r = I.yerAlti(x, z, yy); if (r) return r; }
+    if (I.bolgeZemin) { const b = I.bolgeZemin(x, z); if (b) return b; }
     const fx = (x - H.x0) / (H.adim * AD), fz = (z - H.z0) / (H.adim * AD);
     if (fx < 0 || fz < 0 || fx >= (H.nx - 1) / AD - 1 || fz >= (H.nz - 1) / AD - 1) return { y: 0, su: true };
     const i = (fx | 0) * AD, j = (fz | 0) * AD, u = fx - (fx | 0), v = fz - (fz | 0), n = H.nx;
@@ -232,6 +347,12 @@
   function araziKur(sahne) {
     const a = I.P(KUTU.lat1, KUTU.lon0), b = I.P(KUTU.lat0, KUTU.lon1);
     H.x0 = a[0]; H.z0 = a[1]; H.nx = Math.ceil((b[0] - a[0]) / H.adim) + 1; H.nz = Math.ceil((b[1] - a[1]) / H.adim) + 1;
+    AD = I.KADEME === 'tam' ? 1 : 2;   // çizilen arazi: tam kademede 5 m'lik, hafifte 10 m'lik ızgara
+    // ayrıntılı bölgeler çizim ızgarasına oturtulur (kenarlarda boşluk ya da çakışma kalmasın)
+    for (const b of I.BOLGELER) {
+      const A = H.adim * 2, sn = (v, o) => o + Math.round((v - o) / A) * A;
+      b.x0 = sn(b.x0, H.x0); b.x1 = sn(b.x1, H.x0); b.z0 = sn(b.z0, H.z0); b.z1 = sn(b.z1, H.z0);
+    }
     const N = H.nx * H.nz; H.y = new Float32Array(N); H.d = new Float32Array(N); H.su = new Uint8Array(N);
     // kıyı uzaklığı: önce kaba ızgara (her 4. nokta), sonra kıyıya yakın yerlerde tam hesap
     for (let j = 0; j < H.nz; j++) for (let i = 0; i < H.nx; i++) {
@@ -254,23 +375,36 @@
     const ad = AD, gx = Math.floor((H.nx - 1) / ad) + 1, gz = Math.floor((H.nz - 1) / ad) + 1;
     const pos = new Float32Array(gx * gz * 3), renk = new Float32Array(gx * gz * 3), idx = [];
     const c = new THREE.Color();
+    // gerçek harita dokusu (istanbul-harita.webp: OSM orman, park, yol; 1 piksel = 10 m)
+    const SEHIR = !!(window.IST_OSM && IST_OSM.sehirHazir && IST_OSM.sehirHazir());
+    if (SEHIR) I.HARITA_DOKU = { x0: a[0], z0: a[1], x1: a[0] + Math.ceil(b[0] - a[0]), z1: a[1] + Math.ceil(b[1] - a[1]) };
+    const uvs = SEHIR ? new Float32Array(gx * gz * 2) : null;
     for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) {
       const k = (j * ad) * H.nx + i * ad, x = H.x0 + i * ad * H.adim, z = H.z0 + j * ad * H.adim, y = H.y[k], v = j * gx + i;
       pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
       const d = H.d[k] * I.OLCEK, ky = kentYogun(x, z), orman = ormanMi(x, z, H.d[k]);
+      if (uvs) { const T = I.HARITA_DOKU; uvs[v * 2] = (x - T.x0) / (T.x1 - T.x0); uvs[v * 2 + 1] = 1 - (z - T.z0) / (T.z1 - T.z0); }
       if (H.su[k]) c.set('#2e5b6e');
+      else if (uvs) c.set(d < 25 ? '#ece6da' : '#ffffff');   // renk dokudan gelir
       else if (d < 25) c.set('#b9b2a3');                        // rıhtım, sahil yolu
       else if (orman) c.setRGB(0.20 + 0.04 * Math.sin(x * 0.2), 0.36 + 0.05 * Math.sin(z * 0.17), 0.18);
       else if (ky > 0.15) c.setRGB(0.58 + 0.04 * Math.sin(x * 0.7), 0.56, 0.52);   // kent dokusu: sokaklar, avlular
       else c.setRGB(0.42, 0.55, 0.30);
       c.convertSRGBToLinear(); renk.set([c.r, c.g, c.b], v * 3);   // köşe renkleri doğrusal uzayda
-      if (i < gx - 1 && j < gz - 1) idx.push(v, v + gx, v + 1, v + 1, v + gx, v + gx + 1);
+      if (i < gx - 1 && j < gz - 1 && !I.bolgede(x + ad * H.adim / 2, z + ad * H.adim / 2)) idx.push(v, v + gx, v + 1, v + 1, v + gx, v + gx + 1);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(renk, 3));
+    if (uvs) g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     g.setIndex(idx); g.computeVertexNormals();
-    const arazi = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    const araziM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+    if (uvs) {
+      araziM.color.set('#cdc6b8');   // doku yüklenene kadar kent rengi
+      new THREE.TextureLoader().load('istanbul-harita.webp', (t) => { t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; araziM.map = t; araziM.color.set('#ffffff'); araziM.needsUpdate = true; });
+    }
+    const arazi = new THREE.Mesh(g, araziM);
     arazi.receiveShadow = true; sahne.add(arazi);
+    if (I.BOLGELER.length) IST_OSM.zeminKur(I, sahne);   // ayrıntılı bölgelerin ince arazisi ve sokak dokusu
     // deniz: hafif dalgalı doku, yarı mat
     const dc = document.createElement('canvas'); dc.width = dc.height = 256; const x = dc.getContext('2d');
     x.fillStyle = '#3f7f96'; x.fillRect(0, 0, 256, 256);
@@ -280,6 +414,7 @@
     deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
     I.denizDoku = dd;
     // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
+    if (SEHIR) { IST_OSM.ufukKur(I, sahne, { x0: a[0], x1: b[0], z0: a[1], z1: b[1] }); return; }   // ufukta dağ değil metropol
     const ufukM = I.malz('#7d93a6', { flatShading: true });
     for (let i = 0; i < 18; i++) {
       const t = i / 18, yan = i % 2 ? b[0] + 500 : a[0] - 500, z = a[1] + (b[1] - a[1]) * t;
@@ -313,11 +448,23 @@
   parkEkle(41.1050, 29.0770, 35);   // Mihrabat Korusu
 
   /* ---------- kent dokusu: binalar, yalılar, ağaçlar ---------- */
-  const BOS = [];   // [x, z, yarıçap]: simge yapıların çevresi (bina dikilmez)
-  I.bosBirak = (x, z, r) => BOS.push([x, z, r]);
+  // boş bırakılacak daireler (simge yapı çevresi, köprü ayakları, yollar): 20 m'lik ızgarada tutulur, sorgu hızlı kalır
+  const BOS_IZ = new Map(), BOS_H = 20;
+  I.bosBirak = (x, z, r) => {
+    const q = [x, z, r];
+    for (let i = Math.floor((x - r) / BOS_H); i <= Math.floor((x + r) / BOS_H); i++) for (let j = Math.floor((z - r) / BOS_H); j <= Math.floor((z + r) / BOS_H); j++) {
+      const k = i * 100003 + j; let l = BOS_IZ.get(k); if (!l) BOS_IZ.set(k, l = []); l.push(q);
+    }
+  };
+  I.bosMu = (x, z, k = 1) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] * k); };
   const EVLER = [];  // çarpışma: { x0, x1, z0, z1, y0, ust }
   const AGACLAR = [];
   function kentKur(sahne) {
+    if (window.IST_OSM && IST_OSM.sehirHazir && IST_OSM.sehirHazir()) {
+      IST_OSM.sehirKur(I, sahne, EVLER);   // gerçek konumlu binalar, camiler, gökdelenler; ufuk silueti
+      agaclarKur(sahne);
+      return;
+    }
     const kat = (I.YAPI / I.OLCEK) * 3.1 * 4;   // bir kat ≈ 3,1 m (gerçek) × ölçek ... maket
     const bloklar = [];
     const ADIM = 11;
@@ -326,8 +473,9 @@
       const d = I.uzak(jx, jz) * I.OLCEK; if (d < 35) continue;
       const zy = I.zemin(jx, jz); if (zy.su) continue;
       const ky = kentYogun(jx, jz); if (rnd() > ky) continue;
+      if (I.bolgede(jx, jz)) continue;   // ayrıntılı bölgede gerçek binalar var
       if (ormanMi(jx, jz, d / I.OLCEK)) continue;
-      if (BOS.some((q) => Math.hypot(jx - q[0], jz - q[1]) < q[2])) continue;
+      if (I.bosMu(jx, jz)) continue;
       if (Math.hypot(jx, jz) < 30) continue;   // başlangıç pedi
       // eğim: tepenin yamacında temel gömülür
       const y0 = Math.min(zy.y, I.zemin(jx + 3, jz).y, I.zemin(jx - 3, jz).y, I.zemin(jx, jz + 3).y, I.zemin(jx, jz - 3).y) - 0.3;
@@ -406,6 +554,7 @@
     });
     I.mahalleCamiSayisi = n; I.mahalleCamiler = camiler;
   }
+  I.pencereDoku = () => pencereDoku(); I.pencereIsik = () => pencereIsik();
   function pencereDoku() {
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64);
@@ -432,7 +581,7 @@
           const px = a[0] + tx * s, pz = a[1] + tz * s;
           if (I.suMu(px + nx * 6, pz + nz * 6)) { nx = -nx; nz = -nz; }
           const x = px + nx * 4.2, z = pz + nz * 4.2;
-          if (I.suMu(x, z) || BOS.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2])) continue;
+          if (I.suMu(x, z) || I.bosMu(x, z) || I.bolgede(x, z)) continue;
           yer.push({ x, z, aci: Math.atan2(nx, nz), w: 4.5 + rnd() * 3, d: 3.2 + rnd() * 1.4, h: 1.6 + ((rnd() * 2) | 0) * 0.8 });
         }
       }
@@ -469,9 +618,11 @@
       const x = H.x0 + rnd() * H.nx * H.adim, z = H.z0 + rnd() * H.nz * H.adim;
       const zy = I.zemin(x, z); if (zy.su) continue;
       const d = I.uzak(x, z); if (d * I.OLCEK < 30) continue;
-      const orman = ormanMi(x, z, d), ky = kentYogun(x, z);
+      let orman, ky;
+      if (I.HARITA_DOKU) { const mk = IST_OSM.maske(x, z); orman = mk === 2; ky = mk === 1 ? 0.55 : 1.15; }
+      else { orman = ormanMi(x, z, d); ky = kentYogun(x, z); }
       if (!orman && rnd() > 0.08 + (1 - ky) * 0.35) continue;
-      if (BOS.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] * 0.8) || Math.hypot(x, z) < 14) continue;
+      if (I.bosMu(x, z, 0.8) || Math.hypot(x, z) < 14 || I.bolgede(x, z)) continue;
       yer.push({ x, z, y: zy.y, s: 0.8 + rnd() * 0.9, kozalak: rnd() < 0.35 });
     }
     const n = yer.length;
@@ -758,18 +909,30 @@
     ctx.isikMalz = new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.05 }); ctx.isikMalz.userData.gunduz = 0.05;
     if (ctx.GECE) ctx.GECE.malz.push([ctx.isikMalz, 2.5]);
     poligonlar();
+    if (window.IST_OSM && IST_OSM.hazir() && OSM_KIYI) {
+      I.BOLGELER = BOLGE_LL.map(([lo0, lo1, la0, la1, ad]) => { const a = I.P(la1, lo0), b = I.P(la0, lo1); return { x0: a[0], z0: a[1], x1: b[0], z1: b[1], ad }; });
+      I.BOLGELER[0].x0 = Math.max(I.BOLGELER[0].x0, I.P(41, KUTU.lon0)[0] + 20);   // haritanın batı kenarı
+    }
     const Y = window.IST_YAPILAR;
     if (Y) Y.yerAyir(I);            // yapıların yerleri: düzlük ve boş alan
+    if (window.IST_IC) IST_IC.yerAyir(I);   // içine girilebilen yapılar: yer altı sarnıcının ağzı
     pedlerKur(sahne);               // ped düzlüklerini de arazi kurulmadan önce kaydet
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
     if (Y) Y.kur(I, sahne, KUTULAR);
+    I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };
+    if (window.IST_TRAFIK) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
     kentKur(sahne);
+    if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
+    if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
+    if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
+    if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
       const y = I.YER[k.id]; if (!y) continue;
       k.x = y.x; k.z = y.z; k.yuk = y.yuk || 15;
+      if (k.gizli) continue;
       const e = etiketYap(k.ad); e.position.set(y.x, y.yuk + 4, y.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
     }
     I.yakinlar = [];   // dronun çevresindeki ev ve ağaçlar (ana betiğin çarpışma dizilerine eklenir)
@@ -781,28 +944,33 @@
   I.adim = function (dt, p, KUTULAR, agaclar, ucusta) {
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
+    if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
+    if (I.BOLGELER.length) IST_OSM.adim(dt, p);
+    if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
+    if (window.IST_IC) IST_IC.adim(dt, p);
     yakT -= dt;
     if (yakT <= 0) {
       yakT = 0.2;
       for (let i = KUTULAR.length - 1; i >= 0; i--) if (KUTULAR[i].gecici) KUTULAR.splice(i, 1);
       for (const e of EVLER) if (e.x1 > p.x - 40 && e.x0 < p.x + 40 && e.z1 > p.z - 40 && e.z0 < p.z + 40) KUTULAR.push(Object.assign({ gecici: true }, e));
       agaclar.length = 0;
-      for (const a of AGACLAR) if (Math.abs(a.x - p.x) < 30 && Math.abs(a.z - p.z) < 30) agaclar.push(a);
+      if (!(window.IST_IC && IST_IC.yerAltinda(p))) for (const a of AGACLAR) if (Math.abs(a.x - p.x) < 30 && Math.abs(a.z - p.z) < 30) agaclar.push(a);
     }
     // etiketler: 220 m içinde görünür, uzaklıkla ölçeklenir
+    const iceride = !!(window.IST_IC && IST_IC.icMekan(p));   // iç mekânda isim etiketleri gizlenir
     for (const { e, k } of ETIKET) {
       const d = Math.hypot(p.x - k.x, p.z - k.z);
-      e.visible = d < 260;
+      e.visible = d < 260 && !iceride;
       if (e.visible) { const s = Math.max(2.2, d * 0.045); e.scale.set(s * e.userData.oran * 0.45, s * 0.45, 1); }
     }
     if (!ucusta) { if (acikKart) kartKapat(); return; }
     // kart: yarıçapın içine girince açılır, 1,6 katı dışına çıkınca kapanır
     if (acikKart) {
-      if (Math.hypot(p.x - acikKart.x, p.z - acikKart.z) > acikKart.r * 1.6) { delete kapatilan[acikKart.id]; kartKapat(); }
+      if (acikKart.kosul ? !acikKart.kosul(p, true) : Math.hypot(p.x - acikKart.x, p.z - acikKart.z) > acikKart.r * 1.6) { delete kapatilan[acikKart.id]; kartKapat(); }
     } else {
       for (const k of I.KARTLAR) {
-        if (k.x == null || kapatilan[k.id]) { if (k.x != null && kapatilan[k.id] && Math.hypot(p.x - k.x, p.z - k.z) > k.r * 1.6) delete kapatilan[k.id]; continue; }
-        if (Math.hypot(p.x - k.x, p.z - k.z) < k.r && p.y < k.yuk + 60) { kartAc(k); break; }
+        if (k.x == null || kapatilan[k.id]) { if (k.x != null && kapatilan[k.id] && (k.kosul ? !k.kosul(p, true) : Math.hypot(p.x - k.x, p.z - k.z) > k.r * 1.6)) delete kapatilan[k.id]; continue; }
+        if (k.kosul ? k.kosul(p) : Math.hypot(p.x - k.x, p.z - k.z) < k.r && p.y < k.yuk + 60) { kartAc(k); break; }
       }
     }
   };
@@ -811,9 +979,10 @@
     for (const q of I.PEDLER) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r && p.y < q.y + 0.8) return q;
     return null;
   };
+  I.anaKartSayisi = () => I.KARTLAR.filter((k) => !k.gizli).length;   // gizli (sürpriz) kartlar sayılmaz
   I.enYakinKart = function (p) {   // görev paneli: henüz görülmemiş en yakın yer
     let en = null;
-    for (const k of I.KARTLAR) { if (k.x == null || (I.toplanan[k.id] && I.toplanan[k.id].gordu)) continue; const d = Math.hypot(p.x - k.x, p.z - k.z); if (!en || d < en.d) en = { k, d }; }
+    for (const k of I.KARTLAR) { if (k.gizli || k.x == null || (I.toplanan[k.id] && I.toplanan[k.id].gordu)) continue; const d = Math.hypot(p.x - k.x, p.z - k.z); if (!en || d < en.d) en = { k, d }; }
     return en;
   };
   I.yon = function (dx, dz) {   // 8 yön (x doğu, z güney)
@@ -834,23 +1003,23 @@
       if (typeof uc === 'undefined' || !uc) return; const u = uc;
       if (g.onceki) g.mesafe += Math.hypot(u.poz.x - g.onceki.x, u.poz.z - g.onceki.z);
       g.onceki = { x: u.poz.x, z: u.poz.z };
-      const n = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
-      if (n >= I.KARTLAR.length && !g.tamam) { g.tamam = true; setTimeout(() => { if (gorevD === g && !g.bitti) bitir(true); }, 1500); }
+      const n = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
+      if (n >= I.anaKartSayisi() && !g.tamam) { g.tamam = true; setTimeout(() => { if (gorevD === g && !g.bitti) bitir(true); }, 1500); }
     },
     hud(g) {
-      const u = typeof uc !== 'undefined' ? uc : null; const n = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
-      const yil = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
+      const u = typeof uc !== 'undefined' ? uc : null; const n = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
+      const yil = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
       const en = u ? I.enYakinKart(u.poz) : null;
       const ped = u && I.pedde(u.poz);
       const hedef = ped && u.yerde ? `${ped.ad} şarj pedindesin: batarya doluyor.` : en ? `En yakın keşfedilmemiş yer: <b>${en.k.ad}</b>, ${say(en.d * I.OLCEK / 1000, 1)} km (maket ${say(en.d)} m) ${I.yon(en.k.x - u.poz.x, en.k.z - u.poz.z)}.` : 'Bütün kartları topladın!';
-      return { hedef, ek: `Kâşif kartı <b>${n}/${I.KARTLAR.length}</b> · ★ ${yil} · Uçulan ${say(g.mesafe * I.OLCEK / 1000, 1)} km (gerçek)` };
+      return { hedef, ek: `Kâşif kartı <b>${n}/${I.anaKartSayisi()}</b> · ★ ${yil} · Uçulan ${say(g.mesafe * I.OLCEK / 1000, 1)} km (gerçek)` };
     },
     bitir(g, olcum) {
-      const n = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
-      const yil = I.KARTLAR.filter((k) => I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
-      olcum.push(['Kâşif kartı', `${n}/${I.KARTLAR.length}`], ['Doğru cevap', '★ ' + yil], ['Uçulan yol', `${say(g.mesafe, 0)} m maket = ${say(g.mesafe * I.OLCEK / 1000, 1)} km gerçek`]);
+      const n = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].gordu).length;
+      const yil = I.KARTLAR.filter((k) => !k.gizli && I.toplanan[k.id] && I.toplanan[k.id].dogru).length;
+      olcum.push(['Kâşif kartı', `${n}/${I.anaKartSayisi()}`], ['Doğru cevap', '★ ' + yil], ['Uçulan yol', `${say(g.mesafe, 0)} m maket = ${say(g.mesafe * I.OLCEK / 1000, 1)} km gerçek`]);
       return {
-        baslik: n >= I.KARTLAR.length ? 'Boğaz\'ın kâşifi oldun!' : 'Keşif kaydedildi',
+        baslik: n >= I.anaKartSayisi() ? 'Boğaz\'ın kâşifi oldun!' : 'Keşif kaydedildi',
         metin: `Bu uçuşta <b>${g.yeni}</b> yeni yer keşfettin; defterinde toplam <b>${n}</b> kart var. Maket 1:10 ölçekli: haritada uçtuğun her 1 metre gerçekte 10 metre. Yapılar uzaktan tanınsın diye haritadan 2,5 kat büyük çizildi; Miniatürk\'teki gibi.`,
         formul: `gerçek uzunluk = maket uzunluğu × 10   ·   ${say(g.mesafe, 0)} m × 10 = ${say(g.mesafe * 10, 0)} m`,
       };
