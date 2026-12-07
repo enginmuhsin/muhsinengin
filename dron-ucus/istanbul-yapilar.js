@@ -109,7 +109,7 @@
     M = {
       kursun: S('#6c777e', { roughness: 0.6, metalness: 0.15 }),
       tas: S('#ddd5c4'), tasKoyu: S('#b9ae98'), beyaz: S('#f2eee6'), krem: S('#ece2cc'),
-      ayasofya: S('#d49c78'), tugla: S('#a8553f'), galata: S('#bba78a'), hisar: S('#a89c86'),
+      ayasofya: S('#d49c78'), tugla: S('#a8553f'), galata: S('#9c8a6c'), hisar: S('#a89c86'),
       altin: S('#d8b04c', { metalness: 0.6, roughness: 0.35 }), koyu: S('#4d5961'), cam: S('#33475a', { roughness: 0.3 }),
       kopru: S('#d9dcdf', { roughness: 0.6 }), kopruKoyu: S('#8a9298'), kablo: S('#c9ccd0', { roughness: 0.4, metalness: 0.4 }), asfalt: S('#4a4d52'),
       kizil: S('#a35a3e'), yesil: S('#4f7a43'), kaya: S('#6e685d', { flatShading: true }),
@@ -684,21 +684,60 @@
   }
 
   // Bozdoğan Kemeri: iki katlı kemer dizisi (harita ölçeğinde, yüksekliği 1:4)
+  /* Bozdoğan Su Kemeri (Valens): kullanıcı (7 Ara 2026) "gerçekten oval kemerli, taş ve tuğla örgülü olsun".
+     Gerçeğine göre: vadide iki kat yuvarlak kemer, yüksek yerde tek kat; kesme taş sıraları arasında tuğla
+     kuşaklar (almaşık örgü), kemer yüzlerinde tuğla kemer taşları, tepede su kanalı ve yer yer otlar. */
   function bozdogan(sahne, KUTULAR) {
     const A = I.P(41.0158, 28.9528), B = I.P(41.0163, 28.9602);
     const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, aci = Math.atan2(-uz, ux);
-    const g = new THREE.Group(), m = M.hisar;
-    let tepe = 0; for (let t = 0; t <= L; t += 4) tepe = Math.max(tepe, I.zemin(A[0] + ux * t, A[1] + uz * t).y);
-    const ust = tepe + 7.2;
-    for (let t = 1.5; t < L; t += 3.2) {
-      const x = A[0] + ux * t, z = A[1] + uz * t, y0 = I.zemin(x, z).y - 0.5;
-      const ayak = new THREE.Mesh(new THREE.BoxGeometry(1.1, ust - y0, 1.8), m); ayak.position.set(x, (ust + y0) / 2, z); ayak.rotation.y = aci; g.add(ayak);
+    const yer = (t) => I.zemin(A[0] + ux * t, A[1] + uz * t).y;
+    let tepe = 0, dip = 1e9; for (let t = 0; t <= L; t += 1) { const y = yer(t); tepe = Math.max(tepe, y); dip = Math.min(dip, y); }
+    const ust = tepe + 7.2, y0 = dip - 0.6, KAL = 1.5;
+    // almaşık doku: 1,2 m × 0,6 m bir karo (taş sıraları, araya üçer sıra tuğla)
+    const doku = tuval(256, 128, (x, w, h) => {
+      x.fillStyle = '#b8ab92'; x.fillRect(0, 0, w, h);
+      const tas = (y, hh) => { for (let k = 0, xx = (y % 2) * 20; xx < w; k++) { const bw = 34 + ((k * 37 + y) % 22); x.fillStyle = `rgb(${172 + (k * 13 + y) % 26},${160 + (k * 7 + y) % 22},${134 + (k * 11) % 20})`; x.fillRect(xx + 1, y + 1, bw - 2, hh - 2); xx += bw; } };
+      const tugla = (y) => { for (let r = 0; r < 3; r++) { x.fillStyle = '#d8cdb4'; x.fillRect(0, y + r * 6, w, 6); for (let xx = (r % 2) * 7; xx < w; xx += 14) { x.fillStyle = `rgb(${150 + (xx * 3 + r * 17) % 30},${70 + (xx + r * 5) % 18},${52 + (xx * 7) % 14})`; x.fillRect(xx + 1, y + r * 6 + 1, 12, 4); } } };
+      tas(0, 23); tas(23, 23); tugla(46); tas(64, 23); tas(87, 23); tugla(110);
+      x.fillStyle = 'rgba(60,50,35,0.10)'; for (let k = 0; k < 40; k++) x.fillRect((k * 53) % w, (k * 29) % h, 8 + (k % 5) * 4, 3);
+    });
+    doku.repeat.set(1 / 1.2, 1 / 0.6);
+    const mat = new THREE.MeshStandardMaterial({ map: doku, roughness: 0.92 });
+    // cephe: kemer açıklıkları delik olan tek şekil, kalınlık boyunca çekilir
+    const sekil = new THREE.Shape(); sekil.moveTo(0, y0); sekil.lineTo(L, y0); sekil.lineTo(L, ust); sekil.lineTo(0, ust); sekil.lineTo(0, y0);
+    const BAY = 2.1, AYAK = 0.62, AC = BAY - AYAK, R = AC / 2;
+    const kemerTasi = [];   // tuğla kemer kuşakları (yarım halkalar)
+    const delik = (x0, yb, yt) => {   // yb taban, yt kemer tepesi
+      const ys = yt - R; if (ys - yb < 0.15) return;
+      const h = new THREE.Path(); h.moveTo(x0, yb); h.lineTo(x0 + AC, yb); h.lineTo(x0 + AC, ys); h.absarc(x0 + R, ys, R, 0, PI, false); h.lineTo(x0, yb);
+      sekil.holes.push(h); kemerTasi.push([x0 + R, ys]);
+    };
+    for (let x0 = 0.4; x0 + BAY < L - 0.3; x0 += BAY) {
+      const a = x0 + AYAK / 2, yb = Math.max(yer(a), yer(a + AC)) + 0.02;
+      const yuk = ust - 1.3 - yb;
+      if (yuk > 4.2) {   // vadide iki kat
+        const orta = yb + yuk * 0.56;
+        delik(a, yb, orta - 0.25); delik(a, orta + 0.35, ust - 1.25);
+      } else delik(a, yb, ust - 1.25);
     }
-    for (const [h, k] of [[ust - 3.6, 0.7], [ust - 0.4, 1.0]]) {   // kemer kuşakları
-      const b = new THREE.Mesh(new THREE.BoxGeometry(L, k, 1.9), m); b.position.set((A[0] + B[0]) / 2, h, (A[1] + B[1]) / 2); b.rotation.y = aci; g.add(b);
-    }
-    sahne.add(I.birlestir(g));
-    I.donukKutu(KUTULAR, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, L, 1.9, aci, ust - 4, ust + 0.6, 'kemer');
+    const g = new THREE.ExtrudeGeometry(sekil, { depth: KAL, bevelEnabled: false, curveSegments: 10 });
+    g.translate(0, 0, -KAL / 2);
+    const govde = new THREE.Mesh(g, mat); govde.castShadow = govde.receiveShadow = true;
+    const grup = new THREE.Group(); grup.position.set(A[0], 0, A[1]); grup.rotation.y = aci; grup.add(govde);
+    // kemer yüzlerinde tuğla kemer kuşağı, tepede saçak ve su kanalı, üstte ot
+    const halka = new THREE.RingGeometry(R, R + 0.14, 14, 1, 0, PI), tuglaM = new THREE.MeshStandardMaterial({ color: '#9c4f3a', roughness: 0.9, side: THREE.DoubleSide });
+    const hm = new THREE.InstancedMesh(halka, tuglaM, kemerTasi.length * 2), o = new THREE.Object3D(); let n = 0;
+    for (const [cx, cy] of kemerTasi) for (const sz of [-1, 1]) { o.position.set(cx, cy, sz * (KAL / 2 + 0.005)); o.rotation.set(0, sz > 0 ? 0 : PI, 0); o.updateMatrix(); hm.setMatrixAt(n++, o.matrix); }
+    grup.add(hm);
+    const sacak = new THREE.Mesh(new THREE.BoxGeometry(L, 0.16, KAL + 0.22), new THREE.MeshStandardMaterial({ color: '#a99c84', roughness: 0.9 })); sacak.position.set(L / 2, ust - 1.05, 0); grup.add(sacak);
+    const kanal = new THREE.Mesh(new THREE.BoxGeometry(L, 0.08, KAL * 0.5), new THREE.MeshStandardMaterial({ color: '#7c7462' })); kanal.position.set(L / 2, ust + 0.01, 0); grup.add(kanal);
+    const ot = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: '#5f7a3a', roughness: 1, flatShading: true }), 70);
+    for (let k = 0; k < 70; k++) { const t = (k * 0.618 % 1) * L, yan = ((k * 7) % 3 - 1) * KAL * 0.3; o.position.set(t, ust + 0.05, yan); o.rotation.set(k, k * 2, 0); o.scale.set(1 + (k % 3) * 0.4, 0.5 + (k % 4) * 0.2, 1); o.updateMatrix(); ot.setMatrixAt(k, o.matrix); }
+    grup.add(ot);
+    sahne.add(grup);
+    // çarpışma: üst kat (iniş yüzeyi) ve ayaklar
+    I.donukKutu(KUTULAR, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, L, KAL, aci, ust - 1.3, ust + 0.06, 'kemer');
+    for (let x0 = 0.4; x0 + BAY < L - 0.3; x0 += BAY) { const t = x0 + AYAK / 2 - AYAK / 2; I.donukKutu(KUTULAR, A[0] + ux * (t + AYAK / 2 - AYAK / 2), A[1] + uz * (t + AYAK / 2 - AYAK / 2), AYAK, KAL, aci, y0, ust - 1.3, 'kemer'); }
     I.YER.bozdogan = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: ust };
     I.bosBirak((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0);   // (yer ayrımı yerAyir'de)
   }
