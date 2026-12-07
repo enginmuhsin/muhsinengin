@@ -398,6 +398,7 @@
     for (const bn of V.bina) polDoldur(bn.p, 0.45);
     for (const y of V.yol) cizgiDoldur(y.p, (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) / 2 + 0.25);
     for (const r of V.ray) cizgiDoldur(r.p, 0.7);
+    if (window.IST_TRAMVAY) cizgiDoldur(IST_TRAMVAY.HAT, 1.15);   // T1 çift hat ve duraklar
     for (const a of V.alan) if (a.tur >= 4) polDoldur(a.p, 0.3);
     { const S = sehirCoz(); const [a16, a8, n] = S.ic;   // OSM'de çizilmemiş binalar için dolgu kutuları
       for (let k = 0; k < n; k++) { if (!(a8[k * 4 + 2] & 16)) continue; const x = a16[k * 4] / 10, z = a16[k * 4 + 1] / 10, r = Math.max(a16[k * 4 + 2], a16[k * 4 + 3]) / 10 + 0.4; if (x > gx0 && x < gx1 && z > gz0 && z < gz1) kutuDoldur(x - r, z - r, x + r, z + r); } }

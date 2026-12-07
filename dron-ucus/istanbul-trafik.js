@@ -126,8 +126,33 @@
   };
   const RENK = ['#f4f4f2', '#f4f4f2', '#c8ccd0', '#8d9399', '#2a2d31', '#1d2a44', '#7a1f22', '#355c8a', '#5d6b4c', '#b9a27d'];
   const ARAC = [], SERIT = [];
+  // tramvay hattıyla boylu boyunca çakışan şerit parçalarını çıkar (hemzemin geçitler kalır)
+  function tramvayAyikla(yollar) {
+    const H = window.IST_TRAMVAY && IST_TRAMVAY.HAT; if (!H) return yollar;
+    const G = new Map(), C = 8, an = (x, z) => ((x / C) | 0) * 100003 + ((z / C) | 0);
+    for (let i = 0; i + 1 < H.length; i++) for (let t = 0; t <= 1; t += 0.25) { const x = H[i][0] + (H[i + 1][0] - H[i][0]) * t, z = H[i][1] + (H[i + 1][1] - H[i][1]) * t, k = an(x, z); if (!G.has(k)) G.set(k, []); G.get(k).push(i); }
+    const yakin = (x, z) => {
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of G.get(an(x + a * C, z + b * C)) || []) {
+        const A = H[i], B = H[i + 1], dx = B[0] - A[0], dz = B[1] - A[1], l2 = dx * dx + dz * dz || 1, u = Math.max(0, Math.min(1, ((x - A[0]) * dx + (z - A[1]) * dz) / l2));
+        if (Math.hypot(x - A[0] - dx * u, z - A[1] - dz * u) < 1.25) return true;
+      }
+      return false;
+    };
+    const cik = [];
+    for (const y of yollar) {
+      if (y.kopru) { cik.push(y); continue; }
+      const ic = y.pts.map((q) => yakin(q[0], q[2]));
+      // tek tük noktalar (kesişme) kalır; ardışık 3+ nokta çakışıyorsa o bölüm atılır
+      const at = ic.map((v, i) => v && ((ic[i - 1] && ic[i - 2]) || (ic[i - 1] && ic[i + 1]) || (ic[i + 1] && ic[i + 2])));
+      let par = [];
+      for (let i = 0; i < y.pts.length; i++) { if (at[i]) { if (par.length > 1) cik.push(Object.assign({}, y, { pts: par })); par = []; } else par.push(y.pts[i]); }
+      if (par.length > 1) cik.push(par.length === y.pts.length ? y : Object.assign({}, y, { pts: par }));
+    }
+    return cik;
+  }
   T.kur = function (I_, sahne) {
     I = I_;
+    I.YOLLAR = tramvayAyikla(I.YOLLAR || []);
     for (const y of I.YOLLAR || []) {
       const p = y.pts; if (p.length < 2) continue;
       const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));

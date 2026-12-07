@@ -943,6 +943,7 @@
     I.KUTULAR = KUTULAR;
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
     if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
+    if (window.IST_TRAMVAY) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
@@ -963,6 +964,7 @@
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
     if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
+    if (window.IST_TRAMVAY) IST_TRAMVAY.adim(dt, p, KUTULAR);
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     if (window.IST_IC) IST_IC.adim(dt, p);

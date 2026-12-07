@@ -85,7 +85,7 @@
     // rüzgâr: 25 m'den sonra artar
     const ruz = Math.min(1, Math.max(0, (p.y - 25) / 90));
     A.ruzK.gain.setTargetAtTime(0.004 + 0.022 * ruz, t, 0.8);
-    A.ruzF.frequency.setTargetAtTime(300 + 220 * Math.sin(t * 0.23) + 160 * Math.sin(t * 0.61), t, 0.5);
+    A.ruzF.frequency.setTargetAtTime(380 + 170 * Math.sin(t * 0.23) + 110 * Math.sin(t * 0.61), t, 0.5);
     // tekneler
     const D = window.IST_DENIZ; if (!D || !D.TEKNE) return;
     const uzak = (o) => Math.hypot(o.x - p.x, o.z - p.z);
