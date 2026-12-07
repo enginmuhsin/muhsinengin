@@ -17,7 +17,9 @@
   const O = {};
   const PI = Math.PI;
   let I = null, VERI = null;
-  const KAT = 3.2 * 0.15;   // bir kat (3,2 m) maket yüksekliği: 1:10 × 1,5
+  const KAT = 3.2 * 0.15;
+  const GN = window.IST_GECE || null;   // gece ışıkları (istanbul-gece.js)
+  let GKAT = 1;                         // pencere ışığı yoğunluğu (tablette az)   // bir kat (3,2 m) maket yüksekliği: 1:10 × 1,5
 
   O.hazir = () => !!window.IST_OSM_VERI;
 
@@ -62,7 +64,7 @@
      ===================================================================== */
   const IZ = [];   // { b, x0, z0, st, nx, nz, y }
   O.zeminKur = function (I_, sahne) {
-    I = I_; const V = coz();
+    I = I_; const V = coz(); GKAT = I.KADEME === 'tam' ? 1 : 0.45;
     const tam = I.KADEME === 'tam';
     const st = tam ? 1.25 : 2.5;
     for (const b of I.BOLGELER) {
@@ -267,6 +269,9 @@
         const vA = (ust - y0) / (KAT * 4);
         ucgen(B, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], ust, b[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1 - vA], [u1, 1], dr);
         ucgen(B, [a[0], y0, a[1]], [b[0], ust, b[1]], [a[0], ust, a[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1], [u0, 1], dr);
+        // gece: bu duvardaki yanan pencereler (ışık noktası)
+        if (GN && bn.tur !== 7) { const nk = Math.max(1, Math.floor((ust - y0 - 0.15) / KAT)), np = Math.floor(L / 0.7), ol = (yali ? 0.5 : 0.24) * GKAT;
+          for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = (j + 0.5) / np; GN.ekle('pencere', a[0] + dx * u + nx * 0.04, y0 + 0.2 + (k + 0.5) * KAT, a[1] + dz * u + nz * 0.04, GN.pencereRengi(rnd)); } }
       }
       // çatı
       let disbukey = n <= 8;
@@ -353,6 +358,7 @@
         o.position.set(x, y + r * 0.9 + 0.2, z); o.scale.setScalar(Math.max(0.8, r * 0.6)); o.updateMatrix(); alem.setMatrixAt(i, o.matrix);
       });
       km.castShadow = I.KADEME === 'tam'; km.receiveShadow = true; sahne.add(km, alem);
+      if (I.ctx && I.ctx.GECE) { km.material.emissive.set('#ffcf8a'); I.ctx.GECE.malz.push([km.material, 0.22]); }   // gece: kubbeler aydınlatılmış
     }
     if (minare.length) {
       const tasM = new THREE.MeshStandardMaterial({ color: '#ece6d8', roughness: 0.8 });
@@ -366,6 +372,9 @@
         o.position.set(x, y + h + r * 2.2, z); o.scale.set(r * 1.05, r * 4.4, r * 1.05); o.updateMatrix(); kul.setMatrixAt(i, o.matrix);
       });
       gov.castShadow = I.KADEME === 'tam'; sahne.add(gov, ser, kul);
+      // gece: şerefede beyaz ışık halkası, minare gövdesi ve kubbe hafif aydınlatılmış
+      if (GN) for (const [x, y, z, h, r] of minare) for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; GN.ekle('serefe', x + Math.cos(a) * r * 1.8, y + h * 0.78 + 0.08, z + Math.sin(a) * r * 1.8, k % 2 ? '#fff6e0' : '#e9fff2'); }
+      if (I.ctx && I.ctx.GECE) { tasM.emissive.set('#ffd9a0'); I.ctx.GECE.malz.push([tasM, 0.32]); }
     }
   }
 
@@ -460,6 +469,21 @@
   /* ---------- cadde trafiği: ana caddelerin şeritleri (istanbul-trafik.js araçları) ---------- */
   function trafikYollari(V) {
     I.YOLLAR = I.YOLLAR || [];
+    // gece: bütün cadde ve sokaklarda lamba direkleri (iki yanda, sınıfa göre aralık)
+    if (GN) for (const y of V.yol) {
+      const ar = y.sinif <= 2 ? 3.2 : y.sinif <= 4 ? 4.5 : 6, w = (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) / 2 + 0.15;
+      let kalan = rnd() * ar;
+      for (let i = 0; i + 1 < y.p.length; i++) {
+        const a = y.p[i], b = y.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01) continue;
+        const tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L;
+        for (let s = kalan; s < L; s += ar) {
+          const sg = ((s * 7.3) | 0) % 2 ? 1 : -1, x = a[0] + tx * s - tz * w * sg, z = a[1] + tz * s + tx * w * sg;
+          if (!I.bolgede(x, z) || I.zemin(x, z).su) continue;
+          GN.ekle('lamba', x, I.zemin(x, z).y + 0.55, z, GN.lambaRengi(rnd));
+        }
+        kalan = (kalan - L) % ar; if (kalan < 0) kalan += ar;
+      }
+    }
     let toplam = 0;
     for (const y of V.yol) {
       if (y.sinif > 2) continue;
@@ -570,6 +594,12 @@
         let b = kova.get(key); if (!b) kova.set(key, b = { l: [], cam, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: 0 });
         const renk = cam ? CAM_RENK[(rnd() * CAM_RENK.length) | 0] : tur === 2 ? '#c9c6bf' : tur === 5 || tur === 6 ? '#e7dfcf' : KENT_RENK[(rnd() * KENT_RENK.length) | 0];
         b.l.push([x, y - 0.3, z, w, d, Hm + 0.3, aci, renk, cati && !kule]);
+        if (GN) {   // gece: kutunun dört yüzünde yanan pencereler (uzaktan şehir ışıltısı)
+          const c = Math.cos(aci), sn = Math.sin(aci), nk = Math.max(1, Math.floor(Hm / KAT)), ol = (ufuk ? 0.09 : 0.16) * GKAT;
+          for (let f = 0; f < 4; f++) { const yanX = f < 2, L = yanX ? d : w, sg = f % 2 ? 1 : -1, np = Math.max(1, Math.floor(L * 2 / 0.9));
+            for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = ((j + 0.5) / np - 0.5) * 2 * L * 0.5;
+              const lx = yanX ? sg * (w * 0.5 + 0.04) : u, lz = yanX ? u : sg * (d * 0.5 + 0.04);
+              GN.ekle('pencere', x + lx * c + lz * sn, y + 0.2 + (k + 0.5) * KAT, z - lx * sn + lz * c, GN.pencereRengi(rnd)); } } }
         b.x0 = Math.min(b.x0, x - w); b.x1 = Math.max(b.x1, x + w); b.z0 = Math.min(b.z0, z - d); b.z1 = Math.max(b.z1, z + d); b.y1 = Math.max(b.y1, y + Hm);
         if (tur === 5 && w * d > 0.5) {
           const r = Math.min(3, 0.42 * Math.sqrt(w * d));

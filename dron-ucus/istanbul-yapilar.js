@@ -147,6 +147,7 @@
       const y = y0 + H * (0.42 + 0.28 * (n === 1 ? 1 : i / (n - 1)));
       silindir(g, r * 1.6, r * 1.05, H * 0.025, x, y, z, m, 12);
       silindir(g, r * 1.6, r * 1.6, H * 0.018, x, y + H * 0.025, z, M.tasKoyu, 12);
+      const im = new THREE.Object3D(); im.position.set(x, y + H * 0.05, z); im.userData.serefe = r * 1.75; g.add(im);   // gece ışığı için şerefe yeri
     }
     silindir(g, r * 0.82, r * 0.82, H * 0.08, x, y0 + H * 0.76, z, m, 12);
     const kul = new THREE.Mesh(new THREE.ConeGeometry(r * 0.95, H * 0.17, 12), M.kursun); kul.position.set(x, y0 + H * 0.84 + H * 0.085, z); g.add(kul);
@@ -510,6 +511,21 @@
     ip.forEach((p, i) => { ob.position.copy(p); ob.updateMatrix(); ig.setMatrixAt(i, ob.matrix); }); g.add(ig);
     const ayrik = g.children.filter((c) => c.isLineSegments || c.isInstancedMesh);
     const b = I.birlestir(g, false); b.add(...ayrik); sahne.add(b);
+    // GECE IŞIK ŞÖLENİ: kablolar, askılar, kuleler ve tabla kenarı boyunca LED noktaları (renkleri isikAdim'de akar)
+    if (window.IST_GECE) {
+      const P = [], U = [], Hh = [], K2 = [];
+      const nokta = (v, u, tur) => { P.push(v.x, v.y, v.z); U.push(u); Hh.push(v.y / hK); K2.push(tur); };
+      for (const o of [-1, 1]) { const e = new THREE.CatmullRomCurve3(kabloNok(o)).getSpacedPoints(420); for (const v of e) { const t = (v.x - A[0]) * ux + (v.z - A[1]) * uz; nokta(v, t / L, 0); } }
+      for (let i = 0; i + 1 < cizgi.length; i += 2) { const a = cizgi[i], c = cizgi[i + 1]; for (let j = 0; j <= 9; j++) { const v = a.clone().lerp(c, j / 9); const t = (v.x - A[0]) * ux + (v.z - A[1]) * uz; nokta(v, t / L, 1); } }
+      for (const T of [0, L]) for (const o of [-1, 1]) for (let j = 0; j <= 36; j++) { const y = hK * j / 36, oo = karma ? o * (gen * 0.82 * (1 - y / hK) + 1.1 * (y / hK)) : o * gen * 0.5; nokta(nok(T, oo * (karma ? 1 : 1.02), y), T / L, 2); }
+      for (let t = t0; t <= t1; t += 0.8) for (const o of [-1, 1]) nokta(nok(t, o * gen * 0.5, hT + 0.15), t / L, 3);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      const renk = new THREE.Float32BufferAttribute(new Float32Array(P.length), 3); renk.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('color', renk);
+      const mt = IST_GECE.malzeme({ boy: 0.75, min: 2.2, max: 10, parlak: 1.5, uzakSon: 4000 });
+      const pts = new THREE.Points(geo, mt); pts.frustumCulled = false; pts.renderOrder = 3; pts.onBeforeRender = IST_GECE.olcekGuncelle(mt); pts.userData.dinamik = true; pts.visible = false;
+      sahne.add(pts); if (I.ctx.GECE) I.ctx.GECE.nesne.push(pts);
+      SOV.push({ id, pts, renk, u: Float32Array.from(U), h: Float32Array.from(Hh), k: Uint8Array.from(K2) });
+    }
     // tabla çarpışması: eksen boyunca küçük kutular (üstüne inilebilir)
     for (let t = t0 + gen / 2; t < t1; t += gen * 0.8) KUTULAR.push(kutuNokta(nok(t, 0, 0), gen * 0.5, hT - 0.9, hT + 0.06, 'kopru'));
     // araç trafiği için şeritler: tabla üstü, sağdan akış
@@ -845,12 +861,48 @@
     if (av) { const az = av[4] + av[2] / 2; tac(av[3], az, 0, false); kapilar.push({ lx: av[3], lz: az + 0.55 * u, yaw: 0, tur: 'avlu' }); }
     return kapilar;
   }
+  /* ---------- köprü ışık şöleni ----------
+     15 Temmuz Şehitler Köprüsü'nde 2007'den beri kablolar, askılar ve kulelerdeki renkli LED'ler bilgisayarla
+     yönetilir ve her akşam renk gösterisi yapar; özel günlerde bayrak renklerine bürünür. FSM ve Yavuz Sultan Selim
+     köprüleri de LED'le aydınlatılır. Burada her köprünün kendi programı var; programlar birkaç saniyede bir değişir. */
+  const SOV = [];
+  const _r = new THREE.Color(), _r2 = new THREE.Color();
+  const KIRMIZI = new THREE.Color('#ff1a2a'), BEYAZ = new THREE.Color('#ffffff'), TURKUAZ = new THREE.Color('#2fe0d8'), LACI = new THREE.Color('#1a3cff');
+  let sovT = 0;
+  Y.isikAdim = function (t) {
+    if (!SOV.length || !SOV[0].pts.visible || t - sovT < 1 / 30) return; sovT = t;
+    for (const S of SOV) {
+      const a = S.renk.array, n = S.u.length;
+      if (S.id === 'kopru1') {
+        const prog = Math.floor(t / 12) % 5, f = t % 12;
+        for (let i = 0; i < n; i++) {
+          const u = S.u[i], h = S.h[i], k = S.k[i];
+          if (prog === 0) _r.setHSL((((u * 1.4 - t * 0.12) % 1) + 1) % 1, 1, 0.55);                                   // gökkuşağı akışı
+          else if (prog === 1) _r.copy(((Math.floor(u * 9 - t * 1.1) % 2) + 2) % 2 ? KIRMIZI : BEYAZ);                  // kırmızı beyaz (bayrak)
+          else if (prog === 2) { const v = 0.5 + 0.5 * Math.sin(Math.abs(u - 0.5) * 22 - t * 4); _r.copy(LACI).lerp(TURKUAZ, v); }   // ortadan dışa turkuaz dalga
+          else if (prog === 3) _r.setHSL(((t * 0.06 + h * 0.25) % 1 + 1) % 1, 0.95, 0.5 + 0.1 * Math.sin(f * 2));       // bütün köprü renk değiştirir, kuleler yukarı doğru tonlanır
+          else { _r.setHSL(0.64, 0.9, 0.35); if (k === 1 && Math.sin(i * 12.9898 + Math.floor(t * 6) * 78.233) > 0.93) _r.copy(BEYAZ); if (k === 0) _r2.setHSL(0.12, 1, 0.6), _r.lerp(_r2, 0.5 + 0.5 * Math.sin(u * 30 - t * 3)); }   // yıldız yağmuru
+          a[i * 3] = _r.r; a[i * 3 + 1] = _r.g; a[i * 3 + 2] = _r.b;
+        }
+      } else if (S.id === 'kopru2') {
+        for (let i = 0; i < n; i++) { const u = S.u[i]; _r.setHSL(0.6 + 0.12 * (0.5 + 0.5 * Math.sin(u * 8 - t * 0.7)), 0.85, 0.6); if (S.k[i] === 2) _r.lerp(BEYAZ, 0.5); a[i * 3] = _r.r; a[i * 3 + 1] = _r.g; a[i * 3 + 2] = _r.b; }
+      } else {
+        for (let i = 0; i < n; i++) { const u = S.u[i], band = Math.exp(-Math.pow(((u - (t * 0.05) % 1.4) + 0.2) * 6, 2)); _r.setRGB(0.75, 0.82, 1).lerp(BEYAZ, band); if (S.k[i] === 2) _r.setRGB(1, 0.75, 0.4); a[i * 3] = _r.r * (0.75 + band * 0.6); a[i * 3 + 1] = _r.g * (0.75 + band * 0.6); a[i * 3 + 2] = _r.b * (0.75 + band * 0.6); }
+      }
+      S.renk.needsUpdate = true;
+    }
+  };
+
   /* ---------- kur ---------- */
   const KURUCU = { camlica, camlicakule, ayasofya, sultanahmet, topkapi, suleymaniye, yenicami, galata, kizkulesi, dolmabahce, ciragan, ortakoy, beylerbeyi, kuleli, rumelihisari, anadoluhisari, haydarpasa,
     hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, mihrimah, semsipasa, nusretiye, kilicalipasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
   const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
+    // gece: tarihi yapılar projektörle aydınlatılır (sıcak sarı); pencereler karanlık kalsın diye dokulu yüzlerde ışık dokusu = cephe dokusu
+    if (I.ctx && I.ctx.GECE) for (const [ad, k] of [['camiDuvar', 0.34], ['tas', 0.3], ['beyaz', 0.32], ['krem', 0.28], ['kursun', 0.2], ['tasKoyu', 0.22], ['sarayCephe', 0.4], ['ortakoyDuvar', 0.45], ['kuleliCephe', 0.32], ['garCephe', 0.32], ['galata', 0.38], ['hisar', 0.28], ['ayasofya', 0.3], ['altin', 0.35], ['tugla', 0.22], ['kizil', 0.25]]) {
+      const m = M[ad]; if (!m) continue; m.emissive = new THREE.Color('#ffd49a'); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; m.needsUpdate = true; I.ctx.GECE.malz.push([m, k]);
+    }
     for (const [id, y] of Object.entries(YER)) {
       const { g, kati, bayrak } = KURUCU[id]();
       const s = y.olcek;
@@ -858,6 +910,8 @@
       if (AD[id] === 'cami' && id !== 'camlica') try { kapilar = camiKapilari(g, kati, s, id); } catch (e) { console.warn('cami kapıları', id, e); }
       const dis = new THREE.Group(); dis.add(g); g.scale.setScalar(s); dis.position.set(y.x, y.taban, y.z); dis.rotation.y = y.aci;
       if (kapilar) { const c = Math.cos(y.aci), sn = Math.sin(y.aci); I.CAMI_KAPI = I.CAMI_KAPI || []; for (const k of kapilar) I.CAMI_KAPI.push({ id, tur: k.tur, x: y.x + (k.lx * c + k.lz * sn) * s, z: y.z + (-k.lx * sn + k.lz * c) * s, y: y.taban, yaw: k.yaw + y.aci }); }
+      dis.updateMatrixWorld(true);
+      if (window.IST_GECE) { const _v = new THREE.Vector3(); dis.traverse((o) => { if (o.userData.serefe) { const rr = o.userData.serefe * s; for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; _v.set(Math.cos(a) * o.userData.serefe, 0, Math.sin(a) * o.userData.serefe); o.localToWorld(_v); IST_GECE.ekle('serefe', _v.x, _v.y, _v.z, k % 2 ? '#fff6e0' : '#ffffff'); } } }); }
       const b = I.birlestir(dis); sahne.add(b);
       if (bayrak) I.bayrak = b.children.find((c) => c.material === bayrak.material);
       let yuk = 0;

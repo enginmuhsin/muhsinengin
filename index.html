@@ -254,6 +254,13 @@ figcaption a { color: var(--murekkep); }
 /* İsmin üstünde uçan dronlar */
 #filo { display: block; width: 100%; height: clamp(190px, 23vw, 270px); margin: 0; pointer-events: none; }
 .manzara { position: relative; margin: 0 -56px 10px -64px; }
+/* Manzaraya tıklayınca Maket İstanbul açılır (dronlar uzak şehre uçuyor; kullanıcı isteği, Aralık 2026) */
+.manzara-git { position: absolute; inset: 0; z-index: 1; border-radius: 12px; cursor: pointer; }
+.manzara-git span { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(20, 28, 46, .72); color: #fff; font: 700 .8125rem/1 var(--yazi); white-space: nowrap; opacity: 0; transition: opacity .2s; }
+.manzara-git:hover span, .manzara-git:focus-visible span { opacity: 1; }
+@media (hover: none) { .manzara-git span { opacity: .85; } }
+.manzara-git:focus-visible { outline: 3px solid var(--kirmizi); outline-offset: 2px; }
+.manzara .saat-cip { z-index: 2; }
 @media (max-width: 760px) { .manzara { margin: 0 -20px 10px -34px; } }
 /* Sahne saati: hap çip yerine kâğıda kalemle yazılmış etiket; altında mavi çizgi, durdurulunca kırmızı halka */
 .saat-cip { position: absolute; right: 16%; bottom: 10px; display: inline-flex; align-items: center; gap: var(--b1); min-height: var(--optik-hedef); padding: 0 var(--b2); font: 700 .8125rem/1 var(--yazi); font-variant-numeric: tabular-nums; color: var(--murekkep); background: var(--kagit); border: 0; border-radius: 0; cursor: pointer;
@@ -629,6 +636,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
   <div>
     <div class="manzara">
       <canvas id="filo" aria-hidden="true"></canvas>
+      <a class="manzara-git" href="dron-ucus/?harita=istanbul"><span>Maket İstanbul'da uç ›</span></a>
       <button type="button" class="saat-cip ik-halka" id="saatCip" aria-pressed="false" title="Gün döngüsünü durdur"><span class="saat-ikon" aria-hidden="true"></span><span class="sr-only">Sahne saati: </span><span id="saatYazi">--:--</span><span class="ay-cip"><span class="sr-only">, ay evresi: </span><span id="ayYazi"></span></span></button>
     </div>
     <h1>Muhsin <span>ENGİN</span><me-imza class="imza" boyut="76" aria-hidden="true"></me-imza></h1>

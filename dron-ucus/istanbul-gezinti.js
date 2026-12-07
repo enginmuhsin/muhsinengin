@@ -155,6 +155,7 @@
       const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 10), m('#d9a63c')); motor.position.set(x, 0.03, z); g.add(motor);
     }
     const isik = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), new THREE.MeshBasicMaterial({ color: '#7dffb0' })); isik.position.set(0, -0.05, 0.14); g.add(isik);
+    if (window.imzaYap) { const im = imzaYap(0.11); im.position.set(0, 0.12, 0); g.add(im); }   // imza: yörüngeli küp
     g.userData = { pervaneler, isik };
     g.scale.setScalar(2.4);
     return g;
