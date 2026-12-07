@@ -612,7 +612,8 @@
     const s = { cx, cz, x0: cx - L / 2, x1: cx + L / 2, z0: cz - W / 2, z1: cz + W / 2, L, W };
     const bl = I.BOLGELER.find((q) => cx > q.x0 && cx < q.x1 && cz > q.z0 && cz < q.z1); if (!bl) return;
     const [ex, ez] = I.P(...AGIZ_LL), A = 2.5;
-    let hx0 = bl.x0 + Math.floor((ex - bl.x0) / A) * A, hz0 = bl.z0 + Math.floor((ez - bl.z0) / A) * A;
+    const [gx, gz] = I.P(I.KUTU.lat1, I.KUTU.lon0);   // arazi ızgarasının başlangıcı (bölgeler buna 10 m katlarıyla oturur)
+    let hx0 = gx + Math.floor((ex - gx) / A) * A, hz0 = gz + Math.floor((ez - gz) / A) * A;
     while (hz0 + A > s.z1 - 0.4) hz0 -= A; while (hx0 + A > s.x1 - 0.4) hx0 -= A;
     s.hx0 = hx0; s.hx1 = hx0 + A; s.hz0 = hz0; s.hz1 = hz0 + A;
     I.DELIKLER = [[s.hx0, s.hx1, s.hz0, s.hz1]];

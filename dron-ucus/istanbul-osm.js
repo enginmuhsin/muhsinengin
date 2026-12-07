@@ -211,7 +211,8 @@
       B.uv.push(uva[0], uva[1], uvb[0], uvb[1], uvc[0], uvc[1]);
       B.c.push(col.r, col.g, col.b, col.r, col.g, col.b, col.r, col.g, col.b);
     }
-    const BOS_UV = [1 / 64, 1 - 1 / 64];   // pencere dokusunun boş köşesi: çatılar düz renk
+    const BOS_UV = [1 / 64, 1 - 1 / 64];
+    const YALI = ['#f3ead8', '#ead6b6', '#dcb894', '#b9573f', '#c8735a', '#f6f1e7', '#e2c9a2', '#9c4a36'];   // krem, hardal, aşı boyası (yalı kırmızısı)   // pencere dokusunun boş köşesi: çatılar düz renk
     const kubbe = [], minare = [];
     let sayi = 0;
     V.bina.forEach((bn, bi) => {
@@ -223,6 +224,9 @@
       tohum = 1000 + bi * 7;
       // yükseklik (gerçek m): etiket varsa o, yoksa türe ve semte göre
       const tarihi = bolge === I.BOLGELER[0];
+      // Boğaz kıyısı: köy dokusu alçak; suyun kıyısındaki küçük yapılar yalı (2–3 kat, kırma çatı, yalı renkleri)
+      const bogaz = !!(bolge.ad && bolge.ad.startsWith('Boğaz'));
+      const yali = bogaz && !bn.h && A < 9 && bn.tur !== 2 && bn.tur !== 4 && bn.tur !== 5 && bn.tur !== 9 && bn.tur !== 7 && I.kiyiUzak(cx, cz) < 4;
       let hr = bn.h, kat = 0;
       if (!hr) {
         if (bn.tur === 6) kat = 2;
@@ -233,7 +237,7 @@
         else if (bn.tur === 7) hr = 4;
         else if (bn.tur === 5) kat = 4;
         else if (bn.tur === 4) kat = 4 + Math.floor(rnd() * 4);
-        else kat = A < 0.5 ? 2 + Math.floor(rnd() * 2) : tarihi ? 3 + Math.floor(rnd() * 3) : 3 + Math.floor(rnd() * 4);
+        else kat = yali ? 2 + Math.floor(rnd() * 2) : A < 0.5 ? 2 + Math.floor(rnd() * 2) : tarihi ? 3 + Math.floor(rnd() * 3) : bogaz ? 2 + Math.floor(rnd() * 3) : 3 + Math.floor(rnd() * 4);
         if (kat) hr = kat * 3.2;
       }
       const Hm = Math.max(0.5, hr * 0.15);
@@ -243,7 +247,7 @@
       const B = kovaAl(cx, cz);
       // duvar rengi
       const tas = bn.tur === 2 || bn.tur === 9;
-      const dr = tas ? renk(['#e7dfcf', '#ddd3c0', '#efe8da'][(rnd() * 3) | 0]) : renk((bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI : DUVAR)[(rnd() * (bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI.length : DUVAR.length)) | 0]).clone();
+      const dr = yali ? renk(YALI[(rnd() * YALI.length) | 0]).clone() : tas ? renk(['#e7dfcf', '#ddd3c0', '#efe8da'][(rnd() * 3) | 0]) : renk((bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI : DUVAR)[(rnd() * (bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI.length : DUVAR.length)) | 0]).clone();
       // duvarlar
       let cevre = 0;
       const pencereU = tas ? 2.8 : 1.4;   // 4 pencere aralığı
@@ -261,7 +265,7 @@
         const a = p[i], b = p[(i + 1) % n], c = p[(i + 2) % n];
         if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < 0) { disbukey = false; break; }
       }
-      const kiremit = disbukey && !tas && bn.tur !== 4 && bn.tur !== 5 && bn.tur !== 7 && rnd() < (A < 4 ? (tarihi ? 0.6 : 0.45) : 0.15);
+      const kiremit = disbukey && !tas && bn.tur !== 4 && bn.tur !== 5 && bn.tur !== 7 && rnd() < (yali ? 0.92 : A < 4 ? (tarihi || bogaz ? 0.6 : 0.45) : 0.15);
       if (kiremit) {
         const rc = cl.setHSL(0.025 + rnd() * 0.025, 0.5, 0.38 + rnd() * 0.1).convertSRGBToLinear().clone();
         const yuk = Math.min(0.7, 0.3 * Math.sqrt(A)), tepe = [cx, ust + yuk, cz];
@@ -494,8 +498,9 @@
       const sinir = ufuk ? (tam ? n : Math.min(n, 12000)) : (tam ? n : Math.min(n, 45000));
       for (let k = 0; k < sinir; k++) {
         const x = a16[k * 4] / 10, z = a16[k * 4 + 1] / 10, w = a16[k * 4 + 2] / 10, d = a16[k * 4 + 3] / 10;
-        const aci = a8[k * 4] / 255 * PI, hr = a8[k * 4 + 1], bay = a8[k * 4 + 2], tur = bay >> 1, cati = bay & 1;
-        if (!ufuk && (I.bosMu(x, z, 0.9) || I.bolgede(x, z))) continue;
+        const aci = a8[k * 4] / 255 * PI, hr = a8[k * 4 + 1], bay = a8[k * 4 + 2], dolgu = bay & 16, tur = (bay >> 1) & 7, cati = bay & 1;
+        // dolgu: OSM'de binası çizilmemiş yerleşim yerleri için yaklaşık kutu (ayrıntılı bölgelerde de)
+        if (!ufuk && (I.bosMu(x, z, 0.9) || (!dolgu && I.bolgede(x, z)))) continue;
         let y;
         if (ufuk) y = 0.4;
         else { const g = I.zemin(x, z); if (g.su) continue; y = g.y; }

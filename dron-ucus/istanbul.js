@@ -37,7 +37,7 @@
     I.KADEME = q === 'tam' || q === 'hafif' ? q : dokunmatik || zayif ? 'hafif' : 'tam';
   }
   // Ayrıntılı bölgeler: OpenStreetMap'ten gerçek bina tabanları, sokaklar, parklar (istanbul-osm.js)
-  const BOLGE_LL = [   // [boylam0, boylam1, enlem0, enlem1, ad]
+  const BOLGE_LL = window.IST_BOLGELER || [   // [boylam0, boylam1, enlem0, enlem1, ad] (veri dosyası Boğaz şeritlerini de getirir)
     [28.925, 28.99, 41.00, 41.03, 'Tarihi Yarımada ve Eminönü'],
     [28.96, 28.99, 41.03, 41.04, 'Karaköy ve Galata'],
     [28.99, 29.04, 41.02, 41.06, 'Beşiktaş, Ortaköy ve Üsküdar'],
@@ -88,6 +88,7 @@
 
   /* ---------- poligonlar ve kıyı kenarları (maket metresi) ---------- */
   const KUTU = { lat0: 40.972, lat1: 41.258, lon0: 28.925, lon1: 29.195 };
+  I.KUTU = KUTU;
   const p = (a) => I.P(a[0], a[1]);
   let DENIZ = [], HALIC = [], KENAR = [], ADALAR = [];   // KENAR: kıyı doğru parçaları [x0, z0, x1, z1]
   // Gerçek kıyı (istanbul-kiyi.js, OpenStreetMap): varsa elle çizilen kıyının yerine geçer
