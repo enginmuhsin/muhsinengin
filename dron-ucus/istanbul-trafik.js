@@ -40,6 +40,7 @@
             const px = a[0] + tx * s, pz = a[1] + tz * s;
             if (I.suMu(px + nx * 6, pz + nz * 6)) { nx = -nx; nz = -nz; }   // içeri yönü
             let x = px + nx * ICERI, z = pz + nz * ICERI;
+            if (I.bolgede && I.bolgede(x, z)) { ornek.push(null); continue; }   // ayrıntılı bölgede gerçek caddeler var (istanbul-osm.js)
             // simge yapıların arkasından dolaş (Dolmabahçe, Çırağan gibi saraylar yolla deniz arasında kalır)
             for (let k = 0; k < 30 && DAIRE.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2] + 2); k++) { x += nx * 2; z += nz * 2; }
             ornek.push([x, z]);

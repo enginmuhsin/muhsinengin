@@ -58,6 +58,8 @@
     I = I_;
     for (const [id, y] of Object.entries(YER)) {
       let [x, z] = I.P(y.lat, y.lon), aci = y.yon != null ? -rad(y.yon) : 0;
+      // ayrıntılı bölgede gerçek ölçekli binaların arasında: simge yapı 1:4 yerine ≈1:6,7 (şehirden 1,5 kat büyük)
+      if (I.bolgede && I.bolgede(x, z) && y.olcek > 0.15) { const k = 0.15 / y.olcek; y.olcek = 0.15; y.r *= k; if (y.kiyi != null) y.kiyi *= k; }
       if (y.kiyi != null) {
         const k = I.kiyiNokta(x, z);
         x = k.x - k.nx * y.kiyi; z = k.z - k.nz * y.kiyi;
