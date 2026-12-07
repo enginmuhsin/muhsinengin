@@ -1217,5 +1217,6 @@
     Y.push({ x: C.harim.x0 + 6, z: C.harim.z0 + 1.0, y: 10.3, tur: 'cati', ad: 'caminin çatısında, küçük kubbelerin arasında' });
     return Y;
   };
+  C.mahyaNoktalari = mahyaNoktalari; C.ampulDokusu = ampulDokusu;   // maket İstanbul da kullanır
   window.CAMI = C;
 })();
