@@ -235,6 +235,10 @@
     en.nx = nx; en.nz = nz; return en;
   };
   // döndürülmüş dikdörtgeni (w: yerel x, d: yerel z, θ: rotation.y) uzun ekseni boyunca karelere bölüp kutu olarak ekler
+  // kiremit çatı (dört yana eğik): basamaklı üç kutuyla yaklaşık; çatıya inen dron çatının içine gömülmesin
+  I.catiKutu = function (KUTULAR, cx, cz, w, d, th, ust, yuk, ad) {
+    for (const [k, f] of [[0.8, 0.28], [0.55, 0.52], [0.3, 0.76]]) I.donukKutu(KUTULAR, cx, cz, w * k, d * k, th, ust - 0.05, ust + yuk * f, ad);
+  };
   I.donukKutu = function (KUTULAR, cx, cz, w, d, th, y0, ust, ad) {
     const c = Math.cos(th), s = Math.sin(th);
     const uzunX = w >= d, L = uzunX ? w : d, k = Math.max(1, uzunX ? d : w), n = Math.max(1, Math.round(L / k)), adim = L / n;
@@ -923,6 +927,8 @@
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
     if (Y) Y.kur(I, sahne, KUTULAR);
+    // şarj pedleri 16 cm yüksek: üstüne inen dron pedin içine gömülmesin (artı biçimli iki kutu daireyi kaplar)
+    for (const q of I.PEDLER) if (q.ad !== 'Sarayburnu') for (const [hx, hz] of [[2.25, 1.0], [1.0, 2.25], [1.75, 1.75]]) KUTULAR.push({ x0: q.x - hx, x1: q.x + hx, z0: q.z - hz, z1: q.z + hz, y0: q.y - 0.6, ust: q.y, ad: 'ped' });
     I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };
     if (window.IST_TRAFIK) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
     kentKur(sahne);

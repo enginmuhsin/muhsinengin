@@ -305,6 +305,7 @@
       // çarpışma: dönük dikdörtgen (en küçük alanlı) parçalara bölünür
       const ob = dikdortgen(p);
       I.donukKutu(EVLER, ob.x, ob.z, ob.w * 0.92, ob.d * 0.92, ob.aci, y0, tavan, bn.tur === 2 ? 'cami' : 'ev');
+      if (kiremit) I.catiKutu(EVLER, ob.x, ob.z, ob.w * 0.92, ob.d * 0.92, ob.aci, ust, Math.min(0.7, 0.3 * Math.sqrt(A)), 'cati');
       sayi++;
     });
     // ağları kur
@@ -578,6 +579,7 @@
           }
         }
         if (!ufuk) I.donukKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y - 0.3, y + Hm + (tur === 5 ? Math.min(3, 0.42 * Math.sqrt(w * d)) : 0), tur === 5 ? 'cami' : 'ev');
+        if (!ufuk && cati && !kule) I.catiKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y + Hm, Math.min(0.7, 0.25 * Math.sqrt(w * d)) + 0.05, 'cati');
       }
     };
     ekle(S.ic, false);
