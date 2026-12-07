@@ -140,12 +140,13 @@ body.tahta #gorevP .hedef{font-size:17px}
   kolDurumYaz();
 
   function titret(zayif, guclu, ms) {
-    const g = kolBul(); const v = g && g.vibrationActuator;
+    const g = window.IKI && IKI.aktif ? IKI.kol1() : kolBul(); const v = g && g.vibrationActuator;
     if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, weakMagnitude: zayif, strongMagnitude: guclu }).catch(() => {});
   }
 
   function dugmeler() {
-    const g = kolBul();
+    // iki pilot modunda uçuş düğmeleri yalnız 1. pilotun kolundan (2. pilotun A'sı kendi dronunu kaldırır, iki-pilot.js)
+    const g = durum === 'ucus' && window.IKI && IKI.aktif ? IKI.kol1() : kolBul();
     if (g && g.mapping === 'standard') {
       const bas = (i) => !!(g.buttons[i] && g.buttons[i].pressed);
       const yeni = (i) => { const b = bas(i), y = b && !once[i]; once[i] = b; return y; };

@@ -364,7 +364,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
         <kbd>Esc</kbd><span>Menüye dön</span>
         <kbd>T</kbd><span>Otomatik kalkış: motorlar çalışır, dron 2 m'ye çıkar ve hover gazında asılı kalıp komut bekler. Havadayken T otomatik iniş yapar.</span>
         <kbd>Kol komutu</kbd><span>Gerçek kumandalardaki gibi: iki kolu birden içe-aşağı (sol kol sağ alta, sağ kol sol alta) yarım saniye tut → otomatik kalkış. Gamepad'de de çalışır.</span>
-        <kbd>Oyun kolu</kbd><span>PS ya da Xbox tipi kolu USB/Bluetooth ile bağla, bir tuşuna bas. Mode 2: sol çubuk gaz + dönüş, sağ çubuk eğim. A/✕ oto kalkış · iniş, Y/△ kamera, Start uçuşa başla, Back/Share 1 sn basılı menü. Çarpınca kol titrer.</span>
+        <kbd>Oyun kolu</kbd><span>PS ya da Xbox tipi kolu USB/Bluetooth ile bağla, bir tuşuna bas. Mode 2: sol çubuk gaz + dönüş, sağ çubuk eğim. A/✕ oto kalkış · iniş, Y/△ kamera, Start uçuşa başla, Back/Share 1 sn basılı menü. Çarpınca kol titrer. <b>İki pilot</b> seçilirse ekran ikiye bölünür: 1. kol sol yarıdaki, 2. kol sağ yarıdaki dronu uçurur (tek kol varsa kol 2. pilotun, 1. pilot dokunmatik ya da klavyeyle uçar).</span>
         <kbd>Dokunmatik</kbd><span>Ekranda iki kol çıkar. Akıllı tahtada Ayarlar'dan <b>Ekran: Akıllı tahta</b> seç (büyük kollar, tam ekran, avuç koruması). <b>Kollar: bitişik</b> seç: iki kol yan yana gelir, tek öğrenci iki eliyle yetişir; ortadaki ⇔ tutamaçla kumandayı durduğun yere sürükle.</span>
       </div>
     </details>
@@ -460,6 +460,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="istanbul-trafik.js"></script>
 <script src="istanbul-ses.js"></script>
 <script src="tahta.js" defer></script>
+<script src="iki-pilot.js" defer></script>
 
 <script>
 'use strict';
@@ -1680,7 +1681,8 @@ function girdiOku(dt) {
   const o = uc && uc.oto;
   let mudahale = !!(o && c !== 0);   // otomatik uçuşta pilot dikey komut verirse kontrol ona geçer
   // gamepad (Mode 2)
-  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
+  // iki pilot modunda kollar pilotlara paylaştırılır (iki-pilot.js): 1. pilotun kolu yoksa o dokunmatik/klavyeyle uçar
+  const gp = window.IKI && IKI.aktif ? IKI.kol1() : navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
   let gpCsc = false;
   if (gp && gp.axes.length >= 4) {
     const ol = (v) => (Math.abs(v) < 0.07 ? 0 : v);
@@ -2898,6 +2900,7 @@ function dongu(simdi) {
       if (uc.bataryaBitti && uc.yerde && !uc.dustu) dus('batarya', {});
     }
     if (uc.batiyor) batmaAdim(dt);
+    if (window.IKI) IKI.adim(dt);   // ikinci pilot (açıksa): kendi fiziği, kamerası, bölünmüş ekran
     // enkaz
     if (uc.enkaz) for (const e of uc.enkaz) {
       e.v.y -= G * dt; e.p.position.addScaledVector(e.v, dt * 0.6); e.p.rotation.x += e.w.x * dt; e.p.rotation.z += e.w.z * dt;
@@ -2945,7 +2948,7 @@ function dongu(simdi) {
   if (window.CEMAAT) CEMAAT.adim(dt, kamera);
   if (gokKure) gokKure.position.copy(kamera.position);       // gökyüzü kubbesi kamerayla gelir: ufkun ötesinde boşluk görünmez
   if (yildizlar) yildizlar.position.copy(kamera.position);
-  if (!KURTARMA.ciz()) renderer.render(sahne, kamera);
+  if (!KURTARMA.ciz() && !(window.IKI && IKI.ciz())) renderer.render(sahne, kamera);
   kaliteOlc(dt);
 }
 
