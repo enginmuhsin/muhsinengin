@@ -85,7 +85,7 @@
     const kum = [0]; for (let i = 1; i < yol.length; i++) kum.push(kum[i - 1] + Math.hypot(yol[i][0] - yol[i - 1][0], yol[i][1] - yol[i - 1][1]));
     const N = 7;
     const m = new THREE.InstancedMesh(gemiGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.78, emissive: '#c99a3a', emissiveIntensity: 0.55, depthWrite: false }), N);
-    m.frustumCulled = false; m.visible = false; sahne.add(m);
+    m.frustumCulled = false; m.visible = false; m.userData.dinamik = true; sahne.add(m);
     // kızaklar: yol boyunca yağlanmış kalaslar
     const kalas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.06, 1.0), new THREE.MeshStandardMaterial({ color: '#9b7448', roughness: 0.6, emissive: '#a77a30', emissiveIntensity: 0.45, transparent: true, opacity: 0.7, depthWrite: false }), 400);
     let k = 0; const o = new THREE.Object3D();

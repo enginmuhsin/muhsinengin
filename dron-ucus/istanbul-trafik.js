@@ -168,6 +168,20 @@
         ARAC.push({ s, d, i: 0, tip: otobus ? 'otobus' : 'araba', renk: otobus ? (rnd() < 0.5 ? '#2f6db5' : '#d7402f') : taksi ? '#f2c21b' : RENK[(rnd() * RENK.length) | 0] });
       }
     }
+    // şerit sonunda kaybolma yok (kullanıcı, 7 Ara 2026: "arabalar karada ansızın küçülüp yer altına giriyor"):
+    // her şeridin bir "dönüş" şeridi olur. Karşı yöndeki şerit aynı yerden başlıyorsa o; yoksa yolun öbür yanından
+    // geri dönen sanal bir şerit. Araç şeridin sonunda U dönüşü yapıp dönüş şeridine geçer.
+    const uc = (p, i) => p[i < 0 ? p.length + i : i];
+    for (const a of SERIT) {
+      if (a.donus) continue;
+      let en = null;
+      for (const b of SERIT) { if (b === a || b.donus === a) continue; const d = Math.hypot(uc(b.p, 0)[0] - uc(a.p, -1)[0], uc(b.p, 0)[2] - uc(a.p, -1)[2]) + Math.hypot(uc(b.p, -1)[0] - uc(a.p, 0)[0], uc(b.p, -1)[2] - uc(a.p, 0)[2]); if (d < 4 && (!en || d < en.d)) en = { b, d }; }
+      if (en) { a.donus = en.b; if (!en.b.donus) en.b.donus = a; continue; }
+      // sanal karşı şerit: ters yönde, 0,55 m sola kaydırılmış
+      const p = a.p.slice().reverse(), q = p.map((pt, i) => { const A = p[Math.max(0, i - 1)], B = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [pt[0] - (B[2] - A[2]) / l * 0.55, pt[1], pt[2] + (B[0] - A[0]) / l * 0.55]; });
+      const kum = [0]; for (let i = 1; i < q.length; i++) kum.push(kum[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][2] - q[i - 1][2]));
+      a.donus = { p: q, kum, L: kum[kum.length - 1], v: a.v, donus: a };
+    }
     T.MESH = {};
     for (const [ad, t] of Object.entries(TIP)) {
       const liste = ARAC.filter((a) => a.tip === ad); if (!liste.length) continue;
@@ -176,26 +190,41 @@
       m.frustumCulled = false; f.frustumCulled = false; f.visible = false;
       const c = new THREE.Color();
       liste.forEach((a, k) => { a.k = k; m.setColorAt(k, c.set(a.renk).convertSRGBToLinear()); });
+      const rk = Float32Array.from(m.instanceColor.array), renk = new Int32Array(liste.length).fill(-1);
+      for (let k = 0; k < liste.length; k++) renk[k] = k;
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = f.count = 0;
       sahne.add(m, f);
       if (I.ctx && I.ctx.GECE) I.ctx.GECE.nesne.push(f);
-      T.MESH[ad] = { m, f, liste };
+      T.MESH[ad] = { m, f, liste, rk, renk, n: 0 };
     }
     T.aracSayisi = ARAC.length;
   };
   const _o = new THREE.Object3D();
+  const GOR2 = 650 * 650;
   T.adim = function (dt, p, KUTULAR) {
     if (!ARAC.length) return;
+    const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
+    for (const M of Object.values(T.MESH)) M.n = 0;
     for (const a of ARAC) {
-      const s = a.s; a.d += s.v * dt; if (a.d >= s.L) { a.d -= s.L; a.i = 0; }
+      let s = a.s; a.d += s.v * dt; if (a.d >= s.L) { a.d = Math.min(a.d - s.L, 1); a.i = 0; if (s.donus) a.s = s = s.donus; }
       while (a.i < s.kum.length - 2 && s.kum[a.i + 1] < a.d) a.i++;
       const i = a.i, u = (a.d - s.kum[i]) / ((s.kum[i + 1] - s.kum[i]) || 1), A = s.p[i], B = s.p[i + 1];
       a.x = A[0] + (B[0] - A[0]) * u; a.y = A[1] + (B[1] - A[1]) * u; a.z = A[2] + (B[2] - A[2]) * u;
       a.yaw = Math.atan2(-(B[2] - A[2]), B[0] - A[0]);
-      const sol = Math.min(1, a.d / 3, (s.L - a.d) / 3);   // uçlarda belir/kaybol
-      _o.position.set(a.x, a.y, a.z); _o.rotation.set(0, a.yaw, 0); _o.scale.setScalar(Math.max(0.001, sol)); _o.updateMatrix();
-      const M = T.MESH[a.tip]; M.m.setMatrixAt(a.k, _o.matrix); M.f.setMatrixAt(a.k, _o.matrix);
+      // yalnız yakındaki araçlar çizilir: uzaktakiler zaten bir pikselden küçük (kasma düzeltmesi)
+      const dx = a.x - kx, dz = a.z - kz; if (dx * dx + dz * dz > GOR2) continue;
+      const M = T.MESH[a.tip], j = M.n++, e = M.m.instanceMatrix.array, ef = M.f.instanceMatrix.array, b = j * 16, c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
+      e[b] = c; e[b + 1] = 0; e[b + 2] = -sn; e[b + 3] = 0; e[b + 4] = 0; e[b + 5] = 1; e[b + 6] = 0; e[b + 7] = 0;
+      e[b + 8] = sn; e[b + 9] = 0; e[b + 10] = c; e[b + 11] = 0; e[b + 12] = a.x; e[b + 13] = a.y; e[b + 14] = a.z; e[b + 15] = 1;
+      for (let q = 0; q < 16; q++) ef[b + q] = e[b + q];
+      if (M.renk[j] !== a.k) { M.renk[j] = a.k; const ca = M.m.instanceColor.array; ca[j * 3] = M.rk[a.k * 3]; ca[j * 3 + 1] = M.rk[a.k * 3 + 1]; ca[j * 3 + 2] = M.rk[a.k * 3 + 2]; M.renkDegisti = true; }
     }
-    for (const M of Object.values(T.MESH)) { M.m.instanceMatrix.needsUpdate = true; M.f.instanceMatrix.needsUpdate = true; }
+    for (const M of Object.values(T.MESH)) {
+      M.m.count = M.f.count = M.n;
+      M.m.instanceMatrix.updateRange.count = M.f.instanceMatrix.updateRange.count = M.n * 16;
+      M.m.instanceMatrix.needsUpdate = true; M.f.instanceMatrix.needsUpdate = true;
+      if (M.renkDegisti) { M.m.instanceColor.needsUpdate = true; M.renkDegisti = false; }
+    }
     // çarpışma: dronun yakınındaki araçlar
     for (let i = KUTULAR.length - 1; i >= 0; i--) if (KUTULAR[i].arac) KUTULAR.splice(i, 1);
     for (const a of ARAC) {

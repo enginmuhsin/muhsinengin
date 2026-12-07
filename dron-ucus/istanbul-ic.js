@@ -1031,7 +1031,7 @@
         const b = { cx: s.x0 + 1 + rnd() * (s.L - 2), cz: s.z0 + 0.6 + rnd() * (s.W - 1.2), rx: 0.4 + rnd() * 1.2, rz: 0.2 + rnd() * 0.6, h: rnd() * 6, w: (0.25 + rnd() * 0.3) * (rnd() < 0.5 ? -1 : 1) };
         s.baliklar.push(b); renk.set(k % 3 ? '#e07a2e' : '#9a8f80'); fm.setColorAt(k, renk);
       }
-      s.balikM = fm; g.add(fm);
+      s.balikM = fm; fm.userData.dinamik = true; g.add(fm);
     }
     // sokaktaki ağız: tabela ve korkuluk
     {

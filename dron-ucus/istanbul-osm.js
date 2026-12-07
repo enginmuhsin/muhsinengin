@@ -71,7 +71,9 @@
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const x = b.x0 + i * st, z = b.z0 + j * st;
         let h;
-        if (i === 0 || j === 0 || i === nx - 1 || j === nz - 1) h = I.zemin(x, z).y;   // kenar: kaba araziyle dikişsiz
+        // kenar: kaba araziyle dikişsiz. Ama suda kenar 0'da kalırsa su yüzeyiyle çakışıp Boğaz'da yanıp sönen
+        // düz çizgiler çiziyordu (kullanıcı, 7 Ara 2026): suyun altındaki kenar da su altına iner.
+        if (i === 0 || j === 0 || i === nx - 1 || j === nz - 1) { const zg = I.zemin(x, z); h = zg.su ? -1.5 : zg.y; }
         else {
           const su = I.suMu(x, z), d = I.kiyiUzak(x, z);
           h = su ? -Math.min(6, 1.5 + d * 0.08) : I.yukseklik(x, z, false, d);   // kıyıda su hızla derinleşir: kıyı çizgisi keskin kalsın
@@ -664,7 +666,8 @@
   let gT = 0;
   O.adim = function (dt, p) {
     gT -= dt; if (gT > 0) return; gT = 0.5;
-    const R = I.KADEME === 'tam' ? 1e9 : 420, R2 = R * R, RL = I.KADEME === 'tam' ? 1e9 : 900, RL2 = RL * RL;
+    // tam kademede de sis duvarının (1900) ötesi çizilmez; ayrıntılı parçalar 950'de, kaba parçalar 2000'de biter
+    const R = I.KADEME === 'tam' ? 950 : 420, R2 = R * R, RL = I.KADEME === 'tam' ? 2000 : 900, RL2 = RL * RL;
     for (const q of PARCALAR) q.m.visible = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < (q.lod ? RL2 : R2);
     if (window.IST_AGAC) IST_AGAC.adim(I, 0.5, p);
   };

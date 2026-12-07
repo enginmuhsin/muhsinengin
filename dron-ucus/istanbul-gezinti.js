@@ -215,6 +215,7 @@
     bilgiYaz(_p);
     $('gezIlerleme').style.width = (u * 100).toFixed(1) + '%';
   };
+  G.rehberPoz = () => (G.aktif && rehber ? rehber.position : null);
   G.kamera = function (dt) {
     if (typeof dron !== 'undefined' && dron) dron.visible = false;
     const yer = I().zemin(_p.x, _p.z).y;
@@ -332,7 +333,7 @@ body.gezinti #gazG,body.gezinti #kolSol,body.gezinti #kolSag,body.gezinti #kolTa
     const dg = document.querySelector('.dugmeler');
     if (dg) {
       const bg = document.createElement('button'); bg.id = 'bGezinti'; bg.type = 'button'; bg.textContent = 'Gezinti'; bg.title = 'Otomatik İstanbul gezintisi: kısa, orta, uzun';
-      const bm = document.createElement('button'); bm.id = 'bMuzik'; bm.type = 'button'; bm.title = 'Müzik: aç, kıs, kapat ya da parça seç';
+      const bm = document.createElement('button'); bm.id = 'bMuzik'; bm.className = 'ek'; bm.type = 'button'; bm.title = 'Müzik: aç, kıs, kapat ya da parça seç';
       const ref = $('bSes'); dg.insertBefore(bg, dg.firstChild); if (ref) ref.after(bm); else dg.append(bm);
       bg.addEventListener('click', () => {
         if (G.aktif) { G.bitir(); return; }

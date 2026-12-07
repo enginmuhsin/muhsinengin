@@ -110,7 +110,7 @@
   let gT = 0;
   A.adim = function (I, dt, p) {
     gT -= dt; if (gT > 0) return; gT = 0.5;
-    const R = I.KADEME === 'tam' ? 1300 : 480, R2 = R * R;
+    const R = I.KADEME === 'tam' ? 900 : 480, R2 = R * R;
     for (const q of PARCALAR) q.m.visible = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < R2;
   };
 
