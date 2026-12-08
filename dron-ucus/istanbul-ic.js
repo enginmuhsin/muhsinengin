@@ -319,7 +319,7 @@
     },
     sultanahmet: {
       ad: 'Sultanahmet Camii', kaldir: [0, 2], stil: 'cini', B: 8, kible: 'cini',
-      odalar: [{ x0: -30.8, x1: 30.8, z0: -30.8, z1: 30.8, H: 24, R: 11.2, kasnak: 5, oran: 1.0, pencere: 28, kubbe: { zemin: '#eef1f2', rib: '#1f4f8f', merkez: '#1d3f7a', altin: '#c9a548', koyu: '#a33a2c' },
+      odalar: [{ x0: -30.8, x1: 30.8, z0: -30.8, z1: 30.8, H: 24, R: 11.2, kasnak: 7, oran: 1.0, pencere: 28, kubbe: { zemin: '#eef1f2', rib: '#1f4f8f', merkez: '#1d3f7a', altin: '#c9a548', koyu: '#a33a2c' },
         kapilar: [{ duvar: '+x', t: 16, w: 9, h: 12 }, { duvar: '-x', t: 16, w: 9, h: 12 }] }],
       gecitler: [{ eksen: 'x', t: 16, n0: 30.8, n1: 32.3, w: 9, h: 12, dis: 1 }, { eksen: 'x', t: 16, n0: -32.3, n1: -30.8, w: 9, h: 12, dis: -1 }],
       fil: [[-13, -13, 2.6], [13, -13, 2.6], [-13, 13, 2.6], [13, 13, 2.6]],
@@ -1117,7 +1117,7 @@
     }
     // dış kabukta kapı delikleri
     while (KAPI_A.length < 24 && KAPI_A.length) { KAPI_A.push(new THREE.Vector4(0, -1e5, 0, 0)); KAPI_B.push(new THREE.Vector4(0, 0, 0, 0)); }
-    if (Y.M) for (const k of ['camiDuvar', 'ayasofya', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);
+    if (Y.M) for (const k of ['camiDuvar', 'ayasofya', 'ayasofyaCephe', 'ayasofyaKasnak', 'kasnak', 'mermer', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);
     if (S) sarnicKur(sahne);
   };
   IC.icMekan = function (p) {
