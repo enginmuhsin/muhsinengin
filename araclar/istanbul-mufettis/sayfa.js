@@ -47,6 +47,45 @@
 
   /* ============ 1) YOL AĞI ============ */
   M.yollar = function () {
+    const T = window.IST_TRAFIK;
+    if (T && T.SERIT && T.SERIT.length && T.SERIT[0].devam !== undefined) return M.yollarAg(T);
+    return M.yollarEski();
+  };
+  // trafik betiğinin kendi yol ağı (devam listeleri) üzerinden denetim
+  M.yollarAg = function (T) {
+    const S = T.SERIT, bul = [], uc = (p, i) => p[i < 0 ? p.length + i : i];
+    const bolgeKenar = (x, z) => { for (const b of I().BOLGELER) if (x >= b.x0 - 3 && x <= b.x1 + 3 && z >= b.z0 - 3 && z <= b.z1 + 3 && Math.min(x - b.x0, b.x1 - x, z - b.z0, b.z1 - z) < 6) return true; const s = I().sinir; return s && (x < s.x0 + 20 || x > s.x1 - 20 || z < s.z0 + 20 || z > s.z1 - 20); };
+    let kesik = 0, sinirda = 0, tek = 0, cikmazCift = 0;
+    const K = new Set(), ekle = (tur, q, ac, r = 30) => { const k = tur + Math.round(q[0] / r) + ',' + Math.round(q[2] / r); if (K.has(k)) return; K.add(k); bul.push({ tur, x: q[0], z: q[2], y: q[1], aciklama: ac }); };
+    for (const a of S) {
+      if (a.devam.length) continue;
+      const E = uc(a.p, -1);
+      if (bolgeKenar(E[0], E[2]) || I().suMu(E[0], E[2])) { sinirda++; continue; }
+      if (a.cikmaz) { tek++; ekle('ters_yon', E, 'Tek yönlü şerit hiçbir yola bağlanmadan bitiyor: araç yakındaysa ters yöne dönüyor, uzaktaysa başka yerde yeniden doğuyor'); }
+      else { cikmazCift++; ekle('kesik_yol', E, `Yol hiçbir yola bağlanmadan bitiyor: araç ${a.kopru ? 'köprü' : 'cadde'} sonunda U dönüşü yapıyor`); }
+    }
+    kesik = cikmazCift;
+    // kopuk adalar: devam + eş bağlarıyla bileşenler
+    const id = new Map(); S.forEach((s, i) => id.set(s, i));
+    const uf = S.map((_, i) => i), kok = (i) => (uf[i] === i ? i : (uf[i] = kok(uf[i])));
+    const bag = (a, b) => { if (!id.has(b)) return; uf[kok(id.get(a))] = kok(id.get(b)); };
+    for (const a of S) { if (a.es) bag(a, a.es); for (const c of a.devam) { if (id.has(c.s)) bag(a, c.s); else for (const c2 of c.s.devam || []) bag(a, c2.s); } }
+    const kum = new Map(); for (const s of S) { const r = kok(id.get(s)); let c = kum.get(r); if (!c) kum.set(r, c = { L: 0, n: 0, s }); c.L += s.L; c.n++; }
+    let ada = 0;
+    for (const c of kum.values()) if (c.L < 120 && c.L >= 20) { ada++; ekle('kopuk_ada', c.s.p[(c.s.p.length / 2) | 0], `Ağdan kopuk ${Math.round(c.L)} m'lik yol parçası (${c.n} şerit): araçlar küçük bir parçada dolaşıyor`, 15); }
+    M.SERIT_NOK = [];
+    for (const s of S) { let dL = 0; for (let i = 0; i < s.p.length; i++) { const q = s.p[i]; if (i) dL += Math.hypot(q[0] - s.p[i - 1][0], q[2] - s.p[i - 1][2]); if (i && i < s.p.length - 1 && dL < 3) continue; dL = 0; M.SERIT_NOK.push([q[0], q[1], q[2], s.kopru ? 1 : 0]); } }
+    const kopruler = [];
+    for (const idk of ['kopru1', 'kopru2', 'kopru3']) {
+      const KK = I().YER[idk]; if (!KK) continue;
+      const ser = S.filter((s) => s.kopru && s.p.some((q) => Math.hypot(q[0] - KK.x, q[2] - KK.z) < 60));
+      const bagli = ser.filter((s) => s.devam.length > 0).length;
+      kopruler.push({ id: idk, x: KK.x, z: KK.z, serit: ser.length, karaBagli: bagli });
+      if (ser.length && bagli < ser.length) bul.push({ tur: 'kopru', x: KK.x, z: KK.z, aciklama: `${ser.length} köprü şeridinden ${ser.length - bagli} tanesi bir yola bağlanmıyor` });
+    }
+    return { bul, istat: Object.assign({ kaynak: 'trafik ağı', serit: S.length, toplamKm: Math.round(S.reduce((t, s) => t + s.L, 0)) / 100, kesik, sinirda, tekYonTers: tek, ada, bilesen: kum.size, kopruler, devamli: S.filter((s) => s.devam.length).length, dikis: 0, kisaSerit: S.filter((s) => s.L < 40).length }, T.AG || {}, { not: 'Araçlar kavşakta devam eden şeritlerden birini seçer; yalnız çıkmazlarda döner.' }) };
+  };
+  M.yollarEski = function () {
     const Y = (I().YOLLAR || []).filter((y) => y.pts && y.pts.length > 1), bul = [];
     const uc = (p, i) => p[i < 0 ? p.length + i : i];
     const uz = (p) => { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]); return L; };
