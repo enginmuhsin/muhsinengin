@@ -962,6 +962,7 @@
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
+    if (window.IST_SEYIR) IST_SEYIR.kur(I, sahne, KUTULAR);   // gizli seyir noktaları (yalnız kilidi açık cihazda)
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
       const y = I.YER[k.id]; if (!y) continue;
@@ -1062,6 +1063,7 @@
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     if (window.IST_IC) IST_IC.adim(dt, p);
+    if (window.IST_SEYIR) IST_SEYIR.adim(dt, p);
     yakT -= dt;
     if (yakT <= 0) {
       yakT = 0.2;
@@ -1071,7 +1073,7 @@
       if (!(window.IST_IC && IST_IC.yerAltinda(p))) for (const a of AGACLAR) if (Math.abs(a.x - p.x) < 30 && Math.abs(a.z - p.z) < 30) agaclar.push(a);
     }
     // etiketler: 220 m içinde görünür, uzaklıkla ölçeklenir
-    const iceride = !!(window.IST_IC && IST_IC.icMekan(p));   // iç mekânda isim etiketleri gizlenir
+    const iceride = !!((window.IST_IC && IST_IC.icMekan(p)) || (window.IST_SEYIR && IST_SEYIR.icMekan(p)));   // iç mekânda isim etiketleri gizlenir
     for (const { e, k } of ETIKET) {
       const d = Math.hypot(p.x - k.x, p.z - k.z);
       e.visible = d < 260 && !iceride;
