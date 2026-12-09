@@ -453,7 +453,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-gece.js"><\/script><script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-tramvay.js"><\/script><script src="istanbul-otoyol.js"><\/script><script src="istanbul-insan.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-seyir.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
+<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-gece.js"><\/script><script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-tramvay.js"><\/script><script src="istanbul-otoyol.js"><\/script><script src="istanbul-insan.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-seyir.js"><\/script><script src="istanbul-kumru.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
@@ -1917,6 +1917,7 @@ function baslat() {
   girdi.gaz = 0; for (const k in yumusak) yumusak[k] = 0;
   kollar.kolSol.sifirla(); kollar.kolSag.sifirla(); cscSure = 0;
   durum = 'ucus';
+  if (window.KUMRU) KUMRU.sifirla();
   $('menu').hidden = true; $('sonuc').hidden = true; $('hud').hidden = false; $('uyari').hidden = true;
   $('gAd').textContent = [GOREVLER[g.gorevAdi || g.tip].ad, ayar.kumanda === 'akro' ? 'Akro' : '', uc.pid ? 'PID' : ''].filter(Boolean).join(' · ');
   $('tahminP').hidden = true;
@@ -2733,6 +2734,7 @@ function yakinDuzlem() {
 }
 function kameraGuncelle(dt) {
   if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); return; }
+  if (window.KUMRU && KUMRU.kamera(dt)) return;
   const u = uc, f = fz, p = u.poz;
   const yer = Math.max(0.15, f.kol * 2);
   if (kameraModu === 0) {
@@ -2888,7 +2890,10 @@ function dongu(simdi) {
   if (durum === 'ucus' || (durum === 'sonuc' && uc)) {
     const gezinti = durum === 'ucus' && window.GEZINTI && GEZINTI.aktif;   // otomatik İstanbul gezintisi: fizik yerine rota
     if (gezinti) GEZINTI.adim(dt);
-    if (durum === 'ucus' && !uc.dustu && !gezinti) {
+    const yaya = durum === 'ucus' && !gezinti && window.KUMRU && KUMRU.yuruyor();   // özel giriş: pilot dairede yürüyor, dron fiziği bekler
+    if (yaya) { girdiOku(dt); KUMRU.adim(dt); }
+    else if (window.KUMRU && KUMRU.faz) KUMRU.adim(dt);
+    if (durum === 'ucus' && !uc.dustu && !gezinti && !yaya) {
       SEHIR.dronKonum = uc.poz;   // yoldaki sürücüler önlerindeki alçak dronu görüp fren yapar
       if (uc.yerde && uc.zeminKutu && uc.zeminKutu.hareketli) {   // yoldaki bir arabanın tavanına inen dronu araba taşır
         const K = uc.zeminKutu; uc.poz.x += K.dx; uc.poz.z += K.dz; if (uc._son) { uc._son.x += K.dx; uc._son.z += K.dz; }
@@ -2909,6 +2914,7 @@ function dongu(simdi) {
       const yerY = -uc.poz.y + zeminY(uc.poz.x, uc.poz.z, uc.poz.y) + 0.02; if (e.p.position.y < yerY) { e.p.position.y = yerY; e.v.multiplyScalar(0.4); e.v.y = Math.abs(e.v.y) * 0.3; e.w.multiplyScalar(0.6); }
     }
     dronCiz(dt);
+    if (window.KUMRU) KUMRU.ciz(dt);
     gorevGorsel(dt);
     kameraGuncelle(dt);
     if (durum === 'ucus') { hudGuncelle(dt); sesGuncelle(); }

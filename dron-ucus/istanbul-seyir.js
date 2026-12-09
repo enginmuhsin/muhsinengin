@@ -410,6 +410,7 @@
     try { const y = IST_YAPILAR.YER.kizkulesi, q = yapiNokta('kizkulesi', 9, 0, 0); if (q) halkaKur(sahne, 'seyir_kizkulesi', [q[0], y.taban + 26 * y.olcek + 1.3, q[2]], 0.8); } catch (e) { console.warn('seyir kız kulesi', e); }
     try { const y = IST_YAPILAR.YER.rumelihisari, q = yapiNokta('rumelihisari', 105, 0, -10); if (q) halkaKur(sahne, 'seyir_rumelihisari', [q[0], y.taban + 52 * y.olcek + 1.2, q[2]], 0.9); } catch (e) { console.warn('seyir rumeli', e); }
     try { lotiKur(sahne); } catch (e) { console.warn('seyir loti', e); }
+    try { if (window.KUMRU) KUMRU.kur(sahne); } catch (e) { console.warn('kumru', e); }
     if (duyuru) setTimeout(() => bildirim(duyuru, 4000), 2500);
   };
   S.adim = function (dt, p) {
