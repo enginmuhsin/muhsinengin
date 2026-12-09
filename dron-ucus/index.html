@@ -461,6 +461,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="istanbul-ses.js"></script>
 <script src="tahta.js" defer></script>
 <script src="iki-pilot.js" defer></script>
+<script src="birlikte.js" defer></script>
 
 <script>
 'use strict';
@@ -2953,6 +2954,7 @@ function dongu(simdi) {
     // iskele başındaki şarj pedinde batarya dolar (yaklaşık 12 saniyede tam)
     if (durum === 'ucus' && uc && uc.yerde && !uc.dustu && uc.soc < 1 && ISTANBUL.pedde(uc.poz)) { uc.soc = Math.min(1, uc.soc + dt / 12); uc.bataryaBitti = false; }
   } else SEHIR.adim(dt, performance.now() / 1000);
+  if (window.BIRLIKTE) BIRLIKTE.adim(dt);   // birlikte uçuş (sınıf odası): diğer dronlar, işaretler
   if (window.CEMAAT) CEMAAT.adim(dt, kamera);
   if (gokKure) gokKure.position.copy(kamera.position);       // gökyüzü kubbesi kamerayla gelir: ufkun ötesinde boşluk görünmez
   if (yildizlar) yildizlar.position.copy(kamera.position);

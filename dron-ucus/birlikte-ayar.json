@@ -1,0 +1,5 @@
+{
+  "acik": true,
+  "maksKisi": 16,
+  "aciklama": "Birlikte uçuş (sınıf odası) kapatma anahtarı. acik:false yapılırsa özellik herkeste kapanır; maksKisi öğretmen dahil oda sınırı (en çok 16)."
+}
