@@ -3,7 +3,8 @@
    Benzetme kullanılmaz. */
 (function (G) {
   'use strict';
-  G.DersNotu = {
+  // Konu dosyaları kendi ders notlarını Object.assign ile ekleyebilir.
+  G.DersNotu = Object.assign(G.DersNotu || {}, {
     'TM01.1': {
       kacin: [[null, null, 9], [null, null, null, null, 2, 3]],
       baslik: 'Sayı kümeleri',
@@ -121,5 +122,5 @@
       adimlar: ['En alt katı tek kesre çevir.', 'Bir üst katta tersini al ve işlemi yap.', 'Son adımda ters çevirmeyi kontrol et.'],
       dikkat: ['\\(1+\\dfrac{1}{3}\\ne\\dfrac{2}{3}\\).', '\\(\\dfrac{1}{x}=\\dfrac{2}{3}\\) ise \\(x=\\dfrac{3}{2}\\).']
     }
-  };
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

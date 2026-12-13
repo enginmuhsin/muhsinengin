@@ -164,7 +164,9 @@
     const uzun = q.opts.some(o => duz(o).length > 14) ? 2 : q.opts.some(o => duz(o).length > 7) ? 3 : 5;
     return `<div class="siklar" style="--kol:${kol || uzun}">${q.opts.map((o, i) => `<div><b>${'ABCDE'[i]})</b> ${o}</div>`).join('')}</div>`;
   };
-  const soruHTML = (q, no, bosluk) => `<div class="soru"><span class="sn">${no}</span><div>${q.stem}</div>${sikHTML(q)}${bosluk ? `<div class="bos" style="--bosluk:${bosluk}px"></div>` : ''}</div>`;
+  // q.fig: soruya ait SVG şekil (geometri). Şekiller ölçekli değildir.
+  const figHTML = q => q.fig ? `<div class="fig" style="margin:6px 0 4px;max-width:300px">${q.fig}</div>` : '';
+  const soruHTML = (q, no, bosluk) => `<div class="soru"><span class="sn">${no}</span><div>${q.stem}</div>${figHTML(q)}${sikHTML(q)}${bosluk ? `<div class="bos" style="--bosluk:${bosluk}px"></div>` : ''}</div>`;
   const imza = '<div class="imza">Başarılar dilerim, Muhsin ENGİN</div>';
   const yonerge = 'Bilmediğin soruyu boş bırak, tahmin yapma. Her sorunun altına işlemini yaz.';
 
@@ -355,7 +357,7 @@
       dnB.push(`<h2><span class="${ki % 2 ? 'pembe' : 'mavi'}">${ki + 1}. ${esc(k.dn.baslik)}</span></h2>`);
       if (k.dn.kural.length) dnB.push(`<div class="not"><b>Kural kartı</b>${k.dn.kural.map(x => `<div class="kural">${x}</div>`).join('')}</div>`);
       if (k.dn.adimlar.length) dnB.push(`<div><b>Adım adım</b><ol>${k.dn.adimlar.map(x => `<li>${x}</li>`).join('')}</ol></div>`);
-      k.ornek.forEach((q, j) => { if (q) dnB.push(`<div class="soru"><span class="sn" style="font-size:11px">Ö${j + 1}</span><div><b>Çözümlü örnek.</b> ${q.stem}</div>${sikHTML(q)}<div class="cozum"><b>Çözüm:</b> ${q.sol} <b>Cevap: ${q.ans}</b></div></div>`); });
+      k.ornek.forEach((q, j) => { if (q) dnB.push(`<div class="soru"><span class="sn" style="font-size:11px">Ö${j + 1}</span><div><b>Çözümlü örnek.</b> ${q.stem}</div>${figHTML(q)}${sikHTML(q)}<div class="cozum"><b>Çözüm:</b> ${q.sol} <b>Cevap: ${q.ans}</b></div></div>`); });
       const tuzak = [...new Set([...(k.b.ms || []), ...(k.dn.dikkat || [])])].slice(0, 4);
       if (tuzak.length) dnB.push(`<div><b>Dikkat</b>${tuzak.map((t, i) => `<div class="kirmizi"><span class="no">${i + 1}</span>${t}</div>`).join('')}</div>`);
       if (k.birlikte.length) dnB.push(`<div><div class="not mavi"><b>Şimdi sen (birlikte)</b><div>Önce kural kartına bak, sonra adımları sırayla uygula. Her adımı sesli söyle.</div></div>${soruHTML(k.birlikte[0], 'B1', 64)}</div>`, ...k.birlikte.slice(1).map((q, j) => soruHTML(q, 'B' + (j + 2), 64)));
