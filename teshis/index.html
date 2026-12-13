@@ -456,7 +456,6 @@ function openTopic(tid){
    ${ready&&T?`<div class="btns">${S.sid?`<button class="btn primary" id="dSolve">Ekranda çöz</button><button class="btn" id="dEntry">Kâğıt cevaplarını gir</button>`:''}<button class="btn" id="dLink">${S.mode==='cloud'&&S.sid?'Öğrenciye link oluştur':'Öğrenci linkini kopyala'}</button>${pdf}</div>
    <p class="small muted">${T.questions.length} soru · ${T.minutes} dakika · zorluk: ${T.questions.filter(q=>q.d===1).length} kolay / ${T.questions.filter(q=>q.d===2).length} orta / ${T.questions.filter(q=>q.d===3).length} zor</p>`:`<div class="notice">Bu konunun teşhis testi sonraki pakette eklenecek. Kazanım haritası ve öğretim önerileri şimdiden kullanılabilir.</div>`}
    <div><h3>Kazanımlar</h3><ul class="klist" style="margin-top:8px">${t.k.map(k=>{const kk=an&&an.K[k.id];return `<li><span class="mono small muted">${k.id}</span><span>${esc(k.t)}</span><span>${kk?chip(kk.m):''}</span></li>`}).join('')}</ul></div>
-   <div><h3>Benzetme</h3><p class="analogy">${esc(t.an)}</p></div>
    <div><h3>Öğretim stratejisi</h3><p>${esc(t.st)}</p></div>
    <div><h3>Yaygın kavram yanılgıları</h3><ul>${t.my.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   </aside></div>`;
@@ -659,7 +658,7 @@ function viewHistory(){
 const COST={'Kritik':40,'Eksik':30,'Gelişiyor':20};
 const DAYS={1:[6],2:[2,6],3:[1,3,6],4:[1,2,4,6],5:[1,2,3,4,5]};
 function phasesFor(status,topic,isFirst){
-  if(status==='Kritik') return [[12,'Kavram inşası: '+(isFirst?'benzetme + somut model':'somut model, kuralı öğrenciye keşfettir')],[8,'Modelleme: 2 çözümlü örnek (sesli düşünerek)'],[10,'Rehberli pratik: 3 kolay soru'],[10,'Bağımsız pratik: 2 orta soru']];
+  if(status==='Kritik') return [[12,'Kavram inşası: somut örnek, kuralı öğrenciye keşfettir'],[8,'Modelleme: 2 çözümlü örnek (sesli düşünerek)'],[10,'Rehberli pratik: 3 kolay soru'],[10,'Bağımsız pratik: 2 orta soru']];
   if(status==='Eksik') return [[8,'Yanılgı yüzleştirme: öğrencinin seçtiği şıkkı ona savundur, karşı örnekle çürüt'],[5,'Modelleme: 1 çözümlü örnek'],[7,'Rehberli pratik: 2 orta soru'],[10,'Bağımsız pratik: 3 orta + 1 zor soru']];
   return [[5,'Hata analizi: testteki yanlışları yeniden çözdür'],[15,'Süreli akıcılık: 5 ÖSYM tarzı soru (soru başına ~90 sn)']];
 }
@@ -739,7 +738,6 @@ function lessonCard(l,p){
    <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="done" data-key="${key}" ${done?'checked':''}> Yapıldı</label></header>
    <div class="small"><span class="mono muted">10 dk</span> Isınma / aralıklı tekrar${l.review.length?': '+l.review.map(r=>`<span class="mono">${r}</span>`).join(', ')+' (kazanım başına 2 soru)':': önceki dersin ödev kontrolü'}</div>
    ${l.blocks.map(b=>{const T=S.topics[b.topic];return `<div class="blk"><div><span class="mono small muted">${b.id}</span> ${esc(b.t)}</div><div class="reasons">${chip(b.m)}<span class="chip plain s-none">${b.cost} dk</span></div>
-     ${b.first?`<p class="analogy small" style="margin:8px 0 0">${esc(T.an)}</p>`:''}
      <ul class="phases">${b.phases.map(([m,t])=>`<li><span>${m} dk</span><span>${esc(t)}</span></li>`).join('')}</ul>
      ${(b.ms.length?b.ms:T.my.slice(0,2)).length?`<div class="small muted" style="margin-top:6px">Hedef yanılgı: ${(b.ms.length?b.ms:T.my.slice(0,2)).map(esc).join(' · ')}</div>`:''}</div>`}).join('')}
    ${l.free?`<div class="blk small">Önceki kazanımlardan karışık 15–20 ÖSYM tarzı soru, süreli. Yanlışları hata türüne göre ayır.</div>`:''}
@@ -756,7 +754,7 @@ function planHTML(){
   const css=`body{font:14px/1.5 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#141C27}h1{font-size:22px}h2{font-size:16px;margin-top:22px;border-bottom:1px solid #ccc}.l{border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin:8px 0;break-inside:avoid}.m{color:#566273;font-size:12px}ul{margin:4px 0}`;
   const weeks={}; p.lessons.forEach((l,i)=>{const w=Math.floor(i/p.settings.per);(weeks[w]=weeks[w]||[]).push(l)});
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Gelişim Planı – ${esc(cur().name)}</title><style>${css}</style></head><body><h1>Gelişim Planı – ${esc(cur().name)}</h1><p class="m">${p.settings.weeks} hafta · haftada ${p.settings.per} ders · ${p.settings.len} dk · oluşturma ${fmtDate(p.created)}</p>${p.tips.map(t=>`<p>${esc(t)}</p>`).join('')}`+
-   Object.entries(weeks).map(([w,ls])=>`<h2>${+w+1}. hafta</h2>`+ls.map(l=>`<div class="l"><b>${l.i+1}. ders – ${fmtDay(new Date(l.date))}</b><div class="m">Isınma: ${l.review.join(', ')||'ödev kontrolü'}</div>${l.free?'<p>Karma tekrar ve süreli deneme</p>':l.blocks.map(b=>`<p><b>${b.id}</b> ${esc(b.t)} <span class="m">(${stOf(b.m).t}, ${b.cost} dk)</span></p>${b.first?`<p class="m">Benzetme: ${esc(S.topics[b.topic].an)}</p>`:''}<ul>${b.phases.map(([m,t])=>`<li>${m} dk – ${esc(t)}</li>`).join('')}</ul>`).join('')}${l.hw.length?`<p><b>Ödev:</b> ${esc(l.hw.join('; '))}</p>`:''}${l.retest.length?`<p><b>Yeniden teşhis:</b> ${l.retest.join(', ')}</p>`:''}</div>`).join('')).join('')+`</body></html>`;
+   Object.entries(weeks).map(([w,ls])=>`<h2>${+w+1}. hafta</h2>`+ls.map(l=>`<div class="l"><b>${l.i+1}. ders – ${fmtDay(new Date(l.date))}</b><div class="m">Isınma: ${l.review.join(', ')||'ödev kontrolü'}</div>${l.free?'<p>Karma tekrar ve süreli deneme</p>':l.blocks.map(b=>`<p><b>${b.id}</b> ${esc(b.t)} <span class="m">(${stOf(b.m).t}, ${b.cost} dk)</span></p><ul>${b.phases.map(([m,t])=>`<li>${m} dk – ${esc(t)}</li>`).join('')}</ul>`).join('')}${l.hw.length?`<p><b>Ödev:</b> ${esc(l.hw.join('; '))}</p>`:''}${l.retest.length?`<p><b>Yeniden teşhis:</b> ${l.retest.join(', ')}</p>`:''}</div>`).join('')).join('')+`</body></html>`;
 }
 
 /* ---------- Yöntem ---------- */
@@ -766,7 +764,6 @@ function viewMethod(){
    <h3>1. Kazanım hakimiyeti \\(m_k\\)</h3>
    <p>Her soru zorluğu kadar ağırlık taşır (\\(w = 1, 2, 3\\)). Bir soru iki kazanım ölçüyorsa ikinci kazanıma yarım ağırlık gider. Kazanımın ham başarısı ağırlıklı doğru oranıdır; ancak bir kazanım çoğu zaman 2–3 soruyla ölçüldüğü için tek bir şanslı/şanssız soru sonucu uçlara savurur. Bunu önlemek için Bayesçi düzeltme (Laplace yumuşatması) kullanılır:</p>
    <div class="formula">\\[ m_k = \\frac{\\sum w_i\\,s_i + \\alpha\\,\\mu}{\\sum w_i + \\alpha}, \\qquad \\alpha = 1,\\; \\mu = 0{,}5 \\]</div>
-   <p class="analogy">Benzetme: Yeni açılmış bir restoranın tek yorumu 5 yıldızsa ona hemen "mükemmel" demeyiz. Hesaba "ortalama" bir sanal yorum ekleriz; yorum sayısı arttıkça bu sanal yorumun etkisi kaybolur.</p>
    <p>Örnek: 2 kolay (w=1) sorudan 1'i, 1 zor (w=3) soruyu doğru yapan öğrenci: ham \\(\\frac{1+3}{5}=0{,}80\\); düzeltilmiş \\(\\frac{4+0{,}5}{6}=0{,}75\\).</p>
    <h3>2. Durum sınıfları</h3>
    <p>Hakim \\(m\\ge0{,}75\\) · Gelişiyor \\(0{,}55\\)–\\(0{,}75\\) · Eksik \\(0{,}35\\)–\\(0{,}55\\) · Kritik \\(m\\lt0{,}35\\).</p>
@@ -778,7 +775,6 @@ function viewMethod(){
    <li>\\(W_T = w_T/2\\): konunun ÖSYM'deki yaklaşık soru ağırlığı (0,5–1,5).</li>
    <li>\\(C_T = 1 + \\frac{d_T}{d_{\\max}}\\): merkezilik. \\(d_T\\), bu konuyu önkoşul olarak (doğrudan ya da dolaylı) kullanan konu sayısıdır. Temel konular 2'ye kadar çarpan alır.</li>
    <li>\\(E_k = 1 + 0{,}25\\,f_{kavram} - 0{,}15\\,f_{işlem+dikkat}\\): kavramsal hatalar öğretim gerektirdiği için öne alınır; işlem/dikkat hataları daha çok pratikle kapanır.</li></ul>
-   <p class="analogy">Benzetme: Bir binanın onarım sırası gibi. Çatlak ne kadar büyükse (\\(1-m\\)), duvar ne kadar çok yük taşıyorsa (\\(C\\)) ve o oda ne kadar sık kullanılıyorsa (\\(W\\)) onarım o kadar önceliklidir. Temeldeki çatlak, üst kattaki çatlaklardan önce kapatılır.</p>
    <h3>5. Kök neden ve plan sırası</h3>
    <p>Bir konunun önkoşulu da zayıfsa (\\(m\\lt0{,}55\\)) "kök neden" olarak işaretlenir ve planda önce o konu çalışılır (önkoşul grafiğinde topolojik sıralama). Konu içinde kazanımlar müfredattaki doğal öğrenme sırasıyla işlenir.</p>
    <h3>6. Aralıklı tekrar</h3><p>Her kazanım öğretildiği dersten sonraki ilk derste, yaklaşık 7 gün ve 21 gün sonra ısınma bölümünde 2'şer soruyla yeniden yoklanır (unutma eğrisine karşı). Konu bittikten 2 ders sonra teşhis testi yeniden uygulanır; ilerleme Uygulamalar sekmesinde görünür.</p>
