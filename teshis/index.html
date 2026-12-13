@@ -318,7 +318,7 @@ const Store={
   },
   loadLocal(){ try{const j=JSON.parse(localStorage.getItem('yks-teshis-v1')||'{}');S.students=j.students||[];S.attempts=j.attempts||[];S.plans=j.plans||{};}catch(e){} S.sid=pickSid(); },
   saveLocal(){ try{localStorage.setItem('yks-teshis-v1',JSON.stringify({students:S.students,attempts:S.attempts,plans:S.plans}))}catch(e){} },
-  async login(email,pw){ const {error}=await this.sb.auth.signInWithPassword({email,password:pw}); if(error) throw error; await this.init(); route(); },
+  async login(email,pw){ const {error}=await this.sb.auth.signInWithPassword({email,password:pw}); if(error) throw error; await this.init(); if(S.mode==='cloud') await loadAllTests(); route(); },
   async logout(){ await this.sb.auth.signOut(); S.students=[];S.attempts=[];S.plans={};S.sid=null; S.mode='login'; render(); }
 };
 function pickSid(){ let s=null; try{s=localStorage.getItem('yks-sid')}catch(e){} return S.students.find(x=>x.id===s)?s:(S.students[0]&&S.students[0].id)||null }
