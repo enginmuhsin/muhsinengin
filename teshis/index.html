@@ -208,7 +208,6 @@ mjx-container{max-width:100%}
 @media (prefers-reduced-motion:no-preference){.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:.6}}}
 </style>
 <script src="../ortak/sayac.js" defer></script>
-<script src="../ortak/gorus-baglanti.js" defer></script>
 </head>
 <body>
 
@@ -234,6 +233,11 @@ window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},svg
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="uretec/cekirdek.js"></script>
+<script src="uretec/TM01.js"></script>
+<script src="uretec/TM05.js"></script>
+<script src="uretec/dersnotu.js"></script>
+<script src="cikti.js"></script>
 <script>
 "use strict";
 /* ================= yardımcılar ================= */
@@ -284,7 +288,7 @@ const Store={
     const [st,at,pl]=await Promise.all([sb.from(TBL.students).select('*').order('created_at'),sb.from(TBL.attempts).select('*'),sb.from(TBL.plans).select('*')]);
     const err=st.error||at.error||pl.error; if(err){ toast('Veriler alınamadı: '+err.message); return; }
     S.students=st.data.map(r=>({id:r.id,name:r.name,created:r.created_at}));
-    S.attempts=at.data.map(r=>({id:r.id,sid:r.student_id,topic:r.topic,mode:r.mode,date:r.date,answers:r.answers||[],times:r.times||[],errs:r.errs||{},dur:r.dur||0,from:r.from_name}));
+    S.attempts=at.data.map(r=>({id:r.id,sid:r.student_id,topic:r.topic,mode:r.mode,date:r.date,answers:r.answers||[],times:r.times||[],errs:r.errs||{},dur:r.dur||0,from:r.from_name,started:r.started_at||null,starts:r.starts??null}));
     S.plans=Object.fromEntries(pl.data.map(r=>[r.student_id,{id:r.student_id,...r.data}]));
     if(!S.students.find(x=>x.id===S.sid)) S.sid=pickSid();
     render();
@@ -321,20 +325,30 @@ function pickSid(){ let s=null; try{s=localStorage.getItem('yks-sid')}catch(e){}
 function setSid(id){ S.sid=id; try{localStorage.setItem('yks-sid',id)}catch(e){} render() }
 
 /* ================= veri yükleme ================= */
+/* Testler (sorular, anahtar, çeldirici notu, çözüm) yalnız veritabanında durur; öğretmen girişten sonra okur.
+   Öğrenci soruları yalnız link ile, "Teste başla"dan sonra ve anahtarsız alır (teshis_link_start). */
 async function loadTest(tid){
   if(S.tests[tid]) return S.tests[tid];
-  const r=await fetch('data/tests/'+tid+'.json'); if(!r.ok) throw new Error('Test bulunamadı');
+  if(S.mode==='cloud'){ const {data,error}=await Store.sb.from('teshis_tests').select('topic,title,minutes,questions').eq('topic',tid).maybeSingle(); if(error||!data) throw new Error('Test bulunamadı'); return S.tests[tid]={topic:data.topic,title:data.title,minutes:data.minutes,questions:data.questions}; }
+  const r=await fetch('data/tests/'+tid+'.json'); if(!r.ok) throw new Error('Test bulunamadı');   // yalnız yerel geliştirme
   return S.tests[tid]=await r.json();
 }
+async function loadAllTests(){
+  if(S.mode==='cloud'){
+    const {data,error}=await Store.sb.from('teshis_tests').select('topic,title,minutes,questions,yayinda');
+    if(!error&&data&&data.length){ data.forEach(r=>S.tests[r.topic]={topic:r.topic,title:r.title,minutes:r.minutes,questions:r.questions}); S.ready=data.filter(r=>r.yayinda).map(r=>r.topic).sort(sirala); return; }
+  }
+  const idx=await fetch('data/tests/index.json').then(r=>r.json()).catch(()=>({ready:[]}));
+  S.ready=idx.ready||[]; await Promise.all(S.ready.map(id=>loadTest(id).catch(()=>null)));
+}
+const sirala=(a,b)=>{const o={TM:0,TG:1,AM:2,AG:3};return (o[a.slice(0,2)]-o[b.slice(0,2)])||a.localeCompare(b)};
 async function boot(){
-  const [cur,idx]=await Promise.all([fetch('data/curriculum.json').then(r=>r.json()),fetch('data/tests/index.json').then(r=>r.json()).catch(()=>({ready:[]}))]);
-  S.cur=cur; cur.topics.forEach(t=>S.topics[t.id]=t); S.ready=idx.ready||[];
+  const cur=await fetch('data/curriculum.json').then(r=>r.json());
+  S.cur=cur; cur.topics.forEach(t=>S.topics[t.id]=t); S.ready=[];
   computeGraph();
   await Store.init();
-  // gerekli test dosyalarını önden yükle (analiz için)
-  await Promise.all(S.ready.map(id=>loadTest(id).catch(()=>null)));
-  const h=location.hash.slice(1);
-  if(S.coz){ if(S.ready.includes(S.coz)){ S.view='konular'; render(); return startSolve(S.coz,{student:true}); } }
+  if(S.mode==='student') return ogrenciBaslat();
+  if(S.mode==='cloud'||S.mode==='local') await loadAllTests();
   route();
 }
 window.addEventListener('hashchange',route);
@@ -456,7 +470,6 @@ function openTopic(tid){
    ${ready&&T?`<div class="btns">${S.sid?`<button class="btn primary" id="dSolve">Ekranda çöz</button><button class="btn" id="dEntry">Kâğıt cevaplarını gir</button>`:''}<button class="btn" id="dLink">${S.mode==='cloud'&&S.sid?'Öğrenciye link oluştur':'Öğrenci linkini kopyala'}</button>${pdf}</div>
    <p class="small muted">${T.questions.length} soru · ${T.minutes} dakika · zorluk: ${T.questions.filter(q=>q.d===1).length} kolay / ${T.questions.filter(q=>q.d===2).length} orta / ${T.questions.filter(q=>q.d===3).length} zor</p>`:`<div class="notice">Bu konunun teşhis testi sonraki pakette eklenecek. Kazanım haritası ve öğretim önerileri şimdiden kullanılabilir.</div>`}
    <div><h3>Kazanımlar</h3><ul class="klist" style="margin-top:8px">${t.k.map(k=>{const kk=an&&an.K[k.id];return `<li><span class="mono small muted">${k.id}</span><span>${esc(k.t)}</span><span>${kk?chip(kk.m):''}</span></li>`}).join('')}</ul></div>
-   <div><h3>Benzetme</h3><p class="analogy">${esc(t.an)}</p></div>
    <div><h3>Öğretim stratejisi</h3><p>${esc(t.st)}</p></div>
    <div><h3>Yaygın kavram yanılgıları</h3><ul>${t.my.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   </aside></div>`;
@@ -477,9 +490,8 @@ async function makeLink(tid){
 }
 async function copyText(txt,msg){ try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();toast('Seçili metni kopyalayın: Ctrl+C');setTimeout(()=>ta.remove(),8000) } }
 async function downloadPdf(name){
-  if(!S.dl){toast('Bu görünümde indirme yapılamıyor');return}
-  try{ const r=await fetch('data/pdf/'+name+'.pdf'); if(!r.ok) throw 0; const blob=await r.blob(); await S.dl.save({filename:name+'.pdf',data:blob}); toast('İndirildi: '+name+'.pdf') }
-  catch(e){ toast(e&&e.code==='declined'?'İndirme iptal edildi':'İndirilemedi') }
+  const [tid,tur]=name.split('-'); const T=await loadTest(tid).catch(()=>null); if(!T) return toast('Test bulunamadı');
+  await ciktiCalistir(()=>Cikti.testPDF(T,S.topics[tid],tur==='ogretmen'),'İndirildi: '+name+'.pdf');
 }
 
 /* ---------- Ekranda çözme ---------- */
@@ -497,7 +509,12 @@ function drawSolve(){
     lay.innerHTML=`<div class="overlay"><div class="wrap" style="max-width:640px;padding-block:48px"><div class="eyebrow">${t.id} · Teşhis testi</div><h2>${esc(t.name)}</h2>
     <p>${T.questions.length} soru, önerilen süre <b>${T.minutes} dakika</b>. Bilmediğiniz soruyu boş bırakın; tahmin etmeyin. Bu test not için değil, eksikleri bulmak için.</p>
     <div class="form"><label>Adınız<input type="text" id="sName" placeholder="Ad Soyad"></label><button class="btn primary" id="sGo">Teste başla</button></div></div></div>`;
-    $('#sGo').onclick=()=>{X.name=$('#sName').value.trim()||'Öğrenci';X.started=true;X.t0=Date.now();X.qStart=Date.now();drawSolve()}; return;
+    $('#sGo').onclick=async()=>{X.name=$('#sName').value.trim()||'Öğrenci';
+      if(X.student&&S.token&&Store.sb){ $('#sGo').disabled=true;
+        const {data,error}=await Store.sb.rpc('teshis_link_start',{p_token:S.token});
+        if(error){ $('#sGo').disabled=false; return toast('Başlatılamadı: '+error.message); }
+        X.T={...X.T,questions:data.questions}; S.tests[X.tid]=X.T; X.ans=Array(data.questions.length).fill(''); X.times=Array(data.questions.length).fill(0); }
+      X.started=true;X.t0=Date.now();X.qStart=Date.now();drawSolve()}; return;
   }
   const q=T.questions[X.i], n=T.questions.length, blanks=X.ans.filter(a=>!a).length;
   lay.innerHTML=`<div class="overlay"><div class="ovbar"><div class="wrap"><div class="ttl"><div class="eyebrow">${t.id} · ${esc(t.name)}</div></div><span class="timer" id="timer">00:00</span><button class="btn" id="sEnd">Testi bitir</button><button class="btn ghost" id="sQuit">Çık</button></div></div>
@@ -536,9 +553,9 @@ async function finishSolve(){
   }
   if(X.student||!S.sid){
     const code=encodeResult(X.tid,X.ans,att.times,X.name);
-    const sc=scoreAttempt({...att});
+    const sc=X.T.questions.every(q=>q&&q.ans)?scoreAttempt({...att}):null;
     $('#layer').innerHTML=`<div class="overlay"><div class="wrap" style="max-width:640px;padding-block:48px"><div class="eyebrow">Test tamamlandı</div><h2>Teşekkürler, ${esc(X.name)}</h2>
-     <p>${sc.N} sorunun ${sc.D}'ini doğru, ${sc.Y}'ini yanlış yanıtladın, ${sc.B} soru boş.</p>
+     ${sc?`<p>${sc.N} sorudan ${sc.D} doğru, ${sc.Y} yanlış, ${sc.B} boş.</p>`:''}
      <p>Aşağıdaki <b>sonuç kodunu</b> öğretmenine gönder. Öğretmenin bu kodla ayrıntılı teşhis raporunu hazırlayacak.</p>
      <textarea id="rc" readonly>${code}</textarea><div class="btns" style="margin-top:10px"><button class="btn primary" id="rcCopy">Kodu kopyala</button><button class="btn" id="rcClose">Kapat</button></div></div></div>`;
     $('#rcCopy').onclick=()=>copyText(code,'Sonuç kodu kopyalandı'); $('#rcClose').onclick=closeSolve; return;
@@ -599,7 +616,7 @@ function viewAnalysis(){
   const errTot=Object.values(A.errs).reduce((a,b)=>a+b,0)||1;
   const misBy={}; A.miscon.forEach(m=>{(misBy[m.tid]=misBy[m.tid]||[]).push(m)});
   return `<div class="sechead"><div><div class="eyebrow">Teşhis raporu · ${tested.length} konu</div><h2>${esc(st.name)}</h2></div>
-   <div class="btns"><a class="btn primary" href="#plan">Gelişim planına geç →</a></div></div>
+   <div class="btns"><button class="btn" data-act="raporpdf">Raporu indir (PDF)</button><button class="btn" data-act="rapordocx">Word (.docx)</button><a class="btn primary" href="#plan">Gelişim planına geç →</a></div></div>
   <div class="kpis">
    <div class="kpi"><b>${pct(avg)}%</b><span>Ortalama başarı (net / soru)</span></div>
    <div class="kpi"><b>${cnt('Kritik')+cnt('Eksik')}</b><span>Kritik + eksik kazanım (${cnt('Kritik')} kritik)</span></div>
@@ -638,8 +655,46 @@ const ACT={
   plantext(){ copyText(planText(),'Plan metni kopyalandı') },
   async plandl(){ if(!S.dl) return toast('Bu görünümde indirme yapılamıyor'); try{ await S.dl.save({filename:'gelisim-plani-'+(cur().name||'ogrenci').replace(/\s+/g,'-')+'.html',data:planHTML()}); toast('Plan indirildi') }catch(e){ toast(e&&e.code==='rejected_extension'?'HTML indirilemedi; "Metni kopyala"yı kullanın':'İndirilemedi') } },
   async delstu(){ const st=cur(); if(!st)return; for(const a of S.attempts.filter(a=>a.sid===st.id)) await Store.del('attempts',a.id); if(S.plans[st.id]) await Store.del('plans',st.id); await Store.del('students',st.id); S.sid=S.students[0]?S.students[0].id:null; toast('Öğrenci silindi'); render() },
-  askdel(){ S.askDel=true; render() }, nodel(){ S.askDel=false; render() }
+  askdel(){ S.askDel=true; render() }, nodel(){ S.askDel=false; render() },
+  async raporpdf(){ await ciktiCalistir(()=>Cikti.raporPDF(analyze(S.sid),ciktiCtx()),'Rapor indirildi (PDF)') },
+  async rapordocx(){ await ciktiCalistir(()=>Cikti.raporDOCX(analyze(S.sid),ciktiCtx()),'Rapor indirildi (Word)') },
+  async planpdf(){ const p=S.plans[S.sid]; if(!p) return toast('Önce planı oluşturun'); await ciktiCalistir(()=>Cikti.planPDF(p,ciktiCtx()),'Plan indirildi (PDF)') },
+  paket(d){ openPaket(+d.i) }
 };
+/* ---------- çıktılar (rapor, plan, ders paketi) ---------- */
+function ciktiCtx(extra={}){ const p=S.plans[S.sid]||{}; const o=p.ogrenci||{}; return {S,sid:S.sid,ogrenci:o.ad||cur().name,hitap:o.hitap||'',stOf,fmtDay,...extra} }
+async function ciktiCalistir(fn,ok){ if(!window.Cikti) return toast('Çıktı modülü yüklenemedi'); try{ await fn(); toast(ok) }catch(e){ console.error(e); toast('Hazırlanamadı: '+(e&&e.message||e)) } }
+function openPaket(i){
+  const p=S.plans[S.sid]; if(!p) return; const l=p.lessons.find(x=>x.i===i); if(!l) return;
+  const o=p.ogrenci||{}; const ad=o.ad||cur().name; const kral=o.hitap==='Kral';
+  const surum=((p.paket||{})[i]||1);
+  const var_=l.blocks.filter(b=>window.Uretec&&Uretec.KALIPLAR[b.id]), yok=l.blocks.filter(b=>!(window.Uretec&&Uretec.KALIPLAR[b.id]));
+  const dn=Cikti.dosyaAdi(ad), n=i+1;
+  const dosyalar=[['0_OgretmenRehberi','Öğretmen rehberi','gönderilmez'],['1_OnTest','Ön kontrol','dersin başında'],['2_DersNotu','Ders notu','ön testten sonra'],['3_SonTest','Son kontrol','dersin son 8 dk'],['4_Odev','Ödev','ders bitince'],['5_Kalicilik','Kalıcılık kontrolü',`Ders ${Uretec.ek.nin(n+1)} başında`]];
+  const lay=$('#layer');
+  lay.innerHTML=`<div class="scrim" id="scrim"><aside class="drawer" role="dialog" aria-label="Ders paketi">
+   <button class="btn ghost x" id="pkClose">Kapat ✕</button>
+   <div><div class="eyebrow">${n}. ders · ${fmtDay(new Date(l.date))} · paket sürümü ${surum}</div><h2>Ders paketi</h2>
+   <p class="small muted">Sorular parametrik üreteçle hazırlanır: ön, son ve kalıcılık testleri denk formdur, sayıları birbirinden ve ders notundaki örneklerden farklıdır. Yapay zekâ kullanılmaz.</p></div>
+   <div class="panel"><div class="form">
+    <label>PDF'deki ad<input type="text" id="pkAd" value="${esc(ad)}"></label>
+    <label>Hitap<select id="pkHitap"><option value="" ${kral?'':'selected'}>Adıyla</option><option value="Kral" ${kral?'selected':''}>Kral</option></select></label>
+   </div><p class="small muted" style="margin:8px 0 0">Öğrenci dosyalarında tarih yazmaz; yalnız ders numarası yazar.</p></div>
+   <div><h3>Kazanımlar</h3><ul class="small">${var_.map(b=>`<li><span class="mono">${b.id}</span> ${esc(b.t)}</li>`).join('')}${yok.map(b=>`<li class="muted"><span class="mono">${b.id}</span> ${esc(b.t)} · üreteç henüz yok, rehberde elle hazırlanacak diye işaretlenir</li>`).join('')}</ul></div>
+   ${var_.length?`<div class="btns"><button class="btn primary" id="pkAll">Hepsini indir (6 PDF)</button><button class="btn" id="pkNew">Yeni sayılarla üret</button></div>
+   <div class="stack">${dosyalar.map(([k,t,w])=>`<button class="btn" data-pk="${k}" style="justify-content:space-between;display:flex"><span>${t} <span class="mono small muted">${dn}_D${n}_${k}.pdf</span></span><span class="small muted">${w}</span></button>`).join('')}</div>`:'<div class="notice">Bu dersin kazanımları için henüz üreteç yok (şimdilik TM01 ve TM05 hazır).</div>'}
+  </aside></div>`;
+  $('#pkAd').oninput=()=>{ const yeniAd=Cikti.dosyaAdi($('#pkAd').value.trim()||cur().name); lay.querySelectorAll('[data-pk] .mono').forEach(sp=>{ sp.textContent=sp.textContent.replace(/^.*?_D\d+_/,yeniAd+'_D'+n+'_') }) };
+  const kapat=()=>{lay.innerHTML=''}; $('#pkClose').onclick=kapat; $('#scrim').onclick=e=>{if(e.target.id==='scrim')kapat()};
+  const kaydetAd=async()=>{ const ad2=$('#pkAd').value.trim()||cur().name, h=$('#pkHitap').value; const pp=S.plans[S.sid]; if(!pp.ogrenci||pp.ogrenci.ad!==ad2||pp.ogrenci.hitap!==h){ const {id,...rest}=pp; await Store.put('plans',S.sid,{...rest,ogrenci:{ad:ad2,hitap:h}}) } };
+  const uret=async(sec)=>{ await kaydetAd(); const pp=S.plans[S.sid]; const ders=pp.lessons.find(x=>x.i===i); const once=pp.lessons.find(x=>x.i===i-1);
+    const ctx=ciktiCtx({oncekiDers:once&&!once.free&&once.blocks.length?once:null,A:analyze(S.sid)}); if(ctx.hitap==='Kral') ctx.hitap='Kral'; else ctx.hitap=ctx.ogrenci.split(' ')[0];
+    const {belgeler}=Cikti.paketBelgeleri(pp,ders,ctx); const secilen=sec?belgeler.filter(b=>b.dosya.includes('_'+sec)):belgeler;
+    const sonuc=await Cikti.pdfOlustur(secilen); for(const r of sonuc){ await Cikti.indir(r.dosya,r.blob); await new Promise(z=>setTimeout(z,400)) } };
+  const all=$('#pkAll'); if(all) all.onclick=()=>ciktiCalistir(()=>uret(null),'Paket indirildi');
+  lay.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>ciktiCalistir(()=>uret(b.dataset.pk),'İndirildi'));
+  const yeni=$('#pkNew'); if(yeni) yeni.onclick=async()=>{ const pp=S.plans[S.sid]; const {id,...rest}=pp; const pk={...(pp.paket||{})}; pk[i]=(pk[i]||1)+1; await Store.put('plans',S.sid,{...rest,paket:pk}); toast('Yeni sürüm: '+pk[i]); openPaket(i) };
+}
 
 /* ---------- Uygulamalar (geçmiş) ---------- */
 function viewHistory(){
@@ -659,14 +714,15 @@ function viewHistory(){
 const COST={'Kritik':40,'Eksik':30,'Gelişiyor':20};
 const DAYS={1:[6],2:[2,6],3:[1,3,6],4:[1,2,4,6],5:[1,2,3,4,5]};
 function phasesFor(status,topic,isFirst){
-  if(status==='Kritik') return [[12,'Kavram inşası: '+(isFirst?'benzetme + somut model':'somut model, kuralı öğrenciye keşfettir')],[8,'Modelleme: 2 çözümlü örnek (sesli düşünerek)'],[10,'Rehberli pratik: 3 kolay soru'],[10,'Bağımsız pratik: 2 orta soru']];
-  if(status==='Eksik') return [[8,'Yanılgı yüzleştirme: öğrencinin seçtiği şıkkı ona savundur, karşı örnekle çürüt'],[5,'Modelleme: 1 çözümlü örnek'],[7,'Rehberli pratik: 2 orta soru'],[10,'Bağımsız pratik: 3 orta + 1 zor soru']];
+  if(status==='Kritik') return [[12,'Kavram inşası: somut örnek, kuralı öğrenciye keşfettir'],[8,'Modelleme: 2 çözümlü örnek (sesli düşünerek)'],[10,'Rehberli pratik: 3 kolay soru'],[10,'Bağımsız pratik: 2 orta soru']];
+  if(status==='Eksik') return [[8,'Yanılgı yüzleştirme: öğrencinin seçtiği şıkkı ona savundur, karşı örnekle çürüt'],[5,'Modelleme: 1 çözümlü örnek'],[7,'Rehberli pratik: 2 orta soru'],[10,'Bağımsız pratik: 4 orta soru']];
   return [[5,'Hata analizi: testteki yanlışları yeniden çözdür'],[15,'Süreli akıcılık: 5 ÖSYM tarzı soru (soru başına ~90 sn)']];
 }
-const HW={'Kritik':'8 soru (4 kolay, 4 orta)','Eksik':'10 soru (7 orta, 3 zor)','Gelişiyor':'10 soru, süreli (5 orta, 5 zor)'};
+const HW={'Kritik':'8 soru (4 kolay, 4 orta)','Eksik':'8 soru (2 kolay, 6 orta)','Gelişiyor':'8 soru, süreli (orta)'};
 function genPlan(){
   const f=id=>$('#'+id).value;
-  const set={start:f('pStart'),per:+f('pPer'),len:+f('pLen'),weeks:+f('pWeeks')};
+  const gunler=[...document.querySelectorAll('.pGun:checked')].map(x=>+x.value);
+  const set={start:f('pStart'),per:gunler.length||+f('pPer'),len:+f('pLen'),weeks:+f('pWeeks'),gunler:gunler.length?gunler:null};
   const A=analyze(S.sid);
   // konu sırası: öncelik + önkoşul (topolojik)
   const items=A.pri.map(p=>({...p,status:stOf(p.m).t}));
@@ -678,7 +734,8 @@ function genPlan(){
   // ders tarihleri
   const st=new Date(set.start+'T12:00:00'); const dates=[]; let d=new Date(st);
   const want=set.per*set.weeks;
-  while(dates.length<want){ const wd=d.getDay()===0?7:d.getDay(); if(DAYS[set.per].includes(wd)) dates.push(new Date(d)); d.setDate(d.getDate()+1) }
+  const gunSec=set.gunler||DAYS[set.per];
+  while(dates.length<want){ const wd=d.getDay()===0?7:d.getDay(); if(gunSec.includes(wd)) dates.push(new Date(d)); d.setDate(d.getDate()+1) }
   const cap=Math.max(20,set.len-15);
   const lessons=dates.map((dt,i)=>({i,date:dt.toISOString().slice(0,10),blocks:[],used:0,review:[],hw:[],retest:[]}));
   let li=0; const firstSeen=new Set(); const taughtAt={}; const lastOfTopic={};
@@ -716,6 +773,7 @@ function viewPlan(){
    <label>Haftada ders<select id="pPer">${[1,2,3,4,5].map(n=>`<option ${n===s.per?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>Ders süresi (dk)<select id="pLen">${[45,60,75,90,120].map(n=>`<option ${n===s.len?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>Plan süresi (hafta)<select id="pWeeks">${[2,3,4,5,6,8,10,12].map(n=>`<option ${n===s.weeks?'selected':''}>${n}</option>`).join('')}</select></label>
+   <fieldset style="border:0;padding:0;margin:0"><legend class="small muted">Ders günleri (seçilirse "Haftada ders" yerine geçer)</legend><div style="display:flex;gap:8px;flex-wrap:wrap">${['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map((g,j)=>`<label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pGun" value="${j+1}" ${(s.gunler||[]).includes(j+1)?'checked':''}>${g}</label>`).join('')}</div></fieldset>
    <button class="btn primary" data-act="gen">${p?'Güncel verilerle yeniden oluştur':'Planı oluştur'}</button></div>
    <p class="small muted" style="margin:10px 0 0">Plan; öncelik puanına, önkoşul sırasına ve kazanım durumuna göre dersleri doldurur. Her derste 10 dk ısınma/aralıklı tekrar ve 5 dk çıkış bileti ayrılır.</p></div>`;
   if(!Object.keys(A.topicM).length) return `<div class="sechead"><div><div class="eyebrow">Gelişim planı</div><h2>${esc(cur().name)}</h2></div></div><div class="panel empty"><h3>Plan için önce teşhis verisi gerekiyor</h3><p class="muted">En az bir teşhis testi uygulayın; plan, testin ortaya çıkardığı eksiklerden üretilir.</p></div>`;
@@ -724,7 +782,7 @@ function viewPlan(){
   const nDone=Object.values(p.done||{}).filter(Boolean).length, nL=p.lessons.filter(l=>!l.free).length;
   const kTot=p.lessons.reduce((s,l)=>s+l.blocks.length,0);
   return `<div class="sechead"><div><div class="eyebrow">Gelişim planı · ${p.settings.weeks} hafta · ${fmtDate(p.created)} tarihli</div><h2>${esc(cur().name)}</h2></div>
-   <div class="btns"><button class="btn" data-act="plantext">Metni kopyala</button>${S.dl?'<button class="btn" data-act="plandl">Planı indir (HTML)</button>':''}</div></div>
+   <div class="btns"><button class="btn" data-act="plantext">Metni kopyala</button><button class="btn" data-act="planpdf">Planı indir (PDF)</button></div></div>
   ${form}
   <div class="kpis" style="margin-top:16px"><div class="kpi"><b>${kTot}</b><span>Hedef kazanım</span></div><div class="kpi"><b>${nDone} / ${nL}</b><span>Tamamlanan ders</span></div><div class="kpi"><b>${p.lessons.reduce((s,l)=>s+l.retest.length,0)}</b><span>Planlı yeniden test</span></div><div class="kpi"><b>${p.overflow.length}</b><span>Plana sığmayan kazanım</span></div></div>
   ${p.tips.length?`<div class="notice">${p.tips.map(esc).join('<br>')}</div>`:''}
@@ -736,10 +794,9 @@ function lessonCard(l,p){
   const key=l.date+'#'+l.i, done=(p.done||{})[key];
   const top=[...new Set(l.blocks.map(b=>b.topic))];
   return `<article class="lesson ${done?'done':''}"><header><div class="d"><div class="eyebrow">${l.i+1}. ders · ${fmtDay(new Date(l.date))}</div><b>${l.free?'Karma tekrar ve deneme':top.map(t=>t+' '+esc(S.topics[t].name)).join(' + ')}</b></div>
-   <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="done" data-key="${key}" ${done?'checked':''}> Yapıldı</label></header>
+   <div style="display:flex;gap:10px;align-items:center">${!l.free&&l.blocks.length?`<button class="btn small" data-act="paket" data-i="${l.i}">Ders paketi</button>`:''}<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-act="done" data-key="${key}" ${done?'checked':''}> Yapıldı</label></div></header>
    <div class="small"><span class="mono muted">10 dk</span> Isınma / aralıklı tekrar${l.review.length?': '+l.review.map(r=>`<span class="mono">${r}</span>`).join(', ')+' (kazanım başına 2 soru)':': önceki dersin ödev kontrolü'}</div>
    ${l.blocks.map(b=>{const T=S.topics[b.topic];return `<div class="blk"><div><span class="mono small muted">${b.id}</span> ${esc(b.t)}</div><div class="reasons">${chip(b.m)}<span class="chip plain s-none">${b.cost} dk</span></div>
-     ${b.first?`<p class="analogy small" style="margin:8px 0 0">${esc(T.an)}</p>`:''}
      <ul class="phases">${b.phases.map(([m,t])=>`<li><span>${m} dk</span><span>${esc(t)}</span></li>`).join('')}</ul>
      ${(b.ms.length?b.ms:T.my.slice(0,2)).length?`<div class="small muted" style="margin-top:6px">Hedef yanılgı: ${(b.ms.length?b.ms:T.my.slice(0,2)).map(esc).join(' · ')}</div>`:''}</div>`}).join('')}
    ${l.free?`<div class="blk small">Önceki kazanımlardan karışık 15–20 ÖSYM tarzı soru, süreli. Yanlışları hata türüne göre ayır.</div>`:''}
@@ -756,7 +813,7 @@ function planHTML(){
   const css=`body{font:14px/1.5 system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#141C27}h1{font-size:22px}h2{font-size:16px;margin-top:22px;border-bottom:1px solid #ccc}.l{border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin:8px 0;break-inside:avoid}.m{color:#566273;font-size:12px}ul{margin:4px 0}`;
   const weeks={}; p.lessons.forEach((l,i)=>{const w=Math.floor(i/p.settings.per);(weeks[w]=weeks[w]||[]).push(l)});
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Gelişim Planı – ${esc(cur().name)}</title><style>${css}</style></head><body><h1>Gelişim Planı – ${esc(cur().name)}</h1><p class="m">${p.settings.weeks} hafta · haftada ${p.settings.per} ders · ${p.settings.len} dk · oluşturma ${fmtDate(p.created)}</p>${p.tips.map(t=>`<p>${esc(t)}</p>`).join('')}`+
-   Object.entries(weeks).map(([w,ls])=>`<h2>${+w+1}. hafta</h2>`+ls.map(l=>`<div class="l"><b>${l.i+1}. ders – ${fmtDay(new Date(l.date))}</b><div class="m">Isınma: ${l.review.join(', ')||'ödev kontrolü'}</div>${l.free?'<p>Karma tekrar ve süreli deneme</p>':l.blocks.map(b=>`<p><b>${b.id}</b> ${esc(b.t)} <span class="m">(${stOf(b.m).t}, ${b.cost} dk)</span></p>${b.first?`<p class="m">Benzetme: ${esc(S.topics[b.topic].an)}</p>`:''}<ul>${b.phases.map(([m,t])=>`<li>${m} dk – ${esc(t)}</li>`).join('')}</ul>`).join('')}${l.hw.length?`<p><b>Ödev:</b> ${esc(l.hw.join('; '))}</p>`:''}${l.retest.length?`<p><b>Yeniden teşhis:</b> ${l.retest.join(', ')}</p>`:''}</div>`).join('')).join('')+`</body></html>`;
+   Object.entries(weeks).map(([w,ls])=>`<h2>${+w+1}. hafta</h2>`+ls.map(l=>`<div class="l"><b>${l.i+1}. ders – ${fmtDay(new Date(l.date))}</b><div class="m">Isınma: ${l.review.join(', ')||'ödev kontrolü'}</div>${l.free?'<p>Karma tekrar ve süreli deneme</p>':l.blocks.map(b=>`<p><b>${b.id}</b> ${esc(b.t)} <span class="m">(${stOf(b.m).t}, ${b.cost} dk)</span></p><ul>${b.phases.map(([m,t])=>`<li>${m} dk – ${esc(t)}</li>`).join('')}</ul>`).join('')}${l.hw.length?`<p><b>Ödev:</b> ${esc(l.hw.join('; '))}</p>`:''}${l.retest.length?`<p><b>Yeniden teşhis:</b> ${l.retest.join(', ')}</p>`:''}</div>`).join('')).join('')+`</body></html>`;
 }
 
 /* ---------- Yöntem ---------- */
@@ -766,7 +823,6 @@ function viewMethod(){
    <h3>1. Kazanım hakimiyeti \\(m_k\\)</h3>
    <p>Her soru zorluğu kadar ağırlık taşır (\\(w = 1, 2, 3\\)). Bir soru iki kazanım ölçüyorsa ikinci kazanıma yarım ağırlık gider. Kazanımın ham başarısı ağırlıklı doğru oranıdır; ancak bir kazanım çoğu zaman 2–3 soruyla ölçüldüğü için tek bir şanslı/şanssız soru sonucu uçlara savurur. Bunu önlemek için Bayesçi düzeltme (Laplace yumuşatması) kullanılır:</p>
    <div class="formula">\\[ m_k = \\frac{\\sum w_i\\,s_i + \\alpha\\,\\mu}{\\sum w_i + \\alpha}, \\qquad \\alpha = 1,\\; \\mu = 0{,}5 \\]</div>
-   <p class="analogy">Benzetme: Yeni açılmış bir restoranın tek yorumu 5 yıldızsa ona hemen "mükemmel" demeyiz. Hesaba "ortalama" bir sanal yorum ekleriz; yorum sayısı arttıkça bu sanal yorumun etkisi kaybolur.</p>
    <p>Örnek: 2 kolay (w=1) sorudan 1'i, 1 zor (w=3) soruyu doğru yapan öğrenci: ham \\(\\frac{1+3}{5}=0{,}80\\); düzeltilmiş \\(\\frac{4+0{,}5}{6}=0{,}75\\).</p>
    <h3>2. Durum sınıfları</h3>
    <p>Hakim \\(m\\ge0{,}75\\) · Gelişiyor \\(0{,}55\\)–\\(0{,}75\\) · Eksik \\(0{,}35\\)–\\(0{,}55\\) · Kritik \\(m\\lt0{,}35\\).</p>
@@ -778,7 +834,6 @@ function viewMethod(){
    <li>\\(W_T = w_T/2\\): konunun ÖSYM'deki yaklaşık soru ağırlığı (0,5–1,5).</li>
    <li>\\(C_T = 1 + \\frac{d_T}{d_{\\max}}\\): merkezilik. \\(d_T\\), bu konuyu önkoşul olarak (doğrudan ya da dolaylı) kullanan konu sayısıdır. Temel konular 2'ye kadar çarpan alır.</li>
    <li>\\(E_k = 1 + 0{,}25\\,f_{kavram} - 0{,}15\\,f_{işlem+dikkat}\\): kavramsal hatalar öğretim gerektirdiği için öne alınır; işlem/dikkat hataları daha çok pratikle kapanır.</li></ul>
-   <p class="analogy">Benzetme: Bir binanın onarım sırası gibi. Çatlak ne kadar büyükse (\\(1-m\\)), duvar ne kadar çok yük taşıyorsa (\\(C\\)) ve o oda ne kadar sık kullanılıyorsa (\\(W\\)) onarım o kadar önceliklidir. Temeldeki çatlak, üst kattaki çatlaklardan önce kapatılır.</p>
    <h3>5. Kök neden ve plan sırası</h3>
    <p>Bir konunun önkoşulu da zayıfsa (\\(m\\lt0{,}55\\)) "kök neden" olarak işaretlenir ve planda önce o konu çalışılır (önkoşul grafiğinde topolojik sıralama). Konu içinde kazanımlar müfredattaki doğal öğrenme sırasıyla işlenir.</p>
    <h3>6. Aralıklı tekrar</h3><p>Her kazanım öğretildiği dersten sonraki ilk derste, yaklaşık 7 gün ve 21 gün sonra ısınma bölümünde 2'şer soruyla yeniden yoklanır (unutma eğrisine karşı). Konu bittikten 2 ders sonra teşhis testi yeniden uygulanır; ilerleme Uygulamalar sekmesinde görünür.</p>
@@ -800,6 +855,16 @@ function bindLogin(){
 }
 
 /* ---------- Öğrenci görünümü ---------- */
+async function ogrenciBaslat(){
+  const m=$('#main');
+  if(!S.token||!Store.sb){ m.innerHTML=`<div class="panel empty"><h3>Bu link geçersiz</h3><p class="muted">Öğretmeninden yeni bir link iste.</p></div>`; return; }
+  const {data,error}=await Store.sb.rpc('teshis_link_info',{p_token:S.token});
+  const durum=error?'gecersiz':(data&&data.durum);
+  const msj={gecersiz:'Bu link geçersiz.',kullanildi:'Bu link daha önce kullanıldı; cevapların öğretmenine ulaştı.',suresi_doldu:'Bu linkin süresi dolmuş.',test_yok:'Bu test şu an açık değil.'};
+  if(durum!=='hazir'){ m.innerHTML=`<div class="panel empty"><h3>${msj[durum]||msj.gecersiz}</h3><p class="muted">Gerekirse öğretmeninden yeni bir link iste.</p></div>`; return; }
+  S.tests[data.topic]={topic:data.topic,title:data.title,minutes:data.minutes,questions:Array(data.n).fill(null),yer:true};
+  S.coz=data.topic; S.ready=[data.topic]; S.view='konular'; render(); startSolve(data.topic,{student:true});
+}
 function viewStudent(){
   return `<div class="sechead"><div><div class="eyebrow">Öğrenci görünümü</div><h2>Teşhis testleri</h2></div></div><p class="muted">Öğretmeninin söylediği testi seç. Bitirdiğinde ekranda çıkan sonuç kodunu öğretmenine gönder.</p>
   <div class="tlist">${(S.coz&&S.ready.includes(S.coz)?[S.coz]:S.ready).map(id=>{const t=S.topics[id],T=S.tests[id];return `<button class="trow" onclick="startSolve('${id}',{student:true})"><span class="mono muted">${id}</span><span class="nm">${esc(t.name)}</span><span class="c-w"></span><span class="c-st small">${T?T.questions.length+' soru · '+T.minutes+' dk':''}</span><span class="small">Başla →</span></button>`}).join('')}</div>`;
