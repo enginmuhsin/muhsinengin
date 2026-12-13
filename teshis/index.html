@@ -759,7 +759,7 @@ function genPlan(){
   lessons.forEach(l=>{ if(!l.blocks.length) l.free=true });
   const overflow=queue.filter(x=>x.overflow).map(x=>x.id);
   const tip=[]; const e=A.errs; if(e.dikkat>=2) tip.push('Her derste soru kökündeki koşulların altını çizme ve şıkları geri sağlama rutini (2 dk).'); if(e.sure>=2||A.timing.some(x=>x.type==='yavaş doğru')) tip.push('Her dersin sonuna 5 dakikalık süreli mini blok ekleyin.'); if(e.kavram>=3) tip.push('Kavramsal hatalar baskın: yeni kural vermeden önce öğrenciye kendi cümleleriyle açıklat.');
-  const plan={surum:2,settings:set,created:new Date().toISOString(),lessons,overflow,tips:tip,untested:S.ready.filter(id=>!A.topicM[id]),done:(S.plans[S.sid]||{}).done||{}};
+  const plan={surum:2,settings:set,created:new Date().toISOString(),lessons,overflow,tips:tip,untested:S.ready.filter(id=>!A.topicM[id]),done:(S.plans[S.sid]||{}).done||{},ogrenci:(S.plans[S.sid]||{}).ogrenci||null};
   Store.put('plans',S.sid,plan).then(ok=>ok&&toast('Plan oluşturuldu'));
 }
 function togglePlanDone(key){ const p=S.plans[S.sid]; if(!p)return; const done={...(p.done||{})}; done[key]=!done[key]; const {id,...rest}=p; Store.put('plans',S.sid,{...rest,done}) }
