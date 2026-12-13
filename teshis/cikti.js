@@ -108,7 +108,8 @@
     };
     // ölçüm alanı: blokları önce bir sayfa gövdesinde dizip MathJax ile işle
     let g = yeni();
-    const tmp = document.createElement('div'); tmp.innerHTML = belge.bloklar.join(''); const parcalar = [...tmp.children];
+    // her blok tek parça taşınır (başlık içeriğinden ayrılmaz); sayfaya hiç sığmayan blok çocuklarına ayrılır
+    const tmp = document.createElement('div'); tmp.innerHTML = belge.bloklar.map(b => `<div class="blok">${b}</div>`).join(''); const parcalar = [...tmp.children];
     g.append(...parcalar);
     if (G.MathJax && G.MathJax.typesetPromise) { try { await (G.MathJax.startup && G.MathJax.startup.promise); await G.MathJax.typesetPromise([g]); } catch (e) { console.warn(e); } }
     // svg'leri resme çevir (html2canvas uyumu)
@@ -123,10 +124,15 @@
     });
     await Promise.all([...g.querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => { }) : null));
     // akıt
-    const hepsi = [...g.children]; g.innerHTML = '';
-    for (const el of hepsi) {
+    const kuyruk = [...g.children]; g.innerHTML = '';
+    while (kuyruk.length) {
+      const el = kuyruk.shift();
       g.appendChild(el);
-      if (g.scrollHeight > g.clientHeight + 1 && g.children.length > 1) { g.removeChild(el); g = yeni(); g.appendChild(el); }
+      if (g.scrollHeight <= g.clientHeight + 1) continue;
+      if (g.children.length > 1) { g.removeChild(el); g = yeni(); g.appendChild(el); }
+      if (g.scrollHeight > g.clientHeight + 1 && el.children.length > 1) {   // boş sayfaya da sığmıyor: parçala
+        g.removeChild(el); kuyruk.unshift(...el.children);
+      }
     }
     pages.forEach((p, i) => { p.querySelector('.ayak').textContent = (belge.baslikAyak ? belge.baslikAyak + ' · ' : '') + (i + 1) + ' / ' + pages.length; });
     return pages;
@@ -214,7 +220,7 @@
     // ön koşul
     const onk = tested.map(tid => ({ tid, pre: S.topics[tid].pre.map(p => ({ p, m: A.topicM[p] ? A.topicM[p].m : null })) }));
     const zayifKok = tested.filter(t => A.topicM[t].m < 0.5);
-    const bekle = S.cur.topics.filter(t => t.pre.some(p => zayifKok.includes(p))).map(t => t.id);
+    const bekle = S.cur.topics.filter(t => !A.topicM[t.id] && t.pre.some(p => zayifKok.includes(p))).map(t => t.id);
     const uygulanmamis = S.ready.filter(id => !A.topicM[id]);
     return { tested, testler, top, yanlis, bos, hizliDogru, yavasDogru, aceleci, goz, molalar, zayifKok, bekle, uygulanmamis, onk };
   }
@@ -251,7 +257,7 @@
       const by = {}; A.miscon.forEach(m => { (by[m.text] = by[m.text] || []).push(m.qid); });
       B.push(`<h2>Kavram yanılgıları (tahmin)</h2><ul>${Object.entries(by).map(([t, ids]) => `<li>${esc(t)} <span class="kucuk">(${ids.join(', ')})</span></li>`).join('')}</ul>`);
     }
-    B.push(`<h2>Ön koşul durumu ve sonraki adım</h2><ul>${R.zayifKok.length ? `<li>%50'nin altındaki konular: ${R.zayifKok.join(', ')}. Bunlara dayanan testler (${R.bekle.filter(x => S.ready.includes(x)).join(', ') || '—'}) bu konular güçlenene kadar bekletilebilir.</li>` : '<li>Test edilen konuların hiçbiri %50\'nin altında değil; ön koşul ağacında ilerlemeye engel yok.</li>'}${R.uygulanmamis.length ? `<li>Henüz uygulanmamış hazır testler: ${R.uygulanmamis.join(', ')}.</li>` : ''}</ul>`);
+    B.push(`<h2>Ön koşul durumu ve sonraki adım</h2><ul>${R.zayifKok.length ? `<li>%50'nin altındaki konular: ${R.zayifKok.join(', ')}. ${R.bekle.filter(x => S.ready.includes(x)).length ? `Bunlara dayanan ve henüz uygulanmamış testler (${R.bekle.filter(x => S.ready.includes(x)).join(', ')}) bu konular güçlenene kadar bekletilebilir.` : ''}</li>` : '<li>Test edilen konuların hiçbiri %50\'nin altında değil; ön koşul ağacında ilerlemeye engel yok.</li>'}${R.uygulanmamis.length ? `<li>Henüz uygulanmamış hazır testler: ${R.uygulanmamis.join(', ')}.</li>` : ''}</ul>`);
     return { bloklar: B, veri: R };
   }
 
@@ -290,12 +296,13 @@
   async function planPDF(p, ctx) {
     const { S, ogrenci, stOf, fmtDay } = ctx; const B = [];
     B.push(`<h1>Gelişim Planı · ${esc(ogrenci)}</h1><p class="alt">${p.settings.weeks} hafta · haftada ${p.settings.per} ders · ${p.settings.len} dk · oluşturma ${gun(new Date(p.created))}</p>`);
+    if ((p.surum || 1) < 2) B.push(`<div class="kutu uyari">Bu plan teşhis sisteminin eski sürümüyle oluşturuldu: benzetmeler ve eski ödev tarifleri içerebilir. Panelde planı yeniden oluşturun.</div>`);
     if (p.tips.length) B.push(`<div class="kutu">${p.tips.map(esc).join('<br>')}</div>`);
     if (p.untested.length) B.push(`<div class="kutu uyari">Henüz uygulanmamış hazır testler: ${p.untested.join(', ')}. Sonuçlar gelince plan yeniden oluşturulur.</div>`);
     const weeks = {}; p.lessons.forEach((l, i) => { const w = Math.floor(i / p.settings.per); (weeks[w] = weeks[w] || []).push(l); });
     Object.entries(weeks).forEach(([w, ls]) => {
       B.push(`<h2>${+w + 1}. hafta</h2>`);
-      ls.forEach(l => B.push(`<div style="border:1px solid #cfd6df;border-radius:6px;padding:6px 10px;margin:6px 0"><b>${l.i + 1}. ders · ${fmtDay(new Date(l.date))}</b> ${l.free ? '· Karma tekrar ve süreli deneme' : ''}<div class="kucuk">Isınma: ${l.review.join(', ') || 'önceki dersin ödev kontrolü'}</div>${l.blocks.map(b => `<div style="margin-top:4px"><span class="mono">${b.id}</span> ${esc(b.t)} <span class="chip c-${stOf(b.m).t}">${stOf(b.m).t}</span> <span class="kucuk">${b.cost} dk</span><ul>${b.phases.map(([m, t]) => `<li>${m} dk · ${esc(t)}</li>`).join('')}</ul></div>`).join('')}${l.hw.length ? `<div><b>Ödev:</b> ${esc(l.hw.join('; '))}</div>` : ''}${l.retest.length ? `<div><b>Yeniden teşhis:</b> ${l.retest.join(', ')}</div>` : ''}${G.Uretec && l.blocks.some(b => G.Uretec.KALIPLAR[b.id]) ? '<div class="kucuk">Bu dersin paketi (ön test, ders notu, son test, ödev, kalıcılık) panelden üretilebilir.</div>' : ''}</div>`));
+      ls.forEach(l => B.push(`<div style="border:1px solid #cfd6df;border-radius:6px;padding:6px 10px;margin:6px 0"><b>${l.i + 1}. ders · ${fmtDay(new Date(l.date))}</b> ${l.free ? '· Karma tekrar ve süreli deneme' : ''}<div class="kucuk">Isınma: ${l.review.join(', ') || 'önceki dersin ödev kontrolü'}</div>${l.blocks.map(b => `<div style="margin-top:4px"><span class="mono">${b.id}</span> ${esc(b.t)} <span class="chip c-${stOf(b.m).t}">${stOf(b.m).t}</span> <span class="kucuk">${b.cost} dk</span><ul>${b.phases.map(([m, t]) => `<li>${m} dk · ${esc(t)}</li>`).join('')}</ul></div>`).join('')}${l.hw.length ? `<div><b>Ödev:</b> ${esc(l.hw.join('; '))}</div>` : ''}${l.retest.length ? `<div><b>Yeniden ölçüm:</b> ${l.retest.join(', ')} kazanımları denk formla (aynı teşhis testi tekrar verilmez)</div>` : ''}${G.Uretec && l.blocks.some(b => G.Uretec.KALIPLAR[b.id]) ? '<div class="kucuk">Bu dersin paketi (ön test, ders notu, son test, ödev, kalıcılık) panelden üretilebilir.</div>' : ''}</div>`));
     });
     const dosya = `${dosyaAdi(ogrenci)}_Gelisim_Plani.pdf`;
     const [r] = await pdfOlustur([{ tur: 'sade', dosya, ust: ['Gelişim Planı · ' + esc(ogrenci), 'Hazırlayan: Muhsin ENGİN'], baslikAyak: 'Gelişim Planı', bloklar: B }]);

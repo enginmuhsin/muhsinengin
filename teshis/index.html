@@ -759,7 +759,7 @@ function genPlan(){
   lessons.forEach(l=>{ if(!l.blocks.length) l.free=true });
   const overflow=queue.filter(x=>x.overflow).map(x=>x.id);
   const tip=[]; const e=A.errs; if(e.dikkat>=2) tip.push('Her derste soru kökündeki koşulların altını çizme ve şıkları geri sağlama rutini (2 dk).'); if(e.sure>=2||A.timing.some(x=>x.type==='yavaş doğru')) tip.push('Her dersin sonuna 5 dakikalık süreli mini blok ekleyin.'); if(e.kavram>=3) tip.push('Kavramsal hatalar baskın: yeni kural vermeden önce öğrenciye kendi cümleleriyle açıklat.');
-  const plan={settings:set,created:new Date().toISOString(),lessons,overflow,tips:tip,untested:S.ready.filter(id=>!A.topicM[id]),done:(S.plans[S.sid]||{}).done||{}};
+  const plan={surum:2,settings:set,created:new Date().toISOString(),lessons,overflow,tips:tip,untested:S.ready.filter(id=>!A.topicM[id]),done:(S.plans[S.sid]||{}).done||{}};
   Store.put('plans',S.sid,plan).then(ok=>ok&&toast('Plan oluşturuldu'));
 }
 function togglePlanDone(key){ const p=S.plans[S.sid]; if(!p)return; const done={...(p.done||{})}; done[key]=!done[key]; const {id,...rest}=p; Store.put('plans',S.sid,{...rest,done}) }
@@ -768,10 +768,11 @@ function viewPlan(){
   const A=analyze(S.sid), p=S.plans[S.sid];
   const today=localISO();
   const s=p?p.settings:{start:today,per:2,len:90,weeks:6};
+  const eskiPlan=p&&(p.surum||1)<2?`<div class="notice" style="margin:10px 0">Bu plan teşhis sisteminin eski sürümüyle oluşturuldu: içinde benzetmeler ve eski ödev tarifleri olabilir. Ayarları kontrol edip <b>planı yeniden oluşturun</b>.</div>`:'';
   const form=`<div class="panel"><div class="form">
    <label>Başlangıç<input type="date" id="pStart" value="${s.start}"></label>
    <label>Haftada ders<select id="pPer">${[1,2,3,4,5].map(n=>`<option ${n===s.per?'selected':''}>${n}</option>`).join('')}</select></label>
-   <label>Ders süresi (dk)<select id="pLen">${[45,60,75,90,120].map(n=>`<option ${n===s.len?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Ders süresi (dk)<select id="pLen">${[40,45,50,60,75,90,120].map(n=>`<option ${n===s.len?'selected':''}>${n}</option>`).join('')}</select></label>
    <label>Plan süresi (hafta)<select id="pWeeks">${[2,3,4,5,6,8,10,12].map(n=>`<option ${n===s.weeks?'selected':''}>${n}</option>`).join('')}</select></label>
    <fieldset style="border:0;padding:0;margin:0"><legend class="small muted">Ders günleri (seçilirse "Haftada ders" yerine geçer)</legend><div style="display:flex;gap:8px;flex-wrap:wrap">${['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map((g,j)=>`<label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pGun" value="${j+1}" ${(s.gunler||[]).includes(j+1)?'checked':''}>${g}</label>`).join('')}</div></fieldset>
    <button class="btn primary" data-act="gen">${p?'Güncel verilerle yeniden oluştur':'Planı oluştur'}</button></div>
@@ -786,6 +787,7 @@ function viewPlan(){
   ${form}
   <div class="kpis" style="margin-top:16px"><div class="kpi"><b>${kTot}</b><span>Hedef kazanım</span></div><div class="kpi"><b>${nDone} / ${nL}</b><span>Tamamlanan ders</span></div><div class="kpi"><b>${p.lessons.reduce((s,l)=>s+l.retest.length,0)}</b><span>Planlı yeniden test</span></div><div class="kpi"><b>${p.overflow.length}</b><span>Plana sığmayan kazanım</span></div></div>
   ${p.tips.length?`<div class="notice">${p.tips.map(esc).join('<br>')}</div>`:''}
+  ${eskiPlan}
   ${p.untested.length?`<div class="notice" style="margin-top:10px">Henüz uygulanmamış hazır testler (${p.untested.join(', ')}): ilk derslerin ödevi olarak öğrenci linkiyle evde çözdürün; sonuçlar gelince planı yeniden oluşturun.</div>`:''}
   ${p.overflow.length?`<div class="notice" style="margin-top:10px">Plana sığmayanlar (sonraki döngü): ${p.overflow.join(', ')}. Ders sayısını ya da süreyi artırabilirsiniz.</div>`:''}
   ${Object.entries(weeks).map(([w,ls])=>`<section class="week"><h3>${+w+1}. hafta <span class="small muted mono">${fmtDay(new Date(ls[0].date))} – ${fmtDay(new Date(ls[ls.length-1].date))}</span></h3><div class="lessons">${ls.map(l=>lessonCard(l,p)).join('')}</div></section>`).join('')}`;
@@ -801,7 +803,7 @@ function lessonCard(l,p){
      ${(b.ms.length?b.ms:T.my.slice(0,2)).length?`<div class="small muted" style="margin-top:6px">Hedef yanılgı: ${(b.ms.length?b.ms:T.my.slice(0,2)).map(esc).join(' · ')}</div>`:''}</div>`}).join('')}
    ${l.free?`<div class="blk small">Önceki kazanımlardan karışık 15–20 ÖSYM tarzı soru, süreli. Yanlışları hata türüne göre ayır.</div>`:''}
    <div class="small"><span class="mono muted">5 dk</span> Çıkış bileti: her hedef kazanımdan 1 soru, defterine yazdır.</div>
-   ${l.hw.length||l.retest.length?`<div class="hw"><b>Ödev:</b> ${l.hw.map(esc).join('; ')}${l.retest.length?`${l.hw.length?'<br>':''}<b>Yeniden teşhis:</b> ${l.retest.map(t=>t+' testini öğrenci linkiyle evde çözdür').join('; ')}`:''}</div>`:''}
+   ${l.hw.length||l.retest.length?`<div class="hw"><b>Ödev:</b> ${l.hw.map(esc).join('; ')}${l.retest.length?`${l.hw.length?'<br>':''}<b>Yeniden ölçüm:</b> ${l.retest.map(t=>t+' kazanımlarını denk formla ölç (aynı teşhis testini tekrar verme)').join('; ')}`:''}</div>`:''}
   </article>`;
 }
 function planText(){
