@@ -108,7 +108,7 @@
         'Örnek: \\(0{,}1\\overline{6}=\\dfrac{16-1}{90}=\\dfrac{15}{90}=\\dfrac{1}{6}\\).'
       ],
       adimlar: ['Devreden ve devretmeyen basamakları ayır.', 'Payı ve paydayı kurala göre yaz.', 'Sadeleştir.'],
-      dikkat: ['Devretmeyen kısmı çıkarmayı unutma.', 'Virgülden önceki tam kısım payda 0 eklemez.']
+      dikkat: ['Devretmeyen kısmı paydan çıkarmayı unutma.', 'Payda: devreden basamak sayısı kadar 9, ardından devretmeyen basamak sayısı kadar 0. 90 ile 99\'u karıştırma.', 'Virgülden önceki tam kısım paydaya 0 eklemez.']
     },
     'TM05.5': {
       kacin: [[3]],

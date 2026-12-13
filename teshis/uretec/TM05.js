@@ -4,7 +4,8 @@
   const { Fr, m, dec, siklar, kaydet, sv, sf, sd, st, gcd, ek } = G.Uretec;
   const F = (n, d = 1) => new Fr(n, d);
   const fx = fr => fr.tex();
-  const yakinF = (R, c) => () => { const d = R.pick([c.d, c.d * 2, c.d + 1, c.d + 2, Math.max(2, c.d - 1)]); const n = c.n + R.int(-3, 3); if (d <= 0) return null; const f = F(n, d); return f.eq(c) ? null : sf(f, ''); };
+  // yakın değer: doğru cevabın paydasını koru (ya da iki katını al), payı biraz kaydır
+  const yakinF = (R, c) => yon => { const d = R.pick([c.d, c.d, c.d * 2]); const k = R.int(1, 3) * (yon ? Math.sign(yon) : R.pick([-1, 1])); const n = (d === c.d ? c.n : 2 * c.n) + k; const f = F(n, d); return f.eq(c) || f.v <= 0 ? null : sf(f, ''); };
 
   /* ---------- TM05.1 Rasyonel sayılarla dört işlem ---------- */
   kaydet('TM05.1', 1, R => {
@@ -62,13 +63,14 @@
     const byPayda = idx.slice().sort((i, j) => kume[i][1] - kume[j][1]);
     const ters = kucuktenBuyuge.slice().reverse();
     const fark = idx.slice().sort((i, j) => (kume[i][1] - kume[i][0]) - (kume[j][1] - kume[j][0]));
+    const farkli = f => new Set(kume.map(f)).size === 3;   // eşitlik varsa o yanılgı sırayı belirlemez
     const y = [
-      st(yaz(byPay), 'Yalnız paylara bakarak sıraladı'),
+      farkli(x => x[0]) ? st(yaz(byPay), 'Yalnız paylara bakarak sıraladı') : null,
       st(yaz(byPaydaTers), 'Paydası büyük olanı küçük saydı; payları dikkate almadı'),
       st(yaz(byPayda), 'Yalnız paydalara bakarak sıraladı'),
       st(yaz(ters), 'Sıralamayı ters yazdı'),
-      st(yaz(fark), 'Pay ile payda arasındaki farka bakarak sıraladı')
-    ];
+      farkli(x => x[1] - x[0]) ? st(yaz(fark), 'Pay ile payda arasındaki farka bakarak sıraladı') : null
+    ].filter(Boolean);
     const all = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
     const s = siklar(R, st(yaz(kucuktenBuyuge)), y, { yedek: () => st(yaz(R.pick(all)), '') });
     if (!s) return null;
@@ -132,8 +134,9 @@
       sf(F(10 * a + b, 100), 'Devirli sayıyı sonlu ondalık gibi aldı')
     ];
     const s = siklar(R, sf(dogru), y, { yedek: yakinF(R, dogru) }); if (!s) return null;
-    return { stem: `${m('0{,}' + a + '\\overline{' + b + '}')} sayısının rasyonel sayı olarak yazılışı aşağıdakilerden hangisidir?`, ...s, sig: [a, b],
-      sol: `Pay: tüm rakamlar − devretmeyenler \\(= ${10 * a + b}-${a}=${10 * a + b - a}\\). Payda: devreden 1 basamak için 9, devretmeyen 1 basamak için 0 \\(\\to 90\\). \\(\\dfrac{${10 * a + b - a}}{90}=${fx(dogru)}\\).` };
+    const sad = dogru.d === 90;   // sadeleşmiyorsa eşitliği tekrar yazma
+    return { iz: ['0,' + a + '(' + b + ')'], stem: `${m('0{,}' + a + '\\overline{' + b + '}')} sayısının rasyonel sayı olarak yazılışı aşağıdakilerden hangisidir?`, ...s, sig: [a, b],
+      sol: `Pay: tüm rakamlar − devretmeyenler \\(= ${10 * a + b}-${a}=${10 * a + b - a}\\). Payda: devreden 1 basamak için 9, devretmeyen 1 basamak için 0 \\(\\to 90\\). \\(\\dfrac{${10 * a + b - a}}{90}${sad ? '' : '=' + fx(dogru)}\\).` };
   });
   kaydet('TM05.4', 2, R => {
     // p,\overline{q} + 0,r\overline{s}
@@ -147,43 +150,45 @@
     ];
     if (dogru.d > 90) return null;
     const S = siklar(R, sf(dogru), y, { yedek: yakinF(R, dogru) }); if (!S) return null;
-    return { stem: `${m(p + '{,}\\overline{' + q + '}+0{,}' + r + '\\overline{' + s_ + '}')} işleminin sonucu kaçtır?`, ...S, sig: [p, q, r, s_],
+    return { iz: [p + ',(' + q + ')', '0,' + r + '(' + s_ + ')'], stem: `${m(p + '{,}\\overline{' + q + '}+0{,}' + r + '\\overline{' + s_ + '}')} işleminin sonucu kaçtır?`, ...S, sig: [p, q, r, s_],
       sol: `\\(${p}{,}\\overline{${q}}=\\dfrac{${10 * p + q}-${p}}{9}=${fx(A)}\\), \\(0{,}${r}\\overline{${s_}}=\\dfrac{${10 * r + s_}-${r}}{90}=${fx(B)}\\). Toplam \\(${fx(dogru)}\\).` };
   });
 
   /* ---------- TM05.5 Merdiven kesir ---------- */
   kaydet('TM05.5', 1, R => {
-    // 1 / (1 ∓ 1/(1 + 1/a))
-    const a = R.int(2, 7), isa = R.pick(['-', '+']);
+    // c / (1 ∓ 1/(1 + 1/a))
+    const a = R.int(2, 9), isa = R.pick(['-', '+']), c = R.pick([1, 1, 2, 3]);
     const ic = F(1).add(F(1, a));                         // 1 + 1/a
     const orta = isa === '-' ? F(1).sub(ic.inv()) : F(1).add(ic.inv());
     if (orta.n === 0) return null;
-    const dogru = orta.inv();
+    const dogru = F(c).div(orta);
     const icY = F(2, a);                                  // (1+1)/a
     const ortaY = isa === '-' ? F(1).sub(icY.inv()) : F(1).add(icY.inv());
+    const o2 = isa === '-' ? F(1).add(ic.inv()) : F(1).sub(ic.inv());
     const y = [
-      ortaY.n !== 0 ? sf(ortaY.inv(), '1 + 1/' + a + ' ifadesini (1 + 1)/' + a + ' gibi topladı') : null,
-      sf(orta, 'Son adımda ters çevirmeyi unuttu'),
-      (() => { const o2 = isa === '-' ? F(1).add(ic.inv()) : F(1).sub(ic.inv()); return o2.n ? sf(o2.inv(), 'İşareti yanlış taşıdı') : null; })(),
-      sf(F(1).div(F(1).add(F(1, a)).inv()), 'Ara kesri atladı; yalnız alt katı hesapladı')
+      ortaY.n !== 0 ? sf(F(c).div(ortaY), '1 + 1/' + a + ' ifadesini (1 + 1)/' + a + ' gibi topladı') : null,
+      sf(orta.div(c), 'Son adımda ters çevirmeyi unuttu'),
+      o2.n ? sf(F(c).div(o2), 'İşareti yanlış taşıdı') : null,
+      sf(F(c).mul(ic), 'Ara kesri atladı; yalnız alt katı hesapladı')
     ].filter(Boolean);
     const s = siklar(R, sf(dogru), y, { yedek: yakinF(R, dogru) }); if (!s) return null;
-    return { stem: `${m('\\dfrac{1}{1' + isa + '\\dfrac{1}{1+\\dfrac{1}{' + a + '}}}')} işleminin sonucu kaçtır?`, ...s, sig: [a, isa],
-      sol: `En alttan başla: \\(1+\\dfrac{1}{${a}}=${fx(ic)}\\). Tersi \\(${fx(ic.inv())}\\). \\(1${isa}${fx(ic.inv())}=${fx(orta)}\\). Tersi \\(${fx(dogru)}\\).` };
+    return { stem: `${m('\\dfrac{' + c + '}{1' + isa + '\\dfrac{1}{1+\\dfrac{1}{' + a + '}}}')} işleminin sonucu kaçtır?`, ...s, sig: [a, isa, c],
+      sol: `En alttan başla: \\(1+\\dfrac{1}{${a}}=${fx(ic)}\\). Tersi \\(${fx(ic.inv())}\\). \\(1${isa}${fx(ic.inv())}=${fx(orta)}\\). Sonuç \\(${c}:${fx(orta)}=${fx(dogru)}\\).` };
   });
   kaydet('TM05.5', 2, R => {
-    // 1 + 1/(1 + 1/x) = P  → x
-    const x = R.int(2, 9);
-    const P = F(1).add(F(1).add(F(1, x)).inv());
-    const t = P.sub(1);                                   // 1/(1+1/x)
+    // c + 1/(1 + 1/x) = P  → x
+    const x = R.int(2, 12), c = R.int(1, 3);
+    const P = F(c).add(F(1).add(F(1, x)).inv());
+    const t = P.sub(c);                                   // 1/(1+1/x)
+    const u = t.inv().sub(1);                             // 1/x
     const y = [
-      sf(F(1, x), '1/x\'i bulup x\'e geçerken ters çevirmedi'),
-      (() => { const tt = P; const u = tt.inv().sub(1); return u.n ? sf(u.inv(), 'İlk adımda 1\'i çıkarmayı unuttu') : null; })(),
+      sf(u, '1/x\'i bulup x\'e geçerken ters çevirmedi'),
+      (() => { const v = P.inv().sub(1); return v.n ? sf(v.inv(), 'İlk adımda ' + c + '\'' + (c === 1 ? 'i' : c === 2 ? 'yi' : 'ü') + ' çıkarmayı unuttu') : null; })(),
       sf(x + 1, 'Son adımda 1 fazla aldı'),
-      (() => { const u = t.inv().add(1); return sf(u.inv().n ? u.inv() : F(x + 2), 'Çıkarma yerine topladı'); })()
+      (() => { const v = t.inv().add(1); return v.n ? sf(v.inv(), 'Çıkarma yerine topladı') : null; })()
     ].filter(Boolean);
-    const s = siklar(R, sf(F(x)), y, { yedek: () => sf(F(x + R.int(-3, 3) || x + 4), '') }); if (!s) return null;
-    return { stem: `${m('1+\\dfrac{1}{1+\\dfrac{1}{x}}=' + fx(P))} olduğuna göre ${m('x')} kaçtır?`, ...s, sig: [x],
-      sol: `\\(\\dfrac{1}{1+\\frac{1}{x}}=${fx(P)}-1=${fx(t)}\\). Ters çevir: \\(1+\\dfrac{1}{x}=${fx(t.inv())}\\), \\(\\dfrac{1}{x}=${fx(t.inv().sub(1))}\\), \\(x=${x}\\).` };
+    const s = siklar(R, sf(F(x)), y, { yedek: () => { const z = x + R.int(-3, 3); return z > 0 && z !== x ? sf(F(z), '') : null; } }); if (!s) return null;
+    return { stem: `${m(c + '+\\dfrac{1}{1+\\dfrac{1}{x}}=' + fx(P))} olduğuna göre ${m('x')} kaçtır?`, ...s, sig: [x, c],
+      sol: `\\(\\dfrac{1}{1+\\frac{1}{x}}=${fx(P)}-${c}=${fx(t)}\\). Ters çevir: \\(1+\\dfrac{1}{x}=${fx(t.inv())}\\), \\(\\dfrac{1}{x}=${fx(u)}\\), \\(x=${x}\\).` };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

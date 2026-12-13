@@ -75,9 +75,17 @@
     if ((ops.kontrol || []).some(o => o && keyOf(o) === keyOf(dogru))) return null;
     const seen = new Set([keyOf(dogru)]);
     const aday = [];
+    // inandırıcı olmayan şıkları ele: aralık dışı, paydası doğrunun paydasından çok büyük kesir
+    const dPay = (dogru.key || '')[0] === 'f' ? +dogru.key.split('/')[1] : 1;
+    const makul = y => {
+      if (typeof y.v === 'number') { if (ops.min != null && y.v < ops.min) return false; if (ops.max != null && y.v > ops.max) return false; }
+      if ((y.key || '')[0] === 'f') { const d = +y.key.split('/')[1]; if (d > Math.max(100, 2 * dPay)) return false; }
+      return true;
+    };
     for (const y of yanlis) {
       if (y == null || y.tex == null) continue;
       if (typeof y.v === 'number' && !isFinite(y.v)) continue;
+      if (!makul(y)) continue;
       const k = keyOf(y);
       if (k === keyOf(dogru)) return null;             // yanılgı doğruya götürüyor → yeniden üret
       if (seen.has(k)) continue;
@@ -98,7 +106,7 @@
         let g = 0;
         while (liste.length < sayi && g++ < 120) {
           const yy = (g % 2 && ops.yedek) ? ops.yedek(yon) : yakinSayi(R, dogru, yon);
-          if (!yy) continue; const k = keyOf(yy);
+          if (!yy || !makul(yy)) continue; const k = keyOf(yy);
           if (seen.has(k) || (yon < 0 ? !(yy.v < dogru.v) : !(yy.v > dogru.v))) continue;
           if (ops.negatifYok !== false && dogru.v >= 0 && yy.v < 0) continue;
           seen.add(k); liste.push({ ...yy, not: yy.not || '' });
@@ -130,8 +138,8 @@
     const k = R.int(1, 4), key = dogru.key || '';
     if (key[0] === 'f') {
       const [n, d] = key.slice(1).split('/').map(Number); const c = new Fr(n, d);
-      const dd = R.pick([d, d, 2 * d, d + 1, Math.max(2, d - 1)]);
-      const x = c.add(new Fr(yon * k, dd)); return sf(x, '');
+      const dd = R.pick([d, d, 2 * d]);
+      const x = c.add(new Fr(yon * k, dd)); return x.v > 0 || c.v <= 0 ? sf(x, '') : null;
     }
     if (key[0] === 'd') {
       const c = dogru.v, mag = c === 0 ? 0.1 : 10 ** (Math.floor(Math.log10(Math.abs(c))) - 1);
@@ -157,23 +165,26 @@
 
   /* uret(kazanım, kademe, tohum, yasak)  → soru nesnesi
      yasak: Set — daha önce kullanılmış imza/oran anahtarları (paket içinde paylaşılır) */
-  function uret(k, d, tohum, yasak) {
+  function uret(k, d, tohum, yasak, kalip) {
     const list = (KALIPLAR[k] || {})[d] || (KALIPLAR[k] || {})[2] || (KALIPLAR[k] || {})[1];
     if (!list || !list.length) return null;
     const R = RNG(tohum + '#' + k + '#' + d);
-    const bas = R.int(0, list.length - 1);   // kalıplar arasında dönüşümlü seçim
+    const bas = kalip != null ? kalip % list.length : R.int(0, list.length - 1);   // denk formda kalıp sabit, diğerlerinde dönüşümlü
+    const sabit = kalip != null;
     for (let deneme = 0; deneme < 200; deneme++) {
-      const fn = list[(bas + deneme) % list.length];
+      const fn = list[sabit ? bas : (bas + deneme) % list.length];
       let q;
       try { q = fn(R); } catch (e) { continue; }
       if (!q || !q.opts || q.opts.length !== 5 || !q.ans) continue;
       // ders notundaki sabit örneklerin sayıları ölçümde kullanılmaz
       const kac = (G.DersNotu && G.DersNotu[k] && G.DersNotu[k].kacin) || [];
       if (q.sig && kac.some(arr => arr.every((v, i) => v == null || q.sig[i] === v))) continue;
-      const a1 = 's:' + imzaAnahtar(q.sig), a2 = q.sig ? 'o:' + oranAnahtar(q.sig) : null;
-      if (yasak && (yasak.has(a1) || (a2 && a2 !== 'o:null' && yasak.has(a2)))) continue;
-      if (yasak) { yasak.add(a1); if (a2 && a2 !== 'o:null') yasak.add(a2); }
-      return { k: [k], d, ...q };
+      const ok_ = oranAnahtar(q.sig);   // imza ve oran kazanım içinde karşılaştırılır; devirli sayı gibi izler paket genelinde
+      const a1 = 's:' + k + ':' + imzaAnahtar(q.sig), a2 = ok_ ? 'o:' + k + ':' + ok_ : null;
+      const izler = (q.iz || []).map(x => 'i:' + x);   // soruda görünen ayırt edici sayılar (ör. devirli ondalık)
+      if (yasak && (yasak.has(a1) || (a2 && yasak.has(a2)) || izler.some(x => yasak.has(x)))) continue;
+      if (yasak) { yasak.add(a1); if (a2) yasak.add(a2); izler.forEach(x => yasak.add(x)); }
+      const { iz, ...temiz } = q; return { k: [k], d, kalip: sabit ? bas : null, ...temiz };
     }
     return null;
   }

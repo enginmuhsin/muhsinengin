@@ -58,13 +58,13 @@
   .defter .kirmizi .no{position:absolute;left:10px;top:7px;width:24px;height:24px;border-radius:50%;background:#d64545;color:#fff;font:700 14px/24px system-ui;text-align:center}
   .defter .soru{margin:10px 0 14px;padding-left:34px;position:relative}
   .defter .soru .sn{position:absolute;left:0;top:0;width:26px;height:26px;border:2px solid #2c4a6e;border-radius:50%;text-align:center;font:700 14px/22px system-ui;color:#2c4a6e}
-  .defter .siklar{display:grid;grid-template-columns:repeat(var(--kol,5),1fr);gap:4px 10px;margin-top:6px}
+  .defter .siklar{display:grid;grid-template-columns:repeat(var(--kol,5),1fr);gap:10px 12px;margin-top:6px}
   .defter .siklar div{white-space:nowrap}
   .defter .bos{height:var(--bosluk,70px)}
   .defter .kontrol{list-style:none;padding:0;margin:6px 0}
   .defter .kontrol li{padding-left:28px;position:relative;margin:4px 0}
   .defter .kontrol li:before{content:'';position:absolute;left:2px;top:4px;width:15px;height:15px;border:2px solid #2c4a6e;border-radius:3px}
-  .defter .imza{font-family:Caveat,cursive;font-size:24px;margin-top:18px;text-align:right}
+  .defter .imza{font-family:Caveat,cursive;font-size:24px;margin-top:18px;text-align:right;padding-right:10px}
   .defter .kural{border-left:4px solid #2c7be5;padding:4px 0 4px 12px;margin:6px 0}
   .defter ol,.defter ul{margin:4px 0 8px;padding-left:22px}
   .defter .cozum{border-top:1.5px dotted #8aa0b8;margin-top:6px;padding-top:4px;color:#20476e}
@@ -89,7 +89,7 @@
   .sade .c-Hakim{background:#dcf3e4;color:#11603a}.sade .c-Gelişiyor{background:#fff1cc;color:#7a5200}.sade .c-Eksik{background:#ffe2cc;color:#8a3c00}.sade .c-Kritik{background:#ffd6d6;color:#8a1111}
   .sade .soru{margin:6px 0 8px;padding-left:26px;position:relative}
   .sade .soru .sn{position:absolute;left:0;top:0;font-weight:700}
-  .sade .siklar{display:grid;grid-template-columns:repeat(var(--kol,5),1fr);gap:2px 8px;margin-top:3px}
+  .sade .siklar{display:grid;grid-template-columns:repeat(var(--kol,5),1fr);gap:6px 10px;margin-top:3px}
   .sade .mono{font-family:'IBM Plex Mono',monospace;font-size:11px}
   .sade .kucuk{font-size:10.5px;color:#566273}
   mjx-container{display:inline-block!important;margin:0!important}
@@ -298,6 +298,8 @@
 
   /* ================= DERS PAKETİ ================= */
   // Bir dersin bütün sorularını tek imza kümesiyle üretir (denk form, sayı tekrarı yok).
+  const temizle = a => a.filter(Boolean);
+  const aralik = (h, n) => n <= 1 ? h + '1' : h + '1–' + h + n;
   function paketVerisi(plan, ders, ctx) {
     const U = G.Uretec, DN = G.DersNotu || {};
     const surum = ((plan.paket || {})[ders.i] || 1);
@@ -305,7 +307,10 @@
     const yasak = new Set();
     const kaz = ders.blocks.filter(b => U.KALIPLAR[b.id]);
     const eksik = ders.blocks.filter(b => !U.KALIPLAR[b.id]).map(b => b.id);
-    const u = (k, d, rol, j) => U.uret(k, d, `${tohum}|${rol}|${j}`, yasak);
+    const u = (k, d, rol, j, kalip) => U.uret(k, d, `${tohum}|${rol}|${j}`, yasak, kalip);
+    // ön, son ve kalıcılık aynı kalıptan (denk form): kalıp kazanım+kademe başına bir kez seçilir
+    const kalipNo = (k, d) => U.hash(`${tohum}|olcum|${k}|${d}`);
+    const ol = (k, d, rol, j) => u(k, d, rol, j, kalipNo(k, d));
     // Ders içi alıştırma, plandaki aşamalarla birebir: Kritik → 2 örnek + 3 kolay birlikte + 2 orta kendin;
     // Eksik → 1 örnek + 2 orta birlikte + 4 orta kendin; Gelişiyor → 1 örnek + 5 orta süreli blok.
     const PL = { Kritik: { ornek: [1, 2], birlikte: [1, 1, 1], kendin: [2, 2] }, Eksik: { ornek: [2], birlikte: [2, 2], kendin: [2, 2, 2, 2] }, 'Gelişiyor': { ornek: [2], birlikte: [], kendin: [2, 2, 2, 2, 2] } };
@@ -318,13 +323,17 @@
       return { b, dn: DN[b.id] || { baslik: b.t, kural: [], adimlar: [], dikkat: [] }, ornek, birlikte, kendin, sureli: b.status === 'Gelişiyor', tesh };
     });
     const tekil = kaz.length <= 2;
-    const on = kaz.flatMap(b => [u(b.id, 1, 'on', 1), u(b.id, 2, 'on', 2)]);
-    const son = kaz.flatMap(b => [u(b.id, 1, 'son', 1), u(b.id, 2, 'son', 2)]);
-    const kal = kaz.flatMap(b => tekil ? [u(b.id, 1, 'kal', 1), u(b.id, 2, 'kal', 2)] : [u(b.id, 2, 'kal', 1)]);
+    const on = kaz.flatMap(b => [ol(b.id, 1, 'on', 1), ol(b.id, 2, 'on', 2)]);
+    const son = kaz.flatMap(b => [ol(b.id, 1, 'son', 1), ol(b.id, 2, 'son', 2)]);
+    const kal = kaz.flatMap(b => tekil ? [ol(b.id, 1, 'kal', 1), ol(b.id, 2, 'kal', 2)] : [ol(b.id, 2, 'kal', 1)]);
+    // ısınma: plandaki aralıklı tekrar kazanımlarından önceki dersin kalıcılığına girmeyenler (kazanım başına 2 soru)
+    const oncekiK = new Set(((ctx.oncekiDers || {}).blocks || []).map(b => b.id));
+    const isinmaK = (ders.review || []).filter(k => !oncekiK.has(k) && U.KALIPLAR[k]);
+    const isinma = temizle(isinmaK.flatMap(k => [u(k, 1, 'isinma', 1), u(k, 2, 'isinma', 2)]));
+    const tekrarKalicilikta = (ders.review || []).filter(k => oncekiK.has(k));
     const odevSay = { Kritik: [4, 4], Eksik: [2, 6], 'Gelişiyor': [0, 8] };   // plandaki HW tarifiyle aynı
     const odev = kaz.flatMap(b => { const [x, y] = odevSay[b.status] || [2, 2]; return [...Array(x)].map((_, j) => u(b.id, 1, 'odev', j)).concat([...Array(y)].map((_, j) => u(b.id, 2, 'odev', 10 + j))); });
-    const temiz = a => a.filter(Boolean);
-    return { surum, kaz: kazVeri, eksik, on: temiz(on), son: temiz(son), kal: temiz(kal), odev: temiz(odev) };
+    return { surum, kaz: kazVeri, eksik, on: temizle(on), son: temizle(son), kal: temizle(kal), odev: temizle(odev), isinma, isinmaK, tekrarKalicilikta };
   }
 
   function paketBelgeleri(plan, ders, ctx) {
@@ -341,6 +350,7 @@
     belgeler.push(testBel(1, 'Ön Kontrol', 'Dersin başında', V.on, `${esc(hitap)}, bu kısa kontrol derse nereden başlayacağımızı gösterecek. ${yonerge}`, 'OnTest'));
     // ders notu
     const dnB = [`<h1><span>Ders ${n} · Ders Notu</span></h1><p class="alt">${esc(konu)}</p>`];
+    if (V.isinma.length) dnB.push(`<div><div class="not mavi"><b>Isınma</b><div>Daha önce öğrendiklerimizi hatırlayalım.</div></div>${soruHTML(V.isinma[0], 'I1', 56)}</div>`, ...V.isinma.slice(1).map((q, j) => soruHTML(q, 'I' + (j + 2), 56)));
     V.kaz.forEach((k, ki) => {
       dnB.push(`<h2><span class="${ki % 2 ? 'pembe' : 'mavi'}">${ki + 1}. ${esc(k.dn.baslik)}</span></h2>`);
       if (k.dn.kural.length) dnB.push(`<div class="not"><b>Kural kartı</b>${k.dn.kural.map(x => `<div class="kural">${x}</div>`).join('')}</div>`);
@@ -357,7 +367,7 @@
     belgeler.push(testBel(4, 'Ödev', 'Ders sonunda verilir', V.odev, `${esc(hitap)}, ödevi bir sonraki derse kadar çöz. Takıldığın soruyu boş bırakma; nerede takıldığını kısaca yaz.`, 'Odev'));
     belgeler.push(testBel(5, 'Kalıcılık Kontrolü', `Ders ${U_.ek.nin(n + 1)} başında`, V.kal, `${esc(hitap)}, Ders ${U_.ek.de(n)} öğrendiklerin aklında kaldı mı? ${yonerge}`, 'Kalicilik'));
     // öğretmen rehberi
-    const anahtar = (baslik, sorular) => `<h3>${baslik}</h3><table><tr><th>#</th><th>Kazanım</th><th>Kademe</th><th>Cevap</th><th>Çeldiriciler</th></tr>${sorular.map((q, i) => `<tr><td class="n">${i + 1}</td><td class="mono">${q.k[0]}</td><td>${['', 'temel', 'orta', 'zor'][q.d]}</td><td><b>${q.ans}</b></td><td class="kucuk">${Object.entries(q.dist).map(([L, t]) => `${L}: ${esc(duz(t))}`).join(' · ') || '—'}</td></tr>`).join('')}</table>`;
+    const anahtar = (baslik, sorular) => `<div><h3>${baslik}</h3><table><tr><th>#</th><th>Kazanım</th><th>Kademe</th><th>Cevap</th><th>Çeldiriciler</th></tr>${sorular.map((q, i) => `<tr><td class="n">${i + 1}</td><td class="mono">${q.k[0]}</td><td>${['', 'temel', 'orta', 'zor'][q.d]}</td><td><b>${q.ans}</b></td><td class="kucuk">${Object.entries(q.dist).map(([L, t]) => `${L}: ${esc(duz(t))}`).join(' · ') || '—'}</td></tr>`).join('')}</table></div>`;
     const R = [];
     R.push(`<h1>Öğretmen Rehberi · Ders ${n}</h1><p class="alt">${esc(ad)} · ${esc(konu)} · Plan tarihi: ${ders.date} · Paket sürümü ${V.surum}</p>`);
     R.push(`<h2>Dosyalar ve ne zaman gönderilecekleri</h2><table><tr><th>Dosya</th><th>Ne zaman</th></tr>
@@ -368,15 +378,15 @@
       <tr><td>${dn}_D${n}_4_Odev</td><td>Ders bitince</td></tr>
       <tr><td>${dn}_D${n}_5_Kalicilik</td><td>Ders ${U_.ek.nin(n + 1)} başında (şimdi gönderme)</td></tr>
       <tr><td>${dn}_D${n}_0_OgretmenRehberi</td><td>Hiç gönderilmez</td></tr></table>`);
-    R.push(`<h2>Akış</h2><ol>${n > 1 ? `<li>Ders ${n - 1} kalıcılık kontrolü (yaklaşık 6 dk)</li>` : ''}<li>Ön kontrol: ${V.on.length} soru (yaklaşık 8 dk)</li>${ders.blocks.map(b => { const k = V.kaz.find(x => x.b.id === b.id); return `<li><span class="mono">${b.id}</span> ${esc(b.t)} (${b.cost} dk)<ul>${b.phases.map(([m, t]) => `<li>${m} dk · ${esc(t)}</li>`).join('')}</ul>${k ? `<div class="kucuk">Ders notunda: ${[k.ornek.length ? `Ö1–Ö${k.ornek.length} çözümlü örnek` : '', k.birlikte.length ? `B1–B${k.birlikte.length} birlikte` : '', k.kendin.length ? `K1–K${k.kendin.length} ${k.sureli ? 'süreli blok' : 'kendin dene'}` : ''].filter(Boolean).join(' · ')}${k.tesh.length ? ` · Teşhiste yanlış/boş: ${k.tesh.join(', ')} (hata analizi için)` : ''}</div>` : ''}</li>`; }).join('')}<li>Son kontrol: ${V.son.length} soru (yaklaşık 8 dk)</li><li>Ödev ver: ${V.odev.length} soru</li></ol>`);
-    if (ders.review.length) R.push(`<div class="kutu">Isınmada aralıklı tekrar: ${ders.review.join(', ')} (kazanım başına 2 soru).</div>`);
+    R.push(`<h2>Akış</h2><ol>${n > 1 ? `<li>Ders ${n - 1} kalıcılık kontrolü (yaklaşık 6 dk)</li>` : ''}<li>Ön kontrol: ${V.on.length} soru (yaklaşık 8 dk)</li>${ders.blocks.map(b => { const k = V.kaz.find(x => x.b.id === b.id); return `<li><span class="mono">${b.id}</span> ${esc(b.t)} (${b.cost} dk)<ul>${b.phases.map(([m, t]) => `<li>${m} dk · ${esc(t)}</li>`).join('')}</ul>${k ? `<div class="kucuk">Ders notunda: ${[k.ornek.length ? `${aralik('Ö', k.ornek.length)} çözümlü örnek` : '', k.birlikte.length ? `${aralik('B', k.birlikte.length)} birlikte` : '', k.kendin.length ? `${aralik('K', k.kendin.length)} ${k.sureli ? 'süreli blok' : 'kendin dene'}` : ''].filter(Boolean).join(' · ')}${k.tesh.length ? ` · Teşhiste yanlış/boş: ${k.tesh.join(', ')} (hata analizi için)` : ''}</div>` : ''}</li>`; }).join('')}<li>Son kontrol: ${V.son.length} soru (yaklaşık 8 dk)</li><li>Ödev ver: ${V.odev.length} soru</li></ol>`);
+    if (ders.review.length) R.push(`<div class="kutu">Isınmada aralıklı tekrar: ${ders.review.join(', ')}.${V.tekrarKalicilikta.length ? ` ${V.tekrarKalicilikta.join(', ')} önceki dersin kalıcılık kontrolüyle yoklanır.` : ''}${V.isinma.length ? ` ${V.isinmaK.join(', ')} için ders notunun başındaki ${aralik('I', V.isinma.length)} soruları kullanılır.` : ''}${ders.review.filter(k => !V.tekrarKalicilikta.includes(k) && !V.isinmaK.includes(k)).length ? ` Üreteci olmayanlar (${ders.review.filter(k => !V.tekrarKalicilikta.includes(k) && !V.isinmaK.includes(k)).join(', ')}) için soruları elle sorun.` : ''}</div>`);
     if (V.eksik.length) R.push(`<div class="kutu uyari">Bu kazanımlar için henüz üreteç yok, soruları elle hazırlayın: ${V.eksik.join(', ')}.</div>`);
-    R.push(`<h2>Cevap anahtarları</h2>`, anahtar('Ön kontrol', V.on), anahtar('Son kontrol', V.son), anahtar('Ödev', V.odev), anahtar(`Ders ${n} kalıcılık (Ders ${n + 1} başında)`, V.kal));
+    R.push(`<h2>Cevap anahtarları</h2>`, ...(V.isinma.length ? [anahtar('Isınma (ders notunun başı)', V.isinma)] : []), anahtar('Ön kontrol', V.on), anahtar('Son kontrol', V.son), anahtar('Ödev', V.odev), anahtar(`Ders ${n} kalıcılık (Ders ${n + 1} başında)`, V.kal));
     if (n > 1 && ctx.oncekiDers) { const Vp = paketVerisi(plan, ctx.oncekiDers, ctx); R.push(anahtar(`Ders ${n - 1} kalıcılık (bu dersin başında)`, Vp.kal)); }
     V.kaz.forEach(k => { if (k.birlikte.length || k.kendin.length) R.push(`<h3>Ders notu alıştırmaları · ${k.b.id}</h3><ol>${k.birlikte.map((q, j) => `<li><b>B${j + 1}: ${q.ans}</b> · ${q.sol}</li>`).join('')}${k.kendin.map((q, j) => `<li><b>K${j + 1}: ${q.ans}</b> · ${q.sol}</li>`).join('')}</ol>`); });
     R.push(`<h2>Çözümler (ön, son, ödev, kalıcılık)</h2>${[['Ön', V.on], ['Son', V.son], ['Ödev', V.odev], ['Kalıcılık', V.kal]].map(([t, qs]) => `<h3>${t}</h3><ol>${qs.map(q => `<li><b>${q.ans}</b> · ${q.sol}</li>`).join('')}</ol>`).join('')}`);
     R.push(`<h2>Ölçüm çizelgesi</h2><table><tr><th>Kazanım</th><th>Ön</th><th>Son</th><th>Ödev</th><th>Kalıcılık (Ders ${n + 1} başında)</th></tr>${V.kaz.map(k => `<tr><td><span class="mono">${k.b.id}</span> ${esc(k.dn.baslik)}</td><td>&nbsp;/${V.on.filter(q => q.k[0] === k.b.id).length}</td><td>&nbsp;/${V.son.filter(q => q.k[0] === k.b.id).length}</td><td>&nbsp;/${V.odev.filter(q => q.k[0] === k.b.id).length}</td><td>&nbsp;/${V.kal.filter(q => q.k[0] === k.b.id).length}</td></tr>`).join('')}</table>`);
-    R.push(`<p class="kucuk">Sorular parametrik üreteçle üretildi: ön, son ve kalıcılık testleri denk formdur (aynı kazanım ve çeldirici mantığı, farklı sayılar); paket içinde hiçbir soru başka bir sorunun sayılarını ya da oranını taşımaz. "Yeni sayılarla üret" sürüm numarasını artırır.</p>`);
+    R.push(`<p class="kucuk">Sorular parametrik üreteçle üretildi. Ön, son ve kalıcılık testleri denk formdur: aynı kazanım, aynı kalıp ve çeldirici mantığı, farklı sayılar. Paket içinde hiçbir soru başka bir sorunun parametrelerini, oranını ya da ayırt edici sayısını (ör. devirli ondalık) tekrar etmez; cevap değerleri tekrar edebilir. Ders notunun kural kartındaki sabit örnekler ölçümde kullanılmaz. "Yeni sayılarla üret" sürüm numarasını artırır.</p>`);
     belgeler.unshift({ tur: 'sade', dosya: `${dn}_D${n}_0_OgretmenRehberi.pdf`, ust: ['Öğretmen Rehberi · Ders ' + n + ' · ' + esc(ad), 'Öğrenciye gönderilmez'], baslikAyak: `Ders ${n} · Öğretmen Rehberi`, bloklar: R });
     return { belgeler, V };
   }

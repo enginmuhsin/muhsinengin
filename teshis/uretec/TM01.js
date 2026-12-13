@@ -29,11 +29,12 @@
   kaydet('TM01.1', 2, R => {
     const havuz = [];
     const nDev = R.int(1, 2), nKok = R.int(1, 2), nIrr = R.int(1, 2), nPi = R.int(0, 1), nNeg = R.int(1, 2);
-    for (let i = 0; i < nDev; i++) { const d = R.int(1, 8); havuz.push({ t: `0{,}\\overline{${d}}`, r: true, dev: 1 }); }
-    for (let i = 0; i < nKok; i++) { const k = R.int(2, 11); havuz.push({ t: `\\sqrt{${k * k}}`, r: true, kok: 1 }); }
-    for (let i = 0; i < nIrr; i++) { let n; do { n = R.int(2, 40); } while (isSq(n)); havuz.push({ t: `\\sqrt{${n}}`, r: false }); }
+    const ekle = o => { if (!havuz.some(h => h.t === o.t)) havuz.push(o); };   // aynı sayı iki kez yazılmasın
+    for (let i = 0; i < nDev; i++) { const d = R.int(1, 8); ekle({ t: `0{,}\\overline{${d}}`, r: true, dev: 1 }); }
+    for (let i = 0; i < nKok; i++) { const k = R.int(2, 11); ekle({ t: `\\sqrt{${k * k}}`, r: true, kok: 1 }); }
+    for (let i = 0; i < nIrr; i++) { let n; do { n = R.int(2, 40); } while (isSq(n)); ekle({ t: `\\sqrt{${n}}`, r: false }); }
     for (let i = 0; i < nPi; i++) havuz.push({ t: '\\pi', r: false, pi: 1 });
-    for (let i = 0; i < nNeg; i++) { const a = R.int(2, 9), b = R.int(2, 9); if (a === b) continue; havuz.push({ t: `-\\dfrac{${a}}{${b}}`, r: true }); }
+    for (let i = 0; i < nNeg; i++) { const a = R.int(2, 9), b = R.int(2, 9); if (a === b) continue; ekle({ t: `-\\dfrac{${a}}{${b}}`, r: true }); }
     if (havuz.length < 5) return null;
     const L = R.shuffle(havuz);
     const c = L.filter(x => x.r).length;
@@ -46,9 +47,9 @@
       sv(L.length - c, 'Rasyonel yerine irrasyonelleri saydı')
     ].filter(Boolean);
     const kontrol = pi ? [sv(c - dev + pi), sv(c - kok + pi)] : [];
-    const s = siklar(R, sv(c), y.filter(o => o.v >= 0), { kontrol, yedek: () => { const x = R.int(0, L.length); return x !== c ? sv(x, '') : null; } });
+    const s = siklar(R, sv(c), y, { kontrol, min: 0, max: L.length, yedek: () => { const x = R.int(0, L.length); return x !== c ? sv(x, '') : null; } });
     if (!s) return null;
-    return { stem: `${L.map(x => m(x.t)).join(' ,&nbsp; ')}<br>Yukarıdaki sayılardan kaç tanesi rasyonel sayıdır?`, ...s, sig: L.map(x => x.t),
+    return { stem: `${L.map(x => m(x.t)).join(',&nbsp;&nbsp; ')}<br>Yukarıdaki sayılardan kaç tanesi rasyonel sayıdır?`, ...s, sig: L.map(x => x.t),
       sol: `Rasyonel olanlar: ${L.filter(x => x.r).map(x => m(x.t)).join(', ')} (devirli ondalıklar ve tam karelerin kökleri de rasyoneldir). Toplam ${c}.` };
   });
 
@@ -60,7 +61,7 @@
     ];
     const tekler = ex.filter(e => e[1] === 1), ciftler = ex.filter(e => e[1] === 0);
     const d = R.pick(tekler), y = R.sample(ciftler, 4);
-    const notlar = { 'a\\cdot b': 'Tek·çift çarpımını tek sandı', '2a+b': '2a teriminin çift olduğunu görmedi', 'a+3': 'Tek+tek toplamını tek sandı', 'a^2\\cdot b': 'Kuvvet alınca tekliğin bozulduğunu düşündü', 'a+b+1': '+1 eklemenin tek/çifti değiştirdiğini unuttu', 'b^2+a+1': '+1 eklemenin tek/çifti değiştirdiğini unuttu', '(a+1)\\cdot b': 'Parantez içini tek sandı', 'a-b-1': 'Çıkarmada tek/çift kuralını uygulamadı' };
+    const notlar = { 'a\\cdot b': 'Tek·çift çarpımını tek sandı', '2a+b': '2a teriminin çift olduğunu görmedi', 'a+3': 'Tek+tek toplamını tek sandı', 'a^2\\cdot b': 'Tek·çift çarpımını tek sandı', 'a+b+1': '+1 eklemenin tek/çifti değiştirdiğini unuttu', 'b^2+a+1': '+1 eklemenin tek/çifti değiştirdiğini unuttu', '(a+1)\\cdot b': 'Çift bir sayıyla çarpımın her zaman çift olduğunu unuttu', 'a-b-1': 'Çıkarmada tek/çift kuralını uygulamadı' };
     const s = siklar(R, st(m(d[0])), y.map(e => st(m(e[0]), notlar[e[0]] || 'Tek-çift kuralını yanlış uyguladı')));
     if (!s) return null;
     return { stem: `${m('a')} tek, ${m('b')} çift tam sayıdır. Buna göre aşağıdakilerden hangisi kesinlikle tek sayıdır?`, ...s, sig: [d[0], ...y.map(e => e[0])],
@@ -76,7 +77,8 @@
     const tur = e => { let neg = true, pos = true; for (const a of A) for (const b of B) { const v = f[e](a, b); if (v >= 0) neg = false; if (v <= 0) pos = false; } return neg ? 'neg' : pos ? 'pos' : 'belirsiz'; };
     const negs = ex.filter(e => tur(e[0]) === 'neg'), diger = ex.filter(e => tur(e[0]) !== 'neg');
     const d = R.pick(negs), y = R.sample(diger, 4);
-    const not = e => tur(e) === 'pos' ? 'Çift kuvvetin işareti pozitif yaptığını ya da eksi ile eksinin çarpımını gözden kaçırdı' : 'Sonucun işareti sayılara göre değişiyor; "kesinlikle" koşulunu denemedi';
+    const NOT = { 'b-a': '−a\'nın pozitif olduğunu görmedi', '-a\\cdot b': 'Öndeki eksiyi işaret kuralına katmadı (a·b negatif, −a·b pozitif)', 'a^2\\cdot b': 'Çift kuvvetin pozitif olduğunu unuttu', 'a^2-a': 'a negatifken −a\'nın pozitif olduğunu görmedi', 'b^2\\cdot a^2': 'Çift kuvvetin pozitif olduğunu unuttu', 'a^2\\cdot b^3': 'Çift kuvvetin pozitif olduğunu unuttu' };
+    const not = e => tur(e) === 'pos' ? (NOT[e] || 'İşaret kuralını yanlış uyguladı') : 'Sonucun işareti sayılara göre değişiyor; "kesinlikle" koşulunu denemedi';
     const s = siklar(R, st(m(d[0])), y.map(e => st(m(e[0]), not(e[0]))));
     if (!s) return null;
     return { stem: `${m('a\\lt 0\\lt b')} olduğuna göre aşağıdakilerden hangisi kesinlikle negatiftir?`, ...s, sig: [d[0], ...y.map(e => e[0])],
@@ -154,7 +156,8 @@
 
   /* ---------- TM01.5 Faktöriyel ---------- */
   kaydet('TM01.5', 1, R => {
-    const fark = R.int(1, 2), b = R.int(4, 7), a = b + fark, c = R.int(2, 4);
+    const fark = R.int(1, 3), b = R.int(3, 9), a = b + fark, c = R.int(2, 5);
+    if (a > 11) return null;
     const P = fact(a) / fact(b), cf = fact(c), dogru = P + cf;
     const y = [
       sv(P, '0! = 0 sandı'),
@@ -169,7 +172,7 @@
   });
   kaydet('TM01.5', 2, R => {
     // (n+1)! = M · (n−1)!  → n(n+1) = M
-    const n = R.int(4, 12), M = n * (n + 1);
+    const n = R.int(4, 15), M = n * (n + 1);
     const y = [
       sv(n + 1, 'n(n + 1) çarpımında büyük çarpanı n sandı'),
       sv(n - 1, '(n − 1)! ile n\'yi karıştırdı'),
@@ -183,13 +186,11 @@
 
   kaydet('TM01.5', 2, R => {
     // ((n+1)! + n!) / (n−1)! = M  → n(n+1) + n = n(n+2)
-    const n = R.int(3, 11), M = n * (n + 2);
+    const n = R.int(3, 14), M = n * (n + 2);
     const y = [
-      sv(n + 1, 'Pay ve paydayı açarken bir çarpanı eksik aldı'),
       sv(n + 2, 'n(n + 2) çarpımında büyük çarpanı n sandı'),
       sv(n - 1, '(n − 1)! ile n\'yi karıştırdı'),
-      Number.isInteger(Math.sqrt(M + 1)) ? null : null
-    ].filter(Boolean);
+    ];
     const s = siklar(R, sv(n), y, { yedek: yakin(R, n, 4) }); if (!s) return null;
     return { stem: `${m('\\dfrac{(n+1)!+n!}{(n-1)!}=' + M)} olduğuna göre ${m('n')} kaçtır?`, ...s, sig: [M, 2],
       sol: `\\((n+1)!+n!=n!\\,(n+1+1)=n!\\,(n+2)\\) ve \\(\\dfrac{n!}{(n-1)!}=n\\). Böylece \\(n(n+2)=${M}=${n}\\cdot ${n + 2}\\), \\(n=${n}\\).` };
@@ -219,7 +220,7 @@
     // a·b = P, b·c = Q (pozitif tam sayı) ; a+b+c en küçük
     for (let t = 0; t < 40; t++) {
       const g = R.pick([6, 8, 10, 12, 15, 18, 20, 24]), u = R.int(1, 5), v = R.int(1, 5);
-      const P = g * u, Q = g * v;
+      const P = g * u, Q = g * v; if (P === Q) continue;
       const G_ = gcd(P, Q);
       const divs = []; for (let b = 1; b <= G_; b++) if (G_ % b === 0) divs.push(b);
       const sums = divs.map(b => ({ b, s: P / b + b + Q / b }));
@@ -229,12 +230,12 @@
       const y = [
         sv(sG, 'b\'yi en büyük ortak bölen (' + G_ + ') alıp diğer bölenleri denemedi'),
         sv(P + 1 + Q, 'b = 1 aldı; en büyük toplamı buldu'),
-        sv(Math.min(...sums.map(x => x.s - x.b)), 'Toplamda b\'yi unuttu (yalnız a + c)'),
+        sv(min - bOpt, 'Toplamda b\'yi unuttu (yalnız a + c)'),
         sv(Math.max(...sums.map(x => x.s)), 'En küçük yerine en büyük toplamı buldu')
       ];
       const S = siklar(R, sv(min), y, { yedek: yakin(R, min, 5) }); if (!S) continue;
       return { stem: `${m('a')}, ${m('b')} ve ${m('c')} pozitif tam sayılar olmak üzere ${m('a\\cdot b=' + P)} ve ${m('b\\cdot c=' + Q)} olduğuna göre ${m('a+b+c')} toplamının alabileceği en küçük değer kaçtır?`, ...S, sig: [P, Q],
-        sol: `\\(b\\), ${P} ve ${ek.nin(Q)} ortak bölenidir: ${divs.join(', ')}. Tablo: ${sums.map(x => `b=${x.b}\\(\\to\\)${x.s}`).join('; ')}. En küçük ${min} (\\(b=${bOpt}\\)).` };
+        sol: `\\(b\\), ${P} ve ${ek.nin(Q)} ortak bölenidir: ${divs.join(', ')}. Tablo: ${sums.map(x => `b=${x.b}\\(\\to\\)${x.s}`).join('; ')}. En küçük ${min} (${sums.filter(x => x.s === min).map(x => '\\(b=' + x.b + '\\)').join(' ya da ')}).` };
     }
     return null;
   });
