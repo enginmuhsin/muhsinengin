@@ -2743,6 +2743,7 @@ function kameraGuncelle(dt) {
     const geri = new THREE.Vector3(Math.sin(u.yaw) * d, h, Math.cos(u.yaw) * d);
     kamPoz.copy(p).add(geri); kamPoz.y = Math.max(kamPoz.y, 0.25);
     kameraEngel(p, kamPoz);
+    if (window.IST_SEYIR && IST_SEYIR.kameraSinir) IST_SEYIR.kameraSinir(p, kamPoz);   // seyir dairesinde kamera camın/antenin içine girmesin
     const minHedef = window.CAMI && CAMI.minareKamera ? CAMI.minareKamera(p, kamPoz, u.yaw) : null;   // minarenin dar kuyusunda kamera içeride kalır
     const ileri = new THREE.Vector3(-Math.sin(u.yaw), 0, -Math.cos(u.yaw)).multiplyScalar(2);
     const k = kameraAni ? 1 : 1 - Math.exp(-dt * 5);
