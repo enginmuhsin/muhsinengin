@@ -1,7 +1,7 @@
 /* TM01 Temel Kavramlar · parametrik kalıplar */
 (function (G) {
   'use strict';
-  const { Fr, m, siklar, kaydet, sv, st, gcd } = G.Uretec;
+  const { Fr, m, siklar, kaydet, sv, st, gcd, ek } = G.Uretec;
   const isPrime = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
   const isSq = n => Number.isInteger(Math.sqrt(n));
   const fact = n => { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
@@ -99,7 +99,7 @@
     ];
     const s = siklar(R, sv(c), y, { yedek: yakin(R, c, 3) }); if (!s) return null;
     return { stem: `${a} ile ${b} arasında (${a} ve ${b} hariç) kaç tane asal sayı vardır?`, ...s, sig: [a, b],
-      sol: `Asal sayılar: ${ic.filter(isPrime).join(', ')}. Toplam ${c}. Her adayı \\(\\sqrt{${b}}\\)'den küçük asallarla (2, 3, 5, 7) böl.` };
+      sol: `Asal sayılar: ${ic.filter(isPrime).join(', ')}. Toplam ${c}. Her adayı karekökünden küçük asallarla (2, 3, 5, 7) böl.` };
   });
   kaydet('TM01.3', 2, R => {
     // n'nin farklı asal çarpanlarının toplamı
@@ -148,7 +148,7 @@
       sv(x + 2 * k, 'Son terimde x + 2(k − 1) yerine x + 2k aldı')
     ];
     const s = siklar(R, sv(big), y, { yedek: () => sv(big + 2 * R.int(-4, 4), '') }); if (!s) return null;
-    return { stem: `Ardışık ${k} tek sayının toplamı ${S}'dir. Buna göre bu sayıların en büyüğü kaçtır?`, ...s, sig: [k, S],
+    return { stem: `Ardışık ${k} tek sayının toplamı ${ek.dir(S)}. Buna göre bu sayıların en büyüğü kaçtır?`, ...s, sig: [k, S],
       sol: `Ortanca terim \\(${S}:${k}=${S / k}\\). En büyük terim ortancadan \\(${(k - 1) / 2}\\) adım (her adım 2) sonra: \\(${S / k}+${k - 1}=${big}\\).` };
   });
 
@@ -234,7 +234,7 @@
       ];
       const S = siklar(R, sv(min), y, { yedek: yakin(R, min, 5) }); if (!S) continue;
       return { stem: `${m('a')}, ${m('b')} ve ${m('c')} pozitif tam sayılar olmak üzere ${m('a\\cdot b=' + P)} ve ${m('b\\cdot c=' + Q)} olduğuna göre ${m('a+b+c')} toplamının alabileceği en küçük değer kaçtır?`, ...S, sig: [P, Q],
-        sol: `\\(b\\), ${P} ve ${Q}'nin ortak bölenidir: ${divs.join(', ')}. Tablo: ${sums.map(x => `b=${x.b}\\(\\to\\)${x.s}`).join('; ')}. En küçük ${min} (\\(b=${bOpt}\\)).` };
+        sol: `\\(b\\), ${P} ve ${ek.nin(Q)} ortak bölenidir: ${divs.join(', ')}. Tablo: ${sums.map(x => `b=${x.b}\\(\\to\\)${x.s}`).join('; ')}. En küçük ${min} (\\(b=${bOpt}\\)).` };
     }
     return null;
   });

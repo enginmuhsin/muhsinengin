@@ -657,7 +657,7 @@ function openPaket(i){
   const surum=((p.paket||{})[i]||1);
   const var_=l.blocks.filter(b=>window.Uretec&&Uretec.KALIPLAR[b.id]), yok=l.blocks.filter(b=>!(window.Uretec&&Uretec.KALIPLAR[b.id]));
   const dn=Cikti.dosyaAdi(ad), n=i+1;
-  const dosyalar=[['0_OgretmenRehberi','Öğretmen rehberi','gönderilmez'],['1_OnTest','Ön kontrol','dersin başında'],['2_DersNotu','Ders notu','ön testten sonra'],['3_SonTest','Son kontrol','dersin son 8 dk'],['4_Odev','Ödev','ders bitince'],['5_Kalicilik','Kalıcılık kontrolü',`Ders ${n+1}'in başında`]];
+  const dosyalar=[['0_OgretmenRehberi','Öğretmen rehberi','gönderilmez'],['1_OnTest','Ön kontrol','dersin başında'],['2_DersNotu','Ders notu','ön testten sonra'],['3_SonTest','Son kontrol','dersin son 8 dk'],['4_Odev','Ödev','ders bitince'],['5_Kalicilik','Kalıcılık kontrolü',`Ders ${Uretec.ek.nin(n+1)} başında`]];
   const lay=$('#layer');
   lay.innerHTML=`<div class="scrim" id="scrim"><aside class="drawer" role="dialog" aria-label="Ders paketi">
    <button class="btn ghost x" id="pkClose">Kapat ✕</button>

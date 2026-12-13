@@ -1,7 +1,7 @@
 /* TM05 Rasyonel ve Ondalık Sayılar · parametrik kalıplar */
 (function (G) {
   'use strict';
-  const { Fr, m, dec, siklar, kaydet, sv, sf, sd, st, gcd } = G.Uretec;
+  const { Fr, m, dec, siklar, kaydet, sv, sf, sd, st, gcd, ek } = G.Uretec;
   const F = (n, d = 1) => new Fr(n, d);
   const fx = fr => fr.tex();
   const yakinF = (R, c) => () => { const d = R.pick([c.d, c.d * 2, c.d + 1, c.d + 2, Math.max(2, c.d - 1)]); const n = c.n + R.int(-3, 3); if (d <= 0) return null; const f = F(n, d); return f.eq(c) ? null : sf(f, ''); };
@@ -37,14 +37,14 @@
       const yanlis3 = F(Mv).div(F(p - 1, p));                         // ikinci harcamayı unuttu
       const yanlis4 = F(Mv).div(F(q, r)).mul(F(p, p - 1));           // kalanı q/r sandı
       const ad = R.pick(['Elif', 'Ayşe', 'Mert', 'Can', 'Zeynep', 'Emre']);
-      const ys = [[yanlis1, `"Kalanın ${q}/${r}'i"ni paranın tamamının ${q}/${r}'i gibi aldı`], [yanlis2, 'İlk harcamayı hesaba katmadı'], [yanlis3, 'İkinci harcamayı hesaba katmadı'], [yanlis4, 'Geriye kalan parçayı harcanan parçayla karıştırdı']]
+      const ys = [[yanlis1, 'Kalan paranın kesrini paranın tamamının kesri gibi aldı'], [yanlis2, 'İlk harcamayı hesaba katmadı'], [yanlis3, 'İkinci harcamayı hesaba katmadı'], [yanlis4, 'Geriye kalan parçayı harcanan parçayla karıştırdı']]
         .filter(([f]) => f.isInt && f.v > 0).map(([f, n]) => sv(f.v, n));
       if (ys.length < 3) continue;
       const s = siklar(R, sv(X), ys, { yedek: () => { const x = X + p * r * R.int(-4, 4); return x > 0 ? sv(x, '') : null; } });
       if (!s) continue;
       const kes = (a, b) => `${m('\\dfrac{' + a + '}{' + b + '}')}`;
-      return { stem: `${ad}, harçlığının ${kes(1, p)}'ini kitaba, kalan paranın ${kes(q, r)}'ini yemeğe harcadığında geriye ${Mv} TL'si kalıyor. Buna göre ${ad}'in harçlığı kaç TL'dir?`, ...s, sig: [p, q, r, Mv],
-        sol: `Harçlık \\(x\\) olsun. Kitaptan sonra \\(\\dfrac{${p - 1}}{${p}}x\\) kalır. Yemekten sonra bunun \\(\\dfrac{${r - q}}{${r}}\\)'i kalır: \\(\\dfrac{${p - 1}}{${p}}\\cdot\\dfrac{${r - q}}{${r}}\\cdot x=${Mv}\\), \\(x=${X}\\).` };
+      return { stem: `${ad}, harçlığının ${kes(1, p)}'${ek.payIni(1)} kitaba, kalan paranın ${kes(q, r)}'${ek.payIni(q)} yemeğe harcadığında geriye ${Mv} TL'si kalıyor. Buna göre ${ek.nin(ad)} harçlığı kaç TL'dir?`, ...s, sig: [p, q, r, Mv],
+        sol: `Harçlık \\(x\\) olsun. Kitaptan sonra \\(\\dfrac{${p - 1}}{${p}}x\\) kalır. Yemekten sonra bunun \\(\\dfrac{${r - q}}{${r}}\\)'${ek.payIni(r - q).slice(0, -2)} kalır: \\(\\dfrac{${p - 1}}{${p}}\\cdot\\dfrac{${r - q}}{${r}}\\cdot x=${Mv}\\), \\(x=${X}\\).` };
     }
     return null;
   });

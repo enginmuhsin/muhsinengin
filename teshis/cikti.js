@@ -328,6 +328,7 @@
   }
 
   function paketBelgeleri(plan, ders, ctx) {
+    const U_ = G.Uretec;
     const V = paketVerisi(plan, ders, ctx);
     const n = ders.i + 1, ad = ctx.ogrenci, hitap = ctx.hitap || ad, dn = dosyaAdi(ad);
     const konu = [...new Set(V.kaz.map(k => k.dn.baslik))].join(', ');
@@ -354,7 +355,7 @@
     belgeler.push({ tur: 'defter', dosya: `${dn}_D${n}_2_DersNotu.pdf`, ust: ust('Ders ' + n), baslikAyak: `Ders ${n} · Ders Notu`, bloklar: dnB });
     belgeler.push(testBel(3, 'Son Kontrol', 'Dersin sonunda', V.son, `${esc(hitap)}, bugün öğrendiklerini bu sorularla kontrol edelim. ${yonerge}`, 'SonTest'));
     belgeler.push(testBel(4, 'Ödev', 'Ders sonunda verilir', V.odev, `${esc(hitap)}, ödevi bir sonraki derse kadar çöz. Takıldığın soruyu boş bırakma; nerede takıldığını kısaca yaz.`, 'Odev'));
-    belgeler.push(testBel(5, 'Kalıcılık Kontrolü', `Ders ${n + 1}'in başında`, V.kal, `${esc(hitap)}, Ders ${n}'de öğrendiklerin aklında kaldı mı? ${yonerge}`, 'Kalicilik'));
+    belgeler.push(testBel(5, 'Kalıcılık Kontrolü', `Ders ${U_.ek.nin(n + 1)} başında`, V.kal, `${esc(hitap)}, Ders ${U_.ek.de(n)} öğrendiklerin aklında kaldı mı? ${yonerge}`, 'Kalicilik'));
     // öğretmen rehberi
     const anahtar = (baslik, sorular) => `<h3>${baslik}</h3><table><tr><th>#</th><th>Kazanım</th><th>Kademe</th><th>Cevap</th><th>Çeldiriciler</th></tr>${sorular.map((q, i) => `<tr><td class="n">${i + 1}</td><td class="mono">${q.k[0]}</td><td>${['', 'temel', 'orta', 'zor'][q.d]}</td><td><b>${q.ans}</b></td><td class="kucuk">${Object.entries(q.dist).map(([L, t]) => `${L}: ${esc(duz(t))}`).join(' · ') || '—'}</td></tr>`).join('')}</table>`;
     const R = [];
@@ -365,7 +366,7 @@
       <tr><td>${dn}_D${n}_2_DersNotu</td><td>Ön testten sonra; anlatım bununla yapılır</td></tr>
       <tr><td>${dn}_D${n}_3_SonTest</td><td>Dersin son 8 dakikası</td></tr>
       <tr><td>${dn}_D${n}_4_Odev</td><td>Ders bitince</td></tr>
-      <tr><td>${dn}_D${n}_5_Kalicilik</td><td>Ders ${n + 1}'in başında (şimdi gönderme)</td></tr>
+      <tr><td>${dn}_D${n}_5_Kalicilik</td><td>Ders ${U_.ek.nin(n + 1)} başında (şimdi gönderme)</td></tr>
       <tr><td>${dn}_D${n}_0_OgretmenRehberi</td><td>Hiç gönderilmez</td></tr></table>`);
     R.push(`<h2>Akış</h2><ol>${n > 1 ? `<li>Ders ${n - 1} kalıcılık kontrolü (yaklaşık 6 dk)</li>` : ''}<li>Ön kontrol: ${V.on.length} soru (yaklaşık 8 dk)</li>${ders.blocks.map(b => { const k = V.kaz.find(x => x.b.id === b.id); return `<li><span class="mono">${b.id}</span> ${esc(b.t)} (${b.cost} dk)<ul>${b.phases.map(([m, t]) => `<li>${m} dk · ${esc(t)}</li>`).join('')}</ul>${k ? `<div class="kucuk">Ders notunda: ${[k.ornek.length ? `Ö1–Ö${k.ornek.length} çözümlü örnek` : '', k.birlikte.length ? `B1–B${k.birlikte.length} birlikte` : '', k.kendin.length ? `K1–K${k.kendin.length} ${k.sureli ? 'süreli blok' : 'kendin dene'}` : ''].filter(Boolean).join(' · ')}${k.tesh.length ? ` · Teşhiste yanlış/boş: ${k.tesh.join(', ')} (hata analizi için)` : ''}</div>` : ''}</li>`; }).join('')}<li>Son kontrol: ${V.son.length} soru (yaklaşık 8 dk)</li><li>Ödev ver: ${V.odev.length} soru</li></ol>`);
     if (ders.review.length) R.push(`<div class="kutu">Isınmada aralıklı tekrar: ${ders.review.join(', ')} (kazanım başına 2 soru).</div>`);

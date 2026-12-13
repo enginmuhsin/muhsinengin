@@ -184,5 +184,33 @@
   const sd = (x, not) => ({ v: x, tex: m(dec(x)), key: 'd' + Math.round(x * 1e9), not });                // ondalık
   const st = (tex, not) => ({ v: null, tex, key: 't' + tex, not });                                    // metin
 
-  G.Uretec = { RNG, hash, Fr, gcd, lcm, dec, m, tl, siklar, kaydet, uret, KALIPLAR, L, sv, sf, sd, st };
+  /* ---------- Türkçe ekler (sayıların okunuşuna göre) ---------- */
+  const BIR = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+  const ON = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+  function sonKelime(n) {
+    n = Math.abs(Math.round(n));
+    if (n === 0) return 'sıfır';
+    if (n % 10) return BIR[n % 10];
+    if (n % 100) return ON[(n % 100) / 10];
+    if (n % 1000) return 'yüz';
+    if (n % 1e6) return 'bin';
+    return 'milyon';
+  }
+  const SESLI = 'aıeiouöü';
+  const sonSesli = w => { for (let i = w.length - 1; i >= 0; i--) if (SESLI.includes(w[i])) return w[i]; return 'e'; };
+  const dortlu = (w, x) => ({ a: x[0], 'ı': x[0], e: x[1], i: x[1], o: x[2], u: x[2], 'ö': x[3], 'ü': x[3] })[sonSesli(w)];
+  const sert = w => 'pçtkfhsş'.includes(w[w.length - 1]);
+  const sesliBiter = w => SESLI.includes(w[w.length - 1]);
+  const ek = {
+    // 423'tür, 30'dur
+    dir: n => { const w = typeof n === 'number' ? sonKelime(n) : String(n).toLowerCase(); return n + "'" + (sert(w) ? 't' : 'd') + dortlu(w, ['ır', 'ir', 'ur', 'ür']); },
+    // 36'nın, Emre'nin, Elif'in (ilgi hâli)
+    nin: n => { const w = typeof n === 'number' ? sonKelime(n) : String(n).toLocaleLowerCase('tr'); return n + "'" + (sesliBiter(w) ? 'n' : '') + dortlu(w, ['ın', 'in', 'un', 'ün']); },
+    // 3'te, 6'da, 10'da (bulunma hâli)
+    de: n => { const w = typeof n === 'number' ? sonKelime(n) : String(n).toLocaleLowerCase('tr'); return n + "'" + (sert(w) ? 't' : 'd') + ('aıou'.includes(sonSesli(w)) ? 'a' : 'e'); },
+    // kesrin payına göre: 1/4'ünü değil "dörtte biri" → 'ini; 2/5 → 'sini (iyelik + belirtme)
+    payIni: pay => { const w = sonKelime(pay); return (sesliBiter(w) ? 's' : '') + dortlu(w, ['ını', 'ini', 'unu', 'ünü']); }
+  };
+
+  G.Uretec = { ek, sonKelime, RNG, hash, Fr, gcd, lcm, dec, m, tl, siklar, kaydet, uret, KALIPLAR, L, sv, sf, sd, st };
 })(typeof window !== 'undefined' ? window : globalThis);
