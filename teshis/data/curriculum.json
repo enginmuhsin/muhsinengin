@@ -466,7 +466,7 @@
  "k":[
   {"id":"AM12.1","t":"Teğet ve normal doğru denklemlerini yazar."},
   {"id":"AM12.2","t":"Artan–azalan aralıkları ve yerel ekstremum noktalarını bulur."},
-  {"id":"AM12.3","t":"İkinci türevle büküm noktası ve konkavlığı yorumlar."},
+  {"id":"AM12.3","t":"İkinci türevle dönüm noktası ve konkavlığı yorumlar."},
   {"id":"AM12.4","t":"f, f′ ve f″ grafikleri arasında yorum yapar."},
   {"id":"AM12.5","t":"Maksimum–minimum (optimizasyon) problemlerini çözer."}
  ],
