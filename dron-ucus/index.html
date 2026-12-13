@@ -459,6 +459,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="istanbul-deniz.js"></script>
 <script src="istanbul-trafik.js"></script>
 <script src="istanbul-ses.js"></script>
+<script src="ucus-defteri.js" defer></script>
 <script src="tahta.js" defer></script>
 <script src="iki-pilot.js" defer></script>
 <script src="birlikte.js" defer></script>
@@ -1914,6 +1915,7 @@ function baslat() {
     hak: KORUMA_HAK(), darbeBekle: 0,
   };
   uc.pid = ayar.denge === 'pid' ? pidKazanc() : null;
+  if (window.DEFTER) DEFTER.basla();   // Uçuş defteri: bu uçuşun grafik verisi sıfırdan
   if (g.tip === 'pist' && g.rekor && g.rekor.iz) g.hayalet = hayaletYap();
   girdi.gaz = 0; for (const k in yumusak) yumusak[k] = 0;
   kollar.kolSol.sifirla(); kollar.kolSag.sifirla(); cscSure = 0;
@@ -2560,7 +2562,9 @@ function sonucGoster(kas, baslik, metin, formul, olcum) {
   $('sonucKas').textContent = kas; $('sonucBaslik').textContent = baslik; $('sonucMetin').innerHTML = metin;
   $('sonucFormul').hidden = !formul; $('sonucFormul').textContent = formul || '';
   $('sonucOlcum').innerHTML = olcum.map(([a, b]) => `<span>${a}</span><b class="num">${b}</b>`).join('');
-  $('sonuc').hidden = false; $('sTekrar').focus();
+  $('sonuc').hidden = false;
+  if (window.DEFTER) DEFTER.goster($('sonuc').querySelector('.kart'));   // sonuç kartında kendi uçuşunun grafikleri
+  $('sTekrar').focus();
 }
 
 /* ---------- efektler ---------- */
@@ -2918,7 +2922,7 @@ function dongu(simdi) {
     if (window.KUMRU) KUMRU.ciz(dt);
     gorevGorsel(dt);
     kameraGuncelle(dt);
-    if (durum === 'ucus') { hudGuncelle(dt); sesGuncelle(); }
+    if (durum === 'ucus') { hudGuncelle(dt); sesGuncelle(); if (window.DEFTER) DEFTER.adim(uc); }
   } else if (durum === 'menu') {
     menuAci += dt * 0.25;
     const L = fz ? fz.kol : 0.11;
