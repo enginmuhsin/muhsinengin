@@ -284,7 +284,22 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
   .secim>span{flex:1 1 100%;width:auto}
   #telem{min-width:0}
 }
+/* Maket İstanbul yüklenirken örtü (harita verisi birkaç MB; öğrenci sayfanın donduğunu sanmasın) */
+#yukleme{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,17,18,.94);color:var(--yazi,#eef3f6)}
+#yukleme .yk-ic{width:min(420px,100%);display:flex;flex-direction:column;gap:10px;font:15px/1.45 var(--f-govde,system-ui,sans-serif)}
+#yukleme b{font:700 22px/1.2 var(--serif,serif)}
+#yukleme .yk-not{color:var(--soluk,#b8c4cc);font-size:14px}
+#yukleme .yk-cubuk{height:10px;border:1.5px solid var(--agirlik,#7fb3ff);background:transparent}
+#yukleme .yk-cubuk i{display:block;height:100%;width:0;background:var(--agirlik,#7fb3ff);transition:width .3s}
+#yukleme .num{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soluk,#b8c4cc)}
+#yukleme a{color:var(--agirlik,#7fb3ff);font-weight:600}
+/* 3B (WebGL) açılamayan cihazda menünün başındaki uyarı */
+#webglYok{border:2px solid var(--kotu,#ff7a6b);padding:12px 14px;font-size:14px;line-height:1.45;color:var(--yazi,#eef3f6)}
+#webglYok b{display:block;font:700 17px/1.3 var(--serif,serif);margin-bottom:4px;color:var(--kotu,#ff7a6b)}
+#webglYok p{margin:0 0 6px}
+#webglYok ul{margin:0;padding-left:1.2em}
 @media (prefers-reduced-motion:reduce){#bildirim{transition:none}}
+@media (prefers-reduced-motion:reduce){#yukleme .yk-cubuk i{transition:none}}
 </style>
 <script src="../ortak/sayac.js" defer></script>
 <script src="../ortak/gorus-baglanti.js" defer></script>
@@ -453,7 +468,31 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-gece.js"><\/script><script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-tramvay.js"><\/script><script src="istanbul-otoyol.js"><\/script><script src="istanbul-insan.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-seyir.js"><\/script><script src="istanbul-kumru.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
+<script>
+/* Maket İstanbul: harita betikleri sırayla yüklenir (toplam ~7 MB). Bu sırada ekranda bir örtü ve ilerleme çubuğu durur;
+   her dosyadan sonra çubuk ilerler, ana betik ilk kareyi çizince örtü kalkar (yukleKapat). Boyutlar (KB) yalnız çubuk içindir. */
+if (/[?&]harita=istanbul\b/.test(location.search)) (function () {
+  var D = [['istanbul-gece.js', 5], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 18], ['istanbul-insan.js', 36], ['istanbul-osm.js', 46], ['istanbul-surpriz.js', 10], ['istanbul-ic.js', 92], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27]];
+  var toplam = 0, h = '<div id="yukleme" role="status" aria-live="polite"><div class="yk-ic"><b>Maket İstanbul yükleniyor</b>' +
+    '<span class="yk-not">Boğaz haritası büyük bir dosya (yaklaşık 7 MB). Bağlantına göre biraz sürebilir; sayfa donmadı, bekle.</span>' +
+    '<div class="yk-cubuk"><i id="ykDolu"></i></div><span class="num" id="ykAdim">Harita indiriliyor…</span></div></div>';
+  D.forEach(function (d) { toplam += d[1]; });
+  window.YUKLEME_ADIM = function (i) {
+    var biten = 0; for (var k = 0; k < i; k++) biten += D[k][1];
+    var c = document.getElementById('ykDolu'), a = document.getElementById('ykAdim');
+    if (c) c.style.width = Math.round(90 * biten / toplam) + '%';        // son %10: sahnenin kurulması
+    if (a) a.textContent = i < D.length ? 'Harita indiriliyor… %' + Math.round(100 * biten / toplam) : 'Sahne kuruluyor…';
+  };
+  D.forEach(function (d, i) { h += '<script src="' + d[0] + '"><\/script><script>YUKLEME_ADIM(' + (i + 1) + ')<\/script>'; });
+  document.write(h);
+  // bir şey takılırsa örtü sonsuza dek kalmasın: sayfa yüklendikten 8 sn sonra hâlâ duruyorsa çıkış yolu göster
+  addEventListener('load', function () { setTimeout(function () {
+    var a = document.getElementById('ykAdim'); if (!a) return;
+    a.innerHTML = 'Harita açılamadı gibi görünüyor. Sayfayı yenile ya da <a href="./">Kahramankazan haritasıyla uç</a>.';
+  }, 8000); });
+})();
+function yukleKapat() { var y = document.getElementById('yukleme'); if (y) y.remove(); }
+</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
@@ -553,7 +592,23 @@ const Voc = (soc) => 3.4 + 0.8 * soc;
    3B SAHNE
    ===================================================================== */
 const tuval = $('sahne');
-const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
+/* 3B çizim (WebGL) açılamazsa (eski okul bilgisayarı, akıllı tahta, kapalı donanım hızlandırma) betik burada durur.
+   Eskiden ekran siyah kalıyor, "Uçuşa başla" tepkisiz görünüyordu; şimdi menünün başında ne yapılacağı yazıyor. */
+function webglYok() {
+  yukleKapat();
+  const b = $('basla'); if (b) { b.disabled = true; b.textContent = '3B sahne bu cihazda açılamadı'; }
+  const ic = document.querySelector('#menu .ic'); if (!ic || $('webglYok')) return;
+  const p = document.createElement('div'); p.id = 'webglYok'; p.setAttribute('role', 'alert');
+  p.innerHTML = '<b>Bu cihazda 3B sahne açılamadı</b>' +
+    '<p>Simülatör, tarayıcının 3B çizim desteğini (WebGL) kullanıyor. Bu cihaz ya da tarayıcı şu an buna izin vermiyor, bu yüzden uçuş başlamıyor.</p>' +
+    '<ul><li>Tarayıcıyı güncelle ya da Chrome, Edge veya Firefox ile aç.</li>' +
+    '<li>Tarayıcı ayarlarında donanım hızlandırma açık olsun, sonra sayfayı yenile.</li>' +
+    '<li>Okul bilgisayarında açılmazsa telefon ya da tablette dene.</li></ul>';
+  ic.insertBefore(p, ic.firstChild);
+}
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { webglYok(); throw e; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = true;
@@ -3147,6 +3202,7 @@ if (location.hash.includes('kv=')) { $('labLink').value = location.hash; labYukl
 // sayfa açıkken adres çubuğuna yeni bir laboratuvar linki yapıştırılırsa da yükle (uçuş sırasında değil)
 addEventListener('hashchange', () => { if (durum === 'menu' && location.hash.includes('kv=')) { $('labLink').value = location.hash; labYukle(); } });
 zamanUygula(); menuOnizle(); requestAnimationFrame(dongu);
+requestAnimationFrame(() => requestAnimationFrame(yukleKapat));   // Maket İstanbul örtüsü: ilk kare çizildikten sonra
 </script>
 </body>
 </html>
