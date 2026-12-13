@@ -288,8 +288,9 @@
       const r = Math.hypot(kx - U.x, kz - U.z); if (r > 4.85) { kx = U.x + (kx - U.x) / r * 4.85; kz = U.z + (kz - U.z) / r * 4.85; }
       ky = Math.min(ky, U.cy + 1.2);
     }
-    kamera.position.lerp(_v.set(kx, ky, kz), Math.min(1, dt * 6));
-    if (K.ani) { kamera.position.set(kx, ky, kz); K.ani = false; }
+    _v.set(kx, ky, kz); if (K.faz === 'uc' && window.IST_SEYIR && IST_SEYIR.kameraSinir) IST_SEYIR.kameraSinir(uc.poz, _v);
+    kamera.position.lerp(_v, Math.min(1, dt * 6));
+    if (K.ani) { kamera.position.copy(_v); K.ani = false; }
     kamera.lookAt(hx - Math.sin(kamYaw) * 0.6, hy, hz - Math.cos(kamYaw) * 0.6);
     kamera.fov = 62; kamera.near = 0.02; kamera.updateProjectionMatrix();
     return true;
