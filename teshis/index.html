@@ -288,7 +288,7 @@ const Store={
     const [st,at,pl]=await Promise.all([sb.from(TBL.students).select('*').order('created_at'),sb.from(TBL.attempts).select('*'),sb.from(TBL.plans).select('*')]);
     const err=st.error||at.error||pl.error; if(err){ toast('Veriler alınamadı: '+err.message); return; }
     S.students=st.data.map(r=>({id:r.id,name:r.name,created:r.created_at}));
-    S.attempts=at.data.map(r=>({id:r.id,sid:r.student_id,topic:r.topic,mode:r.mode,date:r.date,answers:r.answers||[],times:r.times||[],errs:r.errs||{},dur:r.dur||0,from:r.from_name}));
+    S.attempts=at.data.map(r=>({id:r.id,sid:r.student_id,topic:r.topic,mode:r.mode,date:r.date,answers:r.answers||[],times:r.times||[],errs:r.errs||{},dur:r.dur||0,from:r.from_name,started:r.started_at||null,starts:r.starts??null}));
     S.plans=Object.fromEntries(pl.data.map(r=>[r.student_id,{id:r.student_id,...r.data}]));
     if(!S.students.find(x=>x.id===S.sid)) S.sid=pickSid();
     render();
@@ -325,20 +325,30 @@ function pickSid(){ let s=null; try{s=localStorage.getItem('yks-sid')}catch(e){}
 function setSid(id){ S.sid=id; try{localStorage.setItem('yks-sid',id)}catch(e){} render() }
 
 /* ================= veri yükleme ================= */
+/* Testler (sorular, anahtar, çeldirici notu, çözüm) yalnız veritabanında durur; öğretmen girişten sonra okur.
+   Öğrenci soruları yalnız link ile, "Teste başla"dan sonra ve anahtarsız alır (teshis_link_start). */
 async function loadTest(tid){
   if(S.tests[tid]) return S.tests[tid];
-  const r=await fetch('data/tests/'+tid+'.json'); if(!r.ok) throw new Error('Test bulunamadı');
+  if(S.mode==='cloud'){ const {data,error}=await Store.sb.from('teshis_tests').select('topic,title,minutes,questions').eq('topic',tid).maybeSingle(); if(error||!data) throw new Error('Test bulunamadı'); return S.tests[tid]={topic:data.topic,title:data.title,minutes:data.minutes,questions:data.questions}; }
+  const r=await fetch('data/tests/'+tid+'.json'); if(!r.ok) throw new Error('Test bulunamadı');   // yalnız yerel geliştirme
   return S.tests[tid]=await r.json();
 }
+async function loadAllTests(){
+  if(S.mode==='cloud'){
+    const {data,error}=await Store.sb.from('teshis_tests').select('topic,title,minutes,questions,yayinda');
+    if(!error&&data&&data.length){ data.forEach(r=>S.tests[r.topic]={topic:r.topic,title:r.title,minutes:r.minutes,questions:r.questions}); S.ready=data.filter(r=>r.yayinda).map(r=>r.topic).sort(sirala); return; }
+  }
+  const idx=await fetch('data/tests/index.json').then(r=>r.json()).catch(()=>({ready:[]}));
+  S.ready=idx.ready||[]; await Promise.all(S.ready.map(id=>loadTest(id).catch(()=>null)));
+}
+const sirala=(a,b)=>{const o={TM:0,TG:1,AM:2,AG:3};return (o[a.slice(0,2)]-o[b.slice(0,2)])||a.localeCompare(b)};
 async function boot(){
-  const [cur,idx]=await Promise.all([fetch('data/curriculum.json').then(r=>r.json()),fetch('data/tests/index.json').then(r=>r.json()).catch(()=>({ready:[]}))]);
-  S.cur=cur; cur.topics.forEach(t=>S.topics[t.id]=t); S.ready=idx.ready||[];
+  const cur=await fetch('data/curriculum.json').then(r=>r.json());
+  S.cur=cur; cur.topics.forEach(t=>S.topics[t.id]=t); S.ready=[];
   computeGraph();
   await Store.init();
-  // gerekli test dosyalarını önden yükle (analiz için)
-  await Promise.all(S.ready.map(id=>loadTest(id).catch(()=>null)));
-  const h=location.hash.slice(1);
-  if(S.coz){ if(S.ready.includes(S.coz)){ S.view='konular'; render(); return startSolve(S.coz,{student:true}); } }
+  if(S.mode==='student') return ogrenciBaslat();
+  if(S.mode==='cloud'||S.mode==='local') await loadAllTests();
   route();
 }
 window.addEventListener('hashchange',route);
@@ -480,9 +490,8 @@ async function makeLink(tid){
 }
 async function copyText(txt,msg){ try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();toast('Seçili metni kopyalayın: Ctrl+C');setTimeout(()=>ta.remove(),8000) } }
 async function downloadPdf(name){
-  if(!S.dl){toast('Bu görünümde indirme yapılamıyor');return}
-  try{ const r=await fetch('data/pdf/'+name+'.pdf'); if(!r.ok) throw 0; const blob=await r.blob(); await S.dl.save({filename:name+'.pdf',data:blob}); toast('İndirildi: '+name+'.pdf') }
-  catch(e){ toast(e&&e.code==='declined'?'İndirme iptal edildi':'İndirilemedi') }
+  const [tid,tur]=name.split('-'); const T=await loadTest(tid).catch(()=>null); if(!T) return toast('Test bulunamadı');
+  await ciktiCalistir(()=>Cikti.testPDF(T,S.topics[tid],tur==='ogretmen'),'İndirildi: '+name+'.pdf');
 }
 
 /* ---------- Ekranda çözme ---------- */
@@ -500,7 +509,12 @@ function drawSolve(){
     lay.innerHTML=`<div class="overlay"><div class="wrap" style="max-width:640px;padding-block:48px"><div class="eyebrow">${t.id} · Teşhis testi</div><h2>${esc(t.name)}</h2>
     <p>${T.questions.length} soru, önerilen süre <b>${T.minutes} dakika</b>. Bilmediğiniz soruyu boş bırakın; tahmin etmeyin. Bu test not için değil, eksikleri bulmak için.</p>
     <div class="form"><label>Adınız<input type="text" id="sName" placeholder="Ad Soyad"></label><button class="btn primary" id="sGo">Teste başla</button></div></div></div>`;
-    $('#sGo').onclick=()=>{X.name=$('#sName').value.trim()||'Öğrenci';X.started=true;X.t0=Date.now();X.qStart=Date.now();drawSolve()}; return;
+    $('#sGo').onclick=async()=>{X.name=$('#sName').value.trim()||'Öğrenci';
+      if(X.student&&S.token&&Store.sb){ $('#sGo').disabled=true;
+        const {data,error}=await Store.sb.rpc('teshis_link_start',{p_token:S.token});
+        if(error){ $('#sGo').disabled=false; return toast('Başlatılamadı: '+error.message); }
+        X.T={...X.T,questions:data.questions}; S.tests[X.tid]=X.T; X.ans=Array(data.questions.length).fill(''); X.times=Array(data.questions.length).fill(0); }
+      X.started=true;X.t0=Date.now();X.qStart=Date.now();drawSolve()}; return;
   }
   const q=T.questions[X.i], n=T.questions.length, blanks=X.ans.filter(a=>!a).length;
   lay.innerHTML=`<div class="overlay"><div class="ovbar"><div class="wrap"><div class="ttl"><div class="eyebrow">${t.id} · ${esc(t.name)}</div></div><span class="timer" id="timer">00:00</span><button class="btn" id="sEnd">Testi bitir</button><button class="btn ghost" id="sQuit">Çık</button></div></div>
@@ -539,9 +553,9 @@ async function finishSolve(){
   }
   if(X.student||!S.sid){
     const code=encodeResult(X.tid,X.ans,att.times,X.name);
-    const sc=scoreAttempt({...att});
+    const sc=X.T.questions.every(q=>q&&q.ans)?scoreAttempt({...att}):null;
     $('#layer').innerHTML=`<div class="overlay"><div class="wrap" style="max-width:640px;padding-block:48px"><div class="eyebrow">Test tamamlandı</div><h2>Teşekkürler, ${esc(X.name)}</h2>
-     <p>${sc.N} sorunun ${sc.D}'ini doğru, ${sc.Y}'ini yanlış yanıtladın, ${sc.B} soru boş.</p>
+     ${sc?`<p>${sc.N} sorudan ${sc.D} doğru, ${sc.Y} yanlış, ${sc.B} boş.</p>`:''}
      <p>Aşağıdaki <b>sonuç kodunu</b> öğretmenine gönder. Öğretmenin bu kodla ayrıntılı teşhis raporunu hazırlayacak.</p>
      <textarea id="rc" readonly>${code}</textarea><div class="btns" style="margin-top:10px"><button class="btn primary" id="rcCopy">Kodu kopyala</button><button class="btn" id="rcClose">Kapat</button></div></div></div>`;
     $('#rcCopy').onclick=()=>copyText(code,'Sonuç kodu kopyalandı'); $('#rcClose').onclick=closeSolve; return;
@@ -841,6 +855,16 @@ function bindLogin(){
 }
 
 /* ---------- Öğrenci görünümü ---------- */
+async function ogrenciBaslat(){
+  const m=$('#main');
+  if(!S.token||!Store.sb){ m.innerHTML=`<div class="panel empty"><h3>Bu link geçersiz</h3><p class="muted">Öğretmeninden yeni bir link iste.</p></div>`; return; }
+  const {data,error}=await Store.sb.rpc('teshis_link_info',{p_token:S.token});
+  const durum=error?'gecersiz':(data&&data.durum);
+  const msj={gecersiz:'Bu link geçersiz.',kullanildi:'Bu link daha önce kullanıldı; cevapların öğretmenine ulaştı.',suresi_doldu:'Bu linkin süresi dolmuş.',test_yok:'Bu test şu an açık değil.'};
+  if(durum!=='hazir'){ m.innerHTML=`<div class="panel empty"><h3>${msj[durum]||msj.gecersiz}</h3><p class="muted">Gerekirse öğretmeninden yeni bir link iste.</p></div>`; return; }
+  S.tests[data.topic]={topic:data.topic,title:data.title,minutes:data.minutes,questions:Array(data.n).fill(null),yer:true};
+  S.coz=data.topic; S.ready=[data.topic]; S.view='konular'; render(); startSolve(data.topic,{student:true});
+}
 function viewStudent(){
   return `<div class="sechead"><div><div class="eyebrow">Öğrenci görünümü</div><h2>Teşhis testleri</h2></div></div><p class="muted">Öğretmeninin söylediği testi seç. Bitirdiğinde ekranda çıkan sonuç kodunu öğretmenine gönder.</p>
   <div class="tlist">${(S.coz&&S.ready.includes(S.coz)?[S.coz]:S.ready).map(id=>{const t=S.topics[id],T=S.tests[id];return `<button class="trow" onclick="startSolve('${id}',{student:true})"><span class="mono muted">${id}</span><span class="nm">${esc(t.name)}</span><span class="c-w"></span><span class="c-st small">${T?T.questions.length+' soru · '+T.minutes+' dk':''}</span><span class="small">Başla →</span></button>`}).join('')}</div>`;

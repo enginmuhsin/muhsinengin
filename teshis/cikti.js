@@ -203,6 +203,10 @@
     const asim = testler.filter(t => t.dk && t.T && t.dk > t.T.minutes);
     if (asim.length) goz.push(`Önerilen süre ${asim.map(t => t.tid).join(', ')} testlerinde aşılmış.`);
     const erken = testler.filter(t => t.dk && t.T && t.dk < 0.6 * t.T.minutes && t.sc.B >= 2);
+    const cok = testler.filter(t => (t.a.starts || 0) > 1);
+    if (cok.length) goz.push(`Link birden çok kez başlatılmış: ${cok.map(t => `${t.tid} (${t.a.starts} kez)`).join(', ')}. Öğrenci testi açıp kapatmış ve yeniden başlamış; ilk açılışta soruları görmüş olabilir.`);
+    const sunucu = testler.filter(t => t.a.started && t.a.dur).map(t => ({ t, dk: (new Date(t.a.date) - new Date(t.a.started)) / 60000 })).filter(x => x.dk > x.t.a.dur / 60 + 5);
+    if (sunucu.length) goz.push(`İlk başlatmadan gönderime geçen süre ekrandaki süreden uzun: ${sunucu.map(x => `${x.t.tid} ${Math.round(x.dk)} dk (ekranda ${Math.round(x.t.a.dur / 60)} dk)`).join(', ')}.`);
     if (erken.length) goz.push(`${erken.map(t => t.tid).join(', ')}: süre dolmadan bitirilmiş ve boş bırakılmış. Sorun bilgi kadar sebat olabilir.`);
     // oturum düzeni
     const sirali = testler.filter(t => t.bas).sort((a, b) => a.bas - b.bas);
@@ -393,5 +397,23 @@
     return { belgeler, V };
   }
 
-  G.Cikti = { raporPDF, raporDOCX, raporVerisi, planPDF, paketVerisi, paketBelgeleri, pdfOlustur, indir, duz, dosyaAdi };
+  /* ================= TEŞHİS TESTİ: öğrenci kitapçığı ve öğretmen anahtarı ================= */
+  async function testPDF(T, konu, ogretmen) {
+    const tid = konu.id, B = [];
+    if (!ogretmen) {
+      B.push(`<h1><span>${esc(tid)} · ${esc(konu.name)}</span></h1><p class="alt">Teşhis testi · ${T.questions.length} soru · ${T.minutes} dakika</p>`,
+        `<div class="yonerge">Ad Soyad: ______________________ &nbsp; Bilmediğin soruyu boş bırak, tahmin yapma. Bu test not için değil, eksiklerini bulmak için.</div>`,
+        ...T.questions.map((q, i) => soruHTML(q, i + 1, 40)),
+        `<h2><span>Cevap kâğıdı</span></h2><table style="border-collapse:collapse">${T.questions.map((q, i) => `<tr><td style="padding:2px 8px">${i + 1}.</td>${'ABCDE'.split('').map(L => `<td style="padding:2px 8px">${L} ○</td>`).join('')}</tr>`).join('')}</table>`, imza);
+      const [r] = await pdfOlustur([{ tur: 'defter', dosya: `${tid}-ogrenci.pdf`, ust: ['Hazırlayan: Muhsin ENGİN', tid + ' teşhis testi'], baslikAyak: tid, bloklar: B }]);
+      return indir(r.dosya, r.blob);
+    }
+    B.push(`<h1>${esc(tid)} · ${esc(konu.name)} · öğretmen anahtarı</h1><p class="alt">${T.questions.length} soru · ${T.minutes} dakika · öğrenciye gönderilmez</p>`);
+    B.push(`<table><tr><th>#</th><th>Soru</th><th>Kazanım</th><th>Kademe</th><th>Cevap</th><th>Süre</th></tr>${T.questions.map((q, i) => `<tr><td class="n">${i + 1}</td><td class="mono">${q.id}</td><td class="mono">${(q.k || []).join(', ')}</td><td>${['', 'temel', 'orta', 'zor'][q.d] || ''}</td><td><b>${q.ans}</b></td><td class="n">${q.t || ''} sn</td></tr>`).join('')}</table>`);
+    T.questions.forEach((q, i) => B.push(`<div style="border-top:1px solid #cfd6df;padding-top:6px;margin-top:6px"><div class="soru"><span class="sn">${i + 1}.</span><div>${q.stem}</div>${figHTML(q)}${sikHTML(q)}</div><div><b>Cevap ${q.ans}.</b> ${q.sol || ''}</div><div class="kucuk">${Object.entries(q.dist || {}).map(([L, t]) => `${L}: ${esc(duz(t))}`).join(' · ')}</div></div>`));
+    const [r] = await pdfOlustur([{ tur: 'sade', dosya: `${tid}-ogretmen.pdf`, ust: [tid + ' · öğretmen anahtarı', 'Öğrenciye gönderilmez'], baslikAyak: tid + ' anahtar', bloklar: B }]);
+    return indir(r.dosya, r.blob);
+  }
+
+  G.Cikti = { testPDF, raporPDF, raporDOCX, raporVerisi, planPDF, paketVerisi, paketBelgeleri, pdfOlustur, indir, duz, dosyaAdi };
 })(window);
