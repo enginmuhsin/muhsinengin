@@ -281,8 +281,21 @@
     const k = r < 30 ? 0 : Math.min(1, (r - 30) / 900);
     const yum = k * k * (3 - 2 * k);
     let h = 0.4 + yum * tepeYuk(x, z) / I.OLCEK * I.DIKEY;
-    if (!duzsuz) for (const D of DUZ) { const dd = Math.hypot(x - D[0], z - D[1]); if (dd < D[3]) { const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]); h = D[4] + (h - D[4]) * t * t * (3 - 2 * t); } }
-    return h;
+    if (duzsuz) return h;
+    // Düzlükler: her yapının iç dairesi tam kendi taban yüksekliğinde, dışında doğal araziye yumuşak geçiş.
+    // Eskiden düzlükler sırayla uygulanıyordu; yan yana iki yapıda (Ayasofya ile Sultanahmet gibi) sonraki yapının
+    // geçiş halkası öncekinin düz yerini kendi yüksekliğine çekiyordu: Ayasofya'nın zemini tabanından 1 m aşağıda,
+    // Kapalıçarşı'nın yanı 1,6 m yukarıda kalıyordu (bina havada ya da toprağa gömülü). Artık ağırlıklı ortalama:
+    // iç dairede ağırlık sonsuza gider, orada başka düzlük söz hakkı bulamaz.
+    let wMax = 0, sw = 0, sh = 0;
+    for (const D of DUZ) {
+      const dd = Math.hypot(x - D[0], z - D[1]); if (dd >= D[3]) continue;
+      const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]), w = 1 - t * t * (3 - 2 * t);
+      if (w <= 0) continue;
+      const v = w / ((1 - w) * (1 - w) + 1e-9);
+      if (w > wMax) wMax = w; sw += v; sh += v * D[4];
+    }
+    return sw ? h * (1 - wMax) + wMax * sh / sw : h;
   }
   // düzlükler: yapıların oturduğu yerler [x, z, iç yarıçap, dış yarıçap, yükseklik]
   const DUZ = [];
@@ -295,14 +308,15 @@
   I.HIZ = H;   // su ve kıyı uzaklığı ızgarası (gemi rotaları kullanır)
   // çizilen arazi ızgarası (10 m): zemin yüksekliği de aynı ızgaradan okunur, dron arazinin içine gömülmesin
   let AD = 2;
-  I.zemin = function (x, z, yy) {   // bilinear; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
+  I.zemin = function (x, z, yy) {   // üçgen içi doğrusal; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
     if (I.yerAlti) { const r = I.yerAlti(x, z, yy); if (r) return r; }
     if (I.bolgeZemin) { const b = I.bolgeZemin(x, z); if (b) return b; }
     const fx = (x - H.x0) / (H.adim * AD), fz = (z - H.z0) / (H.adim * AD);
     if (fx < 0 || fz < 0 || fx >= (H.nx - 1) / AD - 1 || fz >= (H.nz - 1) / AD - 1) return { y: 0, su: true };
     const i = (fx | 0) * AD, j = (fz | 0) * AD, u = fx - (fx | 0), v = fz - (fz | 0), n = H.nx;
     const a = H.y[j * n + i], b = H.y[j * n + i + AD], c = H.y[(j + AD) * n + i], d = H.y[(j + AD) * n + i + AD];
-    const y = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    // çizilen ağdaki üçgenlerle aynı bölme (köşegen b–c): sorgu, ekrandaki yüzeyle birebir aynı yüksekliği verir
+    const y = u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
     return y <= 0.02 ? { y: 0, su: true } : { y, su: false };
   };
   I.uzak = function (x, z) {   // ızgaradan kıyı uzaklığı (yaklaşık)

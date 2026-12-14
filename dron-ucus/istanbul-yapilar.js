@@ -70,8 +70,23 @@
       } else if (y.su) y.taban = 0;
       else y.taban = I.dogalYuk(x, z);
       y.x = x; y.z = z; y.aci = aci;
-      if (!y.su) { const r = Math.max(y.r, 10); I.duzle(x, z, r, r * 1.6 + 8, y.taban); I.bosBirak(x, z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([x, z, y.r * 1.25 + 3, id]); }
       I.YER[id] = { x, z, yuk: 15 };
+    }
+    // Düz yerleri iç içe geçen kara yapıları (Ayasofya ile Topkapı gibi) ortak bir taban yüksekliğine oturur. Eskiden her biri
+    // kendi doğal yüksekliğini alıyordu; iki düzlük çakışınca biri ötekinin altında kalıyor, Ayasofya'nın zemini tabanından
+    // 1 m aşağı düşüyordu: dron kapıdan girerken caminin döşemesinin altına giriyordu. Ortak taban: büyük yapı daha ağır basar.
+    const kara = Object.values(YER).filter((y) => !y.su && y.kiyi == null && y.x != null), ana = kara.map((_, i) => i);
+    const kok = (i) => (ana[i] === i ? i : (ana[i] = kok(ana[i])));
+    for (let i = 0; i < kara.length; i++) for (let j = i + 1; j < kara.length; j++) {
+      const a = kara[i], b = kara[j];
+      if (Math.hypot(a.x - b.x, a.z - b.z) < Math.max(a.r, 10) + Math.max(b.r, 10)) ana[kok(i)] = kok(j);
+    }
+    const top = new Map();
+    kara.forEach((y, i) => { const k = kok(i), r2 = Math.max(y.r, 10) ** 2, t = top.get(k) || [0, 0]; t[0] += r2 * y.taban; t[1] += r2; top.set(k, t); });
+    kara.forEach((y, i) => { const t = top.get(kok(i)); y.taban = t[0] / t[1]; });
+    for (const [id, y] of Object.entries(YER)) {
+      if (y.su || y.x == null) continue;
+      const r = Math.max(y.r, 10); I.duzle(y.x, y.z, r, r * 1.6 + 8, y.taban); I.bosBirak(y.x, y.z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([y.x, y.z, y.r * 1.25 + 3, id]);
     }
     for (const [id, k] of Object.entries(KOPRU)) {
       const A = I.P(...k.a), B = I.P(...k.b);
