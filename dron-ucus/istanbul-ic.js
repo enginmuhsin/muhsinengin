@@ -320,8 +320,13 @@
     sultanahmet: {
       ad: 'Sultanahmet Camii', kaldir: [0, 2], stil: 'cini', B: 8, kible: 'cini',
       odalar: [{ x0: -30.8, x1: 30.8, z0: -30.8, z1: 30.8, H: 24, R: 11.2, kasnak: 7, oran: 1.0, pencere: 28, kubbe: { zemin: '#eef1f2', rib: '#1f4f8f', merkez: '#1d3f7a', altin: '#c9a548', koyu: '#a33a2c' },
-        kapilar: [{ duvar: '+x', t: 16, w: 9, h: 12 }, { duvar: '-x', t: 16, w: 9, h: 12 }] }],
-      gecitler: [{ eksen: 'x', t: 16, n0: 30.8, n1: 32.3, w: 9, h: 12, dis: 1 }, { eksen: 'x', t: 16, n0: -32.3, n1: -30.8, w: 9, h: 12, dis: -1 }],
+        kapilar: [{ duvar: '+x', t: 14.1, w: 3.4, h: 5 }, { duvar: '-x', t: 16, w: 9, h: 12 }, { duvar: '+z', t: 0, w: 5, h: 7 }] }],
+      gecitler: [{ eksen: 'x', t: 14.1, n0: 30.8, n1: 33.4, w: 3.4, h: 5, dis: 0 }, { eksen: 'x', t: 16, n0: -32.3, n1: -30.8, w: 9, h: 12, dis: -1 },   // +x: kadınlar kapısı (dışta taçkapısı var)
+        { eksen: 'z', t: 0, n0: 30.8, n1: 34.1, w: 5, h: 7, dis: 0 }],   // avludan harime ana kapı (son cemaat yerinin ortasındaki taçkapı)
+      avlu: true,
+      // yan revakların çatısı ve sütunları (yan kapılar bu sundurmalara açılır)
+      ekKutu: [[32, 37, -26, 26, 12.2, 13.3], [-37, -32, -26, 26, 12.2, 13.3]],
+      ekSutun: () => Y.SULTANAHMET_REVAK.flatMap((z) => [[36.6, z, 0.6, 12.4], [-36.6, z, 0.6, 12.4]]),
       fil: [[-13, -13, 2.6], [13, -13, 2.6], [-13, 13, 2.6], [13, 13, 2.6]],
       galeri: [[25, 30.8, -26, 6, 10], [-30.8, -25, -26, 6, 10], [-24, 24, 25, 30.8, 10]],
       hali: ['#8e1f27', '#a3262f', '#d7b25a'],
@@ -369,7 +374,9 @@
     const y = Y.YER[id]; if (!y || y.x == null) return;
     const b = { id, t, x: y.x, z: y.z, taban: y.taban, o: y.olcek, c: Math.cos(y.aci), s: Math.sin(y.aci), kut: [], ekli: false };
     let w = 0; for (const od of t.odalar) w = Math.max(w, Math.abs(od.x0), Math.abs(od.x1), Math.abs(od.z0), Math.abs(od.z1));
-    b.r = w * b.o * 1.45;
+    const av = t.avlu && Y.AVLU && Y.AVLU[id] ? Y.avluPlan(...Y.AVLU[id]) : null;
+    if (av) for (const [a0, a1, b0, b1] of av.duvar) w = Math.max(w, Math.abs(a0), Math.abs(a1), Math.abs(b0), Math.abs(b1));
+    b.r = w * b.o * (av ? 1.1 : 1.45);
     if (t.odalar[0].merkezX) {   // sarayda salon, yapının merkezinde değil: yakınlık salona göre
       const od = t.odalar[0]; b.r = Math.max(od.x1 - od.x0, od.z1 - od.z0) * 0.75 * b.o;
     }
@@ -485,6 +492,18 @@
         g.children.slice(-4).forEach((m) => { m.castShadow = true; });
       }
     }
+    // avlu: duvarlar (kapı boşlukları açık, üstünde lento), revak çatıları ve sütunları
+    if (av) {
+      const H = av.h;
+      for (const [a0, a1, b0, b1, Hd] of av.duvar) alan(b, a0, a1, b0, b1, 0, Hd + 0.5, 'cami');
+      for (const [a0, a1, b0, b1, y0, Hd] of av.lento) alan(b, a0, a1, b0, b1, y0, Hd + 0.5, 'cami');
+      for (const [a0, a1, b0, b1, Hr] of av.revak) alan(b, a0, a1, b0, b1, Hr - 0.9, Hr + 0.2, 'cami');
+      for (const [x, z, sr, Hs] of av.sutun) kutu(b, x, z, sr, sr, 0, Hs, 'cami');
+      b.avluH = H;
+    }
+    for (const [x0, x1, z0, z1, y0, y1] of t.ekKutu || []) alan(b, x0, x1, z0, z1, y0, y1, 'cami');
+    const ekSutun = typeof t.ekSutun === 'function' ? t.ekSutun() : t.ekSutun || [];
+    for (const [x, z, r, h] of ekSutun) kutu(b, x, z, r, r, 0, h, 'cami');
     // fil ayakları
     if (t.fil) {
       const fd = tuval(128, 256, (gc, w, h) => {
@@ -1117,7 +1136,7 @@
     }
     // dış kabukta kapı delikleri
     while (KAPI_A.length < 24 && KAPI_A.length) { KAPI_A.push(new THREE.Vector4(0, -1e5, 0, 0)); KAPI_B.push(new THREE.Vector4(0, 0, 0, 0)); }
-    if (Y.M) for (const k of ['camiDuvar', 'ayasofya', 'ayasofyaCephe', 'ayasofyaKasnak', 'kasnak', 'mermer', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);
+    if (Y.M) for (const k of ['camiDuvar', 'nis', 'ahsap', 'ayasofya', 'ayasofyaCephe', 'ayasofyaKasnak', 'kasnak', 'mermer', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);
     if (S) sarnicKur(sahne);
   };
   IC.icMekan = function (p) {
