@@ -1179,6 +1179,7 @@
       }
     }
   };
-  IC.BINALAR = BINALAR; IC.sarnic = () => S;
+  IC.BINALAR = BINALAR; IC.sarnic = () => S; IC.TARIF = TARIF;
+  IC.yardim = { donus, yerel, kutu, alan, tuval, basic, tam };   // ibadet düzeni (istanbul-ibadet.js) aynı ölçü ve çarpışma araçlarını kullanır
   window.IST_IC = IC;
 })();

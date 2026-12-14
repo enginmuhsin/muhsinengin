@@ -309,6 +309,7 @@
     H.ESNAF = { TEZ, TENTE, MAL, LAMBA };
     // tarihi camiler: kapıda görevli, harem kapısında kadınlar, selamlık önünde girip çıkan cemaat
     for (const k of I.CAMI_KAPI || []) {
+      if (k.ozel) continue;   // kendi düzeni olan kapı (Ayasofya güvenlik noktası)
       const dx = Math.sin(k.yaw), dz = Math.cos(k.yaw), yuz = Math.atan2(-dz, dx), yx = dz, yz = -dx;   // dışarı bakış ve kapıya paralel yön
       const y = I.zemin(k.x, k.z).y;
       if (k.tur !== 'avlu') H.ekle({ x: k.x + yx * 0.28, y, z: k.z + yz * 0.28, yaw: yuz, tip: 'duran', kadin: false, ust: '#262b36', gorevli: true });   // koyu takım: cami görevlisi

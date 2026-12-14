@@ -24,8 +24,8 @@
   C.SES = { sabah: null, ogle: null, ikindi: null, aksam: null, yatsi: null };
 
   /* ---------------- vakitler ---------------- */
-  function vakitHesapla(y, m, d) {
-    const { lat, lng, tz } = KONUM, der = 180 / Math.PI;
+  function vakitHesapla(y, m, d, konum = KONUM) {   // konum: { lat, lng, tz } (Maket İstanbul kendi konumunu verir)
+    const { lat, lng, tz } = konum, der = 180 / Math.PI;
     const jd = (() => { let Y = y, M = m; if (M <= 2) { Y -= 1; M += 12; } const A = Math.floor(Y / 100), B = 2 - A + Math.floor(A / 4); return Math.floor(365.25 * (Y + 4716)) + Math.floor(30.6001 * (M + 1)) + d + B - 1524.5; })();
     const gunes = (t) => {
       const D = t - 2451545.0, g = (357.529 + 0.98560028 * D) % 360, q = (280.459 + 0.98564736 * D) % 360;
@@ -155,6 +155,7 @@
   const PARCA = [];
   const M4 = (x, y, z, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz));
   function parcalariTanimla() {
+    if (PARCA.length) return;   // bir kez (Maket İstanbul'un cami cemaati de aynı parçaları kullanır)
     const sil = (rU, rA, h, n = 8) => new THREE.CylinderGeometry(rU, rA, h, n);
     const kure = (r, w = 10, h = 8) => new THREE.SphereGeometry(r, w, h);
     PARCA.push(
@@ -812,6 +813,44 @@
     tekler = adlar.map((ad, i) => { const k = kisiYap(tur || 'erkek'); k.rol = 'vitrin'; k.pozAd = ad; k.yaw = -Math.PI / 2; k.yer = { x: x0 + i * dx, z: z0 + i * dz }; return k; });
     C.vitrinde = true;
   };
+  /* Maket İstanbul'daki camiler için figür çizici: aynı iskelet, parçalar ve duruşlar; kişiler dünya koordinatında verilir.
+     liste: [{ k: kisiYap(..), x, y, z, yaw, poz, s (ölçek çarpanı), yurur }] */
+  C.figurCizici = function (grup, maks) {
+    parcalariTanimla();
+    const rig = iskeletKur(), im = {}, _mm = new THREE.Matrix4(), _c = new THREE.Color();
+    for (const p of PARCA) {
+      const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: p.ad === 'bas' || p.ad.startsWith('el') ? 0.7 : 0.88 });
+      const m = new THREE.InstancedMesh(p.geo, mat, maks); m.frustumCulled = false;
+      m.setColorAt(0, new THREE.Color('#ffffff')); m.count = 0;
+      m.userData.cemaat = true; grup.add(m); im[p.ad] = m;
+    }
+    return {
+      im,
+      gorunur(v) { for (const ad in im) im[ad].visible = v; },
+      ciz(liste) {
+        const say = {}; for (const ad in im) say[ad] = 0;
+        for (const d of liste) {
+          const q = d.poz, k = d.k;
+          rig.kok.position.set(d.x, d.y, d.z); rig.kok.rotation.set(0, d.yaw, 0);
+          poza(rig, q, k.olcek * (d.s || 1));
+          if (d.yurur && q.thL !== undefined) { rig.kL.rotation.x = -q.thL * rad; rig.kR.rotation.x = -q.thR * rad; rig.dzL.rotation.x = -(q.shL - q.thL) * rad; rig.dzR.rotation.x = -(q.shR - q.thR) * rad; rig.bL.rotation.x = q.shL * rad; rig.bR.rotation.x = q.shR * rad; }
+          rig.kok.updateMatrixWorld(true);
+          for (const p of PARCA) {
+            if (p.bsl && p.bsl !== k.bsl) continue;
+            if (p.cubbe && !k.cubbe) continue;
+            const i = say[p.ad]; if (i >= maks) continue; say[p.ad]++;
+            const m = im[p.ad];
+            _mm.multiplyMatrices(rig[p.kemik].matrixWorld, p.of); m.setMatrixAt(i, _mm);
+            m.setColorAt(i, _c.set(k.renk[p.renk] || '#ffffff'));
+          }
+        }
+        for (const ad in im) { const m = im[ad]; m.count = say[ad]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      },
+    };
+  };
   C.P = P; C._ic = { iskeletKur, poza, BOY, aktifler: () => G && G.aktifler, kisiler: () => G && G.kisiler, Y: () => Y, icYol, disYol, temizle, bosMu };
   window.CEMAAT = C;
+  // Maket İstanbul açılınca CEMAAT kapatılır (orada şehir camisi yok); vakit hesabı ve figürler bu çekirdekten kullanılır
+  window.CEMAAT_CEKIRDEK = { vakitHesapla, simdi, P, kisiYap, namazProgrami, programSure, programPozu, yurumePozu, karistir, yumusak,
+    EZAN, EZAN_SATIR, NAMAZ_AD, PLAN, FARZ, ezanSure: C.ezanSure, figurCizici: C.figurCizici, tohum: (t) => { tohum = t; } };
 })();
