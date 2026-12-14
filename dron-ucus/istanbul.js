@@ -976,7 +976,7 @@
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
-    if (window.IST_IBADET) IST_IBADET.kur(I, sahne, KUTULAR);   // Ayasofya: ibadete açık düzen (güvenlik, cemaat, vakitler)
+    if (window.IST_IBADET) IST_IBADET.kur(I, sahne, KUTULAR);   // Ayasofya ve Yeni Cami: ibadete açık düzen (güvenlik, cemaat, vakitler)
     if (window.IST_SEYIR) IST_SEYIR.kur(I, sahne, KUTULAR);   // gizli seyir noktaları (yalnız kilidi açık cihazda)
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {

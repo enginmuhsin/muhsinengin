@@ -1,5 +1,5 @@
 /* =====================================================================
-   MAKET İSTANBUL: Ayasofya-i Kebir Cami-i Şerifi ibadet düzeni
+   MAKET İSTANBUL: tarihi camilerin ibadet düzeni (Ayasofya-i Kebir, Yeni Cami, ...)
    Öğretmen isteği (14 Ara 2026): "Ayasofya en önemlisi. Ayasofyanın içine girilsin ve ibadete açılmış
    halde olsun. Girişte güvenlik ve sadece namaz kılan Müslümanlar içeri girebilsin. Müze gibi durmasın.
    Ramazan yaklaşıyor, oralarda Ramazan etkinlikleri yapacağız."
@@ -9,28 +9,80 @@
    - Namaz vaktinde güvenlik ziyaretçiyi (dronu) kapıda bekletir; cemaat saf saf namaz kılar.
    Vakitler İstanbul için Diyanet usulüyle hesaplanır (cemaat.js çekirdeği). Namaz Hanefî usulünce,
    duruşlar Kahramankazan camisindekilerle aynıdır. Deneme: ?harita=istanbul&saat=12:20 (öğle), &gun=cuma
-   Yerel ölçü: Ayasofya iç tarifiyle aynı (1 birim ≈ 1 m; dünya = yerel × 0,18). Kıble mihraba doğru, binaya 39° açılı.
+   Yerel ölçü: her caminin iç tarifiyle aynı (1 birim ≈ 1 m; dünya = yerel × caminin ölçeği). Kıble mihraba doğru.
+   Her cami aşağıdaki CAMILER tablosunda tarif edilir; düzen (güvenlik, saflar, kafes, ayakkabılık) aynı kurallarla kurulur.
+   Kullanıcı isteği: "her camide bu şekilde özen ve düzen istiyorum".
    ===================================================================== */
 (function () {
   'use strict';
   const A = {}, PI = Math.PI, rad = PI / 180;
   const KONUM = { lat: 41.0086, lng: 28.9802, tz: 3 };
   const SL = 1.2;   // figür: gerçek 1 m = 1,2 yerel birim (şehirdeki insanlarla aynı boy, ≈0,38)
-  let I = null, b = null, Yd = null, CK = null, T = null, cizici = null, sahne = null;
+  let I = null, Yd = null, CK = null, sahne = null;
+  let panel = null, panelKapali = '';   // ezan/namaz bilgi paneli: tek, en yakın caminin
   let tohum = 7310; const rnd = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;
 
+  /* ---------------- camiler ----------------
+     ZG: güvenlik hattı (yerel z, dış kapının önü; görevliler +z'ye, dışarıya bakar).
+     kapiBlok: [zAlt, |x| üst]: namaz vaktinde dronun bekletildiği şerit (zAlt..ZG+3,4).
+     harimKapi: namaz vaktinde dronun bekletildiği harim kapıları (avlulu camilerde avlu duvarı aşılabilir).
+     saf: saf yerlerinin sınırları; engel: dikdörtgen [x0,x1,z0,z1] (ayaklar, sütunlar).
+     giris: dış kapıdan harime yürüyüş yolu ({yan: true}: kişinin tarafına göre x işaret değiştirir, şadırvanın iki yanından dolanmak için). */
+  const CAMILER = {
+    ayasofya: {
+      ad: 'Ayasofya', uzunAd: 'Ayasofya-i Kebir Camii', tabela: ['AYASOFYA-İ KEBİR', 'CAMİ-İ ŞERİFİ'],
+      KAT: { erkek: 4.2, kadin: 4 }, maks: 260,
+      ZG: 53.0, kapiBlok: [50.2, 6.5], harimKapi: [], disZ: 50,
+      saf: { xMax: 15.6, erkekZ: 24.6, kadinZ: [27.4, 36.4], engel: 'payanda', serit: [2.2, 20], d0: 7.2, araKadin: 35 },
+      kafes: { z: 26.2, x: 15.8, bosluk: 2.6 },
+      giris: [{ x: 0, z: 49 }, { x: 0, z: 36.6 }],
+      ayakkabilik: [{ x0: 6.2, x1: 22.2, z: 49.25, yuz: -1 }, { x0: -22.2, x1: -6.2, z: 49.25, yuz: -1 }],
+      ayakTabela: [{ x: -14.2, y: 3.4, z: 49.68, ry: PI }, { x: 14.2, y: 3.4, z: 49.68, ry: PI }],
+      pano: [{ x: -10.5, y: 5.2, z: 40.37, ry: 0 }, { x: 10.5, y: 5.2, z: 40.37, ry: 0 }],
+      tek: [
+        { rol: 'okuyan', x: -6.5, z: 18.5 }, { rol: 'okuyan', x: 9.5, z: -4 }, { rol: 'okuyan', x: -12, z: -22, kadin: false },
+        { rol: 'nafile', x: 2.5, z: -12, rek: 2 }, { rol: 'nafile', x: -4, z: 2, rek: 4 }, { rol: 'nafile', x: 4, z: 31, rek: 2, kadin: true },
+        { rol: 'tesbih', x: 11, z: 9 }, { rol: 'okuyan', x: -5, z: 33, kadin: true },
+      ],
+      ozelKapi: ['selam'],
+    },
+    yenicami: {
+      ad: 'Yeni Cami', uzunAd: 'Yeni Valide Camii (Yeni Cami)', tabela: ['YENİ VALİDE CAMİİ', 'CAMİ-İ ŞERİFİ'],
+      KAT: { erkek: 2.6, kadin: 2.4 }, maks: 200,
+      ZG: 61.8, kapiBlok: [57.5, 6.5], disZ: 20.5,
+      harimKapi: [{ x: 0, z: 20.5, nx: 0, nz: 1, w: 5, h: 7 }, { x: 20.5, z: 9, nx: 1, nz: 0, w: 3.4, h: 5 }, { x: -20.5, z: 9, nx: -1, nz: 0, w: 3.4, h: 5 }],
+      saf: { xMax: 18.6, erkekZ: 9.6, kadinZ: [12.4, 18.9], engel: [[-3.45, -2.55, 15.35, 16.25], [2.55, 3.45, 15.35, 16.25], [-9.45, -8.55, 15.35, 16.25], [8.55, 9.45, 15.35, 16.25], [-15.45, -14.55, 15.35, 16.25], [14.55, 15.45, 15.35, 16.25]],
+        serit: [2.2, 4], d0: 7.2, araKadin: 18.4 },
+      kafes: { z: 11.7, x: 19.4, bosluk: 2.6 },
+      giris: [{ x: 0, z: 57 }, { x: 5, z: 46, yan: true }, { x: 5, z: 34, yan: true }, { x: 0, z: 25 }, { x: 0, z: 17.5 }],
+      ayakkabilik: [{ x0: 7.2, x1: 16, z: 20.95, yuz: 1 }, { x0: -16, x1: -7.2, z: 20.95, yuz: 1 }],
+      ayakTabela: [{ x: -11.6, y: 3.4, z: 20.72, ry: 0 }, { x: 11.6, y: 3.4, z: 20.72, ry: 0 }],
+      pano: [{ x: -11.6, y: 5.8, z: 20.72, ry: 0 }, { x: 11.6, y: 5.8, z: 20.72, ry: 0 }],
+      tek: [
+        { rol: 'okuyan', x: -6, z: 4 }, { rol: 'okuyan', x: 8, z: -6 }, { rol: 'nafile', x: 3, z: -10, rek: 2 }, { rol: 'nafile', x: -5, z: -4, rek: 4 },
+        { rol: 'tesbih', x: 13, z: 2 }, { rol: 'okuyan', x: -8, z: 14.6, kadin: true }, { rol: 'nafile', x: 6, z: 17.6, rek: 2, kadin: true },
+      ],
+      ozelKapi: ['selam', 'avlu'],
+    },
+  };
+
+  /* ---------------- vakitler (İstanbul, bütün camiler için ortak) ---------------- */
+  let _vGun = '', _v = null;
+  function vakitler() { const s = CK.simdi(), k = s.y + '-' + s.m + '-' + s.d; if (k !== _vGun) { _vGun = k; _v = CK.vakitHesapla(s.y, s.m, s.d, KONUM); } return _v; }
+
+  function Cami(id, C) {
+  const m = { id, C };
+  let b = null, T = null, cizici = null;
   /* ---------------- yerel ↔ dünya ---------------- */
   const dunya = (lx, lz) => [b.x + (lx * b.c + lz * b.s) * b.o, b.z + (-lx * b.s + lz * b.c) * b.o];
   const yerel = (wx, wz) => { const dx = (wx - b.x) / b.o, dz = (wz - b.z) / b.o; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
   const yon = (fx, fz) => Math.atan2(fx * b.c + fz * b.s, -fx * b.s + fz * b.c);   // yerel bakış yönünden dünya yaw'ı (figürün önü +z)
   const tabanY = (ly) => b.taban + ly * b.o;
 
-  /* ---------------- vakitler (İstanbul) ---------------- */
-  let _vGun = '', _v = null;
-  function vakitler() { const s = CK.simdi(), k = s.y + '-' + s.m + '-' + s.d; if (k !== _vGun) { _vGun = k; _v = CK.vakitHesapla(s.y, s.m, s.d, KONUM); } return _v; }
+  /* ---------------- vakitler ---------------- */
   const EZAN_VAKTI = { sabah: 'imsak', ogle: 'ogle', ikindi: 'ikindi', aksam: 'aksam', yatsi: 'yatsi' };
-  // Ayasofya kalabalık bir camidir: cemaat sayıları şehir camisinin yaklaşık dört katı (saf yerleri yettiği kadar)
-  const KAT = { erkek: 4.2, kadin: 4, cocuk: 3 };
+  // büyük camiler kalabalıktır: cemaat sayıları şehir camisinin birkaç katı (saf yerleri yettiği kadar)
+  const KAT = C.KAT;
   const saat = (dk) => String(Math.floor(dk / 60) % 24).padStart(2, '0') + ':' + String(Math.round(dk % 60)).padStart(2, '0');
 
   function etkinlikBul() {
@@ -64,16 +116,17 @@
     const mn = [t.minber.x, od.z0 + 1], mnU = [mn[0] + n[0] * 12, mn[1] + n[1] * 12];
     const hatip = { x: mn[0] + n[0] * 1.64, z: mn[1] + n[1] * 1.64, y: 0.2 + 6.36 };
     const [mfx, mfz] = t.mahfil;
-    const ayak = t.payanda.slice(0, 4);
+    const ayak = C.saf.engel === 'payanda' ? t.payanda.slice(0, 4) : C.saf.engel.concat((t.fil || []).map(([x, z, r]) => [x - r, x + r, z - r, z + r]));
+    const SF = C.saf;
     const parcaUzak = (x, z, p, q) => { const vx = q[0] - p[0], vz = q[1] - p[1], u = Math.max(0, Math.min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / (vx * vx + vz * vz))); return Math.hypot(x - p[0] - vx * u, z - p[1] - vz * u); };
     const bos = (x, z, kadin) => {
-      if (Math.abs(x) > 15.6 || z < od.z0 + 1.2) return false;
-      if (kadin ? (z < 27.4 || z > 36.4) : z > 24.6) return false;
+      if (Math.abs(x) > SF.xMax || z < od.z0 + 1.2) return false;
+      if (kadin ? (z < SF.kadinZ[0] || z > SF.kadinZ[1]) : z > SF.erkekZ) return false;
       for (const [x0, x1, z0, z1] of ayak) if (x > x0 - 0.9 && x < x1 + 0.9 && z > z0 - 0.9 && z < z1 + 0.9) return false;
       if (parcaUzak(x, z, mn, mnU) < 2.1) return false;
       if (Math.abs(x - mfx) < 4.4 && Math.abs(z - mfz) < 3.1) return false;
       if (Math.hypot(x - imam[0], z - imam[1]) < 3.4) return false;
-      if (Math.abs(x) < 2.2 && z > 20) return false;   // kapıdan giriş yolu açık kalır
+      if (Math.abs(x) < SF.serit[0] && z > SF.serit[1]) return false;   // kapıdan giriş yolu açık kalır
       return true;
     };
     const RG = 1.25 * SL, SP = 0.64 * SL;
@@ -91,14 +144,10 @@
       return yerler;
     };
     // kadınlar bölümü: arkada, ahşap kafesli paravanın ardında (kafes saflara paralel değil, salona dik durur)
-    L = { n, f, g, M, imam: { x: imam[0], z: imam[1] }, hatip, muezzin: { x: mfx, z: mfz, y: 3.2 }, erkek: saf(7.2, false), kadin: saf(7.2, true),
-      kapiIc: { x: 0, z: 36.6 }, kapiDis: { x: 0, z: 49 }, kafesZ: 26.2 };
+    L = { n, f, g, M, imam: { x: imam[0], z: imam[1] }, hatip, muezzin: { x: mfx, z: mfz, y: 3.2 }, erkek: saf(SF.d0, false), kadin: saf(SF.d0, true),
+      giris: C.giris, kafesZ: C.kafes.z };
     // vakit dışında camide tek tük kişiler: Kur'an okuyan, nafile kılan, tesbih çeken
-    L.tek = [
-      { rol: 'okuyan', x: -6.5, z: 18.5 }, { rol: 'okuyan', x: 9.5, z: -4 }, { rol: 'okuyan', x: -12, z: -22, kadin: false },
-      { rol: 'nafile', x: 2.5, z: -12, rek: 2 }, { rol: 'nafile', x: -4, z: 2, rek: 4 }, { rol: 'nafile', x: 4, z: 31, rek: 2, kadin: true },
-      { rol: 'tesbih', x: 11, z: 9 }, { rol: 'okuyan', x: -5, z: 33, kadin: true },
-    ];
+    L.tek = C.tek;
   }
 
   /* ---------------- yapılar: güvenlik noktası, ayakkabılık, vakit panosu, kafes, rahleler ---------------- */
@@ -133,7 +182,7 @@
     // tabela
     const tb = yazili(512, 300, (c, w, h) => {
       c.fillStyle = '#14324a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a548'; c.lineWidth = 8; c.strokeRect(10, 10, w - 20, h - 20);
-      c.fillStyle = '#e8c766'; c.textAlign = 'center'; c.font = 'bold 34px serif'; c.fillText('AYASOFYA-İ KEBİR', w / 2, 66); c.fillText('CAMİ-İ ŞERİFİ', w / 2, 108);
+      c.fillStyle = '#e8c766'; c.textAlign = 'center'; c.font = 'bold 34px serif'; c.fillText(C.tabela[0], w / 2, 66); c.fillText(C.tabela[1], w / 2, 108);
       c.fillStyle = '#f4ead2'; c.font = '600 25px sans-serif';
       c.fillText('İbadete açıktır', w / 2, 160); c.fillText('Namaz vakitlerinde ziyaretçi alınmaz', w / 2, 200);
       c.font = '22px sans-serif'; c.fillText('Lütfen sessiz olunuz, cemaati rahatsız etmeyiniz', w / 2, 244);
@@ -146,7 +195,6 @@
     for (const sx of [-2.4, 0, 2.4]) { kutuM(0.16, 1.05, 0.16, sx, 0, 0, mKoyu, br); kutuM(0.36, 0.06, 0.36, sx, 0, 0, mKoyu, br); }
     kutuM(4.8, 0.14, 0.04, 0, 0.88, 0, mKirmizi, br);
     /* --- ayakkabılık: son cemaat yerinin (narteks) dış duvarı boyunca, kapının iki yanında --- */
-    const od2 = t.odalar[1];
     const ay = yazili(512, 128, (c, w, h) => {
       c.fillStyle = '#6e4a2e'; c.fillRect(0, 0, w, h);
       for (let r = 0; r < 4; r++) for (let i = 0; i < 16; i++) {
@@ -154,20 +202,21 @@
         if ((i * 7 + r * 3) % 5 !== 0) { c.fillStyle = ['#1d1d1f', '#4a3424', '#6b6f75', '#2a3348', '#8a6a48'][(i + r * 2) % 5]; c.fillRect(x + 3, y + 15, 10, 9); c.fillRect(x + 15, y + 15, 10, 9); }
       }
     });
-    for (const sx of [-1, 1]) {
-      const x0 = sx > 0 ? 6.2 : -22.2, x1 = sx > 0 ? 22.2 : -6.2, zc = od2.z1 - 0.55;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 2.6, 0.9), [mAhsap, mAhsap, mAhsapK, mAhsap, mAhsap, basic({ map: ay })]);
-      m.position.set((x0 + x1) / 2, 1.3, zc); g.add(m);   // ön yüzü (−z) narteksin içine bakar
+    for (const { x0, x1, z: zc, yuz } of C.ayakkabilik) {
+      const yz = [mAhsap, mAhsap, mAhsapK, mAhsap, mAhsap, mAhsap]; yz[yuz > 0 ? 4 : 5] = basic({ map: ay });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 2.6, 0.9), yz);
+      m.position.set((x0 + x1) / 2, 1.3, zc); g.add(m);   // ön yüzü cemaatin geldiği yana bakar
       Yd.alan(b, x0, x1, zc - 0.45, zc + 0.45, 0, 2.6, 'ayakkabilik');
     }
     // ayakkabılık tabelası ve vakit panosu (narteksin iç duvarında, iç kapının iki yanı)
     const at = yazili(512, 96, (c, w, h) => { c.fillStyle = '#f2ede2'; c.fillRect(0, 0, w, h); c.fillStyle = '#5a3c26'; c.font = 'bold 36px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Lütfen ayakkabılarınızı çıkarınız', w / 2, h / 2); });
-    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), basic({ map: at, side: THREE.FrontSide })); p.position.set(sx * 14.2, 3.4, od2.z1 - 0.12); p.rotation.y = PI; g.add(p); }
+    for (const q of C.ayakTabela) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), basic({ map: at, side: THREE.FrontSide })); p.position.set(q.x, q.y, q.z); p.rotation.y = q.ry; g.add(p); }
     const pc = document.createElement('canvas'); pc.width = 512; pc.height = 256;
     const ptx = new THREE.CanvasTexture(pc); ptx.encoding = THREE.sRGBEncoding; G.pano = { c: pc, tx: ptx };
-    for (const sx of [-1, 1]) {
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), basic({ map: ptx, side: THREE.FrontSide })); p.position.set(sx * 10.5, 5.2, od2.z0 + 0.17); g.add(p);
-      kutuM(6.7, 3.5, 0.18, sx * 10.5, 3.45, od2.z0 + 0.05, mKoyu, g);
+    for (const q of C.pano) {
+      const pg = new THREE.Group(); pg.position.set(q.x, q.y, q.z); pg.rotation.y = q.ry; g.add(pg);
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), basic({ map: ptx, side: THREE.FrontSide })); pg.add(p);
+      kutuM(6.7, 3.5, 0.18, 0, -1.75, -0.12, mKoyu, pg);
     }
     panoCiz();
     /* --- kadınlar bölümü kafesi: ahşap paravan, ortası geçit --- */
@@ -177,7 +226,7 @@
       c.fillStyle = '#5a3c26'; c.fillRect(0, 0, w, 6); c.fillRect(0, h - 6, w, 6);
     });
     kf.wrapS = THREE.RepeatWrapping;
-    for (const [x0, x1] of [[-15.8, -2.6], [2.6, 15.8]]) {
+    for (const [x0, x1] of [[-C.kafes.x, -C.kafes.bosluk], [C.kafes.bosluk, C.kafes.x]]) {
       const tx = kf.clone(); tx.needsUpdate = true; tx.repeat.set((x1 - x0) / 2.2, 1);
       const p = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.4), basic({ map: tx, transparent: true, alphaTest: 0.4 })); p.position.set((x0 + x1) / 2, 1.42, L.kafesZ); g.add(p);
       kutuM(x1 - x0, 0.14, 0.14, (x0 + x1) / 2, 2.55, L.kafesZ, mAhsapK, g);
@@ -211,7 +260,7 @@
   }
 
   /* ---------------- kişiler ---------------- */
-  const ZG = 53.0;   // güvenlik hattı (yerel z)
+  const ZG = C.ZG;   // güvenlik hattı (yerel z)
   const S = () => SL * b.o;   // gerçek metreden dünya ölçeğine
   let gorevliler = [], sira = [], tekler = [], etk = null, kisiler = [];
   function gorevliYap(renk) { const k = CK.kisiYap('erkek'); k.bsl = 'sac'; k.renk.bsl = '#1c1a18'; k.renk.ust = renk; k.renk.alt = '#1d2129'; k.renk.corap = '#141414'; return k; }
@@ -256,8 +305,9 @@
   // giriş yolu: iç kapıdan orta nefe, oradan yerine (iki doğru parça)
   function yol(q) {
     if (q.yol) return q.yol;
-    const y = q.yer, ara = { x: Math.max(-1.2, Math.min(1.2, y.x * 0.1)), z: q.kadin ? Math.min(35, y.z + 1) : Math.max(y.z, -30) };
-    q.yol = [{ x: L.kapiDis.x, z: L.kapiDis.z }, L.kapiIc, { x: ara.x, z: ara.z }, { x: y.x, z: y.z }];
+    const y = q.yer, ara = { x: Math.max(-1.2, Math.min(1.2, y.x * 0.1)), z: q.kadin ? Math.min(C.saf.araKadin, y.z + 1) : Math.max(y.z, -30) };
+    const yan = y.x < 0 ? -1 : 1;   // şadırvanı kendi tarafından dolanır
+    q.yol = L.giris.map((g) => ({ x: g.yan ? g.x * yan : g.x, z: g.z })).concat([{ x: ara.x, z: ara.z }, { x: y.x, z: y.z }]);
     q.yolU = 0; for (let i = 1; i < q.yol.length; i++) q.yolU += Math.hypot(q.yol[i].x - q.yol[i - 1].x, q.yol[i].z - q.yol[i - 1].z);
     return q.yol;
   }
@@ -334,7 +384,7 @@
   /* ---------------- her kare ---------------- */
   const liste = [], aktifler = [];
   let sayac = 0, uzakSay = 0, panoZ = 0;
-  A.kapali = false; A.sessiz = false; A.etkinlik = null;
+  m.kapali = false; m.sessiz = false; m.etkinlik = null; m.d = 1e9;
   function ekle(q, d, disari) {
     if (!d) return;
     const [x, z] = dunya(d.x, d.z);
@@ -343,22 +393,22 @@
     liste.push({ k: q.k, x, y, z, yaw: yon(d.fx, d.fz), poz: d.yurur ? Object.assign({}, d.poz) : Object.assign({}, d.poz), s: S(), yurur: d.yurur });
     aktifler.push({ x: d.x, z: d.z, ly: d.ly, h: 1.75 * q.k.olcek * SL });
   }
-  A.adim = function (dt, p) {
+  m.adim = function (dt, p, panelSende) {
     if (!b || !cizici) return;
     sayac++;
-    const d = Math.hypot(p.x - b.mx, p.z - b.mz), yakin = d < b.r + 70;
+    const d = Math.hypot(p.x - b.mx, p.z - b.mz), yakin = d < b.r + 70; m.d = d;
     G.g.visible = d < b.r + 60;
     const s = CK.simdi(), e = etkinlikBul();
     if (e && (!etk || etk.E !== e.E || etk.ad !== e.ad)) { etk = e; etkinlikKur(etk); }
     if (!e && etk) { etk = null; kisiler = []; }
-    A.etkinlik = etk;
-    A.kapali = !!(etk && s.sn > etk.kapaliBas && s.sn < etk.kapaliSon);
-    G.bariyer.visible = A.kapali;
+    m.etkinlik = etk;
+    m.kapali = !!(etk && s.sn > etk.kapaliBas && s.sn < etk.kapaliSon);
+    G.bariyer.visible = m.kapali;
     const [lx, lz] = yerel(p.x, p.z), ly = (p.y - b.taban) / b.o;
     const ic = b.icinde(p);
     const ezanda = !!(etk && s.sn >= etk.E && s.sn < etk.E + CK.ezanSure(etk.ad === 'cuma' ? 'ogle' : etk.ad));
-    A.sessiz = ic || (ezanda && d < b.r + 40) || (A.kapali && d < b.r + 12);
-    panelGuncelle(etk, s.sn, d, ic, lz);
+    m.sessiz = ic || (ezanda && d < b.r + 40) || (m.kapali && d < b.r + 12);
+    if (panelSende) panelGuncelle(etk, s.sn, d, ic, lz);
     if (!yakin) { cizici.gorunur(false); aktifler.length = 0; return; }
     cizici.gorunur(true);
     if (G.g.visible && s.sn - panoZ > 1) { panoZ = s.sn; panoCiz(); }
@@ -368,39 +418,48 @@
     const P = CK.P;
     for (const q of gorevliler) {
       const r = { x: q.x, z: q.z, ly: 0, fx: q.f[0], fz: q.f[1], poz: P.AYAKTA };
-      if (q.rol === 'kapi' && A.kapali && Math.hypot(lx, lz - ZG - 3) < 14) r.poz = Object.assign({}, P.AYAKTA, { uaR: 70, faR: 150, abR: 14, ywR: -10, hd: 0 });   // eliyle "bekleyin" der
+      if (q.rol === 'kapi' && m.kapali && Math.hypot(lx, lz - ZG - 3) < 14) r.poz = Object.assign({}, P.AYAKTA, { uaR: 70, faR: 150, abR: 14, ywR: -10, hd: 0 });   // eliyle "bekleyin" der
       ekle(q, r, true);
     }
-    for (const q of sira) if (A.kapali || q.ac) ekle(q, { x: q.x, z: q.z, ly: 0, fx: q.f[0], fz: q.f[1], poz: Object.assign({}, P.AYAKTA, { hy: Math.sin(s.sn * 0.3 + q.z) * 20 }) }, true);
+    for (const q of sira) if (m.kapali || q.ac) ekle(q, { x: q.x, z: q.z, ly: 0, fx: q.f[0], fz: q.f[1], poz: Object.assign({}, P.AYAKTA, { hy: Math.sin(s.sn * 0.3 + q.z) * 20 }) }, true);
     if (etk) for (const q of kisiler) ekle(q, durum(q, etk, s.sn), false);
     else { const v = vakitler(), dk = s.sn / 60, gece = dk < v.imsak - 30 || dk > v.yatsi + 90; for (const q of tekler) if (!gece || q.rol === 'okuyan') ekle(q, tekDurum(q, s.sn), false); }
     cizici.ciz(liste);
   };
 
   /* ---------------- dron: saygı modu, mihrap önü, cemaate yaklaşmama, namazda kapıda bekleme ---------------- */
-  A.saygi = (p) => !!(b && b.icinde(p));
+  m.saygi = (p) => !!(b && b.icinde(p));
   let _uyari = -1e9, _icUyari = -1e9, iceride = false;
   function it(p, hiz, nlx, nlz, pay) {   // yerel yönde (nlx, nlz) dünya ölçüsünde pay kadar it, içe doğru hızı sil
     const wx = nlx * b.c + nlz * b.s, wz = -nlx * b.s + nlz * b.c;
     p.x += wx * pay; p.z += wz * pay;
     const vn = hiz.x * wx + hiz.z * wz; if (vn < 0) { hiz.x -= vn * wx * 1.2; hiz.z -= vn * wz * 1.2; }
   }
-  A.carp = function (p, hiz, rD, bildir, zaman) {
+  // harim kapısının önü (avlulu camilerde): namaz vaktinde içeri girilmez
+  function harimBlok(p, hiz, lx, lz, ly, rL) {
+    for (const k of C.harimKapi || []) {
+      const u = (lx - k.x) * k.nx + (lz - k.z) * k.nz, v = (lx - k.x) * -k.nz + (lz - k.z) * k.nx;   // u: kapıdan dışarı doğru, v: kapı boyunca
+      if (u > -0.6 && u < 4 + rL && Math.abs(v) < k.w / 2 + 1.5 && ly < k.h + 3) { it(p, hiz, k.nx, k.nz, Math.min((4 + rL - u) * b.o, 0.25)); return true; }
+    }
+    return false;
+  }
+  m.carp = function (p, hiz, rD, bildir, zaman) {
     if (!b) return;
     const d = Math.hypot(p.x - b.mx, p.z - b.mz); if (d > b.r + 8) { iceride = false; return; }
     const [lx, lz] = yerel(p.x, p.z), ly = (p.y - b.taban) / b.o, rL = rD / b.o;
     const ic = b.icinde(p);
-    if (ic && !iceride && zaman - _icUyari > 20) { _icUyari = zaman; bildir('Ayasofya-i Kebir Camii bir ibadet yeri. Saygı modu açık: dron yavaş ve sessiz uçar, cemaatin yakınına ve mihrabın önüne girilmez.', 4200); }
+    if (ic && !iceride && zaman - _icUyari > 20) { _icUyari = zaman; bildir(C.uzunAd + ' bir ibadet yeri. Saygı modu açık: dron yavaş ve sessiz uçar, cemaatin yakınına ve mihrabın önüne girilmez.', 4200); }
     iceride = ic;
     // 1) namaz vakti: güvenlik geçişi kapalı, dron dışarıda bekler
-    if (A.kapali && lz > 50.2 && lz < ZG + 3.4 && Math.abs(lx) < 6.5 && ly < 14) {
-      const pay = (ZG + 3.4 + rL - lz) * b.o; it(p, hiz, 0, 1, Math.min(pay, 0.25));
+    const kapida = m.kapali && lz > C.kapiBlok[0] && lz < ZG + 3.4 && Math.abs(lx) < C.kapiBlok[1] && ly < 14;
+    if (kapida) { const pay = (ZG + 3.4 + rL - lz) * b.o; it(p, hiz, 0, 1, Math.min(pay, 0.25)); }
+    if (kapida || (m.kapali && !ic && harimBlok(p, hiz, lx, lz, ly, rL))) {
       if (zaman - _uyari > 6) {
-        _uyari = zaman; const e = A.etkinlik, kalan = Math.max(1, Math.ceil((e.kapaliSon - CK.simdi().sn) / 60));
-        bildir(`${CK.NAMAZ_AD[e.ad]} namazı vakti: cemaat namazda. Güvenlik görevlisi kapıda bekletiyor; yaklaşık ${kalan} dakika sonra girebilirsin.`, 3800);
+        _uyari = zaman; const e = m.etkinlik, kalan = Math.max(1, Math.ceil((e.kapaliSon - CK.simdi().sn) / 60));
+        bildir(`${CK.NAMAZ_AD[e.ad]} namazı vakti: cemaat namazda. ${kapida ? 'Güvenlik görevlisi kapıda bekletiyor' : 'Harimin kapısı ziyaretçilere kapalı'}; yaklaşık ${kalan} dakika sonra girebilirsin.`, 3800);
       }
     }
-    if (!ic && lz < 50) return;
+    if (!ic && lz < C.disZ) return;
     // 2) mihrabın önü ve imamın yeri her zaman kapalı
     { const cx = L.M[0] + L.n[0] * 2.4, cz = L.M[1] + L.n[1] * 2.4, dx = lx - cx, dz = lz - cz, r = Math.hypot(dx, dz) || 1e-6, R = 4.4 + rL;
       if (r < R && ly < 12) { it(p, hiz, dx / r, dz / r, (R - r) * b.o * 0.6); uyar(bildir, zaman, 'Mihrabın önüne girilmez: imamın ve cemaatin namaz kıldığı yer.'); } }
@@ -416,17 +475,16 @@
   function uyar(bildir, zaman, m) { if (zaman - _uyari > 7) { _uyari = zaman; bildir(m, 2800); } }
 
   /* ---------------- ezan ve namaz bilgisi (yakındayken) ---------------- */
-  let panel = null, panelKapali = '';
   function panelGuncelle(e, t, d, ic, lz) {
     let bas = '', s = '', a = '', anahtar = '';
     if (e && d < b.r + 60) {
       const ad = e.ad === 'cuma' ? 'ogle' : e.ad, ez = CK.ezanSure(ad), satir = CK.EZAN.filter((x) => !x[2] || x[2] === ad);
-      if (t >= e.E && t < e.E + ez) { const i = Math.min(satir.length - 1, Math.floor((t - e.E) / CK.EZAN_SATIR)); bas = `Ayasofya · ${CK.NAMAZ_AD[e.ad]} ezanı okunuyor`; s = satir[i][0]; a = satir[i][1]; anahtar = 'e' + e.E; }
-      else if (e.ad === 'cuma' && t > e.K - 15 * 60 && t < e.K - 20) { bas = 'Ayasofya · Cuma hutbesi'; s = 'Hatip minberde, cemaat sessizce dinler'; a = 'Hutbe sırasında konuşulmaz, dron uçurulmaz'; anahtar = 'h' + e.K; }
-      else if (t >= e.K && t < e.K + 28) { bas = 'Ayasofya · Kamet getiriliyor'; s = 'Kad kâmeti\'s-salâh'; a = 'Namaz başlıyor: cemaat saf tutar'; anahtar = 'k' + e.K; }
+      if (t >= e.E && t < e.E + ez) { const i = Math.min(satir.length - 1, Math.floor((t - e.E) / CK.EZAN_SATIR)); bas = `${C.ad} · ${CK.NAMAZ_AD[e.ad]} ezanı okunuyor`; s = satir[i][0]; a = satir[i][1]; anahtar = 'e' + e.E; }
+      else if (e.ad === 'cuma' && t > e.K - 15 * 60 && t < e.K - 20) { bas = C.ad + ' · Cuma hutbesi'; s = 'Hatip minberde, cemaat sessizce dinler'; a = 'Hutbe sırasında konuşulmaz, dron uçurulmaz'; anahtar = 'h' + e.K; }
+      else if (t >= e.K && t < e.K + 28) { bas = C.ad + ' · Kamet getiriliyor'; s = 'Kad kâmeti\'s-salâh'; a = 'Namaz başlıyor: cemaat saf tutar'; anahtar = 'k' + e.K; }
       else if (t > e.kapaliBas && t < e.kapaliSon && (ic || d < b.r + 14)) {
         const kalan = Math.max(1, Math.ceil((e.kapaliSon - t) / 60));
-        bas = `Ayasofya · ${CK.NAMAZ_AD[e.ad]} namazı`; s = t < e.farzBas ? 'Cemaat saf tutuyor' : t < e.farzSon ? 'Cemaatle namaz kılınıyor' : 'Tesbihat ve dua';
+        bas = `${C.ad} · ${CK.NAMAZ_AD[e.ad]} namazı`; s = t < e.farzBas ? 'Cemaat saf tutuyor' : t < e.farzSon ? 'Cemaatle namaz kılınıyor' : 'Tesbihat ve dua';
         a = ic ? 'Saygı modu: sessiz ol, cemaatin yakınına girme' : `Ziyaretçi girişi yaklaşık ${kalan} dakika sonra açılır`; anahtar = 'n' + e.K + (ic ? 'i' : 'd');
       }
     }
@@ -445,17 +503,42 @@
   }
 
   /* ---------------- kurulum ---------------- */
+  m.kur = function (IC) {
+    b = IC.BINALAR.find((q) => q.id === id); T = IC.TARIF && IC.TARIF[id];
+    if (!b || !T) { b = null; return false; }
+    yerlesim(); yapilarKur(); sabitKisiler();
+    cizici = CK.figurCizici(sahne, C.maks); cizici.gorunur(false);
+    // şehir kalabalığı bu caminin kapılarına kendi görevlisini koymasın: güvenlik noktası burada
+    for (const k of I.CAMI_KAPI || []) if (k.id === id && C.ozelKapi.includes(k.tur)) k.ozel = true;
+    m.L = L; m.b = b;
+    m._test = { durum, etkinlikBul, vakitler, yerel, dunya, aktifler, liste, G, kisiler: () => kisiler };
+    return true;
+  };
+  return m;
+  }
+
+  /* ---------------- bütün camiler ---------------- */
+  const camiler = [];
+  A.kapali = false; A.sessiz = false; A.etkinlik = null;
+  A.adim = function (dt, p) {
+    if (!camiler.length) return;
+    let en = null; for (const m of camiler) if (!en || m.d < en.d) en = m;   // panel en yakın caminin
+    let ss = false;
+    for (const m of camiler) { m.adim(dt, p, m === en); ss = ss || m.sessiz; }
+    for (const m of camiler) if (m.d < en.d) en = m;
+    A.sessiz = ss; A.kapali = en.kapali; A.etkinlik = en.etkinlik;
+  };
+  A.saygi = (p) => camiler.some((m) => m.saygi(p));
+  A.carp = function (p, hiz, rD, bildir, zaman) { for (const m of camiler) m.carp(p, hiz, rD, bildir, zaman); };
   A.kur = function (I_, sahne_, KUTULAR) {
     I = I_; sahne = sahne_; CK = window.CEMAAT_CEKIRDEK; const IC = window.IST_IC;
     if (!CK || !IC || !IC.yardim || !window.THREE) return;
-    b = IC.BINALAR.find((q) => q.id === 'ayasofya'); T = IC.TARIF && IC.TARIF.ayasofya; Yd = IC.yardim;
-    if (!b || !T) { b = null; return; }
-    yerlesim(); yapilarKur(); sabitKisiler();
-    cizici = CK.figurCizici(sahne, 260); cizici.gorunur(false);
-    // şehir kalabalığı Ayasofya'nın ana kapısına kendi görevlisini koymasın: güvenlik noktası burada
-    for (const k of I.CAMI_KAPI || []) if (k.id === 'ayasofya' && k.tur === 'selam') k.ozel = true;
-    A.L = L; A.b = b;
+    Yd = IC.yardim;
+    for (const id in CAMILER) { const m = Cami(id, CAMILER[id]); if (m.kur(IC)) camiler.push(m); }
+    A.camiler = camiler;
+    const ay = camiler.find((m) => m.id === 'ayasofya');
+    if (ay) { A.L = ay.L; A.b = ay.b; A._test = ay._test; }
   };
-  A._test = { durum, etkinlikBul, vakitler, yerel, dunya, aktifler, liste, G, kisiler: () => kisiler };
+  A.cami = (id) => camiler.find((m) => m.id === id);
   window.IST_IBADET = A;
 })();

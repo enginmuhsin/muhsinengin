@@ -86,6 +86,7 @@
     if (I.bosMu && I.bosMu(x, z, 0)) { /* simge yapı avlusu: kutulara bak */ }
     const C = EVIZ.C, l = EVIZ.get(Math.floor(x / C) * 100003 + Math.floor(z / C)) || [];
     for (const e of l) if (x > e.x0 - 0.15 && x < e.x1 + 0.15 && z > e.z0 - 0.15 && z < e.z1 + 0.15 && e.ust > g.y + 0.12) return null;
+    if (window.IST_IC && IST_IC.icMekan && IST_IC.icMekan({ x, y: g.y + 0.3, z })) return null;   // içi gezilen camiler: şehir kalabalığı içeri yerleşmez (içeride kendi cemaati var)
     return g.y;
   }
   const P = (la, lo) => I.P(la, lo);

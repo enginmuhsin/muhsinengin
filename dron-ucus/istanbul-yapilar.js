@@ -19,7 +19,7 @@
     sultanahmet:  { lat: 41.0052, lon: 28.9768, olcek: 0.25, r: 25, yon: 152, bolge: 0.22 },
     topkapi:      { lat: 41.0113, lon: 28.9832, olcek: 0.15, r: 34, yon: 35 },
     suleymaniye:  { lat: 41.0163, lon: 28.9640, olcek: 0.25, r: 22, yon: 148 },
-    yenicami:     { lat: 41.0168, lon: 28.9711, olcek: 0.25, r: 13, yon: 148 },
+    yenicami:     { lat: 41.0168, lon: 28.9711, olcek: 0.25, r: 13, yon: 148, bolge: 0.22 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     galata:       { lat: 41.0256, lon: 28.9742, olcek: 0.25, r: 6 },
     kizkulesi:    { lat: 41.0211, lon: 29.0041, olcek: 0.26, r: 0, su: true },
     dolmabahce:   { lat: 41.0390, lon: 29.0000, olcek: 0.12, r: 40, kiyi: 7 },
@@ -348,7 +348,8 @@
 
   // Sultanahmet avlusu: istanbul-ic.js de bu ölçülerle çarpışma kurar
   const SULTANAHMET_AVLU = { on: 8, onH: 9.6, yan: 6, yanH: 8, arka: false, arkaH: 16 };
-  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU] };
+  const YENICAMI_AVLU = { on: 6, onH: 6.4, yan: 4.4, yanH: 5.6, arka: false };   // avlunun ön kapısı ve iki yan kapısı açık, harimin ön duvarı arka duvar sayılır
+  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU] };
   const SULTANAHMET_REVAK = [-24, -16, -8, 0, 8, 24];   // yan revak sütunları (z = 16'da yan kapılar var, oraya sütun yok)
   Y.SULTANAHMET_REVAK = SULTANAHMET_REVAK;
 
@@ -466,10 +467,12 @@
     kutu(g, 20, 3, 20, 0, 20, 0, M.tas);
     for (const [x, z, a] of [[0, -8.6, PI], [0, 8.6, 0], [-8.6, 0, -PI / 2], [8.6, 0, PI / 2]]) yarimKubbe(g, 8.6, x, 21, z, a, M.kursun);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { kubbe(g, 4.2, sx * 15.5, 20, sz * 15.5, M.kursun, 0.85, 12); silindir(g, 1.8, 1.8, 6, sx * 9.5, 21, sz * 9.5, M.tas, 8); kubbe(g, 1.9, sx * 9.5, 27, sz * 9.5, M.kursun, 1, 8); }
-    avlu(g, 41, 38, 0, 40, 9, 2.4);
+    avlu(g, ...Y.AVLU.yenicami);
+    kutu(g, 39, 0.12, 36, 0, 0.02, 40, M.tas);   // avlunun mermer döşemesi
     minare(g, -21.5, 21.5, 64, 2.0, 3); minare(g, 21.5, 21.5, 64, 2.0, 3);
     kutu(g, 14, 15, 22, 30, 0, -6, M.tas); kubbe(g, 3, 30, 15, -10, M.kursun, 0.9, 10);   // hünkâr kasrı
-    return { g, kati: [[41, 20, 41, 0, 0], [20, 36, 20, 0, 0], [41, 9, 38, 0, 40], [14, 15, 22, 30, -6]] };
+    // çarpışma: harim, kubbe çekirdeği, şadırvan, hünkâr kasrı (avlu duvarları ve revaklar iç mekânla birlikte istanbul-ic.js'te kurulur)
+    return { g, kati: [[41, 20, 41, 0, 0], [20, 36, 20, 0, 0], [6.4, 4.4, 6.4, 0, 40], [14, 15, 22, 30, -6]], avluKapi: [0, 59] };
   }
   function ortakoy() {
     const g = new THREE.Group();

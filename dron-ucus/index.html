@@ -2242,7 +2242,7 @@ function engelKontrol() {
   if (icCami) enYakin = Math.min(enYakin, CAMI.icCarp(p, rD, temas));   // kasnak, kubbe kabuğu, avize
   if (window.CAMI && CAMI.minareCarp) enYakin = Math.min(enYakin, CAMI.minareCarp(p, rD, temas));   // minare gövdesi, kapıları ve iç kuyusu
   if (window.CEMAAT && CEMAAT.uzakTut) CEMAAT.uzakTut(p, u.hiz, rD, bildir, u.zaman);   // insanlara (namaz kılanlara) yaklaşılmaz
-  if (window.IST_IBADET && IST_IBADET.carp) IST_IBADET.carp(p, u.hiz, rD, bildir, u.zaman);   // Ayasofya: namazda kapıda bekleme, mihrap önü, cemaat
+  if (window.IST_IBADET && IST_IBADET.carp) IST_IBADET.carp(p, u.hiz, rD, bildir, u.zaman);   // Ayasofya ve Yeni Cami: namazda kapıda bekleme, mihrap önü, cemaat
   for (const B of KUTULAR) {
     if (B.yok || (B.dis && icCami)) continue;                    // yok: yalnız iniş yüzeyi (çarpışması özel işlevde)
     if (p.x < B.x0 - rD || p.x > B.x1 + rD || p.z < B.z0 - rD || p.z > B.z1 + rD) continue;   // hızlı eleme (şehirde yüzlerce kutu var)
