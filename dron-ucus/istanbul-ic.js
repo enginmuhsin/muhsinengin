@@ -343,6 +343,18 @@
       hali: ['#9b2a2a', '#b13a33', '#e0c070'],
       mihrap: { x: 0, a: 0 }, minber: { x: 6.5, a: 0 }, mahfil: [-15, 2], avize: [10.5, 5],
     },
+    yenicami: {
+      ad: 'Yeni Cami', kaldir: [0, 1], stil: 'cini', B: 7, kible: 'cini',
+      odalar: [{ x0: -19.6, x1: 19.6, z0: -19.6, z1: 19.6, H: 20, R: 8.4, kasnak: 7, pandantif: 0.55, oran: 1.0, pencere: 24, kubbe: { zemin: '#f2efe6', rib: '#2a5f8a', merkez: '#1d3f6a', altin: '#c9a548', koyu: '#8a2f2a' },
+        kapilar: [{ duvar: '+z', t: 0, w: 5, h: 7 }, { duvar: '+x', t: 9, w: 3.4, h: 5 }, { duvar: '-x', t: 9, w: 3.4, h: 5 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 19.6, n1: 22.3, w: 5, h: 7, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 9, n0: 19.6, n1: 22.3, w: 3.4, h: 5, dis: 0 }, { eksen: 'x', t: 9, n0: -21.2, n1: -19.6, w: 3.4, h: 5, dis: -1 }],
+      avlu: true,
+      fil: [[-9.6, -9.6, 1.8], [9.6, -9.6, 1.8], [-9.6, 9.6, 1.8], [9.6, 9.6, 1.8]],
+      galeri: [[15.8, 19.6, -15, 4, 7], [-19.6, -15.8, -15, 4, 7], [-18, 18, 15.8, 19.6, 7]],   // arka mahfilin sütunları ana kapının iki yanında kalır
+      hali: ['#962a2c', '#a8352f', '#e2c46a'],
+      mihrap: { x: 0, a: 0 }, minber: { x: 5, a: 0 }, mahfil: [-11, -1], avize: [7.5, 4.5],
+    },
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -1106,6 +1118,10 @@
       metin: 'Ana kubbe yerden 55 metre kadar yüksekte, çapı 31 metreyi aşar. Kubbenin eteğindeki 40 pencere ışığı öyle alır ki kubbe havada duruyormuş gibi görünür; Bizans tarihçisi Prokopios onu "gökten altın bir zincirle asılı" diye anlatmış. Duvarlardaki 8 büyük yuvarlak levhayı 19. yüzyılda hattat Kazasker Mustafa İzzet Efendi yazdı: Allah, Hz. Muhammed, dört halife ile Hz. Hasan ve Hz. Hüseyin\'in adları. Halının sıraları binaya değil kıbleye dönüktür; bu yüzden çapraz durur.',
       benzetme: 'Pencere halkası, kubbenin altına konmuş ışıktan bir yüzük gibi: taşın ağırlığı görünmez olur.',
       soru: 'Ayasofya kubbesinin eteğinde kaç pencere vardır?', siklar: ['40', '4', '400'], dogru: 0 },
+    yenicami: { ad: 'Yeni Cami (iç)', yil: '1665',
+      metin: 'Eminönü\'nde, Haliç\'in ağzında duran Yeni Cami\'nin yapımı 1597\'de Safiye Sultan\'ın emriyle başladı, Turhan Hatice Sultan döneminde 1665\'te bitti; bu yüzden aradan geçen 68 yıl boyunca halk ona hep "yeni" dedi. İçi İznik çinileriyle süslü; ana kubbeyi dört yarım kubbe ve dört fil ayağı taşır. Avlusunun ortasında şadırvan, yanında Mısır Çarşısı vardır.',
+      benzetme: 'Yarım kubbeler ana kubbenin omuzları gibi: ağırlığı dört yana dağıtır, ortadaki büyük kubbe de rahatça havada durur.',
+      soru: 'Yeni Cami\'nin yapımı yaklaşık kaç yıl sürmüştür?', siklar: ['68 yıl', '6 yıl', '600 yıl'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1124,7 +1140,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };
