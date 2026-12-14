@@ -403,6 +403,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
     <button id="bTam" class="ek" type="button" hidden>Tam ekran</button>
     <button id="bEkran" class="ek" type="button" title="Sade ekran: manzara için bilgi panelleri küçülür">Ekran: sade</button>
     <button id="bDaha" type="button" title="Ses, müzik ve ekran ayarları" aria-label="Daha fazla düğme">⋯</button>
+    <button id="bDefter" type="button" hidden title="Uçuş defteri: buraya kadarki yükseklik, hız ve batarya grafiklerin (N). Uçuş bu sırada bekler.">Defterim</button>
     <button id="bMenu" type="button">Menü</button>
   </div>
   <div id="gazG" class="panel" aria-hidden="true">
@@ -448,7 +449,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
     <p id="sonucMetin"></p>
     <div class="formul" id="sonucFormul" hidden></div>
     <div id="sonucOlcum"></div>
-    <div class="satir"><button id="sTekrar" class="ana" type="button">Tekrar uç</button><button id="sMenu" type="button">Menü</button></div>
+    <div class="satir"><button id="sDevam" class="ana" type="button" hidden>Uçuşa devam</button><button id="sTekrar" class="ana" type="button">Tekrar uç</button><button id="sMenu" type="button">Menü</button></div>
   </div>
 </div>
 
@@ -1658,10 +1659,13 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyK') { const kk = document.getElementById('kasifKart'); if (kk && !kk.hidden) kk.classList.toggle('kucuk'); }
     if (e.code === 'KeyR') baslat();
     if (e.code === 'Escape') menuyeDon();
+    if (e.code === 'KeyN' && !e.repeat) defterAc();   // yalnız serbest uçuşta açılır
     if (e.code === 'KeyV' && ayar.gorev === 'serbest') { gorevD.ruzgarHiz = gorevD.ruzgarHiz ? 0 : 5; bildir(gorevD.ruzgarHiz ? 'Rüzgâr: 5 m/s' : 'Rüzgâr kapalı'); }
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   } else if (durum === 'sonuc') {
-    if (e.code === 'Enter' || e.code === 'KeyR') baslat();
+    if (e.code === 'Enter' && !$('sDevam').hidden) { e.preventDefault(); ucusaDevam(); }   // defter açıkken Enter uçuşa döndürür
+    else if (e.code === 'Enter' || e.code === 'KeyR') baslat();
+    if (e.code === 'KeyN' && !e.repeat && !$('sDevam').hidden) ucusaDevam();
     if (e.code === 'Escape') menuyeDon();
   }
 });
@@ -1977,6 +1981,7 @@ function baslat() {
   durum = 'ucus';
   if (window.KUMRU) KUMRU.sifirla();
   $('menu').hidden = true; $('sonuc').hidden = true; $('hud').hidden = false; $('uyari').hidden = true;
+  $('bDefter').hidden = g.tip !== 'serbest';   // serbest uçuşun sonuç kartı yok: defter bu düğmeyle açılır
   $('gAd').textContent = [GOREVLER[g.gorevAdi || g.tip].ad, ayar.kumanda === 'akro' ? 'Akro' : '', uc.pid ? 'PID' : ''].filter(Boolean).join(' · ');
   $('tahminP').hidden = true;
   if (g.tip !== 'kurtarma') KURTARMA.kapat();
@@ -2613,13 +2618,32 @@ function bitir(basarili) {
 }
 
 function sonucGoster(kas, baslik, metin, formul, olcum) {
-  durum = 'sonuc';
+  durum = 'sonuc'; $('sDevam').hidden = true; $('sTekrar').classList.add('ana');
   $('sonucKas').textContent = kas; $('sonucBaslik').textContent = baslik; $('sonucMetin').innerHTML = metin;
   $('sonucFormul').hidden = !formul; $('sonucFormul').textContent = formul || '';
   $('sonucOlcum').innerHTML = olcum.map(([a, b]) => `<span>${a}</span><b class="num">${b}</b>`).join('');
   $('sonuc').hidden = false;
   if (window.DEFTER) DEFTER.goster($('sonuc').querySelector('.kart'));   // sonuç kartında kendi uçuşunun grafikleri
   $('sTekrar').focus();
+}
+
+/* Serbest uçuşta "Defterim" (14 Ara 2026): serbest uçuşun bitişi ve sonuç kartı yok,
+   bu yüzden Uçuş Defteri hiç görünmüyordu. Düğme (ya da N) uçuşu dondurur, sonuç kartında o ana kadarki grafikleri
+   açar; "Uçuşa devam" dronu bıraktığı yerden, aynı hız ve bataryayla sürdürür. Kart açıkken fizik adımı çalışmaz. */
+function defterAc() {
+  if (durum !== 'ucus' || !uc || uc.dustu || !gorevD || gorevD.tip !== 'serbest') return;
+  const s = window.DEFTER && DEFTER.ozet(DEFTER._veri());
+  if (!s || s.T < 3) { bildir('Defter için biraz daha uç'); return; }
+  sesSus();
+  sonucGoster(GOREVLER.serbest.ad, 'Uçuş defterin',
+    'Buraya kadarki uçuşunun grafikleri. Sekmeler arasında geç, parmağını ya da fareni eğrinin üstünde gezdir, soruyu kendi verinle çöz. <b>Uçuşa devam</b> ile dron kaldığı yerden sürer.',
+    null, [['Süre', tr(gorevD.sure, 1) + ' s'], ['Yükseklik', tr(Math.max(0, uc.poz.y), 1) + ' m'], ['Kalan batarya', '%' + tr(Math.max(0, uc.soc) * 100, 0)]]);
+  $('sDevam').hidden = false; $('sTekrar').classList.remove('ana'); $('sDevam').focus();
+}
+function ucusaDevam() {
+  if (durum !== 'sonuc' || !uc || uc.dustu) return;
+  $('sonuc').hidden = true; $('sDevam').hidden = true;
+  durum = 'ucus';
 }
 
 /* ---------- efektler ---------- */
@@ -2881,7 +2905,7 @@ function hudGuncelle(dt) {
     ek = g.bekle ? '' : `Sabit <b>${tr(Math.min(8, g.asili), 1)}/8 s</b> · Tahminin <b>${g.tahmin}°</b>`;
   }
   if (EK[g.tip]) { const r = EK[g.tip].hud ? EK[g.tip].hud(g) : null; if (r) { hedef = r.hedef; ek = r.ek; } }
-  if (g.tip === 'serbest') { hedef = 'Serbest uçuş. V: rüzgâr, C: kamera.'; ek = ''; }
+  if (g.tip === 'serbest') { hedef = 'Serbest uçuş. V: rüzgâr, C: kamera, N: defterim.'; ek = ''; }
   $('gHedef').innerHTML = hedef; $('gEk').innerHTML = ek;
   // uyarılar
   const uy = $('uyari'); let m = '';
@@ -3144,6 +3168,7 @@ function menuKur() {
   $('labLink').addEventListener('keydown', (e) => { if (e.key === 'Enter') labYukle(); });
   $('basla').addEventListener('click', baslat);
   $('sTekrar').addEventListener('click', baslat); $('sMenu').addEventListener('click', menuyeDon);
+  $('sDevam').addEventListener('click', ucusaDevam); $('bDefter').addEventListener('click', defterAc);
   // dokunmatikte menü düğmesine yanlışlıkla değen el uçuşu bitirmesin: ikinci dokunuşta menüye döner
   let menuOnay = 0;
   // sade ekran: İstanbul'da varsayılan açık, tercih saklanır
