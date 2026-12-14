@@ -2140,7 +2140,11 @@ function fizikAdim(dt) {
   if (carpma0 && !darbeAl(carpma0)) return dus('engel', carpma0);
 
   // --- yer teması (bina çatısı da zemin sayılır) ---
-  const zy = zeminY(u.poz.x, u.poz.z, u.poz.y - f.ayak), taban = zy + f.ayak;
+  let zy = zeminY(u.poz.x, u.poz.z, u.poz.y - f.ayak);
+  if (IST && zeminAd !== 'deniz') {   // yamaçta kolların ucu da yere değsin: yalnız merkezden ölçünce yokuş yukarı kol toprağa gömülüyordu
+    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = ISTANBUL.zemin(u.poz.x + ax * f.kol, u.poz.z + az * f.kol, u.poz.y - f.ayak); if (!a.su && a.y > zy && a.y < u.poz.y + 0.3) zy = a.y; }
+  }
+  const taban = zy + f.ayak;
   if (u.poz.y <= taban) {
     const carpma = -u.hiz.y;
     if (IST && zeminAd === 'deniz' && !u.dustu) return dus('su', { v: Math.hypot(u.hiz.x, u.hiz.y, u.hiz.z) });

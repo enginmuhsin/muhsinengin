@@ -91,7 +91,7 @@
         if (fx < 0 || fz < 0 || fx >= g.nx - 1 || fz >= g.nz - 1) continue;
         const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, n = g.nx;
         const a = g.y[j * n + i], b = g.y[j * n + i + 1], c = g.y[(j + 1) * n + i], d = g.y[(j + 1) * n + i + 1];
-        const h = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+        const h = u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);   // ağın üçgenleriyle aynı
         return h <= 0.02 ? { y: 0, su: true } : { y: h, su: false };
       }
       return null;
