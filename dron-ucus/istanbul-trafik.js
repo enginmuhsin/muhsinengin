@@ -178,6 +178,12 @@
           if (i >= b.p.length - 2 && b.L > 3) continue;   // b'nin son noktası: oraya girersek hemen biter
           const q = b.p[i], d = Math.hypot(q[0] - E[0], q[2] - E[2]); if (d > 5) continue;
           const dB = yon(b.p[i], b.p[Math.min(b.p.length - 1, i + 1)]); if (dA[0] * dB[0] + dA[1] * dB[1] < -0.3) continue;   // geri dönüş değil
+          // kısır döngü düzeltmesi (14 Ara 2026): yanımızdaki paralel şeride geri atlamasın. Eskiden iki şeritli tek yönlü
+          // yolun şeritleri birbirinin sonuna bağlanıyordu: araç şeridin sonunda yan şeride 4 m geri atlıyor, onun sonunda
+          // da ilk şeride geri dönüyordu; böylece aynı 4 metrede sonsuza dek dönüyordu. Bağlanılan nokta arkamızda olmasın,
+          // ve bağlandığımız şerit tam bizim bittiğimiz yerde bitiyorsa (kardeş şerit) oraya geçilmesin.
+          if ((q[0] - E[0]) * dA[0] + (q[2] - E[2]) * dA[1] < -1.5) continue;
+          const bE = uc(b.p, -1); if (b.L - b.kum[i] < 8 && Math.hypot(bE[0] - E[0], bE[2] - E[2]) < 5) continue;
           const eski = aday.get(b); if (!eski || d < eski.dd) aday.set(b, { s: b, i, dd: d, duz: dA[0] * dB[0] + dA[1] * dB[1] });
         }
       }
@@ -206,29 +212,157 @@
       }
       if (en) { const k = serit([E, en.b.p[en.i]]); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: 1 }); baglanti++; }
     }
-    // devamı olmayanlar: çift yönlüde U dönüşü (eşine), tek yönlüde sanal dönüş şeridi (yalnız yakında, gözün önünde)
+    // Sapaklar (14 Ara 2026): eskiden araç yalnız şeridin sonunda başka şeride geçebiliyordu. Ana cadde kavşakta bitmeden
+    // devam ediyorsa ondan yan sokağa hiç girilemiyordu; yan sokaktan caddeye çıkılıyor ama girilmiyordu, sokaklar boşalıyordu.
+    // Artık bir şeridin başlangıcı başka bir şeridin gövdesine 3,5 m'den yakınsa, o gövdede bir "sapak" var: oradan geçen araç
+    // arada bir sokağa döner.
+    for (const b of SERIT) {
+      if (b.p.length < 2) continue;
+      const S = b.p[0], dS = yon(S, b.p[1]), en = new Map();
+      for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) {
+        const l = G.get(an(S[0] + u * C, S[2] + w * C)); if (!l) continue;
+        for (let k = 0; k < l.length; k += 2) {
+          const a = l[k], j = l[k + 1]; if (a === b || a === b.es || j < 2 || j > a.p.length - 3 || a.kum[j] < 4) continue;
+          const q = a.p[j], d = Math.hypot(q[0] - S[0], q[2] - S[2]); if (d > 3.5 || Math.abs(q[1] - S[1]) > 1.5) continue;
+          const dA = yon(a.p[j], a.p[j + 1]), duz = dA[0] * dS[0] + dA[1] * dS[1]; if (duz < -0.3) continue;
+          const e = en.get(a); if (!e || d < e.dd) en.set(a, { j, dd: d, duz });
+        }
+      }
+      for (const [a, c] of en) {
+        const k = serit([a.p[c.j], S]); k.v = a.v; k.devam = [{ s: b, d: 0, duz: 1 }]; k.baglanti = true;
+        (a.sapak = a.sapak || []).push({ d: a.kum[c.j], s: k, duz: c.duz });
+      }
+    }
+    for (const a of SERIT) if (a.sapak) a.sapak.sort((x, y) => x.d - y.d);
+    // U dönüşü yedeği: eşi (karşı şerit) yoksa, uçta 4,5 m içinde ters yönde giden gerçek bir şerit aranır. Yol parçaları
+    // tramvay hattı ya da otoyol yüzünden farklı yerlerden kesilince eşler eşleşemiyor; araç ucunda karşı şeride dönebilsin.
+    const tersSerit = (a) => {
+      const E = uc(a.p, -1), dA = yon(uc(a.p, -2), E); let en = null;
+      for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) {
+        const l = G.get(an(E[0] + u * C, E[2] + w * C)); if (!l) continue;
+        for (let k = 0; k < l.length; k += 2) {
+          const b = l[k], i = l[k + 1]; if (b === a || i >= b.p.length - 2) continue;
+          const q = b.p[i], d = Math.hypot(q[0] - E[0], q[2] - E[2]); if (d > 4.5 || Math.abs(q[1] - E[1]) > 1.5) continue;
+          const dB = yon(b.p[i], b.p[i + 1]); if (dA[0] * dB[0] + dA[1] * dB[1] > -0.6) continue;
+          if (!en || d < en.d) en = { b, i, d };
+        }
+      }
+      if (!en) return null;
+      const k = serit([E, en.b.p[en.i]]); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; return k;
+    };
+    // devamı olmayanlar: çift yönlüde U dönüşü (eşine ya da karşı şeride), tek yönlüde sanal dönüş şeridi (yalnız yakında, gözün önünde)
     for (const a of SERIT) {
-      if (a.devam.length) continue;
       if (a.es) { a.donus = a.es; continue; }
+      const t = tersSerit(a); if (t) { a.donus = t; continue; }
+      if (a.devam.length) continue;
       const p = a.p.slice().reverse(), q = p.map((pt, i) => { const A = p[Math.max(0, i - 1)], B = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [pt[0] - (B[2] - A[2]) / l * 0.55, pt[1], pt[2] + (B[0] - A[0]) / l * 0.55]; });
       a.donus = serit(q); a.donus.v = a.v; a.donus.donus = a; a.donus.devam = []; a.cikmaz = true;
     }
-    T.AG = { serit: SERIT.length, baglanti, cikmaz: SERIT.filter((a) => !a.devam.length).length, tekCikmaz: SERIT.filter((a) => a.cikmaz).length };
+    akisKur();
+    T.AG = { serit: SERIT.length, baglanti, cikmaz: SERIT.filter((a) => !a.devam.length).length, tekCikmaz: SERIT.filter((a) => a.cikmaz).length, kuyu: SERIT.filter((a) => !a.iyi).length };
   }
-  const DOGUM = [];
+  /* ---------- KUYU AYIKLAMA (14 Ara 2026) ----------
+     Kullanıcı: "Bazı yerlerde hiç araç trafiği yok, bazı yerlerde kısır döngü."
+     Yol ağı tek parça değil: harita kenarında kesilen tek yönlü sokaklar, birkaç metrelik kopuk parçalar var. Araç böyle bir
+     parçaya girince çıkamıyor, birkaç metrede gidip gelip duruyor (kısır döngü). Zamanla bütün araçlar bu "kuyulara" dolup
+     asıl caddeler boşalıyordu (boş yollar). Su borusu benzetmesi: ana şebekeye geri dönmeyen kör borulara su girer ama çıkmaz.
+     Burada şeritlerden bir yön grafiği kurulur; içinde araçların dönüp dolaşabildiği en az 300 m'lik ağlar (güçlü bağlı
+     bileşenler) bulunur. Böyle bir ağa ulaşabilen şerit "iyi"dir. Araç kavşakta yalnız iyi şeritlere sapar, araçlar yalnız
+     iyi şeritlerde doğar; böylece hiçbir araç kuyuya düşmez. */
+  function akisKur() {
+    const N = [], id = new Map(), ekle = (s) => { if (s && !id.has(s)) { id.set(s, N.length); N.push(s); } };
+    for (const s of SERIT) ekle(s);
+    for (let k = 0; k < N.length; k++) { const s = N[k]; for (const c of s.devam || []) ekle(c.s); for (const c of s.sapak || []) ekle(c.s); ekle(s.donus); }
+    // Araç bir şeride çoğu zaman başından değil kavşak noktasından girer ve ondan önceki sapaklara hiç uğramaz. Bu yüzden
+    // grafın düğümü "şerit + kaçıncı sapaktan sonra girildiği"dir (sapaksız şeridin tek düğümü vardır).
+    const bas = new Int32Array(N.length + 1); N.forEach((s, i) => { bas[i + 1] = bas[i] + (s.sapak ? s.sapak.length + 1 : 1); });
+    const n = bas[N.length], serOf = new Int32Array(n); N.forEach((s, i) => { for (let j = bas[i]; j < bas[i + 1]; j++) serOf[j] = i; });
+    const dugum = (t, e) => { const i = id.get(t); let k = 0; if (t.sapak) while (k < t.sapak.length && t.sapak[k].d <= e + 1e-6) k++; return bas[i] + k; };
+    // araç gerçekte nereye gidebilir: şerit sonunda kavşak seçenekleri (yoksa U dönüşü), yolda girişten sonraki sapaklar
+    const sonraki = (j) => {
+      const s = N[serOf[j]], k = j - bas[serOf[j]], o = s.devam && s.devam.length ? s.devam.map((c) => dugum(c.s, c.d)) : s.donus ? [dugum(s.donus, 0)] : [];
+      if (s.sapak) for (let m = k; m < s.sapak.length; m++) o.push(dugum(s.sapak[m].s, 0));
+      return o;
+    };
+    const sira = new Int32Array(n), dip = new Int32Array(n), ustte = new Uint8Array(n), bil = new Int32Array(n), iyi = new Uint8Array(n);
+    for (let tur = 0; tur < 6; tur++) {
+      const adj = []; for (let j = 0; j < n; j++) adj.push(sonraki(j));
+      // Tarjan: güçlü bağlı bileşenler (özyinelemesiz)
+      sira.fill(-1); const yigin = []; let say = 0, nb = 0;
+      for (let r = 0; r < n; r++) {
+        if (sira[r] >= 0) continue;
+        const cs = [r, 0]; sira[r] = dip[r] = say++; yigin.push(r); ustte[r] = 1;
+        while (cs.length) {
+          const v = cs[cs.length - 2], j = cs[cs.length - 1];
+          if (j < adj[v].length) {
+            cs[cs.length - 1]++; const w = adj[v][j];
+            if (sira[w] < 0) { sira[w] = dip[w] = say++; yigin.push(w); ustte[w] = 1; cs.push(w, 0); } else if (ustte[w]) dip[v] = Math.min(dip[v], sira[w]);
+          } else {
+            cs.length -= 2; if (cs.length) { const u = cs[cs.length - 2]; dip[u] = Math.min(dip[u], dip[v]); }
+            if (dip[v] === sira[v]) { let w; do { w = yigin.pop(); ustte[w] = 0; bil[w] = nb; } while (w !== v); nb++; }
+          }
+        }
+      }
+      // bileşen uzunluğu (bir şerit bileşende birden çok düğümle bulunsa da bir kez sayılır)
+      const bilL = new Float64Array(nb), sayildi = new Int32Array(N.length).fill(-1);
+      for (let j = 0; j < n; j++) { const i = serOf[j]; if (!N[i].baglanti && sayildi[i] !== bil[j]) { sayildi[i] = bil[j]; bilL[bil[j]] += N[i].L; } }
+      // büyük ağlardan geriye doğru: oraya ulaşabilen her düğüm iyidir
+      const ters = []; for (let j = 0; j < n; j++) ters.push([]); adj.forEach((l, v) => l.forEach((w) => ters[w].push(v)));
+      const q = []; for (let j = 0; j < n; j++) { iyi[j] = bilL[bil[j]] >= 300 ? 1 : 0; if (iyi[j]) q.push(j); }
+      while (q.length) { const v = q.pop(); for (const u of ters[v]) if (!iyi[u]) { iyi[u] = 1; q.push(u); } }
+      // kavşak seçenekleri: iyi seçenek varsa yalnız onlar kalır; hiç yoksa ve U dönüşü iyi bir yere çıkıyorsa kavşakta
+      // geri dönülür (küçük bir sokak halkasına girip orada dönüp durmak yerine). Bu, ağı değiştirdiği için hesap
+      // değişiklik kalmayana dek yinelenir.
+      let degisti = false;
+      for (const s of N) {
+        if (!s.devam || !s.devam.length) continue;
+        const iyiler = s.devam.filter((c) => iyi[dugum(c.s, c.d)]);
+        if (iyiler.length) { if (iyiler.length < s.devam.length) s.devam = iyiler; }
+        else if (s.donus && iyi[dugum(s.donus, 0)]) { s.devam = []; degisti = true; }
+      }
+      if (!degisti) break;
+    }
+    N.forEach((s, i) => { s.iyi = !!iyi[bas[i]]; });   // şeridin başından girince iyi mi
+    for (const s of N) if (s.sapak) { s.sapak = s.sapak.filter((c) => c.s.iyi); if (!s.sapak.length) s.sapak = null; }   // kuyuya sapılmaz
+  }
+  // DOGUM: araçların yeniden doğabileceği iyi şeritler; DKUM: uzunluk × yoğunluk birikimi (uzun ve işlek caddeye daha çok araç)
+  const DOGUM = [], DKUM = [];
+  // gözden uzaktaki bir şeride taşı (kamera 300 m'den yakın değilse); bulunamazsa null.
+  // Birkaç aday arasından en boş olanı seçilir: taşınan araçlar boşalmış semtleri doldurur (su terazisi gibi).
+  function uzaktaDog(kx, kz) {
+    const top = DKUM[DKUM.length - 1];
+    let en = null, enD = Infinity;
+    for (let t = 0, b = 0; t < 12 && b < 4 && top; t++) {
+      let lo = 0, hi = DKUM.length - 1; const r = rnd() * top;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (DKUM[m] < r) lo = m + 1; else hi = m; }
+      const q = DOGUM[lo], m = q.p[(q.p.length / 2) | 0];
+      if ((m[0] - kx) ** 2 + (m[2] - kz) ** 2 <= 300 * 300) continue;
+      b++; const dl = (q.n || 0) / (q.L * q.yog);
+      if (dl < enD) { en = q; enD = dl; }
+    }
+    return en && { s: en, d: rnd() * en.L * 0.8 };
+  }
+  // şeritteki araç sayısı (bağlantı şeridi için vardığı şeridinki): boşsa 3 kat, 10 m'de bir araç varsa ~1, kalabalıksa daha az
+  const varis = (s) => (s.baglanti && s.devam.length ? s.devam[0].s : s);
+  const bosluk = (s) => { const v = varis(s); return Math.min(3, Math.max(0.25, 1.3 / (0.43 + 10 * (v.n || 0) / Math.max(v.L, 5)))); };
+  function gec(a, s) { const e = varis(a.s), y = varis(s); if (e !== y) { e.n--; y.n = (y.n || 0) + 1; } a.s = s; }
+  const TASI_SN = 90;
   function sonrakiSerit(a, s, kx, kz) {
+    // Dengeleme: ağın bazı bölümleri tek yönlü akar (araç çıkar ama geri gelmez) ve zamanla boşalır. Gözden uzaktaki
+    // (250 m'den öte) araç arada bir başka uzak bir caddeye taşınır; böylece araçlar şehre eşit yayılı kalır.
+    // Taşınma olasılığı şeritte geçen süreyle orantılıdır (ortalama ~90 s'de bir): şerit başına sabit olsaydı kısa
+    // şeritli sık sokaklar (Sultanahmet gibi) araçlarını daha hızlı kaybeder, zamanla boşalırdı.
+    // Uzaktaki araç birkaç pikselden küçük olduğu için taşınması fark edilmez.
+    const uzak = (a.x - kx) ** 2 + (a.z - kz) ** 2 > 250 * 250;
+    if (uzak && (s.cikmaz || rnd() < s.L / Math.max(s.v, 1) / TASI_SN)) { const y = uzaktaDog(kx, kz); if (y) return y; }
     if (s.devam && s.devam.length) {
       // düz gitmeye biraz daha meyilli: kavşakta çoğu araç caddeyi izler
-      let top = 0; for (const c of s.devam) top += 0.4 + Math.max(0, c.duz);
-      let r = rnd() * top; for (const c of s.devam) { r -= 0.4 + Math.max(0, c.duz); if (r <= 0) return c; }
+      // ve boş sokağa daha meyilli: sürücü kalabalık caddeden kaçar; böylece araçlar ağa eşit yayılır, bir yer boşalıp
+      // bir yer tıkanmaz (dronun hemen çevresinde araç taşınamadığı için dengeyi bu seçim kurar)
+      const w = s.devam.map((c) => (0.4 + Math.max(0, c.duz)) * bosluk(c.s));
+      let top = 0; for (const x of w) top += x;
+      let r = rnd() * top; for (let k = 0; k < w.length; k++) { r -= w[k]; if (r <= 0) return s.devam[k]; }
       return s.devam[0];
-    }
-    if (s.cikmaz) {
-      // tek yönlü çıkmaz: araç gözden uzaktaysa başka bir caddede yeniden doğar (ters yöne gitmesin)
-      if ((a.x - kx) ** 2 + (a.z - kz) ** 2 > 220 * 220) {
-        if (!DOGUM.length) for (const q of SERIT) if (q.L >= 20 && !q.kopru === !s.kopru) DOGUM.push(q);
-        for (let t = 0; t < 6 && DOGUM.length; t++) { const q = DOGUM[(rnd() * DOGUM.length) | 0], m = q.p[(q.p.length / 2) | 0]; if ((m[0] - kx) ** 2 + (m[2] - kz) ** 2 > 260 * 260) return { s: q, d: rnd() * q.L * 0.8 }; }
-      }
     }
     return s.donus ? { s: s.donus, d: 0 } : { s, d: 0 };
   }
@@ -241,17 +375,24 @@
       const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
       const L = kum[kum.length - 1]; if (L < 1.5) continue;
       const v = y.kopru ? 5 + rnd() * 3 : 4 + rnd() * 3;
-      const s = { p, kum, L, v, kopru: !!y.kopru };
+      const s = { p, kum, L, v, kopru: !!y.kopru, yog: y.yog };
       SERIT.push(s);
-      if (L < 20) continue;   // kısa bağlantı şeritlerinde araç doğmaz, yalnız geçilir
-      const ara = (y.kopru ? 6.5 : 10) / y.yog;
-      for (let d = rnd() * ara; d < L - 2; d += ara * (0.7 + rnd() * 0.6)) {
-        const otobus = !y.kopru && rnd() < 0.07 || y.kopru && rnd() < 0.05;
+    }
+    agKur();
+    // araçlar: yalnız iyi (ağa bağlı) şeritlerde doğar; kuyulara düşen pay iyi şeritlere dağıtılır, toplam araç sayısı aynı kalır
+    const ara0 = (s) => (s.kopru ? 6.5 : 10) / s.yog, uzun = SERIT.filter((s) => s.L >= 20);   // kısa bağlantı şeritlerinde araç doğmaz
+    const pay = (l) => l.reduce((t, s) => t + s.L / ara0(s), 0), olcek = pay(uzun.filter((s) => s.iyi)) / (pay(uzun) || 1) || 1;
+    for (const s of uzun) {
+      if (!s.iyi) continue;
+      const ara = ara0(s) * olcek;
+      for (let d = rnd() * ara; d < s.L - 2; d += ara * (0.7 + rnd() * 0.6)) {
+        const otobus = !s.kopru && rnd() < 0.07 || s.kopru && rnd() < 0.05;
         const taksi = !otobus && rnd() < 0.22;
+        s.n = (s.n || 0) + 1;
         ARAC.push({ s, d, i: 0, tip: otobus ? 'otobus' : 'araba', renk: otobus ? (rnd() < 0.5 ? '#2f6db5' : '#d7402f') : taksi ? '#f2c21b' : RENK[(rnd() * RENK.length) | 0] });
       }
     }
-    agKur();
+    let dk = 0; for (const s of uzun) if (s.iyi) { DOGUM.push(s); DKUM.push(dk += s.L * s.yog); }
     T.MESH = {};
     for (const [ad, t] of Object.entries(TIP)) {
       const liste = ARAC.filter((a) => a.tip === ad); if (!liste.length) continue;
@@ -276,8 +417,9 @@
     const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
     for (const M of Object.values(T.MESH)) M.n = 0;
     for (const a of ARAC) {
-      let s = a.s; a.d += s.v * dt;
-      for (let g = 0; g < 4 && a.d >= s.L; g++) { const fazla = Math.min(a.d - s.L, 1), c = sonrakiSerit(a, s, kx, kz); a.s = s = c.s; a.d = c.d + fazla; a.i = 0; }
+      let s = a.s; const d0 = a.d; a.d += s.v * dt;
+      if (s.sapak && a.d < s.L) for (const c of s.sapak) if (c.d > d0 && c.d <= a.d) { if (rnd() < Math.min(0.8, (0.15 + 0.15 * Math.max(0, c.duz)) * bosluk(c.s))) { gec(a, c.s); s = c.s; a.d -= c.d; a.i = 0; } break; }
+      for (let g = 0; g < 4 && a.d >= s.L; g++) { const fazla = Math.min(a.d - s.L, 1), c = sonrakiSerit(a, s, kx, kz); gec(a, c.s); s = c.s; a.d = c.d + fazla; a.i = 0; }
       if (a.d >= s.L) a.d = s.L - 0.01;
       while (a.i < s.kum.length - 2 && s.kum[a.i + 1] < a.d) a.i++;
       const i = a.i, u = (a.d - s.kum[i]) / ((s.kum[i + 1] - s.kum[i]) || 1), A = s.p[i], B = s.p[i + 1];
