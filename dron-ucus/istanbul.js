@@ -759,7 +759,7 @@
       benzetme: 'Adı "çırağ" yani meşale, kandil sözcüğünden: burada eskiden geceleri kandillerle şenlikler yapılırdı.',
       soru: '"Çırağ" ne demek?', siklar: ['Meşale, kandil', 'Çırak', 'Bahçe'], dogru: 0 },
     { id: 'ortakoy', ad: 'Ortaköy Camii', yil: '1854–1856', r: 35,
-      metin: 'Sultan Abdülmecid yaptırdı; mimarı Nigoğos Balyan. Asıl adı Büyük Mecidiye Camii. Denizin kıyısında, köprünün hemen yanında.',
+      metin: 'Sultan Abdülmecid yaptırdı; mimarı Nigoğos Balyan. Asıl adı Büyük Mecidiye Camii. Barok ve rokoko süslemeli neo-barok bir yapı: cephelerde duvara gömülü yivli sütunlar, iki sıra büyük kemerli pencere, önde iki katlı hünkâr kasrı, ince gövdeli iki minare.',
       benzetme: 'Tek kubbeli ve yüksek pencereli: içi bir fener gibi aydınlıktır, deniz ışığı duvarlarda oynar.',
       soru: 'Ortaköy Camii\'nin asıl adı?', siklar: ['Büyük Mecidiye', 'Yeni Cami', 'Nusretiye'], dogru: 0 },
     { id: 'kopru1', ad: '15 Temmuz Şehitler Köprüsü', yil: '1973', r: 70,
