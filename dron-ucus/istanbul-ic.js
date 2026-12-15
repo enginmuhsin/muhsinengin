@@ -445,6 +445,12 @@
     // Laleli: kubbe yan duvarlara gömülü sekiz ayağa oturur; renkli mermer kaplamalı barok iç
     laleli: klasikTarif({ ad: 'Laleli Camii', W: 26, h: 16, R: 7.2, kapi: [4, 6], yan: [2.8, 4.2], pencere: 20, minber: 4, mahfil: [-8, -2], avize: [6.5, 4],
       kubbe: { zemin: '#f2ece0', rib: '#8a4a3a', merkez: '#2c4a5e', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Nusretiye: dört büyük kemere oturan kubbe; barok kalem işi, altın yaldızlı silmeler; mihrap beş kenarlı bir çıkıntıda
+    nusretiye: klasikTarif({ ad: 'Nusretiye Camii', W: 26, h: 22, R: 10, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 28, minber: 4.2, mahfil: [-8, -2], avize: [7, 4.4],
+      kubbe: { zemin: '#f4efe4', rib: '#b08a3a', merkez: '#3a5670', altin: '#d0ab4e', koyu: '#4a3a2a' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Ortaköy: kare harim tek kubbe; geniş ve yüksek pencereler, içerisi deniz ışığıyla aydınlık
+    ortakoy: klasikTarif({ ad: 'Ortaköy Camii', W: 20, h: 16, R: 7, kapi: [4, 6], yan: [2.6, 4.2], pencere: 20, minber: 3.6, mahfil: [-6.8, -5.6], avize: [5, 4],
+      kubbe: { zemin: '#f2eee6', rib: '#9a8a5a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -1253,6 +1259,14 @@
       metin: 'Mimar Sinan, sadrazam Rüstem Paşa için yaptı. İç duvarlar, ayaklar ve mihrap İznik çinileriyle kaplıdır: lale, karanfil, sümbül ve gül desenleri. İstanbul\'da bu kadar çok çini kullanılan cami azdır.',
       benzetme: 'Bir çiçek bahçesinin içinde namaz kılmak gibi: çiçekler toprakta değil, duvarlardaki çinilerde açar.',
       soru: 'Rüstem Paşa Camii en çok neyiyle ünlüdür?', siklar: ['İznik çinileri', 'Altı minaresi', 'Saat kulesi'], dogru: 0 },
+    nusretiye: { ad: 'Nusretiye Camii (iç)', yil: '1826',
+      metin: 'Sultan II. Mahmud yaptırdı, mimarı Krikor Balyan. Kubbe dört büyük kemere oturur. Duvarları beş sıra pencere deler, mihrap ise yarım kubbeli bir çıkıntının içindedir. Hatları Mustafa Râkım, Mehmed Hâşim ve Recâi Şâkir yazmıştır.',
+      benzetme: 'Osmanlı mimarisi burada Avrupa\'nın barok süslemesiyle buluşur: eski bir dilin yeni kelimeler öğrenmesi gibi.',
+      soru: 'Nusretiye Camii\'nin mimarı kim?', siklar: ['Krikor Balyan', 'Mimar Sinan', 'Sedefkâr Mehmed Ağa'], dogru: 0 },
+    ortakoy: { ad: 'Ortaköy Camii (iç)', yil: '1854–1856',
+      metin: 'Sultan Abdülmecid yaptırdı, mimarı Nigoğos Balyan. Kare harimi tek kubbe örter. Mihrap ve minber mermerdir. İçerideki levhaların bir kısmını hattat olan Sultan Abdülmecid kendisi yazmıştır.',
+      benzetme: 'Geniş ve yüksek pencereleri yüzünden içerisi bir fener gibidir: Boğaz\'ın ışığı duvarlarda dolaşır.',
+      soru: 'Ortaköy Camii\'ndeki bazı hat levhalarını kim yazdı?', siklar: ['Sultan Abdülmecid', 'Mimar Sinan', 'Fatih Sultan Mehmed'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1271,7 +1285,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'mihrimahedirnekapi', 'rustempasa', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'mihrimahedirnekapi', 'rustempasa', 'nusretiye', 'ortakoy', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };

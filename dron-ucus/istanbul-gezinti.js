@@ -75,7 +75,7 @@
   const YARIMADA = ['topkapi', 'ayasofya', 'sultanahmet', 'hipodrom', 'kucukayasofya', 'kapalicarsi', 'nuruosmaniye', 'beyazitcami', 'beyazit', 'suleymaniye'];
   const ROTA = {
     kisa: { ad: 'Kısa gezinti', alt: 'Tarihi Yarımada', duraklar: [...YARIMADA, 'yenicami', 'galata'] },
-    orta: { ad: 'Orta gezinti', alt: 'Tarihi Yarımada, Haliç, Galata', duraklar: [...YARIMADA, 'laleli', 'sehzade', 'bozdogan', 'fatih', 'mihrimahedirnekapi', 'yavuzselim', 'halic', 'rustempasa', 'yenicami', 'galata', 'kilicalipasa', 'dolmabahce', 'kizkulesi'] },
+    orta: { ad: 'Orta gezinti', alt: 'Tarihi Yarımada, Haliç, Galata', duraklar: [...YARIMADA, 'laleli', 'sehzade', 'bozdogan', 'fatih', 'mihrimahedirnekapi', 'yavuzselim', 'halic', 'rustempasa', 'yenicami', 'galata', 'kilicalipasa', 'nusretiye', 'dolmabahce', 'kizkulesi'] },
     uzun: { ad: 'Uzun gezinti', alt: 'Yarımada, Haliç ve Boğaz', duraklar: [...YARIMADA, 'bozdogan', 'fatih', 'halic', 'yenicami', 'galata', 'dolmabahce', 'ciragan', 'ortakoy', 'kopru1', 'kuleli', 'rumelihisari', 'kopru2', 'anadoluhisari', 'kucuksu', 'beylerbeyi', 'camlica', 'camlicakule', 'kizkulesi', 'selimiye', 'haydarpasa'] },
   };
   G.ROTA = ROTA;
