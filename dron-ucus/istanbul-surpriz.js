@@ -69,6 +69,7 @@
   let fener = null;
   function fenerKur(sahne) {
     const Y = window.IST_YAPILAR && IST_YAPILAR.YER; if (!Y || !Y.kizkulesi) return;
+    if (I.DONEM && I.DONEM < 1857) return;   // dönen fener 19. yüzyılın (Kız Kulesi'ne fener 1857'de kondu)
     const y = Y.kizkulesi, [x, h, z] = donustur(y, 9, 19.3, 0);
     const huzme = new THREE.Group(); huzme.position.set(x, h, z);
     const g = new THREE.ConeGeometry(4, 60, 24, 1, true); g.translate(0, -30, 0); g.rotateZ(PI / 2);   // tepe fenerde, huzme +x yönünde

@@ -29,6 +29,9 @@
   const MX = 111320 * Math.cos(LAT0 * PI / 180) / I.OLCEK, MZ = 110950 / I.OLCEK;
   I.P = (lat, lon) => [(lon - LON0) * MX, -(lat - LAT0) * MZ];
   I.etkin = new URLSearchParams(location.search).get('harita') === 'istanbul';
+  // zaman yolculuğu (istanbul-donem.js): ?donem=1632 → harita o yıla göre kurulur; 0 = bugün
+  I.DONEM = I.etkin && window.IST_DONEM ? IST_DONEM.yil : 0;
+  I.varMi = (id) => !window.IST_DONEM || IST_DONEM.var(id);
   // Ayrıntı kademesi: okul bilgisayarında 'tam', tablet ve dokunmatik tahtada 'hafif' (?kalite=tam|hafif ile seçilebilir)
   {
     const q = new URLSearchParams(location.search).get('kalite');
@@ -409,13 +412,21 @@
     // gerçek harita dokusu (istanbul-harita.webp: OSM orman, park, yol; 1 piksel = 10 m)
     const SEHIR = !!(window.IST_OSM && IST_OSM.sehirHazir && IST_OSM.sehirHazir());
     if (SEHIR) I.HARITA_DOKU = { x0: a[0], z0: a[1], x1: a[0] + Math.ceil(b[0] - a[0]), z1: a[1] + Math.ceil(b[1] - a[1]) };
-    const uvs = SEHIR ? new Float32Array(gx * gz * 2) : null;
+    const uvs = SEHIR && !I.DONEM ? new Float32Array(gx * gz * 2) : null;   // zaman yolculuğu: bugünün harita dokusu (yollar, mahalleler) çizilmez
     for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) {
       const k = (j * ad) * H.nx + i * ad, x = H.x0 + i * ad * H.adim, z = H.z0 + j * ad * H.adim, y = H.y[k], v = j * gx + i;
       pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
       const d = H.d[k] * I.OLCEK, ky = kentYogun(x, z), orman = ormanMi(x, z, H.d[k]);
       if (uvs) { const T = I.HARITA_DOKU; uvs[v * 2] = (x - T.x0) / (T.x1 - T.x0); uvs[v * 2 + 1] = 1 - (z - T.z0) / (T.z1 - T.z0); }
       if (H.su[k]) c.set('#2e5b6e');
+      else if (I.DONEM) {   // o yılın arazisi: kıyıda toprak, yerleşimde toprak sokak, dışarıda tarla, bağ, koru
+        const ye = IST_DONEM.yerlesim(I, x, z), t = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 3) * Math.sin(z * 0.09 - x * 0.03);
+        if (d < 25) c.set('#b5a58a');
+        else if (orman) c.setRGB(0.20 + 0.04 * Math.sin(x * 0.2), 0.36 + 0.05 * Math.sin(z * 0.17), 0.18);
+        else if (ye >= 0.5) c.setRGB(0.60 + 0.03 * t, 0.54 + 0.02 * t, 0.43);
+        else if (t > 0.35) c.setRGB(0.58, 0.52, 0.36);   // sürülmüş tarla
+        else c.setRGB(0.40 + 0.05 * t, 0.53 + 0.04 * t, 0.29);
+      }
       else if (uvs) c.set(d < 25 ? '#ece6da' : '#ffffff');   // renk dokudan gelir
       else if (d < 25) c.set('#b9b2a3');                        // rıhtım, sahil yolu
       else if (orman) c.setRGB(0.20 + 0.04 * Math.sin(x * 0.2), 0.36 + 0.05 * Math.sin(z * 0.17), 0.18);
@@ -1026,17 +1037,18 @@
     // şarj pedleri 16 cm yüksek: üstüne inen dron pedin içine gömülmesin (artı biçimli iki kutu daireyi kaplar)
     for (const q of I.PEDLER) if (q.ad !== 'Sarayburnu') for (const [hx, hz] of [[2.25, 1.0], [1.0, 2.25], [1.75, 1.75]]) KUTULAR.push({ x0: q.x - hx, x1: q.x + hx, z0: q.z - hz, z1: q.z + hz, y0: q.y - 0.6, ust: q.y, ad: 'ped' });
     I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };
-    if (window.IST_TRAFIK) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
+    const BUGUN = !I.DONEM;   // dönem perdesinde (1632) araba, tramvay, otoyol, vapur yok
+    if (window.IST_TRAFIK && BUGUN) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
     kentKur(sahne);
     I.KUTULAR = KUTULAR;
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
-    if (window.IST_OTOYOL) IST_OTOYOL.kur(I, sahne, KUTULAR);   // otoyollar: köprüleri haritanın kenarına bağlar
-    if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
-    if (window.IST_TRAMVAY) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar
+    if (window.IST_OTOYOL && BUGUN) IST_OTOYOL.kur(I, sahne, KUTULAR);   // otoyollar: köprüleri haritanın kenarına bağlar
+    if (window.IST_TRAFIK && BUGUN) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
+    if (window.IST_TRAMVAY && BUGUN) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
-    if (window.IST_IBADET) IST_IBADET.kur(I, sahne, KUTULAR);   // Ayasofya ve Yeni Cami: ibadete açık düzen (güvenlik, cemaat, vakitler)
+    if (window.IST_IBADET && BUGUN) IST_IBADET.kur(I, sahne, KUTULAR);   // Ayasofya ve Yeni Cami: ibadete açık düzen (güvenlik, cemaat, vakitler)
     if (window.IST_SEYIR) IST_SEYIR.kur(I, sahne, KUTULAR);   // gizli seyir noktaları (yalnız kilidi açık cihazda)
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
@@ -1131,8 +1143,8 @@
     I.parcaAdim(dt, p);
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
-    if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
-    if (window.IST_TRAMVAY) IST_TRAMVAY.adim(dt, p, KUTULAR);
+    if (window.IST_TRAFIK && !I.DONEM) IST_TRAFIK.adim(dt, p, KUTULAR);
+    if (window.IST_TRAMVAY && !I.DONEM) IST_TRAMVAY.adim(dt, p, KUTULAR);
     if (window.IST_INSAN) IST_INSAN.adim(dt, p, KUTULAR);
     if (window.IST_YAPILAR && IST_YAPILAR.isikAdim) IST_YAPILAR.isikAdim(performance.now() / 1000);   // köprü ışık gösterisi
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
