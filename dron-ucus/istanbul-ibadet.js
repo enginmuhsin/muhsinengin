@@ -40,7 +40,7 @@
       KAT: { erkek: 3.2, kadin: 3 }, maks: o.maks || 200,
       ZG: r2(gz + 2.8), kapiBlok: [r2(gz - 0.7), o.on + 0.5], disZ: W / 2,
       harimKapi: [{ x: 0, z: W / 2 - 0.45, nx: 0, nz: 1, w: kw, h: kh }, { x: W / 2 - 0.45, z: kz, nx: 1, nz: 0, w: yw, h: yh }, { x: -(W / 2 - 0.45), z: kz, nx: -1, nz: 0, w: yw, h: yh }],
-      saf: { xMax: r2(ic - 0.9), erkekZ: r2(kafesZ - 1), kadinZ: [r2(kafesZ + 0.8), r2(ic - 0.7)], engel: 'oto', serit: [kw / 2, W >= 50 ? 6 : 4], d0: 7.2, araKadin: r2(ic - 1.1) },
+      saf: { xMax: r2(ic - 0.9), erkekZ: r2(kafesZ - 1), kadinZ: [r2(kafesZ + 0.8), r2(ic - 0.7)], engel: 'oto', serit: [kw / 2, W >= 50 ? 6 : 4], d0: o.d0 || 7.2, araKadin: r2(ic - 1.1) },
       kafes: { z: r2(kafesZ), x: r2(ic - 0.5), bosluk: kw / 2 + 0.2 },
       giris: [{ x: 0, z: r2(gz - 1) }, { x: gx, z: r2(W * 1.12), yan: true }, { x: gx, z: r2(W * 0.735), yan: true }, { x: 0, z: W / 2 + 3.5 }, { x: 0, z: r2(ic - 2) }],
       ayakkabilik: [{ x0: a0, x1: a1, z: W / 2 + 0.45, yuz: 1 }, { x0: -a1, x1: -a0, z: W / 2 + 0.45, yuz: 1 }],
@@ -164,6 +164,8 @@
     kucukayasofya: klasik({ ad: 'Küçük Ayasofya Camii', tabela: ['KÜÇÜK AYASOFYA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 30, kapi: [4.2, 6], yan: [3, 4.2], on: 4.6, maks: 150 }),
     mihrimahedirnekapi: klasik({ ad: 'Mihrimah Sultan Camii', tabela: ['MİHRİMAH SULTAN CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 28, kapi: [4.4, 6.4], yan: [3, 4.4], on: 4.6, maks: 140 }),
     rustempasa: klasik({ ad: 'Rüstem Paşa Camii', tabela: ['RÜSTEM PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4, 6], yan: [2.8, 4.2], on: 4.2, maks: 110 }),
+    nusretiye: klasik({ ad: 'Nusretiye Camii', tabela: ['NUSRETİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 26, kapi: [4.2, 6.2], yan: [2.8, 4.4], on: 4.6, maks: 130 }),
+    ortakoy: klasik({ ad: 'Ortaköy Camii', uzunAd: 'Büyük Mecidiye Camii (Ortaköy)', tabela: ['BÜYÜK MECİDİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 20, kapi: [4, 6], yan: [2.6, 4.2], on: 4.2, maks: 90, d0: 6.6 }),   // küçük harim: ilk saf imamın hemen arkasından
   };
 
   /* ---------------- vakitler (İstanbul, bütün camiler için ortak) ---------------- */
