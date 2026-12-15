@@ -1,7 +1,7 @@
 /* =====================================================================
    MAKET İSTANBUL — GİZLİ KEŞİFLER (Aralık 2026)
    Duyurularda tek tek ilan edilmez; çocuklar uçarak kendileri bulsun.
-   • Gece Sultanahmet'in minareleri arasında haftanın mahyası yanar (ortak/mahya.js; yalnız onaylı sözler).
+   • Gece Sultanahmet'in ve büyük selatin camilerinin minareleri arasında haftanın mahyası yanar (ortak/mahya.js; yalnız onaylı sözler).
    • Gece Kız Kulesi'nin feneri döner, ışık huzmesi Boğaz'ı tarar.
    • Beyoğlu sırtlarında alçaktan uçan, 1453'te karadan yürütülen gemilerin izine rastlar.
    ===================================================================== */
@@ -18,29 +18,51 @@
     return [y.x + (lx * c + lz * sn) * s, y.taban + ly * s, y.z + (-lx * sn + lz * c) * s];
   }
 
-  /* ---------- 1) Haftanın mahyası: Sultanahmet ---------- */
+  /* ---------- 1) Haftanın mahyası: Sultanahmet ve büyük selatin camileri ----------
+     Söz, Kahramankazan'daki Osmaniye Camii'nin haftalık mahyasıyla aynıdır (ortak/mahya.js; yalnız onaylı sözler).
+     Dört minareli camilerde üst söz uzun, alt söz kısa minareler arasına asılır; iki minareli camilerde iki söz alt alta.
+     [üst minare çifti: [x, z, boy], alt minare çifti ya da null] (yapının yerel ölçüsü, gerçek m) */
+  const MAHYA_CAMI = {
+    sultanahmet: [[33, 33, 64], [33, 97, 58]],
+    suleymaniye: [[30, 30, 76], [30, 76, 56]],
+    camlica: [[40, 40, 107.1], [40, 100, 90]],
+    fatih: [[31, 31, 62], null],
+    yenicami: [[21.5, 21.5, 64], null],
+    sehzade: [[20.5, 20.5, 56], null],
+    beyazitcami: [[33.4, -8.5, 52], null],
+    yavuzselim: [[18, 18, 52], null],
+    nuruosmaniye: [[17.5, 17.5, 50], null],
+  };
   function mahyaKur(sahne) {
     const Y = window.IST_YAPILAR && IST_YAPILAR.YER, M = window.MAHYA && MAHYA.aktif && MAHYA.aktif();
-    if (!Y || !Y.sultanahmet || !M || !CAMI0 || !CAMI0.mahyaNoktalari) return;
-    const y = Y.sultanahmet;
-    const sira = [[M.ust, 33, 64], [M.alt, 97, 58]];   // [söz, minare çiftinin z'si, minare boyu] (gerçek m)
-    const P = [], H = [];
-    for (const [metin, lz, mh] of sira) {
-      if (!metin) continue;
-      const { N, gen } = CAMI0.mahyaNoktalari(String(metin).normalize('NFC'));
-      const L = 66 - 10, dx = Math.min(L / gen, 0.9), dy = dx, x0 = -gen * dx / 2, ust = mh - 6;
-      for (const [c, r] of N) P.push(...donustur(y, x0 + c * dx, ust - r * dy, lz));
-      for (let i = 0; i <= 30; i++) { const t = i / 30, lx = -33 + 66 * t; H.push(...donustur(y, lx, ust + 1.2 - 2.5 * (1 - Math.pow(2 * t - 1, 2)), lz)); }
-    }
-    if (!P.length) return;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    if (!Y || !M || !CAMI0 || !CAMI0.mahyaNoktalari) return;
     const doku = CAMI0.ampulDokusu ? CAMI0.ampulDokusu() : null;
-    const boy = 0.9 * y.olcek * 1.4;
-    const ampul = new THREE.Points(g, new THREE.PointsMaterial({ map: doku, size: boy, sizeAttenuation: true, transparent: true, depthWrite: false, color: '#fff6dc', fog: false }));
-    const hale = new THREE.Points(g, new THREE.PointsMaterial({ map: doku, size: boy * 2.4, sizeAttenuation: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffc46a', fog: false }));
-    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(H, 3));
-    const halat = new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ color: '#3a332c', transparent: true, opacity: 0.5 }));
-    for (const o of [ampul, hale, halat]) { o.visible = false; sahne.add(o); if (I.ctx && I.ctx.GECE) I.ctx.GECE.nesne.push(o); }
+    const harf = (m) => m ? CAMI0.mahyaNoktalari(String(m).normalize('NFC')) : null;
+    const UST = harf(M.ust), ALT = harf(M.alt);
+    for (const id in MAHYA_CAMI) {
+      const y = Y[id]; if (!y || y.x == null) continue;
+      const [ust, alt] = MAHYA_CAMI[id];
+      // asılacak satırlar: [noktalar, minare çifti, satırın üst yüksekliği]
+      const satir = alt ? [[UST, ust, 0], [ALT, alt, 0]] : [[UST, ust, 0], [ALT, ust, 1]];
+      const enUzun = Math.max(UST ? UST.gen : 1, ALT ? ALT.gen : 1);
+      const P = [], H = [];
+      let dxMin = 0.9;
+      for (const [T, [mx, mz, mh], sira] of satir) {
+        if (!T) continue;
+        const L = 2 * mx - 10, dx = Math.min(L / (alt ? T.gen : enUzun), 0.9), ustY = mh * 0.9 - sira * 9 * dx, x0 = -T.gen * dx / 2;
+        dxMin = Math.min(dxMin, dx);
+        for (const [c, r] of T.N) P.push(...donustur(y, x0 + c * dx, ustY - r * dx, mz));
+        if (!sira) for (let i = 0; i <= 30; i++) { const t = i / 30, lx = -mx + 2 * mx * t; H.push(...donustur(y, lx, ustY + 1.2 - 2.5 * (1 - Math.pow(2 * t - 1, 2)), mz)); }
+      }
+      if (!P.length) continue;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      const boy = Math.min(1.26, 3 * dxMin) * y.olcek;   // ampuller harf aralığına göre: küçük camide küçük ampul
+      const ampul = new THREE.Points(g, new THREE.PointsMaterial({ map: doku, size: boy, sizeAttenuation: true, transparent: true, depthWrite: false, color: '#fff6dc', fog: false }));
+      const hale = new THREE.Points(g, new THREE.PointsMaterial({ map: doku, size: boy * 2.4, sizeAttenuation: true, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffc46a', fog: false }));
+      const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(H, 3));
+      const halat = new THREE.LineSegments(hg, new THREE.LineBasicMaterial({ color: '#3a332c', transparent: true, opacity: 0.5 }));
+      for (const o of [ampul, hale, halat]) { o.visible = false; sahne.add(o); if (I.ctx && I.ctx.GECE) I.ctx.GECE.nesne.push(o); }
+    }
   }
 
   /* ---------- 2) Kız Kulesi feneri ---------- */
