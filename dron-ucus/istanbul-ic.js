@@ -137,6 +137,22 @@
         pencere(g, X(B * 0.58), Yp(H - 1.5), X(B * 0.3), Hp(H - 1.5 - 13.5), true, false);
         return;
       }
+      if (stil === 'pembe') {   // Ortaköy: kırmızı ve beyaz damarlı pembe taş taklidi sıva; bölme başına iki sıra büyük yuvarlak kemerli pencere (TDV)
+        g.fillStyle = '#e6c3b8'; g.fillRect(0, 0, cw, ch);
+        for (let k = 0; k < cw * ch / 900; k++) {
+          const beyaz = rnd() < 0.45; g.strokeStyle = beyaz ? `rgba(255,248,240,${0.35 + rnd() * 0.3})` : `rgba(160,52,52,${0.18 + rnd() * 0.22})`; g.lineWidth = 0.5 + rnd() * 1.4;
+          let px = rnd() * cw, py = rnd() * ch; g.beginPath(); g.moveTo(px, py);
+          for (let q = 0; q < 3; q++) { const nx = px + (rnd() - 0.3) * cw * 0.25, ny = py + (rnd() - 0.5) * cw * 0.2; g.quadraticCurveTo((px + nx) / 2 + (rnd() - 0.5) * 10, (py + ny) / 2, nx, ny); px = nx; py = ny; }
+          g.stroke();
+        }
+        g.fillStyle = '#f4ede2';
+        g.fillRect(0, 0, X(0.35), ch); g.fillRect(cw - X(0.35), 0, X(0.35), ch);   // bölmeler arası beyaz pilastr
+        g.fillRect(0, Yp(H * 0.47), cw, Hp(0.5)); g.fillRect(0, Yp(H - 0.2), cw, Hp(0.8)); g.fillRect(0, Yp(1.1), cw, Hp(1.1));   // kat silmesi, saçak, süpürgelik
+        g.fillStyle = '#c9a548'; g.fillRect(0, Yp(H * 0.47 + 0.55), cw, Hp(0.08)); g.fillRect(0, Yp(H - 1.05), cw, Hp(0.08));
+        pencere(g, X(B * 0.26), Yp(H * 0.44), X(B * 0.48), Hp(H * 0.44 - 1.8), true, false);
+        pencere(g, X(B * 0.27), Yp(H - 1.4), X(B * 0.46), Hp(H - 1.4 - H * 0.53), true, false);
+        return;
+      }
       if (stil === 'saray') {   // pembe-krem mermer, altın yaldızlı pilastrlar, perdeli yüksek pencereler
         g.fillStyle = '#f0e2d2'; g.fillRect(0, 0, cw, ch);
         mermer(g, X(0.2), Yp(H * 0.42), X(B - 0.4), Hp(H * 0.42 - 1.2), '#ead3c4');
@@ -449,8 +465,8 @@
     nusretiye: klasikTarif({ ad: 'Nusretiye Camii', W: 26, h: 22, R: 10, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 28, minber: 4.2, mahfil: [-8, -2], avize: [7, 4.4],
       kubbe: { zemin: '#f4efe4', rib: '#b08a3a', merkez: '#3a5670', altin: '#d0ab4e', koyu: '#4a3a2a' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
     // Ortaköy: kare harim tek kubbe; geniş ve yüksek pencereler, içerisi deniz ışığıyla aydınlık
-    ortakoy: klasikTarif({ ad: 'Ortaköy Camii', W: 20, h: 16, R: 7, kapi: [4, 6], yan: [2.6, 4.2], pencere: 20, minber: 3.6, mahfil: [-6.8, -5.6], avize: [5, 4],
-      kubbe: { zemin: '#f2eee6', rib: '#9a8a5a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    ortakoy: klasikTarif({ ad: 'Ortaköy Camii', W: 20, h: 16, R: 9, kapi: [4, 6], yan: [2.6, 4.2], pencere: 20, minber: 3.6, mahfil: [-6.8, -5.6], avize: [5, 4],
+      kubbe: { zemin: '#f2eee6', rib: '#b08a3a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a' }, ek: { stil: 'pembe', kible: 'pembe', B: 6.07, hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
     // Mihrimah Sultan, Üsküdar: kubbe kıble ve iki yanda yarım kubbelerle genişler; dört ayak
     mihrimah: klasikTarif({ ad: 'Mihrimah Sultan Camii (Üsküdar)', W: 24, h: 15, R: 6, yarim: 3, filR: 1.6, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 20, minber: 4.2, mahfil: [-8, -2], avize: [5.5, 4],
       kubbe: { zemin: '#f2ebdd', rib: '#9a2c24', merkez: '#26405f', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
@@ -1280,7 +1296,7 @@
       benzetme: 'Osmanlı mimarisi burada Avrupa\'nın barok süslemesiyle buluşur: eski bir dilin yeni kelimeler öğrenmesi gibi.',
       soru: 'Nusretiye Camii\'nin mimarı kim?', siklar: ['Krikor Balyan', 'Mimar Sinan', 'Sedefkâr Mehmed Ağa'], dogru: 0 },
     ortakoy: { ad: 'Ortaköy Camii (iç)', yil: '1854–1856',
-      metin: 'Sultan Abdülmecid yaptırdı, mimarı Nigoğos Balyan. Kare harimi tek kubbe örter. Mihrap ve minber mermerdir. İçerideki levhaların bir kısmını hattat olan Sultan Abdülmecid kendisi yazmıştır.',
+      metin: 'Sultan Abdülmecid yaptırdı, mimarı Nigoğos Balyan. Kare harimi tek kubbe örter. Duvarlar kırmızı ve beyaz damarlı pembe taş taklidi sıvayla kaplı. Mermer mihrap Empire üslubunda, mermer minber pembe taşlarla süslü. Duvardaki dört halife (çehâryâr) levhalarını ve minberin üstündeki kelime-i tevhidi Sultan Abdülmecid, diğer levhaları Ali Haydar Bey yazdı.',
       benzetme: 'Geniş ve yüksek pencereleri yüzünden içerisi bir fener gibidir: Boğaz\'ın ışığı duvarlarda dolaşır.',
       soru: 'Ortaköy Camii\'ndeki bazı hat levhalarını kim yazdı?', siklar: ['Sultan Abdülmecid', 'Mimar Sinan', 'Fatih Sultan Mehmed'], dogru: 0 },
     mihrimah: { ad: 'Mihrimah Sultan Camii, Üsküdar (iç)', yil: '1548',
