@@ -305,7 +305,7 @@
       Yd.alan(b, x0, x1, zc - 0.45, zc + 0.45, 0, 2.6, 'ayakkabilik');
     }
     // ayakkabılık tabelası ve vakit panosu (narteksin iç duvarında, iç kapının iki yanı)
-    const at = yazili(512, 96, (c, w, h) => { c.fillStyle = '#f2ede2'; c.fillRect(0, 0, w, h); c.fillStyle = '#5a3c26'; c.font = 'bold 36px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Lütfen ayakkabılarınızı çıkarınız', w / 2, h / 2); });
+    const at = yazili(512, 96, (c, w, h) => { c.fillStyle = '#f2ede2'; c.fillRect(0, 0, w, h); c.fillStyle = '#5a3c26'; c.textAlign = 'center'; c.textBaseline = 'middle'; const y = 'Lütfen ayakkabılarınızı çıkarınız'; let f = 36; do { c.font = 'bold ' + f + 'px sans-serif'; } while (c.measureText(y).width > w - 36 && --f > 16); c.fillText(y, w / 2, h / 2); });
     for (const q of C.ayakTabela) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), basic({ map: at, side: THREE.FrontSide })); p.position.set(q.x, q.y, q.z); p.rotation.y = q.ry; g.add(p); }
     const pc = document.createElement('canvas'); pc.width = 512; pc.height = 256;
     const ptx = new THREE.CanvasTexture(pc); ptx.encoding = THREE.sRGBEncoding; G.pano = { c: pc, tx: ptx };
