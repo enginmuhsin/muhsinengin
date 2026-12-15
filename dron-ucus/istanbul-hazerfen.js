@@ -169,7 +169,7 @@
   H.her = function (dt, p) {
     if (!adam && I() && I().P) { yerKur(); gorselKur(); }
     if (H.aktif) { H.sor = false; return; }
-    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz);
+    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.LAGARI && LAGARI.aktif);
     const kart = $('hzKart'); if (!kart) return;
     const sor = bos && yakinMi(p) && kart.hidden && !(window.IST_DONEM && IST_DONEM.kartAcik());   // yıl kartı açıkken soru çıkmasın
     if (sor !== H.sor) { H.sor = sor; $('hzSor').hidden = !sor; }
@@ -190,6 +190,7 @@
   };
   H.baslat = function () {
     if (typeof uc === 'undefined' || !uc || durum !== 'ucus') return;
+    if (window.LAGARI && LAGARI.aktif) return;
     yerKur(); gorselKur();
     $('hzKart').hidden = true; $('hzSonuc').hidden = true; $('hzSor').hidden = true; $('hzHud').hidden = false;
     // balkonun Doğancılar'a bakan kenarından atlar
