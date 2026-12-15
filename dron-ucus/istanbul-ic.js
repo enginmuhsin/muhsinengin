@@ -589,6 +589,7 @@
         kb.scale.y = od.oran; kb.position.set(mx, H + od.kasnak, 0); g.add(kb);
         // kubbe içi çarpışma: daralan halkalar, tepede kapak
         const y0 = H + od.kasnak, Rh = od.R * od.oran;
+        halka(b, mx, 0, od.R * 0.96, H, y0 + Rh * 0.22, 'kubbe');   // dış etek: kubbenin kenarına konan dron gömülmesin
         halka(b, mx, 0, od.R * 0.8, H, y0 + Rh * 0.45, 'kubbe');
         halka(b, mx, 0, od.R * 0.56, y0 + Rh * 0.4, y0 + Rh * 0.74, 'kubbe');
         alan(b, mx - od.R * 0.6, mx + od.R * 0.6, -od.R * 0.6, od.R * 0.6, y0 + Rh * 0.72, y0 + Rh + 2, 'kubbe', (lx, lz) => Math.hypot(lx - mx, lz) > od.R * 0.64);

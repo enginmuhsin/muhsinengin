@@ -782,6 +782,54 @@
     _inisM = new THREE.MeshStandardMaterial(tex ? { map: tex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 } : { color: '#ffd23f', roughness: 0.8 });
     return _inisM;
   }
+  // İçine girilen yapılar (istanbul-ic.js): bunların kutuları iç mekânla birlikte yönetilir, otomatik kutu eklenmez.
+  const IC_LI = new Set(['beyazit', 'camlicakule', 'camlica', 'dolmabahce', 'galata', 'suleymaniye', 'sultanahmet', 'ayasofya', 'yenicami', 'ortakoy']);
+  // Görünen her parçanın üstüne çarpışma kutusu: kati listesine girmemiş kuleler, köşkler, rıhtımlar, surlar.
+  // Kullanıcı (15 Ara): "Beylerbeyi Sarayı'na girdim, yine çatıya ve zemine gömülme vardı ... başka binalarda varsa onu da hallet."
+  const BILINEN = new Set(['BoxGeometry', 'BoxBufferGeometry', 'CylinderGeometry', 'CylinderBufferGeometry', 'ConeGeometry', 'ConeBufferGeometry', 'SphereGeometry', 'SphereBufferGeometry']);
+  const _rc = new THREE.Raycaster(), _yon = new THREE.Vector3(0, -1, 0), _bas = new THREE.Vector3(), _hit = [], _k = new THREE.Vector3();
+  function yuzeyKutu(o, bb, ad, KUTULAR) {   // parçanın üst yüzeyini hücre hücre aşağı ışınla ölçer, her hücreye o yükseklikte kutu koyar
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < 8; i++) { _k.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(o.matrixWorld); x0 = Math.min(x0, _k.x); x1 = Math.max(x1, _k.x); y0 = Math.min(y0, _k.y); y1 = Math.max(y1, _k.y); z0 = Math.min(z0, _k.z); z1 = Math.max(z1, _k.z); }
+    const W = x1 - x0, D = z1 - z0; if (y1 - y0 < 0.12 || W * D < 0.1) return;
+    const cs = Math.max(0.6, Math.sqrt(W * D / 48)), nx = Math.max(1, Math.ceil(W / cs)), nz = Math.max(1, Math.ceil(D / cs)), ax = W / nx, az = D / nz;
+    _rc.far = y1 - y0 + 2;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      let ust = -1e9;
+      for (const [fx, fz] of [[0.5, 0.5], [0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]]) {
+        _bas.set(x0 + ax * (i + fx), y1 + 1, z0 + az * (j + fz)); _rc.set(_bas, _yon); _hit.length = 0; o.raycast(_rc, _hit);
+        for (const h of _hit) if (h.point.y > ust) ust = h.point.y;
+      }
+      if (ust > y0 + 0.08) KUTULAR.push({ x0: x0 + ax * i, x1: x0 + ax * (i + 1), z0: z0 + az * j, z1: z0 + az * (j + 1), y0, ust, ad });
+    }
+  }
+  function otoKutu(dis, id, ad, KUTULAR) {
+    const ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), m = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+    const bas = KUTULAR.length;
+    dis.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry || o.visible === false) return;
+      const geo = o.geometry; if (!geo.boundingBox) geo.computeBoundingBox();
+      const bb = geo.boundingBox; if (!isFinite(bb.min.x)) return;
+      o.matrixWorld.extractBasis(ex, ey, ez);
+      const sx = ex.length(), sy = ey.length(), sz = ez.length();
+      if (sx < 1e-6 || sy < 1e-6 || sz < 1e-6) return;
+      const t = geo.type, P = geo.parameters || {};
+      if (Math.abs(ey.y) / sy < 0.98 || !BILINEN.has(t)) { yuzeyKutu(o, bb, ad, KUTULAR); return; }   // eğik ya da serbest biçimli parça: yüzeyi ışınla ölç
+      const w = (bb.max.x - bb.min.x) * sx, d = (bb.max.z - bb.min.z) * sz;
+      a.set(0, bb.min.y, 0).applyMatrix4(o.matrixWorld); b.set(0, bb.max.y, 0).applyMatrix4(o.matrixWorld);
+      const y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+      if (Math.max(w, d) < 0.3 || Math.min(w, d) < 0.1 || y1 - y0 < 0.12 || w * d < 0.06) return;   // alem, direk, ince süs
+      m.set((bb.min.x + bb.max.x) / 2, 0, (bb.min.z + bb.max.z) / 2).applyMatrix4(o.matrixWorld);
+      const th = Math.atan2(-ex.z, ex.x);
+      const sivri = t === 'ConeGeometry' || (t === 'CylinderGeometry' && P.radiusTop < P.radiusBottom * 0.5);
+      const kubbe = t === 'SphereGeometry';
+      if (sivri || kubbe) {   // eğik yüzey: basamaklı kutular (dron eğimin üstünde, içine gömülmeden durur)
+        const BAS = sivri ? [[1, 0.06], [0.8, 0.28], [0.55, 0.52], [0.3, 0.76]] : [[1, 0.3], [0.92, 0.45], [0.71, 0.7], [0.44, 0.9]];
+        for (const [k, f] of BAS) I.donukKutuTam(KUTULAR, m.x, m.z, w * k * (kubbe ? 1 : 0.85), d * k * (kubbe ? 1 : 0.85), th, y0, y0 + (y1 - y0) * f, ad);
+      } else I.donukKutuTam(KUTULAR, m.x, m.z, w, d, th, y0, y1, ad);
+    });
+    for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].yapi = id; KUTULAR[j].oto = true; }
+  }
   function kopruKur(sahne, KUTULAR, id, K) {
     I.KOPRU_DIKEY = KOPRU_DIKEY; I.INIS_K = INIS_K;
     const A = I.P(...K.a), B = I.P(...K.b);
@@ -900,7 +948,8 @@
       SOV.push({ id, pts, renk, u: Float32Array.from(U), h: Float32Array.from(Hh), k: Uint8Array.from(K2) });
     }
     // tabla çarpışması: eksen boyunca küçük kutular (üstüne inilebilir)
-    for (let t = t0 + gen / 2; t < t1; t += gen * 0.8) KUTULAR.push(kutuNokta(nok(t, 0, 0), gen * 0.5, hT - 0.9, hT + 0.06, 'kopru'));
+    // dört sıra küçük kare: tablanın kenarına inen dron da tablanın üstünde durur (eski tek sıra kenarlarda boşluk bırakıyordu)
+    { const hc = gen / 8 * (Math.abs(ux) + Math.abs(uz)); for (let t = t0 + gen / 8; t < t1; t += gen / 4) for (const o of [-3, -1, 1, 3]) KUTULAR.push(kutuNokta(nok(t, o * gen / 8, 0), hc, hT - 0.9, hT + 0.06, 'kopru')); }
     // araç trafiği için şeritler: tabla üstü, sağdan akış
     I.YOLLAR = I.YOLLAR || [];
     const serit = (o, yon) => { const pts = []; for (let t = t0; t <= t1; t += 6) pts.push([A[0] + ux * t + nx * o, hT + 0.06, A[1] + uz * t + nz * o]); return yon > 0 ? pts : pts.reverse(); };
@@ -1328,6 +1377,7 @@
       if (kapilar) { const c = Math.cos(y.aci), sn = Math.sin(y.aci); I.CAMI_KAPI = I.CAMI_KAPI || []; for (const k of kapilar) I.CAMI_KAPI.push({ id, tur: k.tur, x: y.x + (k.lx * c + k.lz * sn) * s, z: y.z + (-k.lx * sn + k.lz * c) * s, y: y.taban, yaw: k.yaw + y.aci }); }
       dis.updateMatrixWorld(true);
       if (window.IST_GECE) { const _v = new THREE.Vector3(); dis.traverse((o) => { if (o.userData.serefe) { const rr = o.userData.serefe * s; for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; _v.set(Math.cos(a) * o.userData.serefe, 0, Math.sin(a) * o.userData.serefe); o.localToWorld(_v); IST_GECE.ekle('serefe', _v.x, _v.y, _v.z, k % 2 ? '#fff6e0' : '#ffffff'); } } }); }
+      if (!IC_LI.has(id) && AD[id] !== 'cami') try { otoKutu(dis, id, AD[id], KUTULAR); } catch (e) { console.warn('oto kutu', id, e); }
       const b = I.birlestir(dis); sahne.add(b);
       if (bayrak) I.bayrak = b.children.find((c) => c.material === bayrak.material);
       let yuk = 0;
@@ -1335,7 +1385,7 @@
         const c = Math.cos(y.aci), sn = Math.sin(y.aci);
         const wx = y.x + (lx * c + lz * sn) * s, wz = y.z + (-lx * sn + lz * c) * s;
         const bas = KUTULAR.length;
-        I.donukKutu(KUTULAR, wx, wz, w * s, d * s, y.aci, y.taban, y.taban + h * s, AD[id]);
+        I.donukKutuTam(KUTULAR, wx, wz, w * s, d * s, y.aci, y.taban, y.taban + h * s, AD[id]);
         for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].yapi = id; KUTULAR[j].kati = kati.indexOf(kati.find((q) => q[0] === w && q[1] === h && q[2] === d && q[3] === lx && q[4] === lz)); }   // iç mekân bu kutuları kaldırabilsin
         yuk = Math.max(yuk, h * s);
       }
