@@ -103,7 +103,7 @@
     kara.forEach((y, i) => { const t = top.get(kok(i)); y.taban = t[0] / t[1]; });
     for (const [id, y] of Object.entries(YER)) {
       if (y.su || y.x == null) continue;
-      const r = Math.max(y.r, 10); I.duzle(y.x, y.z, r, r * 1.6 + 8, y.taban); I.bosBirak(y.x, y.z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([y.x, y.z, y.r * 1.25 + 3, id]);
+      const r = Math.max(y.r, 10); I.duzle(y.x, y.z, r, r * 1.6 + 8, y.taban); y.bosQ = I.bosBirak(y.x, y.z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([y.x, y.z, y.r * 1.25 + 3, id]);
     }
     for (const [id, k] of Object.entries(KOPRU)) {
       const A = I.P(...k.a), B = I.P(...k.b);
@@ -1366,6 +1366,39 @@
   const KURUCU = { camlica, camlicakule, ayasofya, sultanahmet, topkapi, suleymaniye, yenicami, galata, kizkulesi, dolmabahce, ciragan, ortakoy, beylerbeyi, kuleli, rumelihisari, anadoluhisari, haydarpasa,
     hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, sehzade, beyazitcami, nuruosmaniye, laleli, mihrimah, semsipasa, yenivalide, atikvalide, cinili, nusretiye, kilicalipasa, kucukayasofya, mihrimahedirnekapi, rustempasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
   const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', mihrimah: 'cami', semsipasa: 'cami', yenivalide: 'cami', atikvalide: 'cami', cinili: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', kucukayasofya: 'cami', mihrimahedirnekapi: 'cami', rustempasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
+  /* Caminin çevresi (kullanıcı, 15 Ara 2026: "Yaptığın saray ve camilerin çevresini ve onlara ulaşan yolları da düzenle ve varsa
+     eksikleri tamamla"). Eskiden her caminin çevresinde 300–400 m'lik bir daire boşaltılıyordu: evler de ağaçlar da kalkıyor,
+     caminin etrafı çıplak toprak kalıyordu. Şimdi yalnız yapının kendi ayak izi (avlu, minareler, medreseler dahil) ile çevresinde
+     bir bahçe şeridi boş kalır: önünde (avlu kapısı, yerel +z) taş döşeli bir meydan ve oradan en yakın sokağa uzanan bir yaya
+     yolu. Mahalle evleri bu bahçenin kıyısına kadar geri gelir; bahçe çimenle boyanır, ağaçlanır (istanbul-osm.js). */
+  // maket m: bahçe şeridi ve kapı önü meydanı. Saraylar (Dolmabahçe'nin arkasında 780 m'lik boşluk vardı) daha geniş bahçeli.
+  const CEVRE = { cami: [3.5, 6], saray: [5, 8] };
+  Y.cevreli = (id) => { const y = YER[id]; return !!(y && (AD[id] === 'cami' || AD[id] === 'saray') && y.bosQ && y.x != null && I && I.bolgede && I.bolgede(y.x, y.z) && I.bosDortgen); };
+  const _kutu = new THREE.Box3();
+  function camiCevresi(id, y, g, s) {
+    const [CEVRE_PAY, CEVRE_ON] = CEVRE[AD[id]];
+    _kutu.setFromObject(g);   // ölçeksiz, dönmemiş: gerçek metre, yerel eksen
+    if (_kutu.isEmpty()) return;
+    const c = Math.cos(y.aci), sn = Math.sin(y.aci), dunya = (lx, lz) => [y.x + (lx * c + lz * sn) * s, y.z + (-lx * sn + lz * c) * s];
+    const mx = (_kutu.min.x + _kutu.max.x) / 2, mz = (_kutu.min.z + _kutu.max.z) / 2;
+    const hx = (_kutu.max.x - _kutu.min.x) / 2 * s, hz = (_kutu.max.z - _kutu.min.z) / 2 * s;
+    // bahçe: ayak izi + şerit; önde meydan (merkez öne kayar)
+    const [cx, cz] = dunya(mx, mz), on = dunya(mx, _kutu.max.z + CEVRE_ON / 2 / s);
+    const bahce = { x: cx, z: cz, hx: hx + CEVRE_PAY, hz: hz + CEVRE_PAY };
+    const meydan = { x: on[0], z: on[1], hx: Math.min(hx, 12), hz: CEVRE_ON / 2 + 0.5 };
+    const eski = y.bosQ.slice(); y.bosQ[2] = 0;   // eski daire kalkar
+    I.bosDortgen(bahce.x, bahce.z, c, sn, bahce.hx, bahce.hz); I.bosDortgen(meydan.x, meydan.z, c, sn, meydan.hx, meydan.hz);
+    const [ax, az] = dunya(mx, _kutu.max.z + CEVRE_ON / s);   // meydanın dış kenarı: yaya yolu buradan sokağa
+    const E = { id, tur: AD[id], c, sn, eski, ayak: { x: cx, z: cz, hx, hz }, bahce, meydan, ucu: [ax, az], yol: null };
+    const Y2 = window.IST_OSM && IST_OSM.yakinSokak && IST_OSM.yakinSokak(ax, az, 14);
+    if (Y2 && Y2.d > 0.8) {
+      const L = Y2.d, ux = (Y2.x - ax) / L, uz = (Y2.z - az) / L;
+      E.yol = [ax, az, Y2.x, Y2.z];
+      // yaya yolunun iki yanında ev dikilmesin
+      I.bosDortgen((ax + Y2.x) / 2, (az + Y2.z) / 2, uz, ux, 0.9, L / 2 + 0.5);
+    }
+    (I.CAMI_CEVRE = I.CAMI_CEVRE || []).push(E);
+  }
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
     // gece: tarihi yapılar projektörle aydınlatılır (sıcak sarı); pencereler karanlık kalsın diye dokulu yüzlerde ışık dokusu = cephe dokusu
@@ -1375,6 +1408,7 @@
     for (const [id, y] of Object.entries(YER)) {
       const yapi = KURUCU[id](), { g, kati, bayrak } = yapi;
       const s = y.olcek;
+      if (Y.cevreli(id)) camiCevresi(id, y, g, s);
       let kapilar = null;
       if (AD[id] === 'cami' && id !== 'camlica') try { kapilar = camiKapilari(g, kati, s, id, yapi); } catch (e) { console.warn('cami kapıları', id, e); }
       const dis = new THREE.Group(); dis.add(g); g.scale.setScalar(s); dis.position.set(y.x, y.taban, y.z); dis.rotation.y = y.aci;
@@ -1395,6 +1429,7 @@
       }
       I.YER[id].yuk = y.taban + Math.max(yuk, 8);
     }
+    if (I.CAMI_CEVRE && window.IST_OSM && IST_OSM.camiCevresiBoya) try { IST_OSM.camiCevresiBoya(I, I.CAMI_CEVRE); } catch (e) { console.warn('cami çevresi', e); }
     for (const [id, K] of Object.entries(KOPRU)) kopruKur(sahne, KUTULAR, id, K);
     galataKoprusu(sahne, KUTULAR);
     bozdogan(sahne, KUTULAR);
