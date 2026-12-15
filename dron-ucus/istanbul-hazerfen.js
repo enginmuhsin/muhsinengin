@@ -171,7 +171,7 @@
     if (H.aktif) { H.sor = false; return; }
     const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz);
     const kart = $('hzKart'); if (!kart) return;
-    const sor = bos && yakinMi(p) && kart.hidden;
+    const sor = bos && yakinMi(p) && kart.hidden && !(window.IST_DONEM && IST_DONEM.kartAcik());   // yıl kartı açıkken soru çıkmasın
     if (sor !== H.sor) { H.sor = sor; $('hzSor').hidden = !sor; }
   };
   H.kartAc = function () {
@@ -179,6 +179,15 @@
     $('hzSor').hidden = true; $('hzKart').hidden = false; H.sor = false;
   };
   H.kartKapat = function () { $('hzKart').hidden = true; };
+  // zaman yolculuğu: bugünkü haritadan Hazerfen'in yaşadığı 1632 İstanbul'una geç (sayfa o yılın haritasıyla yeniden açılır)
+  const DONEM = () => !!(window.IST_DONEM && IST_DONEM.yil);
+  H.isinlan = function () { if (window.IST_DONEM) IST_DONEM.git(1632, 'hazerfen'); else H.baslat(); };
+  // dronu Galata Kulesi balkonuna koy (zaman geçişinden sonra uçuş buradan başlar)
+  H.balkonaKoy = function (msg) {
+    if (typeof dronuKoy !== 'function') return;
+    yerKur();
+    dronuKoy(GX + ux * 1.55, BALKON + (typeof fz !== 'undefined' && fz ? fz.ayak : 0.05) + 0.03, GZ + uz * 1.55, Math.atan2(-ux, -uz), msg || '');
+  };
   H.baslat = function () {
     if (typeof uc === 'undefined' || !uc || durum !== 'ucus') return;
     yerKur(); gorselKur();
@@ -312,7 +321,7 @@
 
   H.dugmeA = function () {   // oyun kolu A / tuş H: soruyu aç → atla → tekrar uç
     if (H.aktif) { if (faz === 'bitti') { H.baslat(); return true; } return true; }
-    if (!$('hzKart').hidden) { H.baslat(); return true; }
+    if (!$('hzKart').hidden) { if (DONEM()) H.baslat(); else H.isinlan(); return true; }
     if (H.sor) { H.kartAc(); return true; }
     return false;
   };
@@ -328,6 +337,8 @@
 #hzKart h3,#hzSonuc h3{margin:0 0 6px;font-size:19px}
 #hzKart p,#hzSonuc p{margin:0 0 9px}
 #hzKart .hz-benz{color:#f2d58e}
+#hzKart .hz-donem{color:#e9cf9a;border-left:2px solid #c9963f;padding-left:8px}
+#hzKart [hidden],#hzSonuc button[hidden]{display:none}
 #hzKart .hz-kaynak,#hzSonuc .hz-kaynak{font-size:12.5px;opacity:.7}
 #hzKart ul{margin:0 0 10px;padding-left:18px}
 .hz-dugmeler{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
@@ -356,12 +367,20 @@ body.hazerfen #gazG,body.hazerfen #kolSol,body.hazerfen #kolTasi,body.hazerfen #
 <li>Altın şeritler lodos koridorunu gösterir; içinde kalırsan rüzgâr seni taşır. Lodos seni kuzeye de iter, karşıdan karşıya kürek çeker gibi biraz sağa tut.</li>
 </ul>
 <p class="hz-kaynak">${KAYNAK}</p>
-<div class="hz-dugmeler"><button type="button" id="hzAtla">Kanatları tak ve atla</button><button type="button" class="ikinci" id="hzVazgec">Vazgeç</button></div>
+<p class="hz-donem" id="hzDonemYazi">İstersen Hezarfen'in yaşadığı 1632 İstanbul'una ışınlanırsın: köprüsüz Boğaz, ahşap evler, kayıklar. Uçuştan sonra "Bugüne dön" ile geri gelirsin.</p>
+<div class="hz-dugmeler"><button type="button" id="hzIsin">1632'ye ışınlan ve atla</button><button type="button" class="ikinci" id="hzAtla">Burada atla</button><button type="button" class="ikinci" id="hzVazgec">Vazgeç</button></div>
 </div>`);
     yap(`<div id="hzHud" hidden><div><small>Doğancılar'a</small><span id="hzKalan">–</span></div><div><small>Yükseklik</small><span id="hzYuk">–</span></div><div><small>Hız</small><div class="hz-cubuk"><i id="hzHiz"></i></div></div><div><small>Lodos</small><div class="hz-cubuk"><i id="hzLodos"></i></div></div><div id="hzIpucu"></div></div>`);
-    yap(`<div id="hzSonuc" hidden role="dialog" aria-labelledby="hzSonBas"><h3 id="hzSonBas"></h3><p id="hzSonMetin"></p><p class="hz-kaynak" id="hzSonKaynak"></p><div class="hz-dugmeler"><button type="button" id="hzTekrar">Tekrar uç</button><button type="button" class="ikinci" id="hzDrona">Drona dön</button></div></div>`);
+    yap(`<div id="hzSonuc" hidden role="dialog" aria-labelledby="hzSonBas"><h3 id="hzSonBas"></h3><p id="hzSonMetin"></p><p class="hz-kaynak" id="hzSonKaynak"></p><div class="hz-dugmeler"><button type="button" id="hzTekrar">Tekrar uç</button><button type="button" class="ikinci" id="hzDrona">Drona dön</button><button type="button" class="ikinci" id="hzBugun" hidden>Bugüne dön</button></div></div>`);
     $('hzSorEvet').addEventListener('click', () => H.kartAc());
     $('hzAtla').addEventListener('click', () => H.baslat());
+    $('hzIsin').addEventListener('click', () => H.isinlan());
+    $('hzBugun').addEventListener('click', () => { if (window.IST_DONEM) IST_DONEM.git(0, 'galata'); });
+    if (DONEM()) {   // 1632'deyiz: ışınlanma yok, atlama ana düğme; sonuçta bugüne dönüş
+      $('hzIsin').hidden = true; $('hzDonemYazi').hidden = true;
+      $('hzAtla').classList.remove('ikinci'); $('hzAtla').textContent = 'Kanatları tak ve atla';
+      $('hzBugun').hidden = false;
+    }
     $('hzVazgec').addEventListener('click', () => H.kartKapat());
     $('hzTekrar').addEventListener('click', () => H.baslat());
     $('hzDrona').addEventListener('click', () => H.bitir());

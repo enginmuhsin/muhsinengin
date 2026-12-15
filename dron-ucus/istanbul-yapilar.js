@@ -68,6 +68,8 @@
 
   Y.yerAyir = function (I_) {
     I = I_;
+    // zaman yolculuğu: o yıl henüz yapılmamış simge yapılar kurulmaz (istanbul-donem.js); yerleri boş kalır, x tanımsız
+    if (I.DONEM) { for (const id of Object.keys(YER)) if (!I.varMi(id)) delete YER[id]; for (const id of Object.keys(KOPRU)) if (!I.varMi(id)) delete KOPRU[id]; }
     for (const [id, y] of Object.entries(YER)) {
       // buyut: cami ve sarayları bütün olarak büyütür (yükseklik, ayak izi, iç mekân birlikte; dikey germe kubbeyi yumurtaya çevirirdi).
       // Kullanıcı (15 Ara 2026): "uzun binaları, camileri ve sarayları daha yüksek" yap. Payları /tmp/ttest/acik2.cjs ölçtü: Ayasofya
@@ -1431,9 +1433,9 @@
     }
     if (I.CAMI_CEVRE && window.IST_OSM && IST_OSM.camiCevresiBoya) try { IST_OSM.camiCevresiBoya(I, I.CAMI_CEVRE); } catch (e) { console.warn('cami çevresi', e); }
     for (const [id, K] of Object.entries(KOPRU)) kopruKur(sahne, KUTULAR, id, K);
-    galataKoprusu(sahne, KUTULAR);
+    if (I.varMi('galataKoprusu')) galataKoprusu(sahne, KUTULAR);
     bozdogan(sahne, KUTULAR);
-    halicKopruleri(sahne, KUTULAR);
+    if (I.varMi('halicKopruleri')) halicKopruleri(sahne, KUTULAR);
   };
   Y.YER = YER;
   window.IST_YAPILAR = Y;

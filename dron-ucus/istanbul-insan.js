@@ -66,6 +66,10 @@
     const k = Object.assign({ y: 0, yaw: rnd() * PI * 2, v: 0, faz: rnd() * 10, tip: 'duran', kadin: rnd() < 0.48 }, o);
     k.ortu = o.ortu != null ? o.ortu : k.kadin && rnd() < 0.55; k.etek = k.kadin && (k.ortu ? rnd() < 0.75 : rnd() < 0.35);
     k.ust = k.ust || sec(RENK_UST); k.alt = sec(RENK_ALT); k.ortuR = sec(RENK_ORTU); k.ten = sec(TEN);
+    if (I && I.DONEM) {   // zaman yolculuğu: kaftan, entari, cepken renkleri; uzun giysi, kadınlar ferace ve yaşmaklı
+      if (!o.ust || !o.gorevli) k.ust = sec(['#7a2e24', '#2f4a6b', '#5e6b3a', '#8a6a45', '#a3352a', '#3e3a52', '#c9a46a', '#efe9dc']);
+      k.alt = sec(['#3b3026', '#4a3a2a', '#2f3440', '#6b4a30']); k.etek = k.kadin || rnd() < 0.7; if (k.kadin) { k.ortu = true; k.ortuR = sec(['#efe9dc', '#e8d6c0', '#2f3440', '#5e3f28']); }
+    }
     // INSAN_K: öğretmen isteği (15 Ara 2026), insanlar binaların yanında iri duruyordu; boy 0,42 → ≈0,26 maket m (1:6,7'de 1,75 m)
     k.olcek = INSAN_K * (k.kadin ? 0.93 : 1) * (0.94 + rnd() * 0.12) * (k.cocuk ? 0.72 : 1);
     KISI.push(k); return k;
@@ -266,11 +270,12 @@
     for (const [la, lo, n] of [[41.0258, 29.0153, 70], [40.9915, 29.0245, 80], [41.0475, 29.0270, 60], [41.0228, 28.9775, 60], [41.0420, 29.0060, 60]]) { const q = P(la, lo); alanKalabalik('iskele', q[0], q[1], 10, Math.round(n * K)); }
     // İstiklal Caddesi
     const BI = hatKalabalik('istiklal', ISTIKLAL, Math.round(320 * K), 1.3);
-    nostaljik(BI);
+    if (!I.DONEM) nostaljik(BI);   // 1632: tramvay yok
     // seyyar satıcılar
-    for (const [B, sayi] of [[BE, 4], [BS, 3]]) for (let i = 0; i < sayi && B.noktalar && B.noktalar.length; i++) { const q = sec(B.noktalar); satici(q[0], q[1], q[2], rnd() * PI * 2, i % 2 ? 'misir' : 'simit', B); }
-    for (let i = 0; i < 7; i++) { const s = 8 + i * 17, [x, z, yaw] = H.hatNokta(BI, s, (i % 2 ? 1 : -1) * 0.75), y = I.zemin(x, z).y; satici(x, z, y, yaw, i % 3 === 1 ? 'misir' : 'simit', BI); }
-    koprubalikcilari(); halicBalikcilari(); balikEkmek();
+    for (const [B, sayi] of [[BE, 4], [BS, 3]]) for (let i = 0; i < sayi && B.noktalar && B.noktalar.length; i++) { const q = sec(B.noktalar); satici(q[0], q[1], q[2], rnd() * PI * 2, i % 2 && !I.DONEM ? 'misir' : 'simit', B); }
+    for (let i = 0; i < 7; i++) { const s = 8 + i * 17, [x, z, yaw] = H.hatNokta(BI, s, (i % 2 ? 1 : -1) * 0.75), y = I.zemin(x, z).y; satici(x, z, y, yaw, i % 3 === 1 && !I.DONEM ? 'misir' : 'simit', BI); }
+    if (!I.DONEM) { koprubalikcilari(); balikEkmek(); }   // 1632: Galata Köprüsü ve balık-ekmek teknesi yok
+    halicBalikcilari();
     guvercinler(em[0] - 6, em[1] + 3, tam ? 140 : 60);
     // ESNAF: İstiklal'de dükkân önleri (tente, vitrin tezgâhı, kapıda esnaf), Kapalıçarşı kapılarında tezgâhlar
     const TEZ = [], TENTE = [], MAL = [], LAMBA = [];
@@ -289,7 +294,7 @@
       // dükkân önü: caddenin kenarı (İstiklal maket ölçeğinde yaklaşık 2,4 birim geniş); bina duvarına girerse içeri alınır
       let x, z, yaw; for (const g of [1.05, 0.9, 0.75]) { [x, z, yaw] = H.hatNokta(BI, sb + (yan > 0 ? 3 : 0), yan * g); if (yurunur(x, z) != null) break; }
       const y = I.zemin(x, z).y;
-      dukkan(x, z, yaw + (yan > 0 ? PI / 2 : -PI / 2), y, rnd() < 0.3 ? 'lamba' : 'vitrin');
+      dukkan(x, z, yaw + (yan > 0 ? PI / 2 : -PI / 2), y, rnd() < 0.3 && !I.DONEM ? 'lamba' : 'vitrin');
     }
     const KC = window.IST_YAPILAR && IST_YAPILAR.YER.kapalicarsi;
     if (KC) {

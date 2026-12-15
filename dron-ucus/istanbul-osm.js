@@ -26,6 +26,17 @@
 
   O.hazir = () => !!window.IST_OSM_VERI;
 
+  /* ---------- zaman yolculuğu (istanbul-donem.js): o yılın yerleşimi ----------
+     Bina, bina sırasına bağlı sabit bir sayıyla seçilir: zemin dokusundaki gölgesi, ağaç boşluğu ve kendisi aynı kararı verir. */
+  const DH = (i) => { const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+  const donemTut = (i, x, z) => !I.DONEM || DH(i) < IST_DONEM.yerlesim(I, x, z);
+  const yolTut = (y) => {
+    if (!I.DONEM) return true;
+    if (y._tut == null) { const q = y.p[y.p.length >> 1]; y._tut = y.sinif <= 2 || IST_DONEM.yerlesim(I, q[0], q[1]) > (y.sinif <= 3 ? 0.1 : 0.3); }
+    return y._tut;
+  };
+  const binaTut = (bn, bi) => { if (!I.DONEM) return true; if (bn._tut == null) { const [cx, cz] = merkez(bn.p); bn._tut = bn.tur !== 7 && donemTut(bi, cx, cz); } return bn._tut; };
+
   /* ---------- veri çözme ---------- */
   function coz() {
     if (VERI) return VERI;
@@ -139,6 +150,13 @@
       const t = rnd(); x.fillStyle = t < 0.5 ? 'rgba(90,80,65,0.07)' : 'rgba(255,250,240,0.08)';
       x.fillRect(b.x0 + rnd() * W, b.z0 + rnd() * D, 0.6 + rnd() * 2.5, 0.6 + rnd() * 2.5);
     }
+    // zaman yolculuğu: yerleşimin dışı bağ, bahçe, tarla (yamalı yeşil ve toprak)
+    if (I.DONEM) for (let z = b.z0; z < b.z1; z += 3) for (let xx = b.x0; xx < b.x1; xx += 3) {
+      const k = 1 - IST_DONEM.yerlesim(I, xx + 1.5, z + 1.5); if (k <= 0.05) continue;
+      const t = DH(Math.floor(xx / 9) * 7919 + Math.floor(z / 7));
+      x.fillStyle = t < 0.55 ? `rgba(118,150,80,${0.85 * k})` : t < 0.8 ? `rgba(150,160,92,${0.85 * k})` : `rgba(160,130,90,${0.8 * k})`;
+      x.fillRect(xx, z, 3.05, 3.05);
+    }
     // deniz (kıyı altı koyu, sığlık açık)
     const zin = I.KIYI_ZINCIR;
     if (zin) {
@@ -148,7 +166,7 @@
     // alanlar: büyükten küçüğe (iç içe olanlarda küçük üstte kalsın)
     const alanlar = V.alan.filter((a) => kutuda(a.p)).sort((a, b2) => Math.abs(alanHesap(b2.p)) - Math.abs(alanHesap(a.p)));
     for (const a of alanlar) {
-      x.fillStyle = ALAN_RENK[a.tur] || '#c4bba9'; x.beginPath(); polCiz(a.p); x.fill();
+      x.fillStyle = I.DONEM && a.tur === 5 ? '#b8ab8e' : ALAN_RENK[a.tur] || '#c4bba9'; x.beginPath(); polCiz(a.p); x.fill();   // otopark, beton saha: dönemde toprak
       if (a.tur === 1 || a.tur === 6) { x.strokeStyle = 'rgba(40,70,30,0.25)'; x.lineWidth = 0.15; x.stroke(); }
     }
     // saray bahçeleri: simge yapının çevresi çimen (binalar ayrıca çizilmiyor)
@@ -159,9 +177,9 @@
       x.fillStyle = g; x.beginPath(); x.arc(cx, cz, r, 0, Math.PI * 2); x.fill();
     }
     // yollar: önce kaldırım kenarı, sonra asfalt; küçükten büyüğe (ana cadde üstte)
-    yolBoya(x, V.yol.filter((y) => kutuda(y.p)));
+    yolBoya(x, V.yol.filter((y) => kutuda(y.p) && yolTut(y)));
     // tramvay ve tren rayları
-    for (const r of V.ray) if (kutuda(r.p)) {
+    for (const r of V.ray) if (kutuda(r.p) && !I.DONEM) {
       x.strokeStyle = '#6d675f'; x.lineWidth = r.tur === 1 ? 0.55 : 0.8; yolCiz(r.p); x.stroke();
       x.strokeStyle = '#3b3936'; x.lineWidth = 0.05;
       for (const o of r.tur === 1 ? [-0.14, 0.14] : [-0.3, -0.12, 0.12, 0.3]) { yolCiz(kaydir(r.p, o)); x.stroke(); }
@@ -170,8 +188,8 @@
     if (zin) { x.strokeStyle = '#d2c8b4'; x.lineWidth = 0.4; for (const k of zin) { yolCiz(k.length && k[0] === k[k.length - 1] ? k : k); x.stroke(); } }
     // bina gölgeleri (öğleden sonra güneşi): binaların tabanında yumuşak koyuluk
     x.fillStyle = 'rgba(40,35,30,0.28)';
-    for (const bn of V.bina) {
-      const p = bn.p; if (!kutuda(p)) continue;
+    for (let bi = 0; bi < V.bina.length; bi++) {
+      const bn = V.bina[bi], p = bn.p; if (!kutuda(p) || p.length < 3 || !binaTut(bn, bi)) continue;
       if (I.bosMu(p[0][0], p[0][1], 0.9)) continue;   // simge yapı alanında bina dikilmiyor: gölgesi de olmasın
       x.beginPath(); x.moveTo(p[0][0] + 0.35, p[0][1] + 0.25); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0] + 0.35, p[i][1] + 0.25); x.closePath(); x.fill();
     }
@@ -183,12 +201,15 @@
   function yolBoya(x, yollar) {
     const yolCiz = (p) => { x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); };
     x.lineCap = 'round'; x.lineJoin = 'round';
+    const D = I && I.DONEM ? IST_DONEM.YOL : null;   // dönem: dar, toprak ve kaldırım taşı yollar, şerit çizgisi yok
     for (const s of [6, 5, 4, 3, 2, 1]) {
-      const [w, dolgu, kenar] = YOL[s];
+      let [w, dolgu, kenar] = YOL[s];
+      if (D) { w *= s <= 2 ? 0.5 : s <= 4 ? 0.7 : 0.85; dolgu = D.dolgu[s - 1]; kenar = s <= 3 ? D.kenar : null; }
       const liste = yollar.filter((y) => y.sinif === s);
       if (kenar) { x.strokeStyle = kenar; x.lineWidth = w + 0.45; for (const y of liste) { yolCiz(y.p); x.stroke(); } }
       x.strokeStyle = dolgu; x.lineWidth = w; for (const y of liste) { yolCiz(y.p); x.stroke(); }
     }
+    if (D) return;
     // şerit çizgileri: ana caddelerde kesik beyaz
     x.setLineDash([0.9, 1.1]); x.strokeStyle = 'rgba(235,232,220,0.85)'; x.lineWidth = 0.07;
     for (const y of yollar) if (y.sinif <= 2) {
@@ -334,15 +355,18 @@
       const [cx, cz] = merkez(p);
       const bolge = I.bolgede(cx, cz); if (!bolge) return;
       if (binaYok(p) || I.suMu(cx, cz)) return;   // simge yapıların, köprü ayaklarının, cami bahçelerinin yeri
+      if (!binaTut(bn, bi)) return;               // zaman yolculuğu: o yıl burası bağ, bahçe
       const A = Math.abs(alanHesap(p));                   // maket m² (1 = 100 m²)
       tohum = 1000 + bi * 7;
+      const DN = I.DONEM && bn.tur !== 2, han = DN && A > 12;   // dönem evi; büyük taban: kârgir han, medrese
       // yükseklik (gerçek m): etiket varsa o, yoksa türe ve semte göre
       const tarihi = bolge === I.BOLGELER[0];
       // Boğaz kıyısı: köy dokusu alçak; suyun kıyısındaki küçük yapılar yalı (2–3 kat, kırma çatı, yalı renkleri)
       const bogaz = !!(bolge.ad && bolge.ad.startsWith('Boğaz'));
       const yali = bogaz && !bn.h && A < 9 && bn.tur !== 2 && bn.tur !== 4 && bn.tur !== 5 && bn.tur !== 9 && bn.tur !== 7 && I.kiyiUzak(cx, cz) < 4;
       let hr = bn.h, kat = 0;
-      if (!hr) {
+      if (DN) { hr = 0; kat = han ? 2 : A < 0.5 ? 1 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 2); }   // 1–3 katlı ahşap konak
+      else if (!hr) {
         if (bn.tur === 6) kat = 2;
         else if (bn.tur === 2) hr = 7 + Math.sqrt(A * 100) * 0.12;
         else if (bn.tur === 3) hr = 12;
@@ -361,7 +385,7 @@
       const B = kovaAl(cx, cz);
       // duvar rengi
       const tas = bn.tur === 2 || bn.tur === 9;
-      const dr = yali ? renk(YALI[(rnd() * YALI.length) | 0]).clone() : tas ? renk(['#e7dfcf', '#ddd3c0', '#efe8da'][(rnd() * 3) | 0]) : renk((bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI : DUVAR)[(rnd() * (bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI.length : DUVAR.length)) | 0]).clone();
+      const dr = DN ? renk(han ? ['#d9cfb8', '#cfc3a8', '#e0d6c0'][(rnd() * 3) | 0] : IST_DONEM.DUVAR[(rnd() * IST_DONEM.DUVAR.length) | 0]).clone() : yali ? renk(YALI[(rnd() * YALI.length) | 0]).clone() : tas ? renk(['#e7dfcf', '#ddd3c0', '#efe8da'][(rnd() * 3) | 0]) : renk((bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI : DUVAR)[(rnd() * (bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI.length : DUVAR.length)) | 0]).clone();
       // duvarlar
       let cevre = 0;
       const pencereU = tas ? 2.8 : 1.4;   // 4 pencere aralığı
@@ -373,7 +397,7 @@
         ucgen(B, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], ust, b[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1 - vA], [u1, 1], dr);
         ucgen(B, [a[0], y0, a[1]], [b[0], ust, b[1]], [a[0], ust, a[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1], [u0, 1], dr);
         // gece: bu duvardaki yanan pencereler (ışık noktası)
-        if (GN && bn.tur !== 7) { const nk = Math.max(1, Math.floor((ust - y0 - 0.15) / KAT)), np = Math.floor(L / 0.7), ol = (yali ? 0.35 : 0.08) * GKAT;
+        if (GN && bn.tur !== 7) { const nk = Math.max(1, Math.floor((ust - y0 - 0.15) / KAT)), np = Math.floor(L / 0.7), ol = (yali ? 0.35 : 0.08) * GKAT * (DN ? 0.35 : 1);   // dönemde kandil ışığı: seyrek
           for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = (j + 0.5) / np; GN.ekle('pencere', a[0] + dx * u + nx * 0.04, y0 + 0.2 + (k + 0.5) * KAT, a[1] + dz * u + nz * 0.04, GN.pencereRengi(rnd)); } }
       }
       // çatı
@@ -382,7 +406,7 @@
         const a = p[i], b = p[(i + 1) % n], c = p[(i + 2) % n];
         if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < 0) { disbukey = false; break; }
       }
-      const kiremit = disbukey && !tas && bn.tur !== 4 && bn.tur !== 5 && bn.tur !== 7 && rnd() < (yali ? 0.92 : A < 4 ? (tarihi || bogaz ? 0.6 : 0.45) : 0.15);
+      const kiremit = DN ? disbukey && !han && rnd() < 0.92 : disbukey && !tas && bn.tur !== 4 && bn.tur !== 5 && bn.tur !== 7 && rnd() < (yali ? 0.92 : A < 4 ? (tarihi || bogaz ? 0.6 : 0.45) : 0.15);
       if (kiremit) {
         const rc = cl.setHSL(0.025 + rnd() * 0.025, 0.5, 0.38 + rnd() * 0.1).convertSRGBToLinear().clone();
         const yuk = Math.min(0.7, 0.3 * Math.sqrt(A)), tepe = [cx, ust + yuk, cz];
@@ -394,7 +418,7 @@
           ucgen(B, A3, B3, tepe, n3.x, n3.y, n3.z, BOS_UV, BOS_UV, BOS_UV, rc);
         }
       } else {
-        const rc = renk(['#a7a29a', '#938f88', '#b8b2a7', '#9c9890', '#aaa49a'][(rnd() * 5) | 0]).clone();
+        const rc = renk(DN ? (han && rnd() < 0.3 ? ['#8d9196', '#9a9ea2'] : ['#9a5a3e', '#8a4e36', '#7c6a58'])[(rnd() * 2) | 0] : ['#a7a29a', '#938f88', '#b8b2a7', '#9c9890', '#aaa49a'][(rnd() * 5) | 0]).clone();   // dönem: kurşun kaplı han, düz kiremit
         const v2 = p.map((q) => new THREE.Vector2(q[0], q[1]));
         let tri; try { tri = THREE.ShapeUtils.triangulateShape(v2, []); } catch (e) { tri = []; }
         for (const t of tri) ucgen(B, [p[t[0]][0], ust, p[t[0]][1]], [p[t[1]][0], ust, p[t[1]][1]], [p[t[2]][0], ust, p[t[2]][1]], 0, 1, 0, BOS_UV, BOS_UV, BOS_UV, rc);
@@ -510,18 +534,18 @@
     };
     const bos = (x, z) => { const i = Math.floor((x - gx0) / HC), j = Math.floor((z - gz0) / HC); return i >= 0 && j >= 0 && i < GW && j < GH && !dolu[j * GW + i]; };
     // cami bahçesine düşen (dikilmeyen) binaların yeri ağaçlanabilir; caminin kendisi, kapı önü meydanı ve yaya yolu ağaçsız
-    for (const bn of V.bina) if (!(I.bosDortgende && bn.p.some((q) => I.bosDortgende(q[0], q[1])))) polDoldur(bn.p, 0.45);
+    V.bina.forEach((bn, bi) => { if (bn.p.length >= 3 && binaTut(bn, bi) && !(I.bosDortgende && bn.p.some((q) => I.bosDortgende(q[0], q[1])))) polDoldur(bn.p, 0.45); });
     for (const E of I.CAMI_CEVRE || []) {
       const dDoldur = (q, c, sn) => { for (let a = -q.hx; a <= q.hx; a += HC * 0.7) for (let b2 = -q.hz; b2 <= q.hz; b2 += HC * 0.7) { const x = q.x + a * c + b2 * sn, z = q.z - a * sn + b2 * c; kutuDoldur(x - 0.4, z - 0.4, x + 0.4, z + 0.4); } };
       dDoldur({ x: E.ayak.x, z: E.ayak.z, hx: E.ayak.hx + 0.3, hz: E.ayak.hz + 0.3 }, E.c, E.sn); dDoldur(E.meydan, E.c, E.sn);
       if (E.yol) { const [ax, az, bx, bz] = E.yol, L = Math.hypot(bx - ax, bz - az); dDoldur({ x: (ax + bx) / 2, z: (az + bz) / 2, hx: 0.8, hz: L / 2 }, (bz - az) / L, (bx - ax) / L); }
     }
-    for (const y of V.yol) cizgiDoldur(y.p, (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) / 2 + 0.25);
-    for (const r of V.ray) cizgiDoldur(r.p, 0.7);
-    if (window.IST_TRAMVAY) cizgiDoldur(IST_TRAMVAY.HAT, 1.15);   // T1 çift hat ve duraklar
+    for (const y of V.yol) if (yolTut(y)) cizgiDoldur(y.p, (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) * (I.DONEM ? 0.6 : 1) / 2 + 0.25);
+    if (!I.DONEM) for (const r of V.ray) cizgiDoldur(r.p, 0.7);
+    if (window.IST_TRAMVAY && !I.DONEM) cizgiDoldur(IST_TRAMVAY.HAT, 1.15);   // T1 çift hat ve duraklar
     for (const a of V.alan) if (a.tur >= 4) polDoldur(a.p, 0.3);
     { const S = sehirCoz(); const [a16, a8, n] = S.ic;   // OSM'de çizilmemiş binalar için dolgu kutuları
-      for (let k = 0; k < n; k++) { if (!(a8[k * 4 + 2] & 16)) continue; const x = a16[k * 4] / 10, z = a16[k * 4 + 1] / 10, r = Math.max(a16[k * 4 + 2], a16[k * 4 + 3]) / 10 + 0.4; if (x > gx0 && x < gx1 && z > gz0 && z < gz1) kutuDoldur(x - r, z - r, x + r, z + r); } }
+      for (let k = 0; k < n; k++) { if (!(a8[k * 4 + 2] & 16) || (I.DONEM && DH(50000 + k) >= IST_DONEM.yerlesim(I, a16[k * 4] / 10, a16[k * 4 + 1] / 10))) continue; const x = a16[k * 4] / 10, z = a16[k * 4 + 1] / 10, r = Math.max(a16[k * 4 + 2], a16[k * 4 + 3]) / 10 + 0.4; if (x > gx0 && x < gx1 && z > gz0 && z < gz1) kutuDoldur(x - r, z - r, x + r, z + r); } }
     // simge yapılar: dairesel boşluk yerine yapının kendi kutuları (saray avluları, cami bahçeleri ağaçlansın)
     for (const k of I.KUTULAR || []) if (k.yapi || k.kati) kutuDoldur(k.x0 - 0.5, k.z0 - 0.5, k.x1 + 0.5, k.z1 + 0.5);
     const baglam = (x, z, tur) => {
@@ -575,10 +599,11 @@
     const ADIM = 1.25;
     for (const b of I.BOLGELER) {
       const tarihi = b.ad.startsWith('Tarihi'), bogaz = b.ad.startsWith('Boğaz');
-      const olas = bogaz ? 0.5 : tarihi ? 0.42 : 0.34;
+      const olas0 = bogaz ? 0.5 : tarihi ? 0.42 : 0.34;
       const saray = (I.YAPI_DAIRE || []).filter((d) => /^(topkapi|dolmabahce|beylerbeyi|ciragan|kucuksu|hidiv|selimiye)$/.test(d[3]) && !(window.IST_YAPILAR && IST_YAPILAR.cevreli && IST_YAPILAR.cevreli(d[3])));
       for (let z = b.z0 + ADIM / 2; z < b.z1; z += ADIM) for (let x = b.x0 + ADIM / 2; x < b.x1; x += ADIM) {
         const bahce = saray.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2]), camiB = !bahce && I.bosDortgende && I.bosDortgende(x, z);
+        const olas = I.DONEM ? Math.max(olas0, 0.6 * (1 - IST_DONEM.yerlesim(I, x, z))) : olas0;   // dönem: yerleşim dışı bağ, bahçe, koru
         if (rnd() > (bahce ? 0.75 : camiB ? 0.6 : olas)) continue;
         const jx = x + (rnd() - 0.5) * ADIM * 0.8, jz = z + (rnd() - 0.5) * ADIM * 0.8;
         if (!bos(jx, jz) || !bos(jx + 0.6, jz) || !bos(jx - 0.6, jz) || !bos(jx, jz + 0.6) || !bos(jx, jz - 0.6)) continue;
@@ -596,6 +621,7 @@
   /* ---------- cadde trafiği: ana caddelerin şeritleri (istanbul-trafik.js araçları) ---------- */
   function trafikYollari(V) {
     I.YOLLAR = I.YOLLAR || [];
+    if (I.DONEM) return;   // zaman yolculuğu: sokak lambası ve araç yok
     // gece: bütün cadde ve sokaklarda lamba direkleri (iki yanda, sınıfa göre aralık)
     if (GN) for (const y of V.yol) {
       const ar = y.sinif <= 2 ? 3.2 : y.sinif <= 4 ? 4.5 : 6, w = (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) / 2 + 0.15;
@@ -711,6 +737,7 @@
         const aci = a8[k * 4] / 255 * PI, hr = a8[k * 4 + 1], bay = a8[k * 4 + 2], dolgu = bay & 16, tur = (bay >> 1) & 7, cati = bay & 1;
         // dolgu: OSM'de binası çizilmemiş yerleşim yerleri için yaklaşık kutu (ayrıntılı bölgelerde de)
         if (!ufuk && (I.bosMu(x, z, 0.9) || (!dolgu && I.bolgede(x, z)))) continue;
+        if (I.DONEM && (ufuk || DH(50000 + k) >= IST_DONEM.yerlesim(I, x, z))) continue;   // zaman yolculuğu: yerleşim dışı boş, ufukta metropol yok
         if (!ufuk) {   // simge yapının kutusuna ya da cami bahçesine giren kutu dikilmez (Selimiye Kışlası'nın içinde bir blok duruyordu)
           const ca = Math.cos(aci), sa = Math.sin(aci), kose = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + u * w / 2 * ca - v * d / 2 * sa, z + u * w / 2 * sa + v * d / 2 * ca]);
           if (binaYok(kose)) continue;
@@ -719,14 +746,15 @@
         if (ufuk) y = 0.4;
         else { const g = I.zemin(x, z); if (g.su) continue; y = g.y; }
         tohum = 50000 + k * 13 + (ufuk ? 7 : 0);
-        const Hm = Math.max(0.45, binaH(w * d < 0.4 && hr > 50 ? 25 : hr));   // ince direk ya da anten etiketli küçük tabanlar gökyüzüne çizgi çekmesin
-        const kule = hr >= 45, cam = hr >= 60 || (tur === 1 && hr >= 30);
+        const DN = I.DONEM && tur !== 5;
+        const Hm = DN ? binaH(3.2 * (w * d < 0.5 ? 1 + ((k * 7) % 2) : 2 + ((k * 7) % 2))) : Math.max(0.45, binaH(w * d < 0.4 && hr > 50 ? 25 : hr));   // ince direk ya da anten etiketli küçük tabanlar gökyüzüne çizgi çekmesin; dönem: 1–3 kat
+        const kule = !DN && hr >= 45, cam = !DN && (hr >= 60 || (tur === 1 && hr >= 30));
         const key = Math.floor(x / PAR) * 1000 + Math.floor(z / PAR) + (cam ? 0.5 : 0);
         let b = kova.get(key); if (!b) kova.set(key, b = { l: [], cam, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: 0 });
-        const renk = cam ? CAM_RENK[(rnd() * CAM_RENK.length) | 0] : tur === 2 ? '#c9c6bf' : tur === 5 || tur === 6 ? '#e7dfcf' : KENT_RENK[(rnd() * KENT_RENK.length) | 0];
-        b.l.push([x, y - 0.3, z, w, d, Hm + 0.3, aci, renk, cati && !kule]);
+        const renk = DN ? IST_DONEM.DUVAR[(rnd() * IST_DONEM.DUVAR.length) | 0] : cam ? CAM_RENK[(rnd() * CAM_RENK.length) | 0] : tur === 2 ? '#c9c6bf' : tur === 5 || tur === 6 ? '#e7dfcf' : KENT_RENK[(rnd() * KENT_RENK.length) | 0];
+        b.l.push([x, y - 0.3, z, w, d, Hm + 0.3, aci, renk, DN ? w * d < 8 : cati && !kule]);
         if (GN) {   // gece: kutunun dört yüzünde yanan pencereler (uzaktan şehir ışıltısı)
-          const c = Math.cos(aci), sn = Math.sin(aci), nk = Math.max(1, Math.floor(Hm / KAT)), ol = (ufuk ? 0.003 : 0.015) * GKAT;
+          const c = Math.cos(aci), sn = Math.sin(aci), nk = Math.max(1, Math.floor(Hm / KAT)), ol = (ufuk ? 0.003 : 0.015) * GKAT * (DN ? 0.35 : 1);
           for (let f = 0; f < 4; f++) { const yanX = f < 2, L = yanX ? d : w, sg = f % 2 ? 1 : -1, np = Math.max(1, Math.floor(L * 2 / 0.9));
             for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = ((j + 0.5) / np - 0.5) * 2 * L * 0.5;
               const lx = yanX ? sg * (w * 0.5 + 0.04) : u, lz = yanX ? u : sg * (d * 0.5 + 0.04);
@@ -743,7 +771,7 @@
           }
         }
         if (!ufuk) I.donukKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y - 0.3, y + Hm + (tur === 5 ? Math.min(3, 0.42 * Math.sqrt(w * d)) : 0), tur === 5 ? 'cami' : 'ev');
-        if (!ufuk && cati && !kule) I.catiKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y + Hm, Math.min(0.7, 0.25 * Math.sqrt(w * d)) + 0.05, 'cati');
+        if (!ufuk && (DN ? w * d < 8 : cati && !kule)) I.catiKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y + Hm, Math.min(0.7, 0.25 * Math.sqrt(w * d)) + 0.05, 'cati');
       }
     };
     ekle(S.ic, false);
@@ -778,7 +806,7 @@
     camiKur(sahne, kubbe, minare);
     // ana yolların trafiği (otoyollar, sahil yolları, bulvarlar)
     I.YOLLAR = I.YOLLAR || [];
-    for (const y of S.yollar) {
+    if (!I.DONEM) for (const y of S.yollar) {
       const runs = [[]];
       for (let i = 0; i + 1 < y.p.length; i++) {
         const a = y.p[i], bq = y.p[i + 1], L = Math.hypot(bq[0] - a[0], bq[1] - a[1]);
@@ -812,7 +840,7 @@
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const v = j * nx + i, x = X0 + i * A, z = Z0 + j * A, su = I.suMu(x, z);
       pos[v * 3] = x; pos[v * 3 + 1] = su ? -4 : 0.35 + 2 * Math.max(0, Math.sin(x * 0.004) * Math.sin(z * 0.005)); pos[v * 3 + 2] = z;
-      if (su) c.set('#2e5b6e'); else { const n = Math.sin(x * 0.013) * Math.sin(z * 0.011) + 0.5 * Math.sin(x * 0.041 + z * 0.037); c.setRGB(0.66 + 0.04 * n, 0.64 + 0.06 * n, 0.58 + 0.02 * n); }
+      if (su) c.set('#2e5b6e'); else { const n = Math.sin(x * 0.013) * Math.sin(z * 0.011) + 0.5 * Math.sin(x * 0.041 + z * 0.037); if (I.DONEM) c.setRGB(0.42 + 0.05 * n, 0.52 + 0.05 * n, 0.32); else c.setRGB(0.66 + 0.04 * n, 0.64 + 0.06 * n, 0.58 + 0.02 * n); }   // dönem: ufukta kent değil kır
       c.convertSRGBToLinear(); col.set([c.r, c.g, c.b], v * 3);
       const ic = x + A > kutu.x0 && x < kutu.x1 && z + A > kutu.z0 && z < kutu.z1;   // haritanın kendisi ayrı çizilir
       if (i < nx - 1 && j < nz - 1 && !ic) idx.push(v, v + nx, v + 1, v + 1, v + nx, v + nx + 1);
