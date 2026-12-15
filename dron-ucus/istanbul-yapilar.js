@@ -38,6 +38,8 @@
     yavuzselim:   { lat: 41.0272, lon: 28.9493, olcek: 0.25, r: 12, yon: 150, bolge: 0.22 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     sehzade:      { lat: 41.0140, lon: 28.95722, olcek: 0.25, r: 14, yon: 150, bolge: 0.2 },   // içi gezilir (15 Ara 2026: "camilerde sayıyı arttır"). Büyüyünce avlusu Şehzadebaşı yollarına taşıyordu: 80 m güneye alındı (gerçek: 41.0147)
     beyazitcami:  { lat: 41.01006, lon: 28.96466, olcek: 0.25, r: 16, yon: 150, bolge: 0.2 },   // içi gezilir; Beyazıt Kulesi ayrı yapı (beyazit). Büyüyünce avlusu kulenin kapısına uzanıyordu, önünde meydan kalsın diye güneydoğuya alındı (gerçek: 41.01056, 28.96417); doğu kanadı T1 tramvayına değmesin diye tramvaydan 5 m pay bırakıldı
+    nuruosmaniye: { lat: 41.01045, lon: 28.97143, olcek: 0.25, r: 14, yon: 150, bolge: 0.2 },
+    laleli:       { lat: 41.00872, lon: 28.95517, olcek: 0.25, r: 12, yon: 150, bolge: 0.2 },
     mihrimah:     { lat: 41.0272, lon: 29.0162, olcek: 0.25, r: 8, kiyi: 8 },
     semsipasa:    { lat: 41.0236, lon: 29.0108, olcek: 0.3, r: 5, kiyi: 3 },
     nusretiye:    { lat: 41.0272, lon: 28.9842, olcek: 0.25, r: 8, kiyi: 7 },
@@ -356,8 +358,10 @@
   const SULEYMANIYE_AVLU = { on: 7, onH: 8, yan: 5, yanH: 6.6, arka: false };
   const SEHZADE_AVLU = { on: 5.6, onH: 6.6, yan: 4.2, yanH: 5.4, arka: false };
   const BEYAZIT_AVLU = { on: 5.6, onH: 6.6, yan: 4.2, yanH: 5.4, arka: false };
+  const NURU_AVLU = { on: 5.4, onH: 6.4, yan: 4, yanH: 5.2, arka: false };
+  const LALELI_AVLU = { on: 4.6, onH: 5.6, yan: 3.6, yanH: 4.8, arka: false };
   // klasikCami avlusu: (W, W·0,85, 0, W·0,93, h·0,45, W/22) ölçüleriyle kurulur
-  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU], fatih: [60, 51, 0, 55.8, 10.8, 60 / 22, FATIH_AVLU], yavuzselim: [34, 28.9, 0, 31.62, 9.9, 34 / 22, YAVUZ_AVLU], suleymaniye: [58, 46, 0, 52, 12, 2.8, SULEYMANIYE_AVLU], sehzade: [38, 32.3, 0, 35.34, 9, 38 / 22, SEHZADE_AVLU], beyazitcami: [38, 32.3, 0, 35.34, 9, 38 / 22, BEYAZIT_AVLU] };
+  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU], fatih: [60, 51, 0, 55.8, 10.8, 60 / 22, FATIH_AVLU], yavuzselim: [34, 28.9, 0, 31.62, 9.9, 34 / 22, YAVUZ_AVLU], suleymaniye: [58, 46, 0, 52, 12, 2.8, SULEYMANIYE_AVLU], sehzade: [38, 32.3, 0, 35.34, 9, 38 / 22, SEHZADE_AVLU], beyazitcami: [38, 32.3, 0, 35.34, 9, 38 / 22, BEYAZIT_AVLU], nuruosmaniye: [32, 27.2, 0, 29.76, 8.1, 32 / 22, NURU_AVLU], laleli: [26, 22.1, 0, 24.18, 7.2, 26 / 22, LALELI_AVLU] };
   const SULTANAHMET_REVAK = [-24, -16, -8, 0, 8, 24];   // yan revak sütunları (z = 16'da yan kapılar var, oraya sütun yok)
   Y.SULTANAHMET_REVAK = SULTANAHMET_REVAK;
 
@@ -845,6 +849,10 @@
     }
     return r;
   }
+  // Nuruosmaniye (1755): İstanbul'un ilk barok camisi; tek büyük kubbe (25,75 m) dört büyük kemere oturur, iki minare çift şerefeli
+  const nuruosmaniye = () => klasikCami({ w: 32, h: 18, r: 12.9, avlu: true, avluAc: NURU_AVLU, minareler: [[-17.5, 17.5, 50, 2], [17.5, 17.5, 50, 2]], minareM: M.beyaz });
+  // Laleli (1763): III. Mustafa'nın barok camisi; kubbe sekiz ayağa oturur, altında dükkânlı yüksek bir sekinin üstündedir
+  const laleli = () => klasikCami({ w: 26, h: 16, r: 7.2, avlu: true, avluAc: LALELI_AVLU, minareler: [[-14, 14, 42, 1], [14, 14, 42, 1]], minareM: M.beyaz });
   const mihrimah = () => klasikCami({ w: 30, h: 18, r: 8, yarim: 3, revak: true, minareler: [[-16, 14, 45, 2], [16, 14, 45, 2]] });
   const semsipasa = () => { const r = klasikCami({ w: 15, h: 10, r: 7, minareler: [[9, 6, 28, 1]] }); kutu(r.g, 30, 1.2, 14, 4, -1, -10, M.tas); return r; };
   const kilicalipasa = () => { const r = klasikCami({ w: 34, h: 20, r: 9, yarim: 2, revak: true, minareler: [[19, 10, 48, 1]], duvar: M.camiDuvar }); return r; };
@@ -1154,8 +1162,8 @@
 
   /* ---------- kur ---------- */
   const KURUCU = { camlica, camlicakule, ayasofya, sultanahmet, topkapi, suleymaniye, yenicami, galata, kizkulesi, dolmabahce, ciragan, ortakoy, beylerbeyi, kuleli, rumelihisari, anadoluhisari, haydarpasa,
-    hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, sehzade, beyazitcami, mihrimah, semsipasa, nusretiye, kilicalipasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
-  const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
+    hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, sehzade, beyazitcami, nuruosmaniye, laleli, mihrimah, semsipasa, nusretiye, kilicalipasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
+  const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
     // gece: tarihi yapılar projektörle aydınlatılır (sıcak sarı); pencereler karanlık kalsın diye dokulu yüzlerde ışık dokusu = cephe dokusu

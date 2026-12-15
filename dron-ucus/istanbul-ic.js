@@ -406,6 +406,12 @@
     beyazitcami: klasikTarif({ ad: 'Beyazıt Camii', W: 38, h: 20, R: 8.4, yarim: 2, filR: 2, kapi: [5, 7], yan: [3.2, 4.6], pencere: 20, minber: 5.5, mahfil: [-13, -2], avize: [9, 4.5],
       kubbe: { zemin: '#f1eadb', rib: '#7c3326', merkez: '#2a3a52', altin: '#c9a548', koyu: '#3a2a22' },
       ek: { hali: ['#8f2a30', '#a7383a', '#d9b862'], sutun: [[-9.24, 0, 0.7, '#7b7670'], [9.24, 0, 0.7, '#7b7670']] } }),
+    // Nuruosmaniye: tek büyük kubbe dört büyük kemere oturur, ayak yok; barok kalem işi, altın yaldızlı silmeler
+    nuruosmaniye: klasikTarif({ ad: 'Nuruosmaniye Camii', W: 32, h: 18, R: 12.9, kapi: [4.6, 6.6], yan: [3, 4.4], pencere: 28, minber: 5, mahfil: [-11, -2], avize: [8.5, 4.5],
+      kubbe: { zemin: '#f4efe4', rib: '#b08a3a', merkez: '#33506b', altin: '#d0ab4e', koyu: '#4a3a2a' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Laleli: kubbe yan duvarlara gömülü sekiz ayağa oturur; renkli mermer kaplamalı barok iç
+    laleli: klasikTarif({ ad: 'Laleli Camii', W: 26, h: 16, R: 7.2, kapi: [4, 6], yan: [2.8, 4.2], pencere: 20, minber: 4, mahfil: [-8, -2], avize: [6.5, 4],
+      kubbe: { zemin: '#f2ece0', rib: '#8a4a3a', merkez: '#2c4a5e', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -1189,6 +1195,14 @@
       metin: 'Sultan II. Bayezid\'in yaptırdığı cami 1506\'da tamamlandı; İstanbul\'da bugün ayakta duran en eski sultan camisidir. Ana kubbeyi kıble yönünde ve arkada birer yarım kubbe taşır; iki yanında misafirlerin kaldığı tabhane kanatları vardır, minareler bu kanatların uçlarında, birbirinden 80 metre kadar uzaktadır. Halk ona "Güvercinli Cami" de der: avlusu yüzyıllardır güvercinlerle doludur.',
       benzetme: 'Uzak duran iki minare, caminin iki yana açılmış kolları gibi: aradaki kanatlarla birlikte meydanı kucaklar.',
       soru: 'Beyazıt Camii\'ni hangi padişah yaptırmıştır?', siklar: ['II. Bayezid', 'Kanuni Sultan Süleyman', 'Fatih Sultan Mehmet'], dogru: 0 },
+    nuruosmaniye: { ad: 'Nuruosmaniye Camii (iç)', yil: '1755',
+      metin: 'Sultan I. Mahmud başlattı, kardeşi III. Osman 1755\'te bitirdi; caminin adı ondan gelir: "Osman\'ın nuru". İstanbul\'un ilk barok camisidir. 25 metreyi aşan tek kubbe dört büyük kemere oturur, salonda tek bir ayak bile yoktur. Yüzlerce pencereden giren ışık içeriyi aydınlatır; Kapalıçarşı\'nın kapılarından biri caminin avlusuna açılır.',
+      benzetme: 'Kubbe dört kemerin üstünde, dört ayaklı bir masanın tablası gibi durur: masanın ortasında ayak olmadığı için altı bomboştur.',
+      soru: 'Nuruosmaniye Camii hangi mimari üslubun İstanbul\'daki ilk camisidir?', siklar: ['Barok', 'Selçuklu', 'Gotik'], dogru: 0 },
+    laleli: { ad: 'Laleli Camii (iç)', yil: '1763',
+      metin: 'Sultan III. Mustafa yaptırdı, 1763\'te tamamlandı; mimarı Mehmed Tahir Ağa\'dır. Cami, altında dükkânlar ve büyük bir çarşı bulunan yüksek bir sekinin üstündedir: dükkânların kirası caminin giderlerini karşılardı. Kubbe yan duvarlara gömülü sekiz ayağa oturur, duvarlar renkli mermerlerle kaplıdır.',
+      benzetme: 'Cami, alt katı dükkân üst katı ev olan bir bina gibi: alttaki çarşı, üstteki caminin masraflarını öder.',
+      soru: 'Laleli Camii\'nin altında ne vardır?', siklar: ['Dükkânlar ve çarşı', 'Bir sarnıç', 'Tren istasyonu'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1207,7 +1221,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };
