@@ -62,6 +62,15 @@
     if (gecis >= 1 && !b.paused) b.pause();
   }
   G.muzikKademe = () => KADEME[kademe][0];
+  // oyun kolundan: parça değiştir (yön: +1 sonraki, −1 önceki) ve açık / kısık / kapalı
+  G.muzikSonraki = function (yon) {
+    if (kademe === 2) { kademe = 0; }
+    if (secili !== 'oto') { const i = PARCA.findIndex((p) => p.id === secili); secili = PARCA[(i + (yon || 1) + PARCA.length) % PARCA.length].id; }
+    calan = null; calmaSure = 0;
+    dugmeYaz(); const s = $('mzSec'); if (s) s.value = secili;
+    return secili === 'oto' ? 'yere göre seçiliyor' : (PARCA.find((p) => p.id === secili) || {}).ad;
+  };
+  G.muzikKademeDegis = function () { kademe = (kademe + 1) % KADEME.length; dugmeYaz(); return KADEME[kademe][0]; };
   G.sus = () => { oyn.forEach((a) => { if (!a.paused) a.pause(); }); calan = null; };
 
   /* ---------------- yerin türü (müzik için) ---------------- */
