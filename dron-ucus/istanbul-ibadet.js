@@ -1,5 +1,5 @@
 /* =====================================================================
-   MAKET İSTANBUL: tarihi camilerin ibadet düzeni (Ayasofya-i Kebir, Yeni Cami, Fatih, ...)
+   MAKET İSTANBUL: tarihi camilerin ibadet düzeni (Ayasofya-i Kebir, Yeni Cami, Fatih, Yavuz Selim, ...)
    Öğretmen isteği (14 Ara 2026): "Ayasofya en önemlisi. Ayasofyanın içine girilsin ve ibadete açılmış
    halde olsun. Girişte güvenlik ve sadece namaz kılan Müslümanlar içeri girebilsin. Müze gibi durmasın.
    Ramazan yaklaşıyor, oralarda Ramazan etkinlikleri yapacağız."
@@ -79,6 +79,24 @@
       tek: [
         { rol: 'okuyan', x: -8, z: 6 }, { rol: 'okuyan', x: 10, z: -8 }, { rol: 'nafile', x: 4, z: -12, rek: 2 }, { rol: 'nafile', x: -6, z: -2, rek: 4 },
         { rol: 'tesbih', x: 18, z: 4 }, { rol: 'okuyan', x: -10, z: 23.6, kadin: true }, { rol: 'nafile', x: 8, z: 26.6, rek: 2, kadin: true },
+      ],
+      ozelKapi: ['selam', 'avlu'],
+    },
+    yavuzselim: {
+      ad: 'Yavuz Selim Camii', uzunAd: 'Yavuz Sultan Selim Camii', tabela: ['YAVUZ SULTAN SELİM CAMİİ', 'CAMİ-İ ŞERİFİ'],
+      KAT: { erkek: 3.2, kadin: 3 }, maks: 200,
+      ZG: 48.9, kapiBlok: [45.4, 5.5], disZ: 17,
+      harimKapi: [{ x: 0, z: 16.55, nx: 0, nz: 1, w: 4.4, h: 6 }, { x: 16.55, z: 7.48, nx: 1, nz: 0, w: 3, h: 4.2 }, { x: -16.55, z: 7.48, nx: -1, nz: 0, w: 3, h: 4.2 }],
+      saf: { xMax: 15.2, erkekZ: 9.6, kadinZ: [11.4, 15.4], engel: [[-3.45, -2.55, 11.95, 12.85], [2.55, 3.45, 11.95, 12.85], [-9.45, -8.55, 11.95, 12.85], [8.55, 9.45, 11.95, 12.85]],
+        serit: [2.2, 4], d0: 7.2, araKadin: 15 },
+      kafes: { z: 10.6, x: 15.6, bosluk: 2.4 },
+      giris: [{ x: 0, z: 45 }, { x: 4.2, z: 38, yan: true }, { x: 4.2, z: 25, yan: true }, { x: 0, z: 20.5 }, { x: 0, z: 14 }],
+      ayakkabilik: [{ x0: 6.6, x1: 13, z: 17.45, yuz: 1 }, { x0: -13, x1: -6.6, z: 17.45, yuz: 1 }],
+      ayakTabela: [{ x: -9.8, y: 3.2, z: 17.22, ry: 0 }, { x: 9.8, y: 3.2, z: 17.22, ry: 0 }],
+      pano: [{ x: -9.8, y: 5.4, z: 17.22, ry: 0 }, { x: 9.8, y: 5.4, z: 17.22, ry: 0 }],
+      tek: [
+        { rol: 'okuyan', x: -6, z: 4 }, { rol: 'okuyan', x: 7, z: -6 }, { rol: 'nafile', x: 3, z: -9, rek: 2 }, { rol: 'nafile', x: -4, z: -2, rek: 4 },
+        { rol: 'tesbih', x: 11, z: 2 }, { rol: 'okuyan', x: -8, z: 13.6, kadin: true }, { rol: 'nafile', x: 7, z: 14.2, rek: 2, kadin: true },
       ],
       ozelKapi: ['selam', 'avlu'],
     },
