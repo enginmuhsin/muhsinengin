@@ -430,6 +430,12 @@
     // Nuruosmaniye: tek büyük kubbe dört büyük kemere oturur, ayak yok; barok kalem işi, altın yaldızlı silmeler
     nuruosmaniye: klasikTarif({ ad: 'Nuruosmaniye Camii', W: 32, h: 18, R: 12.9, kapi: [4.6, 6.6], yan: [3, 4.4], pencere: 28, minber: 5, mahfil: [-11, -2], avize: [8.5, 4.5],
       kubbe: { zemin: '#f4efe4', rib: '#b08a3a', merkez: '#33506b', altin: '#d0ab4e', koyu: '#4a3a2a' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Kılıç Ali Paşa: kubbe kıble ekseninde iki yarım kubbeyle uzar (küçük bir Ayasofya); iki yanda galeriler
+    kilicalipasa: klasikTarif({ ad: 'Kılıç Ali Paşa Camii', W: 30, h: 18, R: 6.4, yarim: 2, kapi: [4.4, 6.4], yan: [3, 4.4], pencere: 24, minber: 4.6, mahfil: [-10, -2], avize: [6, 4.2],
+      kubbe: { zemin: '#f2ebdd', rib: '#2c5a8a', merkez: '#1f3f6a', altin: '#c9a548', koyu: '#8e2b22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Küçük Ayasofya: kare gövde içinde sekiz ayağa oturan sekizgen kubbe, iki katlı galeri
+    kucukayasofya: klasikTarif({ ad: 'Küçük Ayasofya Camii', W: 30, h: 14, R: 8.5, kapi: [4.2, 6], yan: [3, 4.2], pencere: 16, minber: 4.6, mahfil: [-10, -2], avize: [6.5, 4],
+      kubbe: { zemin: '#f1ebe0', rib: '#7a5a3a', merkez: '#2a4a5a', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
     // Laleli: kubbe yan duvarlara gömülü sekiz ayağa oturur; renkli mermer kaplamalı barok iç
     laleli: klasikTarif({ ad: 'Laleli Camii', W: 26, h: 16, R: 7.2, kapi: [4, 6], yan: [2.8, 4.2], pencere: 20, minber: 4, mahfil: [-8, -2], avize: [6.5, 4],
       kubbe: { zemin: '#f2ece0', rib: '#8a4a3a', merkez: '#2c4a5e', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
@@ -1225,6 +1231,14 @@
       metin: 'Sultan III. Mustafa yaptırdı, 1763\'te tamamlandı; mimarı Mehmed Tahir Ağa\'dır. Cami, altında dükkânlar ve büyük bir çarşı bulunan yüksek bir sekinin üstündedir: dükkânların kirası caminin giderlerini karşılardı. Kubbe yan duvarlara gömülü sekiz ayağa oturur, duvarlar renkli mermerlerle kaplıdır.',
       benzetme: 'Cami, alt katı dükkân üst katı ev olan bir bina gibi: alttaki çarşı, üstteki caminin masraflarını öder.',
       soru: 'Laleli Camii\'nin altında ne vardır?', siklar: ['Dükkânlar ve çarşı', 'Bir sarnıç', 'Tren istasyonu'], dogru: 0 },
+    kilicalipasa: { ad: 'Kılıç Ali Paşa Camii (iç)', yil: '1580',
+      metin: 'Mimar Sinan, donanma komutanı (Kaptan-ı Derya) Kılıç Ali Paşa için yaptı. Ortadaki kubbe, kıble yönünde ve kapı yönünde birer yarım kubbeyle uzar; bu plan Ayasofya\'yı küçültülmüş gibi andırır. Mihrabın çevresi İznik çinileriyle kaplıdır.',
+      benzetme: 'Büyük bir binanın maketini yapmak gibi: Sinan, Ayasofya\'nın planını alıp daha küçük ölçüde yeniden kurdu.',
+      soru: 'Kılıç Ali Paşa Camii\'nin planı hangi yapıyı andırır?', siklar: ['Ayasofya', 'Galata Kulesi', 'Topkapı Sarayı'], dogru: 0 },
+    kucukayasofya: { ad: 'Küçük Ayasofya Camii (iç)', yil: '536',
+      metin: 'İmparator Justinianus döneminde, Ayasofya\'dan kısa süre önce kilise olarak yapıldı. 1500\'lerin başında, II. Bayezid döneminde Kapıağası Hüseyin Ağa camiye çevirdi. Kubbe sekiz ayağa oturur, iki katlı galeriler salonu çevreler.',
+      benzetme: 'Ablası değil küçük kardeşi gibi anılır ama aslında Ayasofya\'dan önce yapılmıştır: adı boyundan gelir, yaşından değil.',
+      soru: 'Küçük Ayasofya ilk yapıldığında neydi?', siklar: ['Kilise', 'Saray', 'Hamam'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1243,7 +1257,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };

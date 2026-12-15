@@ -160,6 +160,8 @@
     beyazitcami: klasik({ ad: 'Beyazıt Camii', uzunAd: 'Beyazıt Camii', tabela: ['SULTAN BEYAZID CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 38, kapi: [5, 7], yan: [3.2, 4.6], on: 5.6, maks: 220 }),
     nuruosmaniye: klasik({ ad: 'Nuruosmaniye Camii', tabela: ['NURUOSMANİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 32, kapi: [4.6, 6.6], yan: [3, 4.4], on: 5.4, maks: 180 }),
     laleli: klasik({ ad: 'Laleli Camii', tabela: ['LALELİ CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 26, kapi: [4, 6], yan: [2.8, 4.2], on: 4.6, maks: 130 }),
+    kilicalipasa: klasik({ ad: 'Kılıç Ali Paşa Camii', tabela: ['KILIÇ ALİ PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 30, kapi: [4.4, 6.4], yan: [3, 4.4], on: 4.6, maks: 150 }),
+    kucukayasofya: klasik({ ad: 'Küçük Ayasofya Camii', tabela: ['KÜÇÜK AYASOFYA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 30, kapi: [4.2, 6], yan: [3, 4.2], on: 4.6, maks: 150 }),
   };
 
   /* ---------------- vakitler (İstanbul, bütün camiler için ortak) ---------------- */

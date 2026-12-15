@@ -65,14 +65,14 @@
   G.sus = () => { oyn.forEach((a) => { if (!a.paused) a.pause(); }); calan = null; };
 
   /* ---------------- yerin türü (müzik için) ---------------- */
-  const TUR = { ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', camlica: 'cami',
+  const TUR = { ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', kucukayasofya: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', camlica: 'cami',
     topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray',
     galata: 'kule', kizkulesi: 'kule', beyazit: 'kule', camlicakule: 'kule', rumelihisari: 'hisar', anadoluhisari: 'hisar', yoros: 'hisar',
     kapalicarsi: 'carsi', hipodrom: 'anit', bozdogan: 'anit', haydarpasa: 'genel', kuleli: 'saray',
     bogaz: 'deniz', halic: 'deniz', vapurlar: 'deniz', kopru1: 'deniz', kopru2: 'deniz', kopru3: 'deniz', rumelifeneri: 'deniz', anadolufeneri: 'deniz' };
 
   /* ---------------- ROTALAR ---------------- */
-  const YARIMADA = ['topkapi', 'ayasofya', 'sultanahmet', 'hipodrom', 'kapalicarsi', 'nuruosmaniye', 'beyazitcami', 'beyazit', 'suleymaniye'];
+  const YARIMADA = ['topkapi', 'ayasofya', 'sultanahmet', 'hipodrom', 'kucukayasofya', 'kapalicarsi', 'nuruosmaniye', 'beyazitcami', 'beyazit', 'suleymaniye'];
   const ROTA = {
     kisa: { ad: 'Kısa gezinti', alt: 'Tarihi Yarımada', duraklar: [...YARIMADA, 'yenicami', 'galata'] },
     orta: { ad: 'Orta gezinti', alt: 'Tarihi Yarımada, Haliç, Galata', duraklar: [...YARIMADA, 'laleli', 'sehzade', 'bozdogan', 'fatih', 'yavuzselim', 'halic', 'yenicami', 'galata', 'kilicalipasa', 'dolmabahce', 'kizkulesi'] },
