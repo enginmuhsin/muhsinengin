@@ -167,7 +167,7 @@ body.tahta #gorevP .hedef{font-size:17px}
       p.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;max-width:min(560px,92vw);background:rgba(10,17,18,.93);color:#f2efe6;padding:16px 20px;font:14px/1.5 system-ui,sans-serif;pointer-events:auto';
       p.innerHTML = `<b style="font-size:16px">Oyun kolu tuşları</b><table style="margin-top:8px;border-collapse:collapse">${[
         ['Sol çubuk', 'Yüksel, alçal, sağa sola dön'], ['Sağ çubuk', 'İleri, geri, yana kay'],
-        ['A', 'Otomatik kalkış ya da iniş'], ['B', 'Fren: dron olduğu yerde durur. Basılı tut: dışarı çık'],
+        ['A', 'Otomatik kalkış ya da iniş. Galata Kulesi balkonunda: Hazerfen gibi kanatla uç'], ['B', 'Fren: dron olduğu yerde durur. Basılı tut: dışarı çık'],
         ['X', 'Gece: fener aç/kapa · Gündüz: müzik açık/kısık/kapalı'], ['Y', 'Kamera: takip, FPV, pilot gözü'],
         ['LT / RT', 'Basılı tut: hassas yavaş uçuş / tam hız'], ['LB / RB', 'Gece: fener dar/geniş · Gündüz: önceki/sonraki müzik'],
         ['Yön tuşları', 'Gece: fener yönü · Gündüz: ↑↓ kamera uzak/yakın, ← bilgi kartı, → sade ekran'],
@@ -195,7 +195,7 @@ body.tahta #gorevP .hedef{font-size:17px}
       const liste = $('kolListe') && !$('kolListe').hidden;
       if (durum === 'ucus') {
         if (!listeGosterildi && !(typeof dokunmatik !== 'undefined' && dokunmatik)) { listeGosterildi = true; bildir('Oyun kolu: tuş listesi için Back\'e kısa bas', 2600); }
-        if (A) otoDugme();
+        if (A) { if (!(window.HAZERFEN && HAZERFEN.dugmeA())) otoDugme(); }   // Galata balkonunda: Hazerfen olmak ister misin?
         if (Y) kameraDegis();
         // B: kısa bas fren, 0,8 sn basılı tut dışarı çık
         const b = uzunBas(g, 1, 0.8, () => { if (typeof disariCik === 'function') disariCik(); });
