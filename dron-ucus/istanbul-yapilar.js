@@ -1120,7 +1120,9 @@
       levha(g2, pw * 0.56, pw * 0.2, 0, kh + (ph * 0.66 - kh) * 0.5, pd * 1.09, 0, kitabeDoku('kitabe'));   // kitabe
       return g2;
     };
-    tac(lx, lz + D / 2, 0, true);
+    // Ayasofya'da harimin önünde dış nartheks var: iç mekân nartheksi ve harim kapısını kendisi kurar. Buraya taçkapı konursa
+    // nartheksin içinde, harim kapısının tam önünde ahşap kanatlı bir duvar gibi durur (kullanıcı, 15 Ara 2026: "sadece girişi açık, içerisi hâlâ kapalı").
+    if (id !== 'ayasofya') tac(lx, lz + D / 2, 0, true);
     kapilar.push({ lx, lz: lz + D / 2 + 0.55 * u, yaw: 0, tur: 'selam' });
     // ayakkabılık: ana kapının iki yanında ahşap raflar
     for (const sx of [-1, 1]) kutu(g, 0.5 * u, 0.32 * u, 0.12 * u, lx + sx * Math.min(W * 0.3, 1.2 * u), 0, lz + D / 2 + 0.1 * u, ahsap);
