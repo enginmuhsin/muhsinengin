@@ -335,11 +335,13 @@
     suleymaniye: {
       ad: 'Süleymaniye Camii', kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
       odalar: [{ x0: -27.8, x1: 27.8, z0: -27.8, z1: 27.8, H: 25, R: 12.8, kasnak: 14.5, pandantif: 0.55, oran: 1.0, pencere: 32, kubbe: { zemin: '#f1e9d8', rib: '#8e2b22', merkez: '#2a3550', altin: '#c9a548', koyu: '#3a2a22' },
-        kapilar: [{ duvar: '+x', t: 14, w: 9, h: 12 }, { duvar: '-x', t: 14, w: 9, h: 12 }] }],
-      gecitler: [{ eksen: 'x', t: 14, n0: 27.8, n1: 29.3, w: 9, h: 12, dis: 1 }, { eksen: 'x', t: 14, n0: -29.3, n1: -27.8, w: 9, h: 12, dis: -1 }],
+        kapilar: [{ duvar: '+z', t: 0, w: 6, h: 8 }, { duvar: '+x', t: 14, w: 9, h: 12 }, { duvar: '-x', t: 14, w: 9, h: 12 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 27.8, n1: 31.6, w: 6, h: 8, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 14, n0: 27.8, n1: 29.3, w: 9, h: 12, dis: 1 }, { eksen: 'x', t: 14, n0: -29.3, n1: -27.8, w: 9, h: 12, dis: -1 }],
+      avlu: true,
       fil: [[-14, -14, 2.3], [14, -14, 2.3], [-14, 14, 2.3], [14, 14, 2.3]],
       sutun: [[-14, -4.7, 0.75, '#8a4a44'], [-14, 4.7, 0.75, '#8a4a44'], [14, -4.7, 0.75, '#8a4a44'], [14, 4.7, 0.75, '#8a4a44']],
-      galeri: [[22, 27.8, -22, 5, 9], [-27.8, -22, -22, 5, 9]],
+      galeri: [[22, 27.8, -22, 5, 9], [-27.8, -22, -22, 5, 9], [-18, 18, 23, 27.8, 9]],   // arka mahfil: altı kadınlar bölümü, sütunları ana kapının iki yanında kalır
       hali: ['#9b2a2a', '#b13a33', '#e0c070'],
       mihrap: { x: 0, a: 0 }, minber: { x: 6.5, a: 0 }, mahfil: [-15, 2], avize: [10.5, 5],
     },

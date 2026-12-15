@@ -18,7 +18,7 @@
     ayasofya:     { lat: 41.0086, lon: 28.9800, olcek: 0.25, r: 16, yon: 112, bolge: 0.18 },   // bolge: ayrıntılı bölgedeki ölçek (tramvaya 16 m pay kalır)
     sultanahmet:  { lat: 41.0052, lon: 28.9768, olcek: 0.25, r: 25, yon: 152, bolge: 0.22 },
     topkapi:      { lat: 41.0113, lon: 28.9832, olcek: 0.15, r: 34, yon: 35 },
-    suleymaniye:  { lat: 41.0163, lon: 28.9640, olcek: 0.25, r: 22, yon: 148 },
+    suleymaniye:  { lat: 41.01665, lon: 28.9640, olcek: 0.25, r: 22, yon: 148, bolge: 0.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık. Büyüyünce doğudaki yol harimin köşesine giriyordu: 35 m kuzeye alındı (gerçek: 41.0163)
     yenicami:     { lat: 41.0168, lon: 28.9711, olcek: 0.25, r: 13, yon: 148, bolge: 0.22 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     galata:       { lat: 41.0256, lon: 28.9742, olcek: 0.25, r: 6 },
     kizkulesi:    { lat: 41.0211, lon: 29.0041, olcek: 0.26, r: 0, su: true },
@@ -351,8 +351,9 @@
   const YENICAMI_AVLU = { on: 6, onH: 6.4, yan: 4.4, yanH: 5.6, arka: false };   // avlunun ön kapısı ve iki yan kapısı açık, harimin ön duvarı arka duvar sayılır
   const FATIH_AVLU = { on: 7, onH: 7.6, yan: 5, yanH: 6.4, arka: false };
   const YAVUZ_AVLU = { on: 5, onH: 6, yan: 4, yanH: 5.2, arka: false };
+  const SULEYMANIYE_AVLU = { on: 7, onH: 8, yan: 5, yanH: 6.6, arka: false };
   // klasikCami avlusu: (W, W·0,85, 0, W·0,93, h·0,45, W/22) ölçüleriyle kurulur
-  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU], fatih: [60, 51, 0, 55.8, 10.8, 60 / 22, FATIH_AVLU], yavuzselim: [34, 28.9, 0, 31.62, 9.9, 34 / 22, YAVUZ_AVLU] };
+  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU], fatih: [60, 51, 0, 55.8, 10.8, 60 / 22, FATIH_AVLU], yavuzselim: [34, 28.9, 0, 31.62, 9.9, 34 / 22, YAVUZ_AVLU], suleymaniye: [58, 46, 0, 52, 12, 2.8, SULEYMANIYE_AVLU] };
   const SULTANAHMET_REVAK = [-24, -16, -8, 0, 8, 24];   // yan revak sütunları (z = 16'da yan kapılar var, oraya sütun yok)
   Y.SULTANAHMET_REVAK = SULTANAHMET_REVAK;
 
@@ -449,7 +450,8 @@
       payanda(g, 3, 23, 4, sx * 30.5, -14, M.tas); payanda(g, 3, 23, 4, sx * 30.5, 14, M.tas);
       kutu(g, 3, 8, 46, sx * 31, 0, 0, M.camiDuvar);   // yan revaklar
     }
-    avlu(g, 58, 46, 0, 52, 12, 2.8);
+    const AV = avlu(g, ...Y.AVLU.suleymaniye); kutu(g, 56, 0.12, 46, 0, 0.02, 52, M.tas);   // içi gezilen avlu: kapılar açık, mermer döşeme
+    const [sdx, sdz, sdr, sdh] = AV.sadirvan;
     minare(g, -30, 30, 76, 2.3, 3); minare(g, 30, 30, 76, 2.3, 3); minare(g, -30, 76, 56, 2.1, 2); minare(g, 30, 76, 56, 2.1, 2);
     // külliye: iki yanda medreseler (kubbeli hücre sıraları, her hücrede külahlı baca)
     for (const sx of [-1, 1]) for (const ofs of [0, 14]) {
@@ -461,7 +463,8 @@
     silindir(g, 7.5, 7.5, 11, 0, 0, -47, M.tas, 8); silme(g, 13, 13, 11, 0, -47); kasnak(g, 6.6, 2.4, 0, 11, -47, M.kasnak, 16); kubbe(g, 6.4, 0, 13.4, -47, M.kursun, 0.95, 24);
     silindir(g, 9.2, 9.2, 0.6, 0, 5.6, -47, M.kursun, 8);   // revak saçağı
     silindir(g, 4.6, 4.6, 8, 16, 0, -44, M.tas, 8); kubbe(g, 4.3, 16, 8, -44, M.kursun, 0.95, 16);
-    return { g, kati: [[58, 25, 58, 0, 0], [30, 52, 30, 0, 0], [58, 12, 46, 0, 52], [10, 7, 80, -52, 18], [10, 7, 80, 52, 18], [10, 7, 80, -66, 18], [10, 7, 80, 66, 18]] };
+    // avlu duvarları ve revaklar iç mekânla birlikte istanbul-ic.js'te çarpışır; burada yalnız harim, kubbe çekirdeği ve şadırvan
+    return { g, avluKapi: [0, 75], kati: [[58, 25, 58, 0, 0], [30, 52, 30, 0, 0], [sdr * 2 + 0.2, sdh + 0.1, sdr * 2 + 0.2, sdx, sdz], [10, 7, 80, -52, 18], [10, 7, 80, 52, 18], [10, 7, 80, -66, 18], [10, 7, 80, 66, 18]] };
   }
   function yenicami() {
     const g = new THREE.Group();
