@@ -1357,6 +1357,12 @@
     for (const b of BINALAR) if (b.icinde(p)) return true;
     return false;
   };
+  // "Dışarı çık" için: dron hangi mekânın içindeyse onun merkezi, yarıçapı ve taban yüksekliği (index.html güvenli yeri arar)
+  IC.cikisBilgi = function (p) {
+    if (S && S.icinde && (S.icinde(p) || IC.yerAltinda(p))) return { x: (S.hx0 + S.hx1) / 2, z: (S.hz0 + S.hz1) / 2, r: 2, taban: S.gd, ad: 'Yerebatan Sarnıcı' };
+    for (const b of BINALAR) if (b.icinde(p)) return { x: b.mx, z: b.mz, r: Math.max(3, b.r * 0.55), taban: b.taban, ad: KART[b.id] && KART[b.id].ad };
+    return null;
+  };
   IC.yerAltinda = (p) => !!(S && S.icinde && (S.icinde(p) || (p.x > S.hx0 && p.x < S.hx1 && p.z > S.hz0 && p.z < S.hz1 && p.y < S.gd)));
   function ekleCikar(o, yakin) {
     if (yakin === o.ekli) return;
