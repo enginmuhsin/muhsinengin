@@ -154,25 +154,12 @@
     // saray bahçeleri: simge yapının çevresi çimen (binalar ayrıca çizilmiyor)
     for (const [cx, cz, r, id] of I.YAPI_DAIRE || []) {
       if (!/^(topkapi|dolmabahce|beylerbeyi|ciragan|kucuksu|hidiv|selimiye)$/.test(id)) continue;
+      if (window.IST_YAPILAR && IST_YAPILAR.cevreli && IST_YAPILAR.cevreli(id)) continue;   // bu sarayın bahçesi sonradan kendi ayak izine göre boyanır
       const g = x.createRadialGradient(cx, cz, r * 0.5, cx, cz, r); g.addColorStop(0, '#86ad63'); g.addColorStop(0.8, '#8db36a'); g.addColorStop(1, 'rgba(141,179,106,0)');
       x.fillStyle = g; x.beginPath(); x.arc(cx, cz, r, 0, Math.PI * 2); x.fill();
     }
     // yollar: önce kaldırım kenarı, sonra asfalt; küçükten büyüğe (ana cadde üstte)
-    x.lineCap = 'round'; x.lineJoin = 'round';
-    const yollar = V.yol.filter((y) => kutuda(y.p));
-    for (const s of [6, 5, 4, 3, 2, 1]) {
-      const [w, dolgu, kenar] = YOL[s];
-      const liste = yollar.filter((y) => y.sinif === s);
-      if (kenar) { x.strokeStyle = kenar; x.lineWidth = w + 0.45; for (const y of liste) { yolCiz(y.p); x.stroke(); } }
-      x.strokeStyle = dolgu; x.lineWidth = w; for (const y of liste) { yolCiz(y.p); x.stroke(); }
-    }
-    // şerit çizgileri: ana caddelerde kesik beyaz
-    x.setLineDash([0.9, 1.1]); x.strokeStyle = 'rgba(235,232,220,0.85)'; x.lineWidth = 0.07;
-    for (const y of yollar) if (y.sinif <= 2) {
-      if (y.tek) { for (const o of [-0.25, 0.25]) { yolCiz(kaydir(y.p, o * YOL[y.sinif][0])); x.stroke(); } }
-      else { yolCiz(y.p); x.stroke(); }
-    }
-    x.setLineDash([]);
+    yolBoya(x, V.yol.filter((y) => kutuda(y.p)));
     // tramvay ve tren rayları
     for (const r of V.ray) if (kutuda(r.p)) {
       x.strokeStyle = '#6d675f'; x.lineWidth = r.tur === 1 ? 0.55 : 0.8; yolCiz(r.p); x.stroke();
@@ -189,7 +176,120 @@
       x.beginPath(); x.moveTo(p[0][0] + 0.35, p[0][1] + 0.25); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0] + 0.35, p[i][1] + 0.25); x.closePath(); x.fill();
     }
     const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.anisotropy = 8;
+    DOKULAR.push({ b, x, d });   // cami çevresi sonradan bu tuvale boyanır (camiCevresiBoya)
     return d;
+  }
+  const DOKULAR = [];
+  function yolBoya(x, yollar) {
+    const yolCiz = (p) => { x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); };
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    for (const s of [6, 5, 4, 3, 2, 1]) {
+      const [w, dolgu, kenar] = YOL[s];
+      const liste = yollar.filter((y) => y.sinif === s);
+      if (kenar) { x.strokeStyle = kenar; x.lineWidth = w + 0.45; for (const y of liste) { yolCiz(y.p); x.stroke(); } }
+      x.strokeStyle = dolgu; x.lineWidth = w; for (const y of liste) { yolCiz(y.p); x.stroke(); }
+    }
+    // şerit çizgileri: ana caddelerde kesik beyaz
+    x.setLineDash([0.9, 1.1]); x.strokeStyle = 'rgba(235,232,220,0.85)'; x.lineWidth = 0.07;
+    for (const y of yollar) if (y.sinif <= 2) {
+      if (y.tek) { for (const o of [-0.25, 0.25]) { yolCiz(kaydir(y.p, o * YOL[y.sinif][0])); x.stroke(); } }
+      else { yolCiz(y.p); x.stroke(); }
+    }
+    x.setLineDash([]);
+  }
+
+  /* ---------- cami çevresi: bahçe, kapı önü meydanı, sokağa bağlanan yaya yolu (istanbul-yapilar.js camiCevresi) ---------- */
+  // en yakın sokak noktası (cadde, sokak, yaya yolu; patika ve servis yolu değil): { x, z, d } ya da null
+  O.yakinSokak = function (x0, z0, enCok) {
+    const V = coz(); let en = null, enD = enCok;
+    for (const y of V.yol) {
+      if (y.sinif > 5) continue;
+      const p = y.p;
+      for (let i = 0; i + 1 < p.length; i++) {
+        const ax = p[i][0], az = p[i][1], bx = p[i + 1][0], bz = p[i + 1][1];
+        if (Math.min(ax, bx) > x0 + enD || Math.max(ax, bx) < x0 - enD || Math.min(az, bz) > z0 + enD || Math.max(az, bz) < z0 - enD) continue;
+        const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x0 - ax) * dx + (z0 - az) * dz) / L2));
+        const qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(qx - x0, qz - z0);
+        if (d < enD && !(I && I.bosDortgende && I.bosDortgende(qx, qz))) { enD = d; en = { x: qx, z: qz, d }; }
+      }
+    }
+    return en;
+  };
+  // döndürülmüş dikdörtgenin köşeleri (c, sn: yapının yönü)
+  const dortKose = (q, c, sn) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [q.x + a * q.hx * c + b * q.hz * sn, q.z - a * q.hx * sn + b * q.hz * c]);
+  O.dortKose = dortKose;
+  O.camiCevresiBoya = function (I_, liste) {
+    I = I_; const V = coz();
+    for (const T of DOKULAR) {
+      const { b, x } = T; let degisti = false;
+      for (const E of liste) {
+        const kose = dortKose(E.bahce, E.c, E.sn).concat(dortKose(E.meydan, E.c, E.sn));
+        if (!kose.some((q) => q[0] > b.x0 && q[0] < b.x1 && q[1] > b.z0 && q[1] < b.z1)) continue;
+        degisti = true;
+        const yol = (k) => { x.moveTo(k[0][0], k[0][1]); for (let i = 1; i < 4; i++) x.lineTo(k[i][0], k[i][1]); x.closePath(); };
+        x.save();
+        x.beginPath(); yol(dortKose(E.bahce, E.c, E.sn)); yol(dortKose(E.meydan, E.c, E.sn));
+        if (E.yol) { const [ax, az, bx, bz] = E.yol, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; yol(dortKose({ x: (ax + bx) / 2, z: (az + bz) / 2, hx: 0.9, hz: L / 2 + 0.3 }, uz, ux)); }
+        x.clip('nonzero');
+        // bahçe: çimen, kenarlarda koyulaşan (ağaç gölgesi); ayak izi taş döşeme; önde meydan ve yaya yolu taş
+        x.fillStyle = '#8fb46a'; x.beginPath(); yol(dortKose(E.bahce, E.c, E.sn)); x.fill();
+        x.strokeStyle = 'rgba(60,90,40,0.25)'; x.lineWidth = 0.6; x.stroke();
+        x.fillStyle = '#d8cfbc'; x.beginPath(); yol(dortKose({ x: E.ayak.x, z: E.ayak.z, hx: E.ayak.hx + 0.6, hz: E.ayak.hz + 0.6 }, E.c, E.sn)); x.fill();
+        x.beginPath(); yol(dortKose(E.meydan, E.c, E.sn)); x.fill();
+        // meydanın taş döşemesi: ince derz ızgarası
+        x.strokeStyle = 'rgba(120,105,85,0.18)'; x.lineWidth = 0.05;
+        { const M = E.meydan; for (let a = -M.hx; a <= M.hx; a += 0.8) { const p = [[a, -M.hz], [a, M.hz]].map(([u, v]) => [M.x + u * E.c + v * E.sn, M.z - u * E.sn + v * E.c]); x.beginPath(); x.moveTo(p[0][0], p[0][1]); x.lineTo(p[1][0], p[1][1]); x.stroke(); }
+          for (let v = -M.hz; v <= M.hz; v += 0.8) { const p = [[-M.hx, v], [M.hx, v]].map(([u, w]) => [M.x + u * E.c + w * E.sn, M.z - u * E.sn + w * E.c]); x.beginPath(); x.moveTo(p[0][0], p[0][1]); x.lineTo(p[1][0], p[1][1]); x.stroke(); } }
+        if (E.yol) { const [ax, az, bx, bz] = E.yol; x.lineCap = 'round'; x.strokeStyle = '#a99d86'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ax, az); x.lineTo(bx, bz); x.stroke(); x.strokeStyle = '#d8cfbc'; x.lineWidth = 1.2; x.stroke(); }
+        // sokaklar bahçenin üstünden geçmeye devam eder (gerçek yollar), deniz de denizdir
+        yolBoya(x, V.yol.filter((y) => y.p.some((q) => Math.hypot(q[0] - E.bahce.x, q[1] - E.bahce.z) < Math.hypot(E.bahce.hx, E.bahce.hz) + 30)));
+        if (I.DENIZ_POL) { x.fillStyle = '#2c5566'; x.beginPath(); for (const pp of [I.DENIZ_POL]) { x.moveTo(pp[0][0], pp[0][1]); for (let i = 1; i < pp.length; i++) x.lineTo(pp[i][0], pp[i][1]); x.closePath(); } x.fill('evenodd'); }
+        x.restore();
+      }
+      // geri gelen evlerin gölgesi (eski boş daire içindeydiler, ilk boyamada atlanmışlardı)
+      if (degisti) {
+        x.fillStyle = 'rgba(40,35,30,0.28)';
+        for (const bn of V.bina) {
+          const p = bn.p, [cx, cz] = merkez(p);
+          if (cx < b.x0 - 5 || cx > b.x1 + 5 || cz < b.z0 - 5 || cz > b.z1 + 5) continue;
+          if (!liste.some((E) => E.eski && Math.hypot(p[0][0] - E.eski[0], p[0][1] - E.eski[1]) < E.eski[2] * 0.9)) continue;
+          if (binaYok(p)) continue;
+          x.beginPath(); x.moveTo(p[0][0] + 0.35, p[0][1] + 0.25); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0] + 0.35, p[i][1] + 0.25); x.closePath(); x.fill();
+        }
+        T.d.needsUpdate = true;
+      }
+    }
+  };
+  // bina dikilmeyecek yer: merkezi boş alanda (simge yapı, köprü ayağı), bir köşesi ya da kenar ortası cami bahçesinde,
+  // ya da bir simge yapının kendi kutusuna giriyor (Kız Kulesi'nin içinde, Selimiye Kışlası'nın üstünde, Hipodrom'da duran evler vardı)
+  let YK = null; const YK_H = 4;
+  function yapiKutulari() {
+    YK = new Map();
+    for (const k of I.KUTULAR || (I.ctx && I.ctx.KUTULAR) || []) {
+      if (!k.yapi) continue;
+      for (let i = Math.floor(k.x0 / YK_H); i <= Math.floor(k.x1 / YK_H); i++) for (let j = Math.floor(k.z0 / YK_H); j <= Math.floor(k.z1 / YK_H); j++) { const a = i * 100003 + j; let l = YK.get(a); if (!l) YK.set(a, l = []); l.push(k); }
+    }
+  }
+  function yapiyaGirer(p) {
+    if (!YK) { if (!I.KUTULAR && !(I.ctx && I.ctx.KUTULAR)) return false; yapiKutulari(); }
+    if (!YK.size) return false;
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+    const gor = new Set();
+    for (let i = Math.floor(x0 / YK_H); i <= Math.floor(x1 / YK_H); i++) for (let j = Math.floor(z0 / YK_H); j <= Math.floor(z1 / YK_H); j++) {
+      for (const k of YK.get(i * 100003 + j) || []) {
+        if (gor.has(k)) continue; gor.add(k);
+        if (k.x1 < x0 || k.x0 > x1 || k.z1 < z0 || k.z0 > z1) continue;
+        if (p.some((q) => q[0] > k.x0 && q[0] < k.x1 && q[1] > k.z0 && q[1] < k.z1)) return true;
+        if (icinde(p, (k.x0 + k.x1) / 2, (k.z0 + k.z1) / 2)) return true;
+      }
+    }
+    return false;
+  }
+  O.yapiyaGirer = (p) => yapiyaGirer(p);
+  function binaYok(p) {
+    const [cx, cz] = merkez(p); if (I.bosMu(cx, cz)) return true;
+    if (I.bosDortgende) for (let i = 0, j = p.length - 1; i < p.length; j = i++) for (const t of [0, 0.25, 0.5, 0.75]) if (I.bosDortgende(p[i][0] + (p[j][0] - p[i][0]) * t, p[i][1] + (p[j][1] - p[i][1]) * t)) return true;
+    return yapiyaGirer(p);
   }
   function kaydir(p, o) {   // çizgiyi sağa/sola kaydır
     return p.map((q, i) => {
@@ -233,7 +333,7 @@
       const p = bn.p, n = p.length; if (n < 3) return;
       const [cx, cz] = merkez(p);
       const bolge = I.bolgede(cx, cz); if (!bolge) return;
-      if (I.bosMu(cx, cz) || I.suMu(cx, cz)) return;   // simge yapıların, köprü ayaklarının yeri
+      if (binaYok(p) || I.suMu(cx, cz)) return;   // simge yapıların, köprü ayaklarının, cami bahçelerinin yeri
       const A = Math.abs(alanHesap(p));                   // maket m² (1 = 100 m²)
       tohum = 1000 + bi * 7;
       // yükseklik (gerçek m): etiket varsa o, yoksa türe ve semte göre
@@ -409,7 +509,13 @@
       }
     };
     const bos = (x, z) => { const i = Math.floor((x - gx0) / HC), j = Math.floor((z - gz0) / HC); return i >= 0 && j >= 0 && i < GW && j < GH && !dolu[j * GW + i]; };
-    for (const bn of V.bina) polDoldur(bn.p, 0.45);
+    // cami bahçesine düşen (dikilmeyen) binaların yeri ağaçlanabilir; caminin kendisi, kapı önü meydanı ve yaya yolu ağaçsız
+    for (const bn of V.bina) if (!(I.bosDortgende && bn.p.some((q) => I.bosDortgende(q[0], q[1])))) polDoldur(bn.p, 0.45);
+    for (const E of I.CAMI_CEVRE || []) {
+      const dDoldur = (q, c, sn) => { for (let a = -q.hx; a <= q.hx; a += HC * 0.7) for (let b2 = -q.hz; b2 <= q.hz; b2 += HC * 0.7) { const x = q.x + a * c + b2 * sn, z = q.z - a * sn + b2 * c; kutuDoldur(x - 0.4, z - 0.4, x + 0.4, z + 0.4); } };
+      dDoldur({ x: E.ayak.x, z: E.ayak.z, hx: E.ayak.hx + 0.3, hz: E.ayak.hz + 0.3 }, E.c, E.sn); dDoldur(E.meydan, E.c, E.sn);
+      if (E.yol) { const [ax, az, bx, bz] = E.yol, L = Math.hypot(bx - ax, bz - az); dDoldur({ x: (ax + bx) / 2, z: (az + bz) / 2, hx: 0.8, hz: L / 2 }, (bz - az) / L, (bx - ax) / L); }
+    }
     for (const y of V.yol) cizgiDoldur(y.p, (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) / 2 + 0.25);
     for (const r of V.ray) cizgiDoldur(r.p, 0.7);
     if (window.IST_TRAMVAY) cizgiDoldur(IST_TRAMVAY.HAT, 1.15);   // T1 çift hat ve duraklar
@@ -448,15 +554,32 @@
         ekle(x, z, 0.3 + rnd() * 0.2, AG.sec(bg), true);
       }
     }
+    const camiAgac = [];
+    // 2b) cami bahçeleri: caminin çevresinde çınar sıraları; kıble duvarının arkasında (hazire) serviler
+    for (const E of I.CAMI_CEVRE || []) {
+      const A0 = E.ayak, M = E.meydan, mY = (x, z) => { const dx = x - M.x, dz = z - M.z; return Math.abs(dx * E.c - dz * E.sn) < M.hx + 0.4 && Math.abs(dx * E.sn + dz * E.c) < M.hz + 0.4; };
+      const pay = E.bahce.hx - A0.hx;
+      for (const o of pay > 2.6 ? [1.1, pay - 0.9] : [pay / 2]) {
+        const hx = A0.hx + o, hz = A0.hz + o;
+        for (const [u0, v0, u1, v1, arka] of [[-hx, -hz, hx, -hz, true], [hx, -hz, hx, hz], [hx, hz, -hx, hz], [-hx, hz, -hx, -hz]]) {
+          const L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / 1.7));
+          for (let i = 0; i <= n; i++) {
+            const u = u0 + (u1 - u0) * i / n, v = v0 + (v1 - v0) * i / n, x = A0.x + u * E.c + v * E.sn, z = A0.z - u * E.sn + v * E.c;
+            if (!bos(x, z) || mY(x, z) || (I.kiyiUzak && I.kiyiUzak(x, z) < 0.8)) continue;
+            if (ekle(x, z, 0.3 + rnd() * 0.16, AG.sec(E.tur === 'saray' ? 'koru' : arka ? 'mezarlik' : 'yarimada'), true)) camiAgac.push(yer.pop());   // ağaç sınırında elenmesin
+          }
+        }
+      }
+    }
     // 3) boş arsalar: avlular, bahçeler, yol kenarları
     const ADIM = 1.25;
     for (const b of I.BOLGELER) {
       const tarihi = b.ad.startsWith('Tarihi'), bogaz = b.ad.startsWith('Boğaz');
       const olas = bogaz ? 0.5 : tarihi ? 0.42 : 0.34;
-      const saray = (I.YAPI_DAIRE || []).filter((d) => /^(topkapi|dolmabahce|beylerbeyi|ciragan|kucuksu|hidiv|selimiye)$/.test(d[3]));
+      const saray = (I.YAPI_DAIRE || []).filter((d) => /^(topkapi|dolmabahce|beylerbeyi|ciragan|kucuksu|hidiv|selimiye)$/.test(d[3]) && !(window.IST_YAPILAR && IST_YAPILAR.cevreli && IST_YAPILAR.cevreli(d[3])));
       for (let z = b.z0 + ADIM / 2; z < b.z1; z += ADIM) for (let x = b.x0 + ADIM / 2; x < b.x1; x += ADIM) {
-        const bahce = saray.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2]);
-        if (rnd() > (bahce ? 0.75 : olas)) continue;
+        const bahce = saray.some((d) => Math.hypot(x - d[0], z - d[1]) < d[2]), camiB = !bahce && I.bosDortgende && I.bosDortgende(x, z);
+        if (rnd() > (bahce ? 0.75 : camiB ? 0.6 : olas)) continue;
         const jx = x + (rnd() - 0.5) * ADIM * 0.8, jz = z + (rnd() - 0.5) * ADIM * 0.8;
         if (!bos(jx, jz) || !bos(jx + 0.6, jz) || !bos(jx - 0.6, jz) || !bos(jx, jz + 0.6) || !bos(jx, jz - 0.6)) continue;
         if (I.kiyiUzak && I.kiyiUzak(jx, jz) < 0.8) continue;
@@ -465,6 +588,7 @@
     }
     const SINIR = tam ? 70000 : 22000;
     if (yer.length > SINIR) { for (let i = yer.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; const t = yer[i]; yer[i] = yer[j]; yer[j] = t; } yer.length = SINIR; }
+    for (const a of camiAgac) yer.push(a);
     AG.kur(I, sahne, yer, AGACLAR, tam);
     O.agacSayisi = yer.length;
   }
@@ -587,6 +711,10 @@
         const aci = a8[k * 4] / 255 * PI, hr = a8[k * 4 + 1], bay = a8[k * 4 + 2], dolgu = bay & 16, tur = (bay >> 1) & 7, cati = bay & 1;
         // dolgu: OSM'de binası çizilmemiş yerleşim yerleri için yaklaşık kutu (ayrıntılı bölgelerde de)
         if (!ufuk && (I.bosMu(x, z, 0.9) || (!dolgu && I.bolgede(x, z)))) continue;
+        if (!ufuk) {   // simge yapının kutusuna ya da cami bahçesine giren kutu dikilmez (Selimiye Kışlası'nın içinde bir blok duruyordu)
+          const ca = Math.cos(aci), sa = Math.sin(aci), kose = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + u * w / 2 * ca - v * d / 2 * sa, z + u * w / 2 * sa + v * d / 2 * ca]);
+          if (binaYok(kose)) continue;
+        }
         let y;
         if (ufuk) y = 0.4;
         else { const g = I.zemin(x, z); if (g.su) continue; y = g.y; }

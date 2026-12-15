@@ -482,13 +482,18 @@
   /* ---------- kent dokusu: binalar, yalılar, ağaçlar ---------- */
   // boş bırakılacak daireler (simge yapı çevresi, köprü ayakları, yollar): 20 m'lik ızgarada tutulur, sorgu hızlı kalır
   const BOS_IZ = new Map(), BOS_H = 20;
-  I.bosBirak = (x, z, r) => {
-    const q = [x, z, r];
+  const bosKaydet = (q, x, z, r) => {
     for (let i = Math.floor((x - r) / BOS_H); i <= Math.floor((x + r) / BOS_H); i++) for (let j = Math.floor((z - r) / BOS_H); j <= Math.floor((z + r) / BOS_H); j++) {
       const k = i * 100003 + j; let l = BOS_IZ.get(k); if (!l) BOS_IZ.set(k, l = []); l.push(q);
     }
+    return q;
   };
-  I.bosMu = (x, z, k = 1) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] * k); };
+  I.bosBirak = (x, z, r) => bosKaydet([x, z, r], x, z, r);   // döner: daire (yarıçapı sonradan daraltılabilir)
+  // döndürülmüş dikdörtgen boşluk (cami ve çevresi): merkez, yön (c = cos, sn = sin; yerel → dünya: x + lx·c + lz·sn, z − lx·sn + lz·c), yarı ölçüler
+  I.bosDortgen = (x, z, c, sn, hx, hz) => bosKaydet({ x, z, c, sn, hx, hz }, x, z, Math.hypot(hx, hz));
+  const dortgende = (q, x, z) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.sn) < q.hx && Math.abs(dx * q.sn + dz * q.c) < q.hz; };
+  I.bosDortgende = (x, z) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => !q.length && dortgende(q, x, z)); };
+  I.bosMu = (x, z, k = 1) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => q.length ? Math.hypot(x - q[0], z - q[1]) < q[2] * k : k > 0 && dortgende(q, x, z)); };
   const EVLER = [];  // çarpışma: { x0, x1, z0, z1, y0, ust }
   I.EVLER = EVLER;
   const AGACLAR = [];
@@ -515,7 +520,10 @@
       const lat = LAT0 - jz / MZ;
       const katS = lat < 41.07 ? 3 + Math.floor(rnd() * 5) : 2 + Math.floor(rnd() * 3);
       const w = 4 + rnd() * 4, dd = 4 + rnd() * 4, h = katS * 0.62 + (zy.y - y0);
-      bloklar.push({ x: jx, z: jz, y0, w, d: dd, h, aci: (rnd() - 0.5) * 0.5, cati: rnd() < (lat < 41.07 ? 0.45 : 0.75) });
+      const aci = (rnd() - 0.5) * 0.5;
+      // simge yapının kendi kutusuna giren blok dikilmez (Selimiye Kışlası'nın içinde bir blok duruyordu)
+      if (window.IST_OSM && IST_OSM.yapiyaGirer) { const ca = Math.cos(aci), sa = Math.sin(aci); if (IST_OSM.yapiyaGirer([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [jx + u * w / 2 * ca + v * dd / 2 * sa, jz - u * w / 2 * sa + v * dd / 2 * ca]))) continue; }
+      bloklar.push({ x: jx, z: jz, y0, w, d: dd, h, aci, cati: rnd() < (lat < 41.07 ? 0.45 : 0.75) });
     }
     // mahalle camileri: şehre serpiştirilmiş küçük kubbeler ve minareler (silüetin imzası)
     const camiler = [];
