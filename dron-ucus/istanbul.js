@@ -1030,6 +1030,7 @@
     const Y = window.IST_YAPILAR;
     if (Y) Y.yerAyir(I);            // yapıların yerleri: düzlük ve boş alan
     if (window.IST_IC) IST_IC.yerAyir(I);   // içine girilebilen yapılar: yer altı sarnıcının ağzı
+    if (window.TAKIYUDDIN && TAKIYUDDIN.yerAyir) TAKIYUDDIN.yerAyir(I);   // 1577: rasathanenin düzlüğü ve boş alanı
     pedlerKur(sahne);               // ped düzlüklerini de arazi kurulmadan önce kaydet
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };

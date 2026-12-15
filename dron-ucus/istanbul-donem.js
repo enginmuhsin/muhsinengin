@@ -61,6 +61,12 @@
   N.YOL = { dolgu: ['#a99a80', '#b3a68e', '#a89c86', '#b8ab92', '#bfb39b', '#c4b8a0'], kenar: '#9a8b70' };   // kaldırım taşı ve toprak
 
   const OLAY = {
+    1577: {
+      bas: '1577: Takiyüddin\'in rasathanesi',
+      metin: 'Kasım 1577, Ramazan ayı. III. Murad\'ın izniyle Tophane sırtında kurulan rasathane yeni bitti; baş müneccim Takiyüddin aletlerini kurdu. Gökte kuyruğu uzun bir kuyruklu yıldız var. Süleymaniye 20 yıllık; Sultanahmet, Yeni Cami ve Kılıç Ali Paşa Camii henüz yok. Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir.',
+      benzetme: 'Fotoğraf albümünde 450 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: 'Rasathanenin tam yeri ve görünüşü bilinmez; maketteki yaklaşıktır. Kuyruklu yıldızın gökteki yeri de yaklaşıktır. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
     1632: {
       bas: '1632: IV. Murad devrinin İstanbul\'u',
       metin: 'Sultanahmet Camii 15 yıllık, şehrin en yeni büyük camisi. Yeni Cami\'nin yapımı yarım kalmış; ancak 1665\'te bitecek. Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir. Dolmabahçe, Çırağan, Beylerbeyi sarayları ve Ortaköy Camii henüz yapılmadı. Evler çoğunlukla ahşap, sokaklar toprak ve taş.',
@@ -100,7 +106,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
-  N.donus = N.yil === 1633 ? 'sarayburnu' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
+  N.donus = N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -177,6 +183,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'sarayburnu') {
       if (basla() && window.LAGARI && LAGARI.rampayaKoy) LAGARI.rampayaKoy(N.yil ? N.yil + ' İstanbul\'u: Sarayburnu\'ndaki fişek rampasındasın.' : 'Bugüne döndün: Sarayburnu\'ndaki fişek rampasındasın.');
       if (N.yil) { N.donus = 'sarayburnu'; N.kartAc(); }
+    } else if (N.yil && amac === 'takiyuddin') {
+      N.donus = 'taksim';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.TAKIYUDDIN && TAKIYUDDIN.terasaKoy) TAKIYUDDIN.terasaKoy(N.yil + ' İstanbul\'u: Takiyüddin\'in rasathanesinin terasındasın.');
+      N.kartAc('Ölçüme başla', () => { if (window.TAKIYUDDIN) TAKIYUDDIN.basla(); });
+    } else if (amac === 'taksim') {
+      if (basla() && window.TAKIYUDDIN && TAKIYUDDIN.terasaKoy) TAKIYUDDIN.terasaKoy(N.yil ? N.yil + ' İstanbul\'u: rasathanenin terasındasın.' : 'Bugüne döndün: rasathanenin yaklaşık yerindesin.');
+      if (N.yil) { N.donus = 'taksim'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 
