@@ -45,6 +45,8 @@
     nusretiye:    { lat: 41.0272, lon: 28.9842, olcek: 0.25, r: 8, kiyi: 7 },
     kilicalipasa: { lat: 41.0259, lon: 28.9820, olcek: 0.25, r: 12, yon: 150, bolge: 0.2 },   // içi gezilir (Tophane, Sinan 1580; Ayasofya'nın küçük kardeşi)
     kucukayasofya: { lat: 41.00268, lon: 28.97219, olcek: 0.25, r: 12, yon: 150, bolge: 0.2 },   // içi gezilir (536'da kilise, 1500'de cami)
+    mihrimahedirnekapi: { lat: 41.0293, lon: 28.9369, olcek: 0.25, r: 12, yon: 150, bolge: 0.2 },   // içi gezilir (Sinan, 1560'lar; altıncı tepe)
+    rustempasa:   { lat: 41.0177, lon: 28.9686, olcek: 0.25, r: 12, yon: 150, bolge: 0.2 },   // içi gezilir (Sinan, 1563; çinileriyle ünlü)
     selimiye:     { lat: 41.0058, lon: 29.0180, olcek: 0.12, r: 18, yon: 0 },
     kucuksu:      { lat: 41.0795, lon: 29.0650, olcek: 0.3, r: 7, kiyi: 3.5 },
     hidiv:        { lat: 41.1035, lon: 29.0745, olcek: 0.25, r: 9, yon: 270 },
@@ -362,9 +364,11 @@
   const NURU_AVLU = { on: 5.4, onH: 6.4, yan: 4, yanH: 5.2, arka: false };
   const KILIC_AVLU = { on: 4.6, onH: 5.6, yan: 3.6, yanH: 4.8, arka: false };
   const KUCUKAYA_AVLU = { on: 4.6, onH: 5.6, yan: 3.6, yanH: 4.8, arka: false };
+  const MIHRIMAH_E_AVLU = { on: 4.6, onH: 5.6, yan: 3.6, yanH: 4.8, arka: false };
+  const RUSTEM_AVLU = { on: 4.2, onH: 5.2, yan: 3.2, yanH: 4.4, arka: false };
   const LALELI_AVLU = { on: 4.6, onH: 5.6, yan: 3.6, yanH: 4.8, arka: false };
   // klasikCami avlusu: (W, W·0,85, 0, W·0,93, h·0,45, W/22) ölçüleriyle kurulur
-  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU], fatih: [60, 51, 0, 55.8, 10.8, 60 / 22, FATIH_AVLU], yavuzselim: [34, 28.9, 0, 31.62, 9.9, 34 / 22, YAVUZ_AVLU], suleymaniye: [58, 46, 0, 52, 12, 2.8, SULEYMANIYE_AVLU], sehzade: [38, 32.3, 0, 35.34, 9, 38 / 22, SEHZADE_AVLU], beyazitcami: [38, 32.3, 0, 35.34, 9, 38 / 22, BEYAZIT_AVLU], nuruosmaniye: [32, 27.2, 0, 29.76, 8.1, 32 / 22, NURU_AVLU], laleli: [26, 22.1, 0, 24.18, 7.2, 26 / 22, LALELI_AVLU] , kilicalipasa: [30, 25.5, 0, 27.9, 8.1, 30 / 22, KILIC_AVLU], kucukayasofya: [30, 25.5, 0, 27.9, 6.3, 30 / 22, KUCUKAYA_AVLU] };
+  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU], fatih: [60, 51, 0, 55.8, 10.8, 60 / 22, FATIH_AVLU], yavuzselim: [34, 28.9, 0, 31.62, 9.9, 34 / 22, YAVUZ_AVLU], suleymaniye: [58, 46, 0, 52, 12, 2.8, SULEYMANIYE_AVLU], sehzade: [38, 32.3, 0, 35.34, 9, 38 / 22, SEHZADE_AVLU], beyazitcami: [38, 32.3, 0, 35.34, 9, 38 / 22, BEYAZIT_AVLU], nuruosmaniye: [32, 27.2, 0, 29.76, 8.1, 32 / 22, NURU_AVLU], laleli: [26, 22.1, 0, 24.18, 7.2, 26 / 22, LALELI_AVLU] , kilicalipasa: [30, 25.5, 0, 27.9, 8.1, 30 / 22, KILIC_AVLU], kucukayasofya: [30, 25.5, 0, 27.9, 6.3, 30 / 22, KUCUKAYA_AVLU], mihrimahedirnekapi: [28, 23.8, 0, 26.04, 9.9, 28 / 22, MIHRIMAH_E_AVLU], rustempasa: [24, 20.4, 0, 22.32, 6.3, 24 / 22, RUSTEM_AVLU] };
   const SULTANAHMET_REVAK = [-24, -16, -8, 0, 8, 24];   // yan revak sütunları (z = 16'da yan kapılar var, oraya sütun yok)
   Y.SULTANAHMET_REVAK = SULTANAHMET_REVAK;
 
@@ -862,6 +866,10 @@
   const kilicalipasa = () => klasikCami({ w: 30, h: 18, r: 6.4, yarim: 2, avlu: true, avluAc: KILIC_AVLU, minareler: [[16.5, 16.5, 48, 1]] });
   // Küçük Ayasofya (536): kare gövde içinde sekizgen kubbe, tek minare, medreseli avlu
   const kucukayasofya = () => klasikCami({ w: 30, h: 14, r: 8.5, avlu: true, avluAc: KUCUKAYA_AVLU, minareler: [[-16.5, 16.5, 32, 1]], duvar: M.camiDuvar });
+  // Mihrimah Sultan, Edirnekapı (Sinan, 1560'lar): şehrin en yüksek tepesinde tek büyük kubbe (≈20 m), bol pencereli duvarlar, tek minare
+  const mihrimahedirnekapi = () => klasikCami({ w: 28, h: 22, r: 10, avlu: true, avluAc: MIHRIMAH_E_AVLU, minareler: [[15, 15, 46, 1]] });
+  // Rüstem Paşa (Sinan, 1563): Tahtakale'de, ≈15 m kubbe, tek minare; içi baştan sona İznik çinisi
+  const rustempasa = () => klasikCami({ w: 24, h: 14, r: 7.6, avlu: true, avluAc: RUSTEM_AVLU, minareler: [[-13, 13, 38, 1]] });
   function nusretiye() {   // barok: yüksek kasnak, ince uzun minareler
     const g = new THREE.Group();
     kutu(g, 26, 22, 26, 0, 0, 0, M.ortakoyDuvar);
@@ -1164,8 +1172,8 @@
 
   /* ---------- kur ---------- */
   const KURUCU = { camlica, camlicakule, ayasofya, sultanahmet, topkapi, suleymaniye, yenicami, galata, kizkulesi, dolmabahce, ciragan, ortakoy, beylerbeyi, kuleli, rumelihisari, anadoluhisari, haydarpasa,
-    hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, sehzade, beyazitcami, nuruosmaniye, laleli, mihrimah, semsipasa, nusretiye, kilicalipasa, kucukayasofya, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
-  const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', kucukayasofya: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
+    hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, sehzade, beyazitcami, nuruosmaniye, laleli, mihrimah, semsipasa, nusretiye, kilicalipasa, kucukayasofya, mihrimahedirnekapi, rustempasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
+  const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', mihrimah: 'cami', semsipasa: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', kucukayasofya: 'cami', mihrimahedirnekapi: 'cami', rustempasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
     // gece: tarihi yapılar projektörle aydınlatılır (sıcak sarı); pencereler karanlık kalsın diye dokulu yüzlerde ışık dokusu = cephe dokusu

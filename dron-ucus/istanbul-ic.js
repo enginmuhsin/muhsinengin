@@ -436,6 +436,12 @@
     // Küçük Ayasofya: kare gövde içinde sekiz ayağa oturan sekizgen kubbe, iki katlı galeri
     kucukayasofya: klasikTarif({ ad: 'Küçük Ayasofya Camii', W: 30, h: 14, R: 8.5, kapi: [4.2, 6], yan: [3, 4.2], pencere: 16, minber: 4.6, mahfil: [-10, -2], avize: [6.5, 4],
       kubbe: { zemin: '#f1ebe0', rib: '#7a5a3a', merkez: '#2a4a5a', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Mihrimah Sultan (Edirnekapı): tek kubbe dört büyük kemere oturur; kemerlerin altı pencerelerle dolu, içerisi çok aydınlık
+    mihrimahedirnekapi: klasikTarif({ ad: 'Mihrimah Sultan Camii (Edirnekapı)', W: 28, h: 22, R: 10, kapi: [4.4, 6.4], yan: [3, 4.4], pencere: 32, minber: 4.6, mahfil: [-9, -2], avize: [7.5, 4.4],
+      kubbe: { zemin: '#f4f1ea', rib: '#a03a2e', merkez: '#2a3a5a', altin: '#c9a548', koyu: '#5a2a22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Rüstem Paşa: kubbe sekiz ayağa oturur; duvarlar, ayaklar ve mihrap İznik çinileriyle kaplı (lale, karanfil, sümbül desenleri)
+    rustempasa: klasikTarif({ ad: 'Rüstem Paşa Camii', W: 24, h: 14, R: 7.6, kapi: [4, 6], yan: [2.8, 4.2], pencere: 18, minber: 4.2, mahfil: [-8, -2], avize: [6, 4],
+      kubbe: { zemin: '#eef2f2', rib: '#1f6a8a', merkez: '#1a4a6a', altin: '#c9a548', koyu: '#2a7a78' }, ek: { stil: 'cini', kible: 'cini', hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
     // Laleli: kubbe yan duvarlara gömülü sekiz ayağa oturur; renkli mermer kaplamalı barok iç
     laleli: klasikTarif({ ad: 'Laleli Camii', W: 26, h: 16, R: 7.2, kapi: [4, 6], yan: [2.8, 4.2], pencere: 20, minber: 4, mahfil: [-8, -2], avize: [6.5, 4],
       kubbe: { zemin: '#f2ece0', rib: '#8a4a3a', merkez: '#2c4a5e', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
@@ -1239,6 +1245,14 @@
       metin: 'İmparator Justinianus döneminde, Ayasofya\'dan kısa süre önce kilise olarak yapıldı. 1500\'lerin başında, II. Bayezid döneminde Kapıağası Hüseyin Ağa camiye çevirdi. Kubbe sekiz ayağa oturur, iki katlı galeriler salonu çevreler.',
       benzetme: 'Ablası değil küçük kardeşi gibi anılır ama aslında Ayasofya\'dan önce yapılmıştır: adı boyundan gelir, yaşından değil.',
       soru: 'Küçük Ayasofya ilk yapıldığında neydi?', siklar: ['Kilise', 'Saray', 'Hamam'], dogru: 0 },
+    mihrimahedirnekapi: { ad: 'Mihrimah Sultan Camii, Edirnekapı (iç)', yil: '1560\'lar',
+      metin: 'Mimar Sinan, Kanuni Sultan Süleyman\'ın kızı Mihrimah Sultan için yaptı. Tek büyük kubbe dört kemere oturur, kemerlerin altındaki duvarlar sıra sıra pencerelerle doludur; bu yüzden içerisi gün boyu ışıkla dolar.',
+      benzetme: 'Duvarları camdan bir fener gibi: taş bir kubbenin altında güneş her yönden içeri girer.',
+      soru: 'Bu camiyi kimin için Mimar Sinan yaptı?', siklar: ['Mihrimah Sultan', 'Hürrem Sultan', 'Kösem Sultan'], dogru: 0 },
+    rustempasa: { ad: 'Rüstem Paşa Camii (iç)', yil: '1563',
+      metin: 'Mimar Sinan, sadrazam Rüstem Paşa için yaptı. İç duvarlar, ayaklar ve mihrap İznik çinileriyle kaplıdır: lale, karanfil, sümbül ve gül desenleri. İstanbul\'da bu kadar çok çini kullanılan cami azdır.',
+      benzetme: 'Bir çiçek bahçesinin içinde namaz kılmak gibi: çiçekler toprakta değil, duvarlardaki çinilerde açar.',
+      soru: 'Rüstem Paşa Camii en çok neyiyle ünlüdür?', siklar: ['İznik çinileri', 'Altı minaresi', 'Saat kulesi'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1257,7 +1271,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'mihrimahedirnekapi', 'rustempasa', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };
