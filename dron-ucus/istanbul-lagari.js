@@ -544,6 +544,7 @@
     $('lgTekrar').addEventListener('click', () => L.baslat());
     $('lgDrona').addEventListener('click', () => L.bitir());
     $('lgBugun').addEventListener('click', () => { if (window.IST_DONEM) IST_DONEM.git(0, 'sarayburnu'); });
+    if (window.OYKU) { OYKU.sar($('lgKart'), () => L.kartKapat(), 470); OYKU.sar($('lgSonuc'), () => L.bitir(), 470); }   // telefonda kaydırılır, ✕ ile kapanır
     if (BURADA()) {   // şenlik yılındayız: ışınlanma yok, fırlamak ana düğme; sonuçta bugüne dönüş
       $('lgIsin').hidden = true; $('lgDonemYazi').hidden = true;
       $('lgFirla').classList.remove('ikinci'); $('lgFirla').textContent = 'Fitili ateşle';

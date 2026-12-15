@@ -969,7 +969,7 @@
 #kasifKart .kk-sik button.yanlis{background:#8f2f2f;border-color:#ff6b6b}
 #kasifKart .kk-kapat{position:absolute;right:6px;top:4px;background:none;border:0;color:#9fb0b8;font-size:20px;cursor:pointer;padding:4px 8px}
 #kasifKart .kk-alt{margin-top:6px;font-size:12px;color:#9fb0b8}
-@media (max-width:760px){#kasifKart{top:auto;bottom:200px;font-size:13px}#kasifKart .kk-benz{display:none}}
+@media (max-width:760px){#kasifKart{top:auto;bottom:200px;font-size:13px;max-height:calc(100% - 270px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;overflow:auto;overscroll-behavior:contain}#kasifKart .kk-benz{display:none}}
 #kasifKart .kk-ac{display:none}
 #kasifKart.kucuk{width:auto;max-width:min(300px,calc(100% - 24px));padding:6px 10px;font-size:13px;opacity:.94}
 #kasifKart.kucuk>p,#kasifKart.kucuk .kk-sik{display:none}

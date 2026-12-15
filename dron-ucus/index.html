@@ -222,6 +222,7 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
    fizik paneli gizli, telefonda gaz göstergesi yerine sol kolun altında küçük yüzde, ses düğmeleri "⋯" altında. */
 #bEkran,#bDaha{display:none}
 body.ist #bEkran{display:block}
+@media (max-width:620px),(max-height:560px){#bEkran{display:block}}
 body.sade #bDaha{display:block}
 body.sade:not(.dahaAcik) .dugmeler .ek{display:none}
 #bCik{background:#e0662a;color:#fff}
@@ -301,6 +302,16 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 #webglYok b{display:block;font:700 17px/1.3 var(--serif,serif);margin-bottom:4px;color:var(--kotu,#ff7a6b)}
 #webglYok p{margin:0 0 6px}
 #webglYok ul{margin:0;padding-left:1.2em}
+/* hikâye kartları (Hazerfen, Lagari, Takiyüddin, dönem kartı): telefonda ekranı kaplamasın, kaydırılsın, her zaman kapatılabilsin */
+.oyku-perde{position:fixed;inset:0;z-index:14;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:rgba(4,8,10,.35);pointer-events:auto;overscroll-behavior:contain}
+.oyku-perde[hidden]{display:none}
+.oyku-kutu{position:relative;display:flex;flex-direction:column;max-height:100%;width:min(480px,100%)}
+.oyku-kutu>.oyku-kart{--kpy:16px;--kpx:18px;position:relative!important;left:auto!important;top:auto!important;transform:none!important;max-height:none!important;width:100%!important;box-sizing:border-box;flex:0 1 auto;min-height:0;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:var(--kpy) var(--kpx) 0!important}
+.oyku-kart>h3:first-of-type{padding-right:34px}
+.oyku-kart>.oyku-alt{position:sticky;bottom:0;margin:6px calc(-1 * var(--kpx)) 0!important;padding:10px var(--kpx) var(--kpy);background:inherit;box-shadow:0 -10px 14px -10px rgba(0,0,0,.7)}
+.oyku-kapat{position:absolute;top:4px;right:4px;z-index:2;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:700 20px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oyku-kapat:hover,.oyku-kapat:focus-visible{background:rgba(255,255,255,.25)}
+@media (max-height:560px),(max-width:520px){.oyku-kutu>.oyku-kart{--kpy:11px;--kpx:13px;font-size:13px!important;line-height:1.45!important}.oyku-kart h3{font-size:16px!important}.oyku-kart p{margin-bottom:7px!important}.oyku-kart .oyku-alt button{padding:8px 11px!important;font-size:13px!important}.oyku-kapat{width:36px;height:36px;font-size:18px}}
 @media (prefers-reduced-motion:reduce){#bildirim{transition:none}}
 @media (prefers-reduced-motion:reduce){#yukleme .yk-cubuk i{transition:none}}
 </style>
@@ -375,7 +386,8 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
         <kbd>A / D</kbd><span>Sola / sağa dön (yaw)</span>
         <kbd>↑ ↓ ← →</kbd><span>İleri, geri, yana eğil (pitch, roll). I J K L de olur.</span>
         <kbd>Akro</kbd><span>Ok tuşları eğim açısını değil eğilme hızını verir; tuşu bırakınca dron o açıda kalır. Düzeltmek için ters yöne bas.</span>
-        <kbd>C</kbd><span>Kamera: takip, FPV, pilot gözü</span>
+        <kbd>C</kbd><span>Kamera: takip, FPV, pilot gözü, kuş bakışı (yere dik, ekranın üstü dronun burnu)</span>
+        <kbd>+ / −</kbd><span>Kamerayı yaklaştır, uzaklaştır. Fare tekerleği ve dokunmatikte iki parmakla sıkıştırma da aynı işi yapar.</span>
         <kbd>F</kbd><span>Tam ekran (akıllı tahta için)</span>
         <kbd>K</kbd><span>Maket İstanbul: açılan Kâşif kartını büyüt ya da küçült</span>
         <kbd>R</kbd><span>Görevi baştan başlat</span>
@@ -477,6 +489,37 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
 <script>
+/* Hikâye kartlarını sarar: arkasına yarı saydam bir perde, köşesine her zaman görünen bir ✕, altına sabit düğme satırı.
+   Kart kendi hidden özelliğiyle açılıp kapanmayı sürdürür; perde onu izler. Esc ve perdeye dokunmak da kartı kapatır. */
+window.OYKU = (function () {
+  const acik = [];
+  function sar(kart, kapat, genislik) {
+    if (!kart || kart.closest('.oyku-perde')) return;
+    const perde = document.createElement('div'); perde.className = 'oyku-perde';
+    const kutu = document.createElement('div'); kutu.className = 'oyku-kutu';
+    perde.style.zIndex = getComputedStyle(kart).zIndex || 14;
+    if (genislik) kutu.style.width = 'min(' + genislik + 'px, 100%)';
+    kart.parentNode.insertBefore(perde, kart); perde.appendChild(kutu); kutu.appendChild(kart);
+    kart.classList.add('oyku-kart');
+    const alt = kart.querySelector(':scope > [class$="-dugmeler"]'); if (alt) alt.classList.add('oyku-alt');
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'oyku-kapat'; x.textContent = '✕'; x.setAttribute('aria-label', 'Kapat');
+    kutu.appendChild(x);
+    const kapa = () => { kapat(); if (!kart.hidden) kart.hidden = true; };
+    x.addEventListener('click', (e) => { e.stopPropagation(); kapa(); });
+    perde.addEventListener('click', (e) => { if (e.target === perde) kapa(); });
+    const izle = () => { perde.hidden = kart.hidden; if (!kart.hidden) kart.scrollTop = 0; };
+    new MutationObserver(izle).observe(kart, { attributes: true, attributeFilter: ['hidden'] });
+    izle();
+    acik.push({ kart, kapa });
+  }
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape') return;
+    for (let i = acik.length - 1; i >= 0; i--) if (!acik[i].kart.hidden) { e.preventDefault(); e.stopImmediatePropagation(); acik[i].kapa(); return; }
+  }, true);
+  return { sar, acikMi: () => acik.some((o) => !o.kart.hidden) };
+})();
+</script>
+<script>
 /* Maket İstanbul: harita betikleri sırayla yüklenir (toplam ~7 MB). Bu sırada ekranda bir örtü ve ilerleme çubuğu durur;
    her dosyadan sonra çubuk ilerler, ana betik ilk kareyi çizince örtü kalkar (yukleKapat). Boyutlar (KB) yalnız çubuk içindir. */
 if (/[?&]harita=istanbul\b/.test(location.search)) (function () {
@@ -533,7 +576,7 @@ let fz = null;          // seçili dronun hesapla() çıktısı + türetilmiş s
 let uc = null;          // uçuş durumu
 let gorevD = null;      // görev durumu
 let durum = 'menu';     // menu | ucus | sonuc
-let kameraModu = 0; const KAMERALAR = ['Takip', 'FPV', 'Pilot gözü'];
+let kameraModu = 0; const KAMERALAR = ['Takip', 'FPV', 'Pilot gözü', 'Kuş bakışı'];
 let sesAcik = true;
 
 const GOREVLER = {
@@ -1662,6 +1705,8 @@ addEventListener('keydown', (e) => {
   if (durum === 'menu' && e.code === 'Enter') { e.preventDefault(); baslat(); }
   if (durum === 'ucus') {
     if (e.code === 'KeyC') kameraDegis();
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') kameraUzak(0.8);       // + : kamera yaklaşır
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') kameraUzak(1.25); // − : kamera uzaklaşır
     if (e.code === 'KeyT') otoDugme();
     if (e.code === 'KeyF') tamEkran();
     if (e.code === 'KeyK') { const kk = document.getElementById('kasifKart'); if (kk && !kk.hidden) kk.classList.toggle('kucuk'); }
@@ -1737,6 +1782,15 @@ function dokunmatikAyarla() {
   kolDuzenUygula();
 }
 addEventListener('touchstart', () => { if (!dokunmatik) { dokunmatik = true; dokunmatikAyarla(); } }, { passive: true });
+// kamera yakınlığı: sahnede iki parmakla sıkıştır (dokunmatik) ya da fare tekerleği. Kollar ayrı öğeler olduğundan onları etkilemez.
+{ const sh = $('sahne'), par = new Map(); let ilkMesafe = 0, ilkUzak = 1, sonBildir = 0;
+  const mesafe = () => { const [a, b] = [...par.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const ayarla = (k) => { kamUzak = sinirla(k, 0.6, 3); if (performance.now() - sonBildir > 600) { sonBildir = performance.now(); bildir('Kamera: ' + (kamUzak < 0.95 ? 'yakın' : kamUzak > 1.05 ? 'uzak' : 'normal'), 600); } };
+  sh.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; par.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (par.size === 2) { ilkMesafe = mesafe(); ilkUzak = kamUzak; } });
+  sh.addEventListener('pointermove', (e) => { if (!par.has(e.pointerId)) return; par.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (par.size === 2 && ilkMesafe > 20 && durum === 'ucus') ayarla(ilkUzak * ilkMesafe / Math.max(20, mesafe())); });
+  const birak = (e) => { par.delete(e.pointerId); ilkMesafe = 0; };
+  sh.addEventListener('pointerup', birak); sh.addEventListener('pointercancel', birak); sh.addEventListener('pointerleave', birak);
+  sh.addEventListener('wheel', (e) => { if (durum !== 'ucus') return; e.preventDefault(); ayarla(kamUzak * Math.exp(sinirla(e.deltaY, -120, 120) * 0.0015)); }, { passive: false }); }
 dokunmatikAyarla();
 
 const KOL_HIZ = { normal: 0.72, hassas: 0.35 };   // oyun kolunda eğim ölçeği: RT tam (1), LT hassas
@@ -2882,9 +2936,10 @@ function sesGuncelle() {
    ===================================================================== */
 let kameraAni = true;
 const kamHedef = new THREE.Vector3(), kamPoz = new THREE.Vector3();
+let kusYaw = 0;   // kuş bakışı kamerasının yumuşatılmış yönü
 let kamUzak = 1;   // takip kamerasının uzaklığı (oyun kolunda yön tuşu yukarı/aşağı)
-function kameraUzak(k) { kamUzak = k == null ? 1 : sinirla(kamUzak * k, 0.6, 3); bildir('Kamera uzaklığı: ' + (kamUzak < 0.95 ? 'yakın' : kamUzak > 1.05 ? 'uzak' : 'normal'), 700); }
-function kameraDegis() { kameraModu = (kameraModu + 1) % 3; $('bKamera').textContent = 'Kamera: ' + KAMERALAR[kameraModu]; kameraAni = true; }
+function kameraUzak(k, sessiz) { kamUzak = k == null ? 1 : sinirla(kamUzak * k, 0.6, 3); if (!sessiz) bildir('Kamera uzaklığı: ' + (kamUzak < 0.95 ? 'yakın' : kamUzak > 1.05 ? 'uzak' : 'normal'), 700); }
+function kameraDegis() { kameraModu = (kameraModu + 1) % KAMERALAR.length; $('bKamera').textContent = 'Kamera: ' + KAMERALAR[kameraModu]; kameraAni = true; }
 // takip kamerası ile dron arasında bir kutu (duvar, döşeme) varsa kamerayı engelin önüne çek
 function kameraEngel(p, k) {
   const dx = k.x - p.x, dy = k.y - p.y, dz = k.z - p.z; let tmin = 1;
@@ -2917,6 +2972,7 @@ function yakinDuzlem() {
   if (Math.abs(kamera.near - n) > 0.005) kamera.near = n;
 }
 function kameraGuncelle(dt) {
+  kamera.up.set(0, 1, 0);   // kuş bakışı kamerası 'yukarı'yı dronun burnuna çevirir; öbür kameralar için geri al
   if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); return; }
   if (kanatOyunu()) { kanatOyunu().kamera(dt); return; }
   if (window.KUMRU && KUMRU.kamera(dt)) return;
@@ -2937,6 +2993,19 @@ function kameraGuncelle(dt) {
     kamera.position.copy(new THREE.Vector3(0, f.kol * 0.18, -f.kol * 0.5).applyQuaternion(_q).add(p));
     kamera.quaternion.copy(_q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), rad(ayar.mod === 'kolay' ? 8 : 22)));
     kamera.fov = 100;
+  } else if (kameraModu === 3) {
+    /* Kuş bakışı (kullanıcı, 15 Ara 2026: "yere kuş bakışı bakamıyoruz"): kamera dronun tam üstünde, yere dik bakar.
+       Ekranın üstü hep dronun burnunun baktığı yöndür (araç navigasyonundaki gibi), böylece "ileri" hep yukarıdır.
+       Yükseklik iki parmakla, fare tekerleğiyle, + / − tuşlarıyla ya da oyun kolunda yön tuşuyla değişir. */
+    const hb = (4 + f.kol * 30) * kamUzak;
+    kamPoz.set(p.x, p.y + hb, p.z);
+    kameraEngel(p, kamPoz);   // tavanlı bir yerdeysek (cami içi) kamera tavanın altında kalır
+    const k = kameraAni ? 1 : 1 - Math.exp(-dt * 6);
+    kamera.position.lerp(kamPoz, k);
+    let fark = ((u.yaw - kusYaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;   // dönüşte ekran yumuşakça döner
+    kusYaw = kameraAni ? u.yaw : kusYaw + fark * (1 - Math.exp(-dt * 7));
+    kamera.up.set(-Math.sin(kusYaw), 0, -Math.cos(kusYaw));
+    kamHedef.copy(p); kamera.lookAt(p.x, Math.min(p.y, kamera.position.y - 0.05), p.z); kamera.fov = 60;
   } else {
     kamera.position.set(-2.5, 1.7, 3.5);
     const mesafe = kamera.position.distanceTo(p);
@@ -3023,7 +3092,7 @@ function hudGuncelle(dt) {
     ok.hidden = false;
     const v = g.hedef.clone().sub(u.poz);
     const kamYaw = Math.atan2(-(kamHedef.x - kamera.position.x), -(kamHedef.z - kamera.position.z));
-    const yaw = kameraModu === 1 ? u.yaw : kamYaw;
+    const yaw = kameraModu === 1 || kameraModu === 3 ? u.yaw : kamYaw;
     const aci = Math.atan2(-v.x, -v.z) - yaw;
     $('okIsaret').style.transform = `rotate(${-aci}rad)`;
     $('okMesafe').textContent = tr(v.length(), 0) + ' m';
@@ -3277,8 +3346,9 @@ function menuKur() {
   $('sDevam').addEventListener('click', ucusaDevam); $('bDefter').addEventListener('click', defterAc);
   // dokunmatikte menü düğmesine yanlışlıkla değen el uçuşu bitirmesin: ikinci dokunuşta menüye döner
   let menuOnay = 0;
-  // sade ekran: İstanbul'da varsayılan açık, tercih saklanır
-  { let sade = IST; try { const v = localStorage.getItem('dron-ucus-sade'); if (v != null) sade = v === '1'; } catch (e) { }
+  // sade ekran: İstanbul'da ve küçük ekranlı telefonlarda varsayılan açık, tercih saklanır
+  // (kullanıcı, 15 Ara 2026: "küçük ekranlı telefonlarda ekran yazıdan kapanıyor")
+  { let sade = IST || matchMedia('(max-width:620px), (max-height:560px)').matches; try { const v = localStorage.getItem('dron-ucus-sade'); if (v != null) sade = v === '1'; } catch (e) { }
     const uygula = () => { document.body.classList.toggle('sade', sade); $('bEkran').textContent = 'Ekran: ' + (sade ? 'sade' : 'ayrıntılı'); };
     document.body.classList.toggle('ist', IST); uygula();
     $('bEkran').addEventListener('click', () => { sade = !sade; try { localStorage.setItem('dron-ucus-sade', sade ? '1' : '0'); } catch (e) { } uygula(); });

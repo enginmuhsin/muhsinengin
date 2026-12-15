@@ -151,6 +151,7 @@ body.hazerfen #donemRozet{display:none}`;
 <div class="dk-dugmeler"><button type="button" id="dkAna">Uçmaya başla</button><button type="button" class="ikinci" id="dkKapat">Bugüne dön</button></div>`;
     kok.appendChild(k);
     k.querySelector('#dkKapat').addEventListener('click', () => N.git(0, N.donus));
+    if (window.OYKU) OYKU.sar(k, () => N.kartKapat(), 480);   // ✕: kartı kapat, bu yılda kal
   }
   // yıl kartını aç; ana düğme: tamam (ya da verilen iş, örneğin "Kanatları tak ve atla")
   N.kartAc = function (anaYazi, anaIs) {
