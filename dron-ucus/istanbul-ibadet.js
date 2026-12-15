@@ -162,6 +162,8 @@
     laleli: klasik({ ad: 'Laleli Camii', tabela: ['LALELİ CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 26, kapi: [4, 6], yan: [2.8, 4.2], on: 4.6, maks: 130 }),
     kilicalipasa: klasik({ ad: 'Kılıç Ali Paşa Camii', tabela: ['KILIÇ ALİ PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 30, kapi: [4.4, 6.4], yan: [3, 4.4], on: 4.6, maks: 150 }),
     kucukayasofya: klasik({ ad: 'Küçük Ayasofya Camii', tabela: ['KÜÇÜK AYASOFYA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 30, kapi: [4.2, 6], yan: [3, 4.2], on: 4.6, maks: 150 }),
+    mihrimahedirnekapi: klasik({ ad: 'Mihrimah Sultan Camii', tabela: ['MİHRİMAH SULTAN CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 28, kapi: [4.4, 6.4], yan: [3, 4.4], on: 4.6, maks: 140 }),
+    rustempasa: klasik({ ad: 'Rüstem Paşa Camii', tabela: ['RÜSTEM PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4, 6], yan: [2.8, 4.2], on: 4.2, maks: 110 }),
   };
 
   /* ---------------- vakitler (İstanbul, bütün camiler için ortak) ---------------- */
