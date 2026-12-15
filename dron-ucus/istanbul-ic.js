@@ -29,6 +29,27 @@
     return d;
   }
   const basic = (o) => new THREE.MeshBasicMaterial(Object.assign({ side: THREE.DoubleSide }, o));
+  // Arapça yazılar için sistem yazı tipleri: Windows (Sakkal Majalla, Traditional Arabic), Android (Noto Naskh), Apple (Geeza Pro)
+  const ARAP_YAZI = '"Sakkal Majalla", "Traditional Arabic", "Arabic Typesetting", Amiri, "Noto Naskh Arabic", "Geeza Pro", "Al Nile", "Times New Roman", serif';
+  // hat levhalarının yazısı: isim ve altındaki dua (gerçek levhalardaki gibi)
+  const LEVHA_YAZI = [['الله', 'جل جلاله'], ['محمد', 'صلى الله عليه وسلم'], ['أبو بكر', 'رضي الله عنه'], ['عمر', 'رضي الله عنه'],
+    ['عثمان', 'رضي الله عنه'], ['علي', 'رضي الله عنه'], ['حسن', 'رضي الله عنه'], ['حسين', 'رضي الله عنه']];
+  const LEVHA_M = [];
+  function levhaMalz(i) {
+    if (LEVHA_M[i]) return LEVHA_M[i];
+    const [ad, dua] = LEVHA_YAZI[i];
+    const d = tuval(256, 256, (gc) => {
+      gc.fillStyle = '#c9a548'; gc.beginPath(); gc.arc(128, 128, 127, 0, PI * 2); gc.fill();
+      gc.fillStyle = '#1f4d32'; gc.beginPath(); gc.arc(128, 128, 112, 0, PI * 2); gc.fill();
+      gc.strokeStyle = '#e1c36a'; gc.lineWidth = 3; gc.beginPath(); gc.arc(128, 128, 104, 0, PI * 2); gc.stroke();
+      gc.fillStyle = '#e1c36a';
+      for (let k = 0; k < 24; k++) { const a = k / 24 * PI * 2; gc.beginPath(); gc.arc(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118, 3, 0, PI * 2); gc.fill(); }
+      gc.textAlign = 'center'; gc.textBaseline = 'middle'; if ('direction' in gc) gc.direction = 'rtl';
+      gc.font = '700 ' + (ad.length > 4 ? 64 : 84) + 'px ' + ARAP_YAZI; gc.fillText(ad, 128, 112, 168);
+      gc.font = '600 24px ' + ARAP_YAZI; gc.fillText(dua, 128, 182, 140);
+    }, false);
+    return (LEVHA_M[i] = basic({ map: d, transparent: true, alphaTest: 0.4 }));
+  }
 
   // İznik çinisi: beyaz zemin, kobalt mavisi ve firuze rozet, ortada mercan kırmızısı
   function cini(g, x, y, s, alt) {
@@ -432,7 +453,7 @@
         [-34.8, -25.5, -23, -9], [25.5, 34.8, -23, -9], [-34.8, -25.5, -0.6, 13.4], [25.5, 34.8, -0.6, 13.4]],   // dış payandaların içe taşan kısmı
       sutun: [[-17, -9, 0.6, '#4f6b55'], [-17, -3, 0.6, '#4f6b55'], [-17, 3, 0.6, '#4f6b55'], [-17, 9, 0.6, '#4f6b55'], [17, -9, 0.6, '#4f6b55'], [17, -3, 0.6, '#4f6b55'], [17, 3, 0.6, '#4f6b55'], [17, 9, 0.6, '#4f6b55']],
       galeri: [[17.6, 34.8, -30, 37.8, 12], [-34.8, -17.6, -30, 37.8, 12]],
-      levha: [[-13.5, -12.5], [13.5, -12.5], [-13.5, 12.5], [13.5, 12.5], [-11, -36.9], [11, -36.9], [-11, 36.9], [11, 36.9]],
+      levha: [[11, -36.9], [-11, -36.9], [13.5, -12.5], [13.5, 12.5], [-13.5, -12.5], [-13.5, 12.5], [11, 36.9], [-11, 36.9]],   // sıra: LEVHA_YAZI
       hali: ['#2f8f9a', '#3aa1ab', '#e6d38a'], haliAci: 39,
       mihrap: { x: 6, a: -39 }, minber: { x: 15, a: -39 }, mahfil: [-10, 8], avize: [12.5, 6],
     },
@@ -632,35 +653,36 @@
         }
       }
     }
-    // Ayasofya: sekiz büyük yuvarlak levha (yeşil zemin, altın çerçeve)
-    if (t.levha) {
-      const ld = tuval(256, 256, (gc) => {
-        gc.fillStyle = '#c9a548'; gc.beginPath(); gc.arc(128, 128, 127, 0, PI * 2); gc.fill();
-        gc.fillStyle = '#1f4d32'; gc.beginPath(); gc.arc(128, 128, 112, 0, PI * 2); gc.fill();
-        gc.strokeStyle = '#e1c36a'; gc.lineWidth = 3; gc.beginPath(); gc.arc(128, 128, 104, 0, PI * 2); gc.stroke();
-        gc.fillStyle = '#e1c36a';
-        for (let k = 0; k < 24; k++) { const a = k / 24 * PI * 2; gc.beginPath(); gc.arc(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118, 3, 0, PI * 2); gc.fill(); }
-        gc.strokeStyle = 'rgba(225,195,106,.85)'; gc.lineWidth = 2;
-        for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; gc.beginPath(); gc.arc(128 + Math.cos(a) * 26, 128 + Math.sin(a) * 26, 22, 0, PI * 2); gc.stroke(); }
-      }, false);
-      const mL = basic({ map: ld, transparent: true, alphaTest: 0.4 });
-      for (const [lx, lz] of t.levha) {
-        const m = new THREE.Mesh(new THREE.CircleGeometry(3.75, 40), mL);
-        m.position.set(lx, 17, lz); const tz = Math.abs(lz) > 30 ? lz * 0.5 : 0; m.rotation.y = Math.atan2(0 - lx, tz - lz);
-        g.add(m);
+    // hat levhaları: yeşil zemin, altın çerçeve, altın yazı. Osmanlı camilerinde en çok görülen takım: Allah, Muhammed ve
+    // dört halife (Ebubekir, Ömer, Osman, Ali); Ayasofya'da bunlara Hasan ve Hüseyin eklenir (sekiz büyük levha).
+    // Bir okulun koridorundaki "Atatürk köşesi" gibi: hangi okula girersen gir, aynı köşeyi tanırsın.
+    if (t.kible && t.stil !== 'saray') {
+      const od = t.odalar[0], xs = od.x1 - od.x0, zs = od.z1 - od.z0;
+      const r = Math.max(1.6, Math.min(3.2, xs * 0.055)), y = od.H * 0.6, xk = xs * 0.3;
+      // [x, z, y, yarıçap, dönüş, levha sırası]; kıbleye bakınca sağ taraf +x (Arapça sağdan okunur: Allah sağda)
+      const yerler = t.levha ? t.levha.map(([lx, lz], i) => [lx, lz, 17, 3.75, Math.atan2(0 - lx, (Math.abs(lz) > 30 ? lz * 0.5 : 0) - lz), i]) : [
+        [xk, od.z0 + 0.3, y, r, 0, 0], [-xk, od.z0 + 0.3, y, r, 0, 1],
+        [od.x1 - 0.3, -zs * 0.28, y, r, -PI / 2, 2], [od.x1 - 0.3, zs * 0.02, y, r, -PI / 2, 3],
+        [od.x0 + 0.3, -zs * 0.28, y, r, PI / 2, 4], [od.x0 + 0.3, zs * 0.02, y, r, PI / 2, 5]];
+      for (const [lx, lz, ly, lr, ry, i] of yerler) {
+        const m = new THREE.Mesh(new THREE.CircleGeometry(lr, 40), levhaMalz(i));
+        m.position.set(lx, ly, lz); m.rotation.y = ry; g.add(m);
       }
     }
     // mihrap: kıble duvarında mermer çerçeveli niş (Ayasofya'da kıbleye doğru döndürülmüş)
     if (t.mihrap) {
       const od = t.odalar[0], mh = t.mihrap, a = mh.a * PI / 180;
       const grp = new THREE.Group(); grp.position.set(mh.x, 0.2, od.z0 + 0.45); grp.rotation.y = a; g.add(grp);
-      const nd = tuval(128, 256, (gc, w, h) => {
+      const nd = tuval(256, 512, (gc, w, h) => {
         gc.fillStyle = '#f2ede2'; gc.fillRect(0, 0, w, h);
-        gc.fillStyle = '#c9a548'; gc.fillRect(0, 0, w, 6); gc.fillRect(0, 0, 6, h); gc.fillRect(w - 6, 0, 6, h);
+        gc.fillStyle = '#c9a548'; gc.fillRect(0, 0, w, 12); gc.fillRect(0, 0, 12, h); gc.fillRect(w - 12, 0, 12, h);
         gc.fillStyle = '#d9cfba'; gc.beginPath(); gc.moveTo(w * 0.18, h); gc.lineTo(w * 0.18, h * 0.42); gc.quadraticCurveTo(w * 0.18, h * 0.2, w / 2, h * 0.12); gc.quadraticCurveTo(w * 0.82, h * 0.2, w * 0.82, h * 0.42); gc.lineTo(w * 0.82, h); gc.fill();
-        gc.strokeStyle = '#a3874a'; gc.lineWidth = 2;
+        gc.strokeStyle = '#a3874a'; gc.lineWidth = 4;
         for (let r = 0; r < 5; r++) for (let i = 0; i < 5 - (r > 2 ? 1 : 0); i++) { const y = h * (0.2 + r * 0.05), x = w * (0.26 + i * 0.12); gc.beginPath(); gc.arc(x, y, w * 0.05, PI, 0); gc.stroke(); }   // mukarnas
-        gc.fillStyle = '#1f56a8'; gc.fillRect(w * 0.05, h * 0.03, w * 0.9, h * 0.05);
+        // niş üstündeki ayet kuşağı: Âl-i İmrân 37 "Zekeriyya mihraba her girişinde…" (Osmanlı mihraplarında en çok yazılan ayet)
+        gc.fillStyle = '#1f56a8'; gc.fillRect(w * 0.05, h * 0.025, w * 0.9, h * 0.07);
+        gc.fillStyle = '#f1d98a'; gc.textAlign = 'center'; gc.textBaseline = 'middle'; if ('direction' in gc) gc.direction = 'rtl';
+        gc.font = '700 24px ' + ARAP_YAZI; gc.fillText('كلما دخل عليها زكريا المحراب', w / 2, h * 0.06, w * 0.84);
       }, false);
       const cer = new THREE.Mesh(new THREE.BoxGeometry(6, 10, 0.8), mBeyaz); cer.position.set(0, 5, 0); grp.add(cer);
       const ns = new THREE.Mesh(new THREE.PlaneGeometry(5, 9), basic({ map: nd, side: THREE.FrontSide })); ns.position.set(0, 4.6, 0.42); grp.add(ns);

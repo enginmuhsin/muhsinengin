@@ -1067,22 +1067,18 @@
      üstünde "KADINLAR" tabelası bulunur. Bir apartmanın ana kapısıyla yan kapısı gibi: ikisi de aynı binaya açılır,
      ama herkes kendi kapısından girer. Kapıların yerleri I.CAMI_KAPI'ya yazılır; kapı görevlileri istanbul-insan.js'te. */
   const KITABE = {};
+  // Arapça yazılar için sistem yazı tipleri: Windows (Sakkal Majalla, Traditional Arabic), Android (Noto Naskh), Apple (Geeza Pro)
+  const ARAP_YAZI = '"Sakkal Majalla", "Traditional Arabic", "Arabic Typesetting", Amiri, "Noto Naskh Arabic", "Geeza Pro", "Al Nile", "Times New Roman", serif';
   function kitabeDoku(tur) {
     if (KITABE[tur]) return KITABE[tur];
-    const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d');
-    if (tur === 'kitabe') {
-      // yeşil zemin üstünde altın yaldızlı hat: harfler yerine kalem darbelerine benzeyen süslü çizgiler (uydurma yazı yok)
-      x.fillStyle = '#1f4a3a'; x.fillRect(0, 0, 256, 96);
-      x.strokeStyle = '#d8b04c'; x.lineWidth = 4; x.strokeRect(5, 5, 246, 86); x.lineWidth = 1.5; x.strokeRect(11, 11, 234, 74);
-      x.strokeStyle = '#e8c766'; x.lineCap = 'round';
-      let t = 7;
-      const r = () => { t = (t * 9301 + 49297) % 233280; return t / 233280; };
-      for (const sat of [34, 62]) for (let i = 0; i < 11; i++) {
-        const cx = 24 + i * 19.5 + r() * 4; x.lineWidth = 2 + r() * 2.2; x.beginPath();
-        x.moveTo(cx - 6, sat + 4); x.quadraticCurveTo(cx, sat - 14 - r() * 6, cx + 4 + r() * 4, sat + 6); x.stroke();
-        if (r() < 0.5) { x.beginPath(); x.moveTo(cx + 2, sat - 18); x.lineTo(cx + 3, sat - 2); x.stroke(); }
-        if (r() < 0.4) { x.beginPath(); x.arc(cx - 2, sat + 9, 1.6, 0, PI * 2); x.fillStyle = '#e8c766'; x.fill(); }
-      }
+    const kb = tur === 'kitabe', c = document.createElement('canvas'); c.width = kb ? 512 : 256; c.height = kb ? 192 : 96; const x = c.getContext('2d');
+    if (kb) {
+      // yeşil zemin üstünde altın yaldızlı Kelime-i Tevhid (gerçek yazı; her caminin kendi tarih kitabesi değil, kapılarda en sık görülen söz)
+      x.fillStyle = '#1f4a3a'; x.fillRect(0, 0, 512, 192);
+      x.strokeStyle = '#d8b04c'; x.lineWidth = 8; x.strokeRect(10, 10, 492, 172); x.lineWidth = 3; x.strokeRect(22, 22, 468, 148);
+      x.fillStyle = '#e8c766'; x.textAlign = 'center'; x.textBaseline = 'middle'; if ('direction' in x) x.direction = 'rtl';
+      x.font = '700 54px ' + ARAP_YAZI; x.fillText('لا إله إلا الله', 256, 66, 430);
+      x.fillText('محمد رسول الله', 256, 132, 430);
     } else {
       // tabela: yeşil zemin, beyaz büyük harf
       x.fillStyle = '#18523c'; x.fillRect(0, 0, 256, 96); x.strokeStyle = '#f2efe6'; x.lineWidth = 3; x.strokeRect(6, 6, 244, 84);
