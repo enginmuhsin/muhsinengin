@@ -451,6 +451,21 @@
     // Ortaköy: kare harim tek kubbe; geniş ve yüksek pencereler, içerisi deniz ışığıyla aydınlık
     ortakoy: klasikTarif({ ad: 'Ortaköy Camii', W: 20, h: 16, R: 7, kapi: [4, 6], yan: [2.6, 4.2], pencere: 20, minber: 3.6, mahfil: [-6.8, -5.6], avize: [5, 4],
       kubbe: { zemin: '#f2eee6', rib: '#9a8a5a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Mihrimah Sultan, Üsküdar: kubbe kıble ve iki yanda yarım kubbelerle genişler; dört ayak
+    mihrimah: klasikTarif({ ad: 'Mihrimah Sultan Camii (Üsküdar)', W: 24, h: 15, R: 6, yarim: 3, filR: 1.6, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 20, minber: 4.2, mahfil: [-8, -2], avize: [5.5, 4],
+      kubbe: { zemin: '#f2ebdd', rib: '#9a2c24', merkez: '#26405f', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Şemsi Paşa: küçük tek kubbe, kıyıya bakan pencereler
+    semsipasa: klasikTarif({ ad: 'Şemsi Paşa Camii', W: 14, h: 9, R: 4.3, kapi: [3.2, 4.4], yan: [2.2, 3.4], pencere: 12, minber: 2.8, mahfil: [-3.6, -3.4], avize: [3, 3.4],
+      kubbe: { zemin: '#f2ece0', rib: '#7a5a3a', merkez: '#2a4a5a', altin: '#c9a548', koyu: '#3a2a22' }, ek: { minber: { x: 2.8, a: 0, f: 0.42 }, galeri: [], hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Yeni Valide, Üsküdar: sekiz ayağa oturan tek kubbe; kubbe içinde sülüs hat
+    yenivalide: klasikTarif({ ad: 'Yeni Valide Camii (Üsküdar)', W: 24, h: 15, R: 7.4, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 20, minber: 4.2, mahfil: [-8, -2], avize: [6, 4],
+      kubbe: { zemin: '#f3ede0', rib: '#8a4a3a', merkez: '#2c4a5e', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Atik Valide: kubbe yarım kubbelerle genişler; kıble duvarı ve mihrap İznik çinisi, üç yanda galeri
+    atikvalide: klasikTarif({ ad: 'Atik Valide Camii', W: 30, h: 16, R: 6.6, yarim: 3, filR: 1.8, kapi: [4.6, 6.6], yan: [3, 4.4], pencere: 24, minber: 4.6, mahfil: [-10, -2], avize: [6, 4.2],
+      kubbe: { zemin: '#f2ebdd', rib: '#1f6a8a', merkez: '#1a4a6a', altin: '#c9a548', koyu: '#8e2b22' }, ek: { kible: 'cini', hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Çinili Camii: kare harim tek kubbe; duvarlar Kütahya çinisiyle kaplı (mavi, turkuaz, gri)
+    cinili: klasikTarif({ ad: 'Çinili Camii', W: 14, h: 10, R: 5, kapi: [3.2, 4.6], yan: [2.2, 3.6], pencere: 12, minber: 2.8, mahfil: [-3.6, -3.4], avize: [3.4, 3.6],
+      kubbe: { zemin: '#eef2f2', rib: '#1f6a8a', merkez: '#1a4a6a', altin: '#c9a548', koyu: '#2a7a78' }, ek: { minber: { x: 2.8, a: 0, f: 0.42 }, stil: 'cini', kible: 'cini', galeri: [], hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -713,6 +728,7 @@
     if (t.minber) {
       const od = t.odalar[0], mn = t.minber, a = mn.a * PI / 180;
       const grp = new THREE.Group(); grp.position.set(mn.x, 0.2, od.z0 + 1); grp.rotation.y = a; g.add(grp);
+      const f = mn.f || 1; grp.scale.setScalar(f);   // f: küçük camilerde minber orantılı küçülür (Şemsi Paşa, Çinili)
       const n = 11, L = 12, Hm = 7;
       for (let i = 0; i < n; i++) {   // basamaklar: köşk duvara yakın, kapı salona bakar
         const zz = L - (i + 0.5) * L / n, hh = (i + 1) * Hm / n;
@@ -727,11 +743,11 @@
       const kapi = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.4, 0.5), mTas); kapi.position.set(0, 2.2, L + 0.2); grp.add(kapi);
       // çarpışma: merdivenin üç kademesi ve köşk
       for (let q = 0; q < 3; q++) {
-        const z0 = L - (q + 1) * L / 3, z1 = L - q * L / 3, hq = (q + 1) * Hm / 3;
+        const z0 = (L - (q + 1) * L / 3) * f, z1 = (L - q * L / 3) * f, hq = (q + 1) * Hm / 3 * f;
         const cz = (z0 + z1) / 2, [wx, wz] = [mn.x + Math.sin(a) * cz, od.z0 + 1 + Math.cos(a) * cz];
-        kutu(b, wx, wz, 1.0, (z1 - z0) / 2 + 0.3, 0, hq + 0.2, 'minber');
+        kutu(b, wx, wz, 1.0 * f, (z1 - z0) / 2 + 0.3 * f, 0, hq + 0.2, 'minber');
       }
-      kutu(b, mn.x + Math.sin(a) * 0.8, od.z0 + 1 + Math.cos(a) * 0.8, 1.2, 1.2, 0, Hm + 7.8, 'minber');
+      kutu(b, mn.x + Math.sin(a) * 0.8 * f, od.z0 + 1 + Math.cos(a) * 0.8 * f, 1.2 * f, 1.2 * f, 0, (Hm + 7.8) * f, 'minber');
     }
     // müezzin mahfili: sütunlar üstünde korkuluklu yükselti
     if (t.mahfil) {
@@ -1267,6 +1283,26 @@
       metin: 'Sultan Abdülmecid yaptırdı, mimarı Nigoğos Balyan. Kare harimi tek kubbe örter. Mihrap ve minber mermerdir. İçerideki levhaların bir kısmını hattat olan Sultan Abdülmecid kendisi yazmıştır.',
       benzetme: 'Geniş ve yüksek pencereleri yüzünden içerisi bir fener gibidir: Boğaz\'ın ışığı duvarlarda dolaşır.',
       soru: 'Ortaköy Camii\'ndeki bazı hat levhalarını kim yazdı?', siklar: ['Sultan Abdülmecid', 'Mimar Sinan', 'Fatih Sultan Mehmed'], dogru: 0 },
+    mihrimah: { ad: 'Mihrimah Sultan Camii, Üsküdar (iç)', yil: '1548',
+      metin: 'Mimar Sinan\'ın ilk büyük işlerinden. Ortadaki kubbe kıble yönünde ve iki yanda yarım kubbelerle genişler. Caminin önünde iskeleye bakan geniş bir son cemaat yeri ve büyük bir şadırvan vardır.',
+      benzetme: 'Yarım kubbeler bir çadırın yan kanatları gibi: ortadaki büyük kubbenin altını üç yöne doğru açar.',
+      soru: 'Üsküdar\'daki bu camiye halk arasında ne denir?', siklar: ['İskele Camii', 'Çinili Camii', 'Mavi Cami'], dogru: 0 },
+    semsipasa: { ad: 'Şemsi Paşa Camii (iç)', yil: '1580',
+      metin: 'Mimar Sinan, Şemsi Paşa için yaptı. Tek kubbeli küçük bir camidir. Medresesiyle aynı avluyu paylaşır ve deniz kıyısına yaslanır.',
+      benzetme: 'Küçük ama özenli: büyük bir ustanın cep defterine çizdiği bir eskiz gibi.',
+      soru: 'Şemsi Paşa Camii\'nin mimarı kim?', siklar: ['Mimar Sinan', 'Krikor Balyan', 'Sedefkâr Mehmed Ağa'], dogru: 0 },
+    yenivalide: { ad: 'Yeni Valide Camii, Üsküdar (iç)', yil: '1710',
+      metin: 'Sultan III. Ahmed, annesi Gülnuş Emetullah Sultan için yaptırdı. Tek kubbe sekiz ayağa oturur. Kubbenin içindeki sülüs hattı Hezarfen Mehmed Efendi yazmıştır.',
+      benzetme: 'Kubbedeki yazı kuşağı bir taç gibi: yukarı bakan herkes onu görür.',
+      soru: 'Bu camiyi III. Ahmed kimin için yaptırdı?', siklar: ['Annesi Gülnuş Sultan', 'Kızı', 'Veziri'], dogru: 0 },
+    atikvalide: { ad: 'Atik Valide Camii (iç)', yil: '1586',
+      metin: 'Mimar Sinan, Sultan III. Murad\'ın annesi Nurbanu Sultan için yaptı. Kubbe yarım kubbelere oturur, üç yanda galeriler vardır. Kıble duvarı ve mihrap İznik çinileriyle kaplıdır.',
+      benzetme: '"Atik" eski demektir: Üsküdar\'da daha sonra Yeni Valide yapılınca bu camiye eski valide camisi dendi.',
+      soru: '"Atik" ne demek?', siklar: ['Eski', 'Büyük', 'Çinili'], dogru: 0 },
+    cinili: { ad: 'Çinili Camii (iç)', yil: '1640',
+      metin: 'Sultan IV. Murad ile Sultan İbrahim\'in annesi Kösem Sultan yaptırdı. Kare harimi tek kubbe örter. İç duvarlar mavi, turkuaz ve gri tonlarda Kütahya çinileriyle kaplıdır.',
+      benzetme: 'Adını süsünden alır: içeri girince duvarlar çiçek desenli mavi bir kumaşla kaplanmış gibi görünür.',
+      soru: 'Çinili Camii\'nin çinileri nereden gelir?', siklar: ['Kütahya', 'Venedik', 'Çin'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1285,7 +1321,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'mihrimahedirnekapi', 'rustempasa', 'nusretiye', 'ortakoy', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'mihrimahedirnekapi', 'rustempasa', 'nusretiye', 'ortakoy', 'mihrimah', 'semsipasa', 'yenivalide', 'atikvalide', 'cinili', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };

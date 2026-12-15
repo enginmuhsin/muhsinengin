@@ -33,7 +33,7 @@
      engel 'oto': fil ayakları, tek parça sütunlar ve mahfil sütunları iç tariften alınır. */
   function klasik(o) {
     const W = o.W, ic = W / 2 - 0.9, kz = W * 0.22, gz = W * 1.355, [kw, kh] = o.kapi, [yw, yh] = o.yan;
-    const kafesZ = ic - 5.5, gx = +(W / 22 * 1.2 + 2.5).toFixed(2), r2 = (v) => +v.toFixed(2);
+    const kafesZ = ic - (o.kafes || 5.5), gx = +(W / 22 * 1.2 + 2.5).toFixed(2), r2 = (v) => +v.toFixed(2);
     const a0 = kw / 2 + 4.4, a1 = Math.min(ic - 3, a0 + 11), ax = r2((a0 + a1) / 2), k = ic / 16.1, kzO = (kafesZ + 0.8 + ic - 0.7) / 2;
     return Object.assign({
       ad: o.ad, uzunAd: o.uzunAd || o.ad, tabela: o.tabela,
@@ -166,6 +166,11 @@
     rustempasa: klasik({ ad: 'Rüstem Paşa Camii', tabela: ['RÜSTEM PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4, 6], yan: [2.8, 4.2], on: 4.2, maks: 110 }),
     nusretiye: klasik({ ad: 'Nusretiye Camii', tabela: ['NUSRETİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 26, kapi: [4.2, 6.2], yan: [2.8, 4.4], on: 4.6, maks: 130 }),
     ortakoy: klasik({ ad: 'Ortaköy Camii', uzunAd: 'Büyük Mecidiye Camii (Ortaköy)', tabela: ['BÜYÜK MECİDİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 20, kapi: [4, 6], yan: [2.6, 4.2], on: 4.2, maks: 90, d0: 6.6 }),   // küçük harim: ilk saf imamın hemen arkasından
+    mihrimah: klasik({ ad: 'Mihrimah Sultan Camii', uzunAd: 'Mihrimah Sultan Camii (Üsküdar)', tabela: ['MİHRİMAH SULTAN CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4.2, 6.2], yan: [2.8, 4.4], on: 4.4, maks: 110 }),
+    semsipasa: klasik({ ad: 'Şemsi Paşa Camii', tabela: ['ŞEMSİ PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 14, kapi: [3.2, 4.4], yan: [2.2, 3.4], on: 3.4, maks: 40, d0: 6, kafes: 2.6, ek: { minberL: 5 } }),
+    yenivalide: klasik({ ad: 'Yeni Valide Camii', uzunAd: 'Yeni Valide Camii (Üsküdar)', tabela: ['YENİ VALİDE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4.2, 6.2], yan: [2.8, 4.4], on: 4.4, maks: 110 }),
+    atikvalide: klasik({ ad: 'Atik Valide Camii', tabela: ['ATİK VALİDE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 30, kapi: [4.6, 6.6], yan: [3, 4.4], on: 4.6, maks: 150 }),
+    cinili: klasik({ ad: 'Çinili Camii', tabela: ['ÇİNİLİ CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 14, kapi: [3.2, 4.6], yan: [2.2, 3.6], on: 3.4, maks: 40, d0: 6, kafes: 2.6, ek: { minberL: 5 } }),
   };
 
   /* ---------------- vakitler (İstanbul, bütün camiler için ortak) ---------------- */
@@ -215,8 +220,8 @@
     const M = [t.mihrap.x, od.z0 + 0.45];
     const nok = (o, d, s) => [o[0] + n[0] * d + g[0] * s, o[1] + n[1] * d + g[1] * s];
     const imam = nok(M, 3.2, 0);
-    const mn = [t.minber.x, od.z0 + 1], mnU = [mn[0] + n[0] * 12, mn[1] + n[1] * 12];
-    const hatip = { x: mn[0] + n[0] * 1.64, z: mn[1] + n[1] * 1.64, y: 0.2 + 6.36 };
+    const mn = [t.minber.x, od.z0 + 1], mnU = [mn[0] + n[0] * (C.minberL || 12), mn[1] + n[1] * (C.minberL || 12)]   // minberin önündeki boş yol (küçük camilerde kısa);
+    const mf = t.minber.f || 1, hatip = { x: mn[0] + n[0] * 1.64 * mf, z: mn[1] + n[1] * 1.64 * mf, y: 0.2 + 6.36 * mf };
     const [mfx, mfz] = t.mahfil;
     const ayak = C.saf.engel === 'payanda' ? t.payanda.slice(0, 4) : (C.saf.engel === 'oto' ? otoEngel(t) : C.saf.engel).concat((t.fil || []).map(([x, z, r]) => [x - r, x + r, z - r, z + r]));
     const SF = C.saf;
