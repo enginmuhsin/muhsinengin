@@ -355,6 +355,18 @@
       hali: ['#962a2c', '#a8352f', '#e2c46a'],
       mihrap: { x: 0, a: 0 }, minber: { x: 5, a: 0 }, mahfil: [-11, -1], avize: [7.5, 4.5],
     },
+    fatih: {
+      ad: 'Fatih Camii', kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
+      odalar: [{ x0: -29.1, x1: 29.1, z0: -29.1, z1: 29.1, H: 24, R: 12.6, kasnak: 9, pandantif: 0.55, oran: 1.0, pencere: 28, kubbe: { zemin: '#f3ecdc', rib: '#8e2b22', merkez: '#2a3550', altin: '#c9a548', koyu: '#3a2a22' },
+        kapilar: [{ duvar: '+z', t: 0, w: 6, h: 8 }, { duvar: '+x', t: 13.2, w: 3.6, h: 5.4 }, { duvar: '-x', t: 13.2, w: 3.6, h: 5.4 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 29.1, n1: 32.6, w: 6, h: 8, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 13.2, n0: 29.1, n1: 32.6, w: 3.6, h: 5.4, dis: 0 }, { eksen: 'x', t: 13.2, n0: -30.7, n1: -29.1, w: 3.6, h: 5.4, dis: -1 }],
+      avlu: true,
+      fil: [[-14.3, -14.3, 2.4], [14.3, -14.3, 2.4], [-14.3, 14.3, 2.4], [14.3, 14.3, 2.4]],
+      galeri: [[24.5, 29.1, -24, 6, 9], [-29.1, -24.5, -24, 6, 9], [-24, 24, 24.5, 29.1, 9]],   // arka mahfilin sütunları ana kapının iki yanında kalır
+      hali: ['#a12a2e', '#b53a35', '#dcbc62'],
+      mihrap: { x: 0, a: 0 }, minber: { x: 7, a: 0 }, mahfil: [-16, -3], avize: [10, 5.5],
+    },
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -1122,6 +1134,10 @@
       metin: 'Eminönü\'nde, Haliç\'in ağzında duran Yeni Cami\'nin yapımı 1597\'de Safiye Sultan\'ın emriyle başladı, Turhan Hatice Sultan döneminde 1665\'te bitti; bu yüzden aradan geçen 68 yıl boyunca halk ona hep "yeni" dedi. İçi İznik çinileriyle süslü; ana kubbeyi dört yarım kubbe ve dört fil ayağı taşır. Avlusunun ortasında şadırvan, yanında Mısır Çarşısı vardır.',
       benzetme: 'Yarım kubbeler ana kubbenin omuzları gibi: ağırlığı dört yana dağıtır, ortadaki büyük kubbe de rahatça havada durur.',
       soru: 'Yeni Cami\'nin yapımı yaklaşık kaç yıl sürmüştür?', siklar: ['68 yıl', '6 yıl', '600 yıl'], dogru: 0 },
+    fatih: { ad: 'Fatih Camii (iç)', yil: '1771',
+      metin: 'İstanbul\'un fethinden sonra Fatih Sultan Mehmet\'in yaptırdığı ilk büyük külliyenin camisi; ilk yapı 1463–1470 arasında Atik Sinan tarafından inşa edildi. 1766 depreminde yıkıldı, Sultan III. Mustafa döneminde 1771\'de bugünkü haliyle, ana kubbe ve dört yarım kubbeyle yeniden yapıldı. Çevresinde medreseler, şifahane ve aşevinden oluşan büyük bir külliye vardı.',
+      benzetme: 'Külliye bir mahallenin kalbi gibi: ortada cami, çevresinde okul, hastane ve aşevi; insanlar ibadet ederken öğrenir, tedavi olur ve doyardı.',
+      soru: 'Fatih Camii\'nin bugünkü yapısı hangi yıl tamamlandı?', siklar: ['1771', '1453', '1923'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1140,7 +1156,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };

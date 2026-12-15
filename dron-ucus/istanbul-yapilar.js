@@ -34,7 +34,7 @@
     hipodrom:     { lat: 41.0057, lon: 28.9737, olcek: 0.3, r: 10, yon: 0 },
     kapalicarsi:  { lat: 41.0107, lon: 28.9681, olcek: 0.15, r: 20, yon: 0 },
     beyazit:      { lat: 41.0118, lon: 28.9638, olcek: 0.25, r: 10, yon: 0 },
-    fatih:        { lat: 41.0195, lon: 28.9497, olcek: 0.25, r: 16, yon: 150 },
+    fatih:        { lat: 41.0195, lon: 28.9497, olcek: 0.25, r: 16, yon: 150, bolge: 0.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     yavuzselim:   { lat: 41.0272, lon: 28.9493, olcek: 0.25, r: 12, yon: 150 },
     mihrimah:     { lat: 41.0272, lon: 29.0162, olcek: 0.25, r: 8, kiyi: 8 },
     semsipasa:    { lat: 41.0236, lon: 29.0108, olcek: 0.3, r: 5, kiyi: 3 },
@@ -349,7 +349,9 @@
   // Sultanahmet avlusu: istanbul-ic.js de bu ölçülerle çarpışma kurar
   const SULTANAHMET_AVLU = { on: 8, onH: 9.6, yan: 6, yanH: 8, arka: false, arkaH: 16 };
   const YENICAMI_AVLU = { on: 6, onH: 6.4, yan: 4.4, yanH: 5.6, arka: false };   // avlunun ön kapısı ve iki yan kapısı açık, harimin ön duvarı arka duvar sayılır
-  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU] };
+  const FATIH_AVLU = { on: 7, onH: 7.6, yan: 5, yanH: 6.4, arka: false };
+  // klasikCami avlusu: (W, W·0,85, 0, W·0,93, h·0,45, W/22) ölçüleriyle kurulur
+  Y.AVLU = { sultanahmet: [64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU], yenicami: [41, 38, 0, 40, 9, 2.4, YENICAMI_AVLU], fatih: [60, 51, 0, 55.8, 10.8, 60 / 22, FATIH_AVLU] };
   const SULTANAHMET_REVAK = [-24, -16, -8, 0, 8, 24];   // yan revak sütunları (z = 16'da yan kapılar var, oraya sütun yok)
   Y.SULTANAHMET_REVAK = SULTANAHMET_REVAK;
 
@@ -793,7 +795,8 @@
     kubbe(g, R, 0, kb, 0, M.kursun, o.yassi || 1);
     if (o.yarim) for (const [x, z, a] of [[0, -R, PI], [0, R, 0], [-R, 0, -PI / 2], [R, 0, PI / 2]].slice(0, o.yarim)) yarimKubbe(g, R, x, o.h + R * 0.35, z, a, M.kursun);
     if (o.yarim) kutu(g, R * 2.1, R * 0.35, R * 2.1, 0, o.h, 0, M.tas);
-    if (o.avlu) avlu(g, W, W * 0.85, 0, W * 0.93, o.h * 0.45, W / 22);
+    const AV = o.avluAc ? avlu(g, W, W * 0.85, 0, W * 0.93, o.h * 0.45, W / 22, o.avluAc) : o.avlu ? avlu(g, W, W * 0.85, 0, W * 0.93, o.h * 0.45, W / 22) : null;
+    if (o.avluAc) kutu(g, W - 2, 0.12, W * 0.85 - 2, 0, 0.02, W * 0.93, M.tas);   // içi gezilen avlunun mermer döşemesi
     if (o.revak) { kutu(g, W, o.h * 0.55, W * 0.28, 0, 0, W * 0.64, M.tas); for (let x = -W / 2 + W / 10; x < W / 2; x += W / 5) kubbe(g, W / 12, x, o.h * 0.55, W * 0.64, M.kursun, 0.8, 10); }
     for (const [x, z, H, n] of o.minareler) minare(g, x, z, H, o.minareR || W / 22, n, 0, o.minareM);
     // maket görünümünden çıkarmak için mimari ayrıntılar (kullanıcı, 7 Ara 2026: "Fatih maket gibi duruyor")
@@ -814,9 +817,13 @@
       if (o.yarim) for (const [x, z, a] of [[0, -R, PI], [0, R, 0], [-R, 0, -PI / 2], [R, 0, PI / 2]].slice(0, o.yarim)) for (let i = -2; i <= 2; i++) { const yon = a + i * 0.32, k = kutu(g, R * 0.12, R * 0.14, 0.3, x + Math.sin(yon) * R * 0.98, o.h + R * 0.36, z + Math.cos(yon) * R * 0.98, M.cam); k.rotation.y = yon; }
     }
     const zf = o.avlu ? W * 1.36 : o.revak ? W * 0.8 : W;
+    if (o.avluAc) {   // içi gezilen cami: avlu kapısı açık; avlu duvarları ve revaklar iç mekânla birlikte istanbul-ic.js'te çarpışır, burada yalnız harim, kubbe çekirdeği ve şadırvan
+      const [sx, sz, sr, sh] = AV.sadirvan;
+      return { g, kati: [[W, o.h, W, 0, 0], [R * 2, kb + R, R * 2, 0, 0], [sr * 2 + 0.2, sh + 0.1, sr * 2 + 0.2, sx, sz]], zf, avluKapi: [0, W * 0.93 + W * 0.425] };
+    }
     return { g, kati: [[W, o.h, W, 0, 0], [R * 2, kb + R, R * 2, 0, 0]].concat(o.avlu ? [[W, o.h * 0.45, W * 0.85, 0, W * 0.93]] : []), zf };
   }
-  const fatih = () => klasikCami({ w: 60, h: 24, r: 13, yarim: 4, avlu: true, minareler: [[-31, 31, 62, 2], [31, 31, 62, 2]] });
+  const fatih = () => klasikCami({ w: 60, h: 24, r: 13, yarim: 4, avlu: true, avluAc: FATIH_AVLU, minareler: [[-31, 31, 62, 2], [31, 31, 62, 2]] });
   const yavuzselim = () => klasikCami({ w: 34, h: 22, r: 16.2, yassi: 0.95, avlu: true, minareler: [[-18, 18, 52, 1], [18, 18, 52, 1]] });
   const mihrimah = () => klasikCami({ w: 30, h: 18, r: 8, yarim: 3, revak: true, minareler: [[-16, 14, 45, 2], [16, 14, 45, 2]] });
   const semsipasa = () => { const r = klasikCami({ w: 15, h: 10, r: 7, minareler: [[9, 6, 28, 1]] }); kutu(r.g, 30, 1.2, 14, 4, -1, -10, M.tas); return r; };

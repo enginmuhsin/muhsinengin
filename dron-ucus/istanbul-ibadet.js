@@ -1,5 +1,5 @@
 /* =====================================================================
-   MAKET İSTANBUL: tarihi camilerin ibadet düzeni (Ayasofya-i Kebir, Yeni Cami, ...)
+   MAKET İSTANBUL: tarihi camilerin ibadet düzeni (Ayasofya-i Kebir, Yeni Cami, Fatih, ...)
    Öğretmen isteği (14 Ara 2026): "Ayasofya en önemlisi. Ayasofyanın içine girilsin ve ibadete açılmış
    halde olsun. Girişte güvenlik ve sadece namaz kılan Müslümanlar içeri girebilsin. Müze gibi durmasın.
    Ramazan yaklaşıyor, oralarda Ramazan etkinlikleri yapacağız."
@@ -61,6 +61,24 @@
       tek: [
         { rol: 'okuyan', x: -6, z: 4 }, { rol: 'okuyan', x: 8, z: -6 }, { rol: 'nafile', x: 3, z: -10, rek: 2 }, { rol: 'nafile', x: -5, z: -4, rek: 4 },
         { rol: 'tesbih', x: 13, z: 2 }, { rol: 'okuyan', x: -8, z: 14.6, kadin: true }, { rol: 'nafile', x: 6, z: 17.6, rek: 2, kadin: true },
+      ],
+      ozelKapi: ['selam', 'avlu'],
+    },
+    fatih: {
+      ad: 'Fatih Camii', uzunAd: 'Fatih Camii', tabela: ['FATİH CAMİİ', 'CAMİ-İ ŞERİFİ'],
+      KAT: { erkek: 3.2, kadin: 3 }, maks: 240,
+      ZG: 84.1, kapiBlok: [80.6, 7.5], disZ: 30,
+      harimKapi: [{ x: 0, z: 29.6, nx: 0, nz: 1, w: 6, h: 8 }, { x: 29.6, z: 13.2, nx: 1, nz: 0, w: 3.6, h: 5.4 }, { x: -29.6, z: 13.2, nx: -1, nz: 0, w: 3.6, h: 5.4 }],
+      saf: { xMax: 28.2, erkekZ: 20, kadinZ: [22.6, 28.4], engel: [[-3.45, -2.55, 24.05, 24.95], [2.55, 3.45, 24.05, 24.95], [-9.45, -8.55, 24.05, 24.95], [8.55, 9.45, 24.05, 24.95], [-15.45, -14.55, 24.05, 24.95], [14.55, 15.45, 24.05, 24.95], [-21.45, -20.55, 24.05, 24.95], [20.55, 21.45, 24.05, 24.95], [-24.95, -24.05, -21.45, -20.55], [24.05, 24.95, -21.45, -20.55], [-24.95, -24.05, -15.45, -14.55], [24.05, 24.95, -15.45, -14.55], [-24.95, -24.05, -9.45, -8.55], [24.05, 24.95, -9.45, -8.55], [-24.95, -24.05, -3.45, -2.55], [24.05, 24.95, -3.45, -2.55], [-24.95, -24.05, 2.55, 3.45], [24.05, 24.95, 2.55, 3.45]],
+        serit: [2.6, 6], d0: 7.2, araKadin: 28 },
+      kafes: { z: 21.7, x: 28.6, bosluk: 2.8 },
+      giris: [{ x: 0, z: 79 }, { x: 6, z: 68, yan: true }, { x: 6, z: 44, yan: true }, { x: 0, z: 34 }, { x: 0, z: 27 }],
+      ayakkabilik: [{ x0: 8.2, x1: 19, z: 30.45, yuz: 1 }, { x0: -19, x1: -8.2, z: 30.45, yuz: 1 }],
+      ayakTabela: [{ x: -13.6, y: 3.4, z: 30.22, ry: 0 }, { x: 13.6, y: 3.4, z: 30.22, ry: 0 }],
+      pano: [{ x: -13.6, y: 5.8, z: 30.22, ry: 0 }, { x: 13.6, y: 5.8, z: 30.22, ry: 0 }],
+      tek: [
+        { rol: 'okuyan', x: -8, z: 6 }, { rol: 'okuyan', x: 10, z: -8 }, { rol: 'nafile', x: 4, z: -12, rek: 2 }, { rol: 'nafile', x: -6, z: -2, rek: 4 },
+        { rol: 'tesbih', x: 18, z: 4 }, { rol: 'okuyan', x: -10, z: 23.6, kadin: true }, { rol: 'nafile', x: 8, z: 26.6, rek: 2, kadin: true },
       ],
       ozelKapi: ['selam', 'avlu'],
     },
