@@ -305,6 +305,25 @@
     return new THREE.Mesh(g, m);
   }
 
+  /* klasikCami (avluAc) camilerinin iç tarifi: W harimin dış ölçüsü, h duvar yüksekliği, R dış kubbe yarıçapı (istanbul-yapilar.js ile aynı).
+     Duvar 0,9 kalın; ana kapı avludan (+z), yan kapılar ±x duvarında W·0,22'de (dış yüzdeki haremlik kapısıyla aynı yer).
+     Arka mahfilin boyu 12'nin katı: sütunları ana kapının iki yanına (x = ±3) düşer. Yeni camiler bu kalıpla eklenir. */
+  function klasikTarif(o) {
+    const W = o.W, ic = W / 2 - 0.9, kz = W * 0.22, [kw, kh] = o.kapi, [yw, yh] = o.yan;
+    const kb = o.h + (o.yarim ? o.R * 0.35 : 0) + o.R * 0.35, L = 12 * Math.floor((2 * ic - 6) / 12);
+    return Object.assign({
+      ad: o.ad, kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
+      odalar: [{ x0: -ic, x1: ic, z0: -ic, z1: ic, H: o.h, R: Math.min(o.R * 0.97, ic - 0.6), kasnak: kb - o.h - 0.4, pandantif: 0.55, oran: 1.0, pencere: o.pencere || 24, kubbe: o.kubbe,
+        kapilar: [{ duvar: '+z', t: 0, w: kw, h: kh }, { duvar: '+x', t: kz, w: yw, h: yh }, { duvar: '-x', t: kz, w: yw, h: yh }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: ic, n1: W / 2 + 2.6, w: kw, h: kh, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: kz, n0: ic, n1: W / 2 + 2.6, w: yw, h: yh, dis: 0 }, { eksen: 'x', t: kz, n0: -(W / 2 + 0.7), n1: -ic, w: yw, h: yh, dis: -1 }],
+      avlu: true,
+      fil: o.yarim ? [-1, 1].flatMap((sx) => [-1, 1].map((sz) => [sx * o.R * 1.1, sz * o.R * 1.1, o.filR || 2.2])) : undefined,
+      galeri: [[-L / 2, L / 2, ic - 3.7, ic, o.galH || 6]],
+      mihrap: { x: 0, a: 0 }, minber: { x: o.minber || 5, a: 0 }, mahfil: o.mahfil || [-ic * 0.6, -2], avize: o.avize || [ic * 0.55, 4.5],
+    }, o.ek);
+  }
+
   /* ---------------- cami tarifleri (yerel metre; −z kıble) ---------------- */
   const TARIF = {
     camlica: {
@@ -380,6 +399,13 @@
       hali: ['#9c2a2c', '#b0382f', '#dcbc62'],
       mihrap: { x: 0, a: 0 }, minber: { x: 4.5, a: 0 }, mahfil: [-10, -2], avize: [9, 4.5],
     },
+    // Şehzade: dört yarım kubbe, dört sekizgen fil ayağı; içi kırmızı-beyaz kalem işi
+    sehzade: klasikTarif({ ad: 'Şehzade Camii', W: 38, h: 20, R: 9.5, yarim: 4, filR: 2.2, kapi: [5, 7], yan: [3.2, 4.6], pencere: 24, minber: 5.5, mahfil: [-13, -2], avize: [9.5, 4.5],
+      kubbe: { zemin: '#f3ebdb', rib: '#9a2c24', merkez: '#26405f', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#9e2b2d', '#b23a34', '#ddbd63'] } }),
+    // Beyazıt: kıble ekseninde iki yarım kubbe; yan nefleri ayıran ikişer granit sütun (fil ayaklarının arasında)
+    beyazitcami: klasikTarif({ ad: 'Beyazıt Camii', W: 38, h: 20, R: 8.4, yarim: 2, filR: 2, kapi: [5, 7], yan: [3.2, 4.6], pencere: 20, minber: 5.5, mahfil: [-13, -2], avize: [9, 4.5],
+      kubbe: { zemin: '#f1eadb', rib: '#7c3326', merkez: '#2a3a52', altin: '#c9a548', koyu: '#3a2a22' },
+      ek: { hali: ['#8f2a30', '#a7383a', '#d9b862'], sutun: [[-9.24, 0, 0.7, '#7b7670'], [9.24, 0, 0.7, '#7b7670']] } }),
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -1155,6 +1181,14 @@
       metin: 'Kanuni Sultan Süleyman\'ın babası Yavuz Sultan Selim adına yaptırdığı cami, Haliç\'e bakan beşinci tepededir ve 1522\'de tamamlandı. Ana mekânı tek bir büyük kubbe örter; kubbe fil ayaklarına değil, doğrudan dört duvara oturur. İki yanında misafirlerin kaldığı tabhane odaları, bahçesinde de Yavuz Sultan Selim\'in türbesi vardır.',
       benzetme: 'Kubbe kare bir kutunun üstüne kapatılmış dev bir kâse gibi: arada direk olmadığı için içerisi tek, ferah bir salon olur.',
       soru: 'Yavuz Sultan Selim Camii\'ni kim yaptırmıştır?', siklar: ['Kanuni Sultan Süleyman', 'Fatih Sultan Mehmet', 'II. Abdülhamid'], dogru: 0 },
+    sehzade: { ad: 'Şehzade Camii (iç)', yil: '1548',
+      metin: 'Kanuni Sultan Süleyman, 22 yaşında ölen oğlu Şehzade Mehmed için yaptırdı; 1543\'te başlanan cami 1548\'de bitti. Mimar Sinan bu camiye "çıraklık eserim" der. Ana kubbeyi dört yarım kubbe ve dört fil ayağı taşır: plan iki eksende de aynıdır, yukarıdan bakınca bir yonca yaprağını andırır. Çift şerefeli iki minaresi kabartma süslemeleriyle ünlüdür.',
+      benzetme: 'Dört yarım kubbe, ortadaki kubbeyi dört yandan omuzlayan dört kardeş gibi: yük her yöne eşit dağılır, salon da her yönden aynı genişlikte olur.',
+      soru: 'Mimar Sinan hangi camiye "çıraklık eserim" demiştir?', siklar: ['Şehzade Camii', 'Selimiye Camii', 'Süleymaniye Camii'], dogru: 0 },
+    beyazitcami: { ad: 'Beyazıt Camii (iç)', yil: '1506',
+      metin: 'Sultan II. Bayezid\'in yaptırdığı cami 1506\'da tamamlandı; İstanbul\'da bugün ayakta duran en eski sultan camisidir. Ana kubbeyi kıble yönünde ve arkada birer yarım kubbe taşır; iki yanında misafirlerin kaldığı tabhane kanatları vardır, minareler bu kanatların uçlarında, birbirinden 80 metre kadar uzaktadır. Halk ona "Güvercinli Cami" de der: avlusu yüzyıllardır güvercinlerle doludur.',
+      benzetme: 'Uzak duran iki minare, caminin iki yana açılmış kolları gibi: aradaki kanatlarla birlikte meydanı kucaklar.',
+      soru: 'Beyazıt Camii\'ni hangi padişah yaptırmıştır?', siklar: ['II. Bayezid', 'Kanuni Sultan Süleyman', 'Fatih Sultan Mehmet'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1173,7 +1207,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };

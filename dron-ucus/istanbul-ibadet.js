@@ -28,6 +28,44 @@
      harimKapi: namaz vaktinde dronun bekletildiği harim kapıları (avlulu camilerde avlu duvarı aşılabilir).
      saf: saf yerlerinin sınırları; engel: dikdörtgen [x0,x1,z0,z1] (ayaklar, sütunlar).
      giris: dış kapıdan harime yürüyüş yolu ({yan: true}: kişinin tarafına göre x işaret değiştirir, şadırvanın iki yanından dolanmak için). */
+  /* klasikCami (avluAc) camilerinin ibadet düzeni: istanbul-ic.js klasikTarif ile aynı ölçüler (W, ana kapı, yan kapı, avlu ön kapısı).
+     Avlu W·0,505–W·1,355 arasında, ön kapı W·1,355'te; şadırvanın yarıçapı W/22·1,2, yürüyüş yolu onun iki yanından dolanır.
+     engel 'oto': fil ayakları, tek parça sütunlar ve mahfil sütunları iç tariften alınır. */
+  function klasik(o) {
+    const W = o.W, ic = W / 2 - 0.9, kz = W * 0.22, gz = W * 1.355, [kw, kh] = o.kapi, [yw, yh] = o.yan;
+    const kafesZ = ic - 5.5, gx = +(W / 22 * 1.2 + 2.5).toFixed(2), r2 = (v) => +v.toFixed(2);
+    const a0 = kw / 2 + 4.4, a1 = Math.min(ic - 3, a0 + 11), ax = r2((a0 + a1) / 2), k = ic / 16.1, kzO = (kafesZ + 0.8 + ic - 0.7) / 2;
+    return Object.assign({
+      ad: o.ad, uzunAd: o.uzunAd || o.ad, tabela: o.tabela,
+      KAT: { erkek: 3.2, kadin: 3 }, maks: o.maks || 200,
+      ZG: r2(gz + 2.8), kapiBlok: [r2(gz - 0.7), o.on + 0.5], disZ: W / 2,
+      harimKapi: [{ x: 0, z: W / 2 - 0.45, nx: 0, nz: 1, w: kw, h: kh }, { x: W / 2 - 0.45, z: kz, nx: 1, nz: 0, w: yw, h: yh }, { x: -(W / 2 - 0.45), z: kz, nx: -1, nz: 0, w: yw, h: yh }],
+      saf: { xMax: r2(ic - 0.9), erkekZ: r2(kafesZ - 1), kadinZ: [r2(kafesZ + 0.8), r2(ic - 0.7)], engel: 'oto', serit: [kw / 2, W >= 50 ? 6 : 4], d0: 7.2, araKadin: r2(ic - 1.1) },
+      kafes: { z: r2(kafesZ), x: r2(ic - 0.5), bosluk: kw / 2 + 0.2 },
+      giris: [{ x: 0, z: r2(gz - 1) }, { x: gx, z: r2(W * 1.12), yan: true }, { x: gx, z: r2(W * 0.735), yan: true }, { x: 0, z: W / 2 + 3.5 }, { x: 0, z: r2(ic - 2) }],
+      ayakkabilik: [{ x0: a0, x1: a1, z: W / 2 + 0.45, yuz: 1 }, { x0: -a1, x1: -a0, z: W / 2 + 0.45, yuz: 1 }],
+      ayakTabela: [{ x: -ax, y: 3.2, z: W / 2 + 0.22, ry: 0 }, { x: ax, y: 3.2, z: W / 2 + 0.22, ry: 0 }],
+      pano: [{ x: -ax, y: 5.4, z: W / 2 + 0.22, ry: 0 }, { x: ax, y: 5.4, z: W / 2 + 0.22, ry: 0 }],
+      tek: [
+        { rol: 'okuyan', x: r2(-6 * k), z: r2(4 * k) }, { rol: 'okuyan', x: r2(7 * k), z: r2(-6 * k) }, { rol: 'nafile', x: r2(3 * k), z: r2(-9 * k), rek: 2 }, { rol: 'nafile', x: r2(-4 * k), z: r2(-2 * k), rek: 4 },
+        { rol: 'tesbih', x: r2(11 * k), z: r2(2 * k) }, { rol: 'okuyan', x: r2(-8 * k), z: r2(kzO), kadin: true }, { rol: 'nafile', x: r2(7 * k), z: r2(kzO + 0.4), rek: 2, kadin: true },
+      ],
+      ozelKapi: ['selam', 'avlu'],
+    }, o.ek);
+  }
+  // iç tariften saf engelleri: fil ayakları yerleşimde ayrıca eklenir; burada tek parça sütunlar ve mahfillerin salona bakan kenarındaki sütunlar (istanbul-ic.js ile aynı kural)
+  function otoEngel(t) {
+    const W = t.odalar[0], out = [];
+    for (const [x0, x1, z0, z1] of t.galeri || []) {
+      const ke = [];
+      if (x0 > W.x0 + 0.5) ke.push([x0, z0, x0, z1]); if (x1 < W.x1 - 0.5) ke.push([x1, z0, x1, z1]);
+      if (z0 > W.z0 + 0.5) ke.push([x0, z0, x1, z0]); if (z1 < W.z1 - 0.5 && z1 < 37) ke.push([x0, z1, x1, z1]);
+      for (const [ax, az, bx, bz] of ke) { const L = Math.hypot(bx - ax, bz - az); for (let q = 3; q < L - 1; q += 6) { const cx = ax + (bx - ax) * q / L, cz = az + (bz - az) * q / L; out.push([cx - 0.45, cx + 0.45, cz - 0.45, cz + 0.45]); } }
+    }
+    for (const [x, z, r] of t.sutun || []) out.push([x - r, x + r, z - r, z + r]);
+    return out;
+  }
+
   const CAMILER = {
     ayasofya: {
       ad: 'Ayasofya', uzunAd: 'Ayasofya-i Kebir Camii', tabela: ['AYASOFYA-İ KEBİR', 'CAMİ-İ ŞERİFİ'],
@@ -118,6 +156,8 @@
       ],
       ozelKapi: ['selam', 'avlu'],
     },
+    sehzade: klasik({ ad: 'Şehzade Camii', uzunAd: 'Şehzade Mehmed Camii', tabela: ['ŞEHZADE MEHMED CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 38, kapi: [5, 7], yan: [3.2, 4.6], on: 5.6, maks: 220 }),
+    beyazitcami: klasik({ ad: 'Beyazıt Camii', uzunAd: 'Beyazıt Camii', tabela: ['SULTAN BEYAZID CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 38, kapi: [5, 7], yan: [3.2, 4.6], on: 5.6, maks: 220 }),
   };
 
   /* ---------------- vakitler (İstanbul, bütün camiler için ortak) ---------------- */
@@ -170,7 +210,7 @@
     const mn = [t.minber.x, od.z0 + 1], mnU = [mn[0] + n[0] * 12, mn[1] + n[1] * 12];
     const hatip = { x: mn[0] + n[0] * 1.64, z: mn[1] + n[1] * 1.64, y: 0.2 + 6.36 };
     const [mfx, mfz] = t.mahfil;
-    const ayak = C.saf.engel === 'payanda' ? t.payanda.slice(0, 4) : C.saf.engel.concat((t.fil || []).map(([x, z, r]) => [x - r, x + r, z - r, z + r]));
+    const ayak = C.saf.engel === 'payanda' ? t.payanda.slice(0, 4) : (C.saf.engel === 'oto' ? otoEngel(t) : C.saf.engel).concat((t.fil || []).map(([x, z, r]) => [x - r, x + r, z - r, z + r]));
     const SF = C.saf;
     const parcaUzak = (x, z, p, q) => { const vx = q[0] - p[0], vz = q[1] - p[1], u = Math.max(0, Math.min(1, ((x - p[0]) * vx + (z - p[1]) * vz) / (vx * vx + vz * vz))); return Math.hypot(x - p[0] - vx * u, z - p[1] - vz * u); };
     const bos = (x, z, kadin) => {
