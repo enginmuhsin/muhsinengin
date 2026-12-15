@@ -67,6 +67,12 @@
       benzetme: 'Fotoğraf albümünde 400 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
       not: 'Fatih Camii\'nin bugünkü hâli 1771\'de yeniden yapıldı; 1632\'de Fatih\'in yaptırdığı ilk cami duruyordu. Sokakların yerleşimi bugünkü haritadan alındı.',
     },
+    1633: {
+      bas: '1633: Kaya Sultan şenliği',
+      metin: 'IV. Murad\'ın kızı Kaya Sultan doğdu, şehir şenlikte. Sarayburnu\'nda padişahın önünde Lagari Hasan Çelebi yedi kollu bir barut fişeğine binecek. Padişah, sarayın Marmara surları üstündeki Sinan Paşa Köşkü\'nden izliyor. Boğaz\'da köprü yok, kıyıda kayıklar bekliyor; Yeni Cami\'nin yapımı hâlâ yarım.',
+      benzetme: 'Fotoğraf albümünde 400 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: 'Sinan Paşa (İncili) Köşkü 1872\'de demiryolu yapılırken yıkıldı; maketteki yeri yaklaşıktır. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
   };
   N.olay = () => OLAY[N.yil] || { bas: N.yil + ' yılının İstanbul\'u', metin: '', benzetme: '', not: '' };
 
@@ -94,6 +100,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
+  N.donus = N.yil === 1633 ? 'sarayburnu' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -132,12 +139,12 @@ body.hazerfen #donemRozet{display:none}`;
     const r = document.createElement('div'); r.id = 'donemRozet';
     r.innerHTML = `<span>⏳ ${N.yil}</span><button type="button" id="donemBugun">Bugüne dön</button>`;
     kok.appendChild(r);
-    r.querySelector('#donemBugun').addEventListener('click', (e) => { e.currentTarget.blur(); N.git(0, 'galata'); });
+    r.querySelector('#donemBugun').addEventListener('click', (e) => { e.currentTarget.blur(); N.git(0, N.donus); });
     const k = document.createElement('div'); k.id = 'donemKart'; k.hidden = true; k.setAttribute('role', 'dialog'); k.setAttribute('aria-labelledby', 'dkBas');
     k.innerHTML = `<h3 id="dkBas">${O.bas}</h3><p>${O.metin}</p>${O.benzetme ? `<p class="dk-benz">${O.benzetme}</p>` : ''}${O.not ? `<p class="dk-not">${O.not}</p>` : ''}
 <div class="dk-dugmeler"><button type="button" id="dkAna">Uçmaya başla</button><button type="button" class="ikinci" id="dkKapat">Bugüne dön</button></div>`;
     kok.appendChild(k);
-    k.querySelector('#dkKapat').addEventListener('click', () => N.git(0, 'galata'));
+    k.querySelector('#dkKapat').addEventListener('click', () => N.git(0, N.donus));
   }
   // yıl kartını aç; ana düğme: tamam (ya da verilen iş, örneğin "Kanatları tak ve atla")
   N.kartAc = function (anaYazi, anaIs) {
@@ -162,6 +169,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'galata') {
       if (basla() && window.HAZERFEN && HAZERFEN.balkonaKoy) HAZERFEN.balkonaKoy(N.yil ? N.yil + ' İstanbul\'u: Galata Kulesi balkonundasın.' : 'Bugüne döndün: Galata Kulesi balkonundasın.');
       if (N.yil) N.kartAc();
+    } else if (N.yil && amac === 'lagari') {
+      N.donus = 'sarayburnu';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.LAGARI && LAGARI.rampayaKoy) LAGARI.rampayaKoy(N.yil + ' İstanbul\'u: Sarayburnu\'ndaki fişek rampasındasın.');
+      N.kartAc('Fitili ateşle', () => { if (window.LAGARI) LAGARI.baslat(); });
+    } else if (amac === 'sarayburnu') {
+      if (basla() && window.LAGARI && LAGARI.rampayaKoy) LAGARI.rampayaKoy(N.yil ? N.yil + ' İstanbul\'u: Sarayburnu\'ndaki fişek rampasındasın.' : 'Bugüne döndün: Sarayburnu\'ndaki fişek rampasındasın.');
+      if (N.yil) { N.donus = 'sarayburnu'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 
