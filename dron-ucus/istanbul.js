@@ -239,6 +239,18 @@
   I.catiKutu = function (KUTULAR, cx, cz, w, d, th, ust, yuk, ad) {
     for (const [k, f] of [[0.8, 0.28], [0.55, 0.52], [0.3, 0.76]]) I.donukKutu(KUTULAR, cx, cz, w * k, d * k, th, ust - 0.05, ust + yuk * f, ad);
   };
+  // tam kaplama: dönük dikdörtgeni ızgaraya böler, her hücreyi tam kapsayan kutu ekler (köşelerde boşluk kalmaz).
+  // Simge yapıların çatıları için: eski bölme köşeleri açıkta bırakıyor, çatı köşesine inen dron çatının içine gömülüyordu.
+  I.donukKutuTam = function (KUTULAR, cx, cz, w, d, th, y0, ust, ad) {
+    const c = Math.cos(th), s = Math.sin(th), cs = Math.max(1.5, Math.sqrt(w * d / 60));
+    const nx = Math.max(1, Math.ceil(w / cs)), nz = Math.max(1, Math.ceil(d / cs)), ax = w / nx, az = d / nz;
+    const hx = (ax * Math.abs(c) + az * Math.abs(s)) / 2, hz = (ax * Math.abs(s) + az * Math.abs(c)) / 2;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const lx = -w / 2 + ax * (i + 0.5), lz = -d / 2 + az * (j + 0.5);
+      const x = cx + lx * c + lz * s, z = cz - lx * s + lz * c;
+      KUTULAR.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, y0, ust, ad });
+    }
+  };
   I.donukKutu = function (KUTULAR, cx, cz, w, d, th, y0, ust, ad) {
     const c = Math.cos(th), s = Math.sin(th);
     const uzunX = w >= d, L = uzunX ? w : d, k = Math.max(1, uzunX ? d : w), n = Math.max(1, Math.round(L / k)), adim = L / n;

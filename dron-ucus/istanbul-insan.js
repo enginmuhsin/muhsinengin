@@ -20,7 +20,7 @@
     for (const p of ps) { if (!p.attributes.normal) p.computeVertexNormals(); pz.set(p.attributes.position.array, o * 3); no.set(p.attributes.normal.array, o * 3); co.set(p.attributes.color.array, o * 3); o += p.attributes.position.count; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pz, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 3)); g.setAttribute('color', new THREE.BufferAttribute(co, 3)); return g;
   }
-  const BOY = 0.42;
+  const BOY = 0.42, INSAN_K = 0.62;
   function govdeGeo() {   // gövde ve kollar (gömlek/ceket rengi örnekten), eller ten rengi
     const ps = [];
     renkliKutu(ps, 0.085, 0.16, 0.15, 0, 0.2, 0, '#ffffff');
@@ -66,7 +66,8 @@
     const k = Object.assign({ y: 0, yaw: rnd() * PI * 2, v: 0, faz: rnd() * 10, tip: 'duran', kadin: rnd() < 0.48 }, o);
     k.ortu = o.ortu != null ? o.ortu : k.kadin && rnd() < 0.55; k.etek = k.kadin && (k.ortu ? rnd() < 0.75 : rnd() < 0.35);
     k.ust = k.ust || sec(RENK_UST); k.alt = sec(RENK_ALT); k.ortuR = sec(RENK_ORTU); k.ten = sec(TEN);
-    k.olcek = (k.kadin ? 0.93 : 1) * (0.94 + rnd() * 0.12) * (k.cocuk ? 0.72 : 1);
+    // INSAN_K: öğretmen isteği (15 Ara 2026), insanlar binaların yanında iri duruyordu; boy 0,42 → ≈0,26 maket m (1:6,7'de 1,75 m)
+    k.olcek = INSAN_K * (k.kadin ? 0.93 : 1) * (0.94 + rnd() * 0.12) * (k.cocuk ? 0.72 : 1);
     KISI.push(k); return k;
   }
   H.ekle = function (o) { return kisi(Object.assign({ bolge: H.bolgeBul(o.x, o.z) }, o)); };
@@ -121,9 +122,9 @@
   const ARABA = [];
   function satici(x, z, y, yaw, tur, B) {
     ARABA.push({ x, z, y, yaw, tur });
-    const ox = -Math.sin(yaw) * 0.32, oz = -Math.cos(yaw) * 0.32;
+    const ox = -Math.sin(yaw) * 0.32 * INSAN_K, oz = -Math.cos(yaw) * 0.32 * INSAN_K;
     kisi({ bolge: B, x: x + ox, z: z + oz, y, yaw: yaw + PI / 2, tip: 'esnaf', kadin: false, ust: tur === 'simit' ? '#f4f1ea' : '#7a2f22' });
-    I.donukKutu(I.ctx.KUTULAR, x, z, 0.5, 0.3, yaw, y, y + 0.36, 'araba');
+    I.donukKutu(I.ctx.KUTULAR, x, z, 0.5 * INSAN_K, 0.3 * INSAN_K, yaw, y, y + 0.36 * INSAN_K, 'araba');
   }
   function saticiGeo(tur) {
     const ps = [];
@@ -134,7 +135,7 @@
     for (const s of [-1, 1]) { const w = new THREE.CylinderGeometry(0.06, 0.06, 0.03, 10).toNonIndexed(); w.rotateX(PI / 2); w.translate(s * 0.16, 0.06, 0.16); boya(w, '#222'); ps.push(w); }
     if (tur === 'simit') for (let i = 0; i < 6; i++) { const t = new THREE.TorusGeometry(0.035, 0.013, 4, 8).toNonIndexed(); t.rotateX(PI / 2); t.translate(-0.15 + i * 0.06, 0.46, (i % 2) * 0.06 - 0.03); boya(t, '#b8742f'); ps.push(t); }
     else for (let i = 0; i < 5; i++) { const t = new THREE.SphereGeometry(0.025, 5, 4).toNonIndexed(); t.translate(-0.12 + i * 0.06, 0.46, 0); boya(t, i % 2 ? '#e2c240' : '#5a3020'); ps.push(t); }
-    return birlestir(ps);
+    return birlestir(ps).scale(INSAN_K, INSAN_K, INSAN_K);   // satıcı arabası insanlarla aynı ölçekte
   }
 
   /* ---------- Galata Köprüsü ve Haliç: olta balıkçıları ---------- */
@@ -337,7 +338,7 @@
     if (TABURE.length || KOVA.length) {
       const l = [...TABURE.map((t) => [...t, 0]), ...KOVA.map((t) => [...t, 1])];
       const g1 = new THREE.CylinderGeometry(0.06, 0.06, 0.12, 6), m1 = new THREE.InstancedMesh(g1, new THREE.MeshStandardMaterial({ color: '#ffffff' }), l.length), o = new THREE.Object3D();
-      l.forEach(([x, y, z, kova], i) => { o.position.set(x, y + 0.06, z); o.scale.set(kova ? 0.7 : 1, kova ? 0.9 : 1, kova ? 0.7 : 1); o.updateMatrix(); m1.setMatrixAt(i, o.matrix); m1.setColorAt(i, new THREE.Color(kova ? '#3a7bd5' : '#c23a2a')); });
+      l.forEach(([x, y, z, kova], i) => { o.position.set(x, y + 0.06 * INSAN_K, z); o.scale.set(kova ? 0.7 : 1, kova ? 0.9 : 1, kova ? 0.7 : 1).multiplyScalar(INSAN_K); o.updateMatrix(); m1.setMatrixAt(i, o.matrix); m1.setColorAt(i, new THREE.Color(kova ? '#3a7bd5' : '#c23a2a')); });
       sahne.add(m1);
     }
     if (KUS.length) { H.kusM = new THREE.InstancedMesh(kusGeo(), mat(), KUS.length); H.kusM.frustumCulled = false; H.kusM.userData.dinamik = true; sahne.add(H.kusM); }
