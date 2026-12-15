@@ -120,6 +120,9 @@
     for (const sz of [-1, 1]) { kutu(L / 2 + 0.02, 0.08 + H * 0.3, sz * W * 0.32, '#fff6d8'); kutu(-L / 2 - 0.02, 0.08 + H * 0.3, sz * W * 0.32, '#ff2020'); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); return g;
   }
+  // Öğretmen isteği (15 Ara 2026): araçlar binaların yanında büyük duruyordu, "bire yakın" his istendi.
+  // Gövdeler 0,6 ile küçültülür: binek ≈ 0,69 maket m (simge yapıların 1:6,7 ölçeğinde 4,6 m), otobüs ≈ 1,8.
+  const AK = 0.6;
   const TIP = {
     araba: { L: 1.15, W: 0.5, H: 0.5, kabin: true },
     otobus: { L: 3.0, W: 0.62, H: 0.85, kabin: false },
@@ -396,8 +399,8 @@
     T.MESH = {};
     for (const [ad, t] of Object.entries(TIP)) {
       const liste = ARAC.filter((a) => a.tip === ad); if (!liste.length) continue;
-      const m = new THREE.InstancedMesh(aracGeo(t.L, t.W, t.H, t.kabin), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 }), liste.length);
-      const f = new THREE.InstancedMesh(farGeo(t.L, t.W, t.H), new THREE.MeshBasicMaterial({ vertexColors: true }), liste.length);
+      const m = new THREE.InstancedMesh(aracGeo(t.L, t.W, t.H, t.kabin).scale(AK, AK, AK), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.2 }), liste.length);
+      const f = new THREE.InstancedMesh(farGeo(t.L, t.W, t.H).scale(AK, AK, AK), new THREE.MeshBasicMaterial({ vertexColors: true }), liste.length);
       m.frustumCulled = false; f.frustumCulled = false; f.visible = false;
       const c = new THREE.Color();
       liste.forEach((a, k) => { a.k = k; m.setColorAt(k, c.set(a.renk).convertSRGBToLinear()); });
@@ -444,7 +447,7 @@
     for (const a of ARAC) {
       if (Math.abs(a.x - p.x) > 8 || Math.abs(a.z - p.z) > 8 || Math.abs(a.y - p.y) > 6) continue;
       const t = TIP[a.tip], bas = KUTULAR.length;
-      I.donukKutu(KUTULAR, a.x, a.z, t.L, t.W, a.yaw, a.y, a.y + t.H + 0.08, 'araba');
+      I.donukKutu(KUTULAR, a.x, a.z, t.L * AK, t.W * AK, a.yaw, a.y, a.y + (t.H + 0.08) * AK, 'araba');
       for (let j = bas; j < KUTULAR.length; j++) KUTULAR[j].arac = true;
     }
   };

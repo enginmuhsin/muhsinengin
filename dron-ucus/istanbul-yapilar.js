@@ -103,7 +103,7 @@
     }
     for (const [id, k] of Object.entries(KOPRU)) {
       const A = I.P(...k.a), B = I.P(...k.b);
-      I.YER[id] = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: k.kule / I.OLCEK * 2.4 };
+      I.YER[id] = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: k.kule / I.OLCEK * KOPRU_DIKEY };
       // köprü ayakları ve ankrajlar: bina dikilmesin
       const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yan = k.yan / I.OLCEK + 120;
       for (let t = -yan; t <= L + yan; t += 8) I.bosBirak(A[0] + ux * t, A[1] + uz * t, 9);
@@ -765,8 +765,25 @@
   /* ---------- köprüler (harita ölçeğinde) ---------- */
   // Köprü yükseklikleri: kuleler ve tabla simge yapılarla aynı oranda (≈1:4) büyütülür; yoksa
   // 1:10 harita ölçeğinde kuleler minarelerden kısa kalır (gerçekte 15 Temmuz kulesi 165 m, Sultanahmet minaresi 64 m).
-  const KOPRU_DIKEY = 2.4, TABLA_DIKEY = 2.0;
+  const KOPRU_DIKEY = 3.2, TABLA_DIKEY = 2.0, INIS_K = 0.35;   // kullanıcı isteği (15 Ara): köprü ayakları daha yüksek
+  let _inisM = null;
+  function inisMalz() {   // sarı çember içinde H: helikopter pisti işareti
+    if (_inisM) return _inisM;
+    let tex = null;
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+      if (x) {
+        x.fillStyle = '#2f3438'; x.beginPath(); x.arc(64, 64, 63, 0, PI * 2); x.fill();
+        x.strokeStyle = '#ffd23f'; x.lineWidth = 9; x.beginPath(); x.arc(64, 64, 54, 0, PI * 2); x.stroke();
+        x.fillStyle = '#ffffff'; x.fillRect(38, 30, 14, 68); x.fillRect(76, 30, 14, 68); x.fillRect(52, 57, 24, 14);
+        tex = new THREE.CanvasTexture(c); if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+      }
+    } catch (e) { tex = null; }
+    _inisM = new THREE.MeshStandardMaterial(tex ? { map: tex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 } : { color: '#ffd23f', roughness: 0.8 });
+    return _inisM;
+  }
   function kopruKur(sahne, KUTULAR, id, K) {
+    I.KOPRU_DIKEY = KOPRU_DIKEY; I.INIS_K = INIS_K;
     const A = I.P(...K.a), B = I.P(...K.b);
     const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
     const s = 1 / I.OLCEK, hK = K.kule * s * KOPRU_DIKEY, hT = K.tabla * s * TABLA_DIKEY, gen = K.gen * s * (K.tip === 'karma' ? 1.5 : 2), yan = K.yan * s;
@@ -813,8 +830,21 @@
       parca(6, 1.4 - y0, gen * (karma ? 1.9 : 1) + 5, t, 0, y0 - 0.7, M.tasKoyu);   // temel
       if (karma) { KUTULAR.push(kutuNokta(nok(t, 0, 0), 1.6, hK * 0.6, hK * 1.05, 'kule')); for (const o of [-1, 1]) for (const f of [0, 0.3]) KUTULAR.push(kutuNokta(nok(t, o * (gen * 0.82 * (1 - f) + 1.1 * f), 0), 1.4, 0, hK * (f + 0.35), 'kule')); }
       else for (const o of [-1, 1]) KUTULAR.push(kutuNokta(nok(t, o * gen * 0.5, 0), 1.2, 0, hK, 'kule'));
+      // herkese açık iniş sekisi: kule tepesinde H işaretli pist (dron buraya konabilir)
+      const pY = karma ? hK * 1.05 : hK, pW = karma ? 3.4 : gen + 2.2, pD = karma ? 3.2 : 3.0;
+      parca(pD, INIS_K, pW, t, 0, pY, M.kopruKoyu);
+      { const nS = Math.ceil((pW - 1.5) / 1.0) + 1; for (const dt of [-pD / 2 + 0.75, 0, pD / 2 - 0.75]) for (let i = 0; i < nS; i++) KUTULAR.push(kutuNokta(nok(t + dt, -pW / 2 + 0.75 + (pW - 1.5) * i / (nS - 1), 0), 0.75, pY - 0.3, pY + INIS_K, 'kule')); }
+      inis.push({ p: nok(t, 0, pY + INIS_K + 0.015), pW, pD });
     };
+    const inis = [];
     kule(0); kule(L);
+    // iniş işaretleri ve uçuş ikaz lambaları (birleştirmenin dışında tutulur)
+    const pistG = new THREE.Group();
+    for (const q of inis) {
+      const isaret = new THREE.Mesh(new THREE.CircleGeometry(Math.min(1.2, q.pD * 0.42), 28), inisMalz());
+      isaret.rotation.set(-PI / 2, 0, aci + PI / 2); isaret.position.copy(q.p); pistG.add(isaret);
+      for (const o of [-1, 1]) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), M.ikaz || (M.ikaz = new THREE.MeshBasicMaterial({ color: '#ff3b2f' }))); l.position.copy(nok((q.p.x - A[0]) * ux + (q.p.z - A[1]) * uz, o * (q.pW / 2 - 0.25), q.p.y + 0.16)); pistG.add(l); }
+    }
     // ana kablolar: kule tepesinden kule tepesine sarkar, yan açıklıklarda karadaki ankraja iner
     const kabloO = gen * 0.48;
     const anaY = (t) => { const u = t / L * 2 - 1; return hT + 1.0 + (hK * 0.97 - hT - 1.0) * u * u; };
@@ -853,7 +883,7 @@
     const ig = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 6, 4), isikM, ip.length); const ob = new THREE.Object3D();
     ip.forEach((p, i) => { ob.position.copy(p); ob.updateMatrix(); ig.setMatrixAt(i, ob.matrix); }); g.add(ig);
     const ayrik = g.children.filter((c) => c.isLineSegments || c.isInstancedMesh);
-    const b = I.birlestir(g, false); b.add(...ayrik); sahne.add(b);
+    const b = I.birlestir(g, false); b.add(...ayrik); sahne.add(b); sahne.add(pistG);
     // GECE IŞIK ŞÖLENİ: kablolar, askılar, kuleler ve tabla kenarı boyunca LED noktaları (renkleri isikAdim'de akar)
     if (window.IST_GECE) {
       const P = [], U = [], Hh = [], K2 = [];

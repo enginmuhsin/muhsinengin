@@ -18,6 +18,9 @@
   const PI = Math.PI;
   let I = null, VERI = null;
   const KAT = 3.2 * 0.15;
+  // gerçek yükseklik (m) → maket yüksekliği. Alçak yapılar 0,15 (yatay 1:10'un 1,5 katı); 40 m'den sonra kat kat
+  // artar, 120 m üstü gökdelenler 0,2'ye çıkar. Kullanıcı isteği (15 Ara): "yüksek olması gereken binaları maketinde de yüksek yap".
+  const binaH = (hr) => hr * (0.15 + 0.05 * Math.min(1, Math.max(0, (hr - 40) / 80)));
   const GN = window.IST_GECE || null;   // gece ışıkları (istanbul-gece.js)
   let GKAT = 1;                         // pencere ışığı yoğunluğu (tablette az)   // bir kat (3,2 m) maket yüksekliği: 1:10 × 1,5
 
@@ -251,7 +254,7 @@
         else kat = yali ? 2 + Math.floor(rnd() * 2) : A < 0.5 ? 2 + Math.floor(rnd() * 2) : tarihi ? 3 + Math.floor(rnd() * 3) : bogaz ? 2 + Math.floor(rnd() * 3) : 3 + Math.floor(rnd() * 4);
         if (kat) hr = kat * 3.2;
       }
-      const Hm = Math.max(0.5, hr * 0.15);
+      const Hm = Math.max(0.5, binaH(hr));
       let gmin = 1e9, gmax = -1e9;
       for (const q of p) { const g = I.zemin(q[0], q[1]).y; if (g < gmin) gmin = g; if (g > gmax) gmax = g; }
       const y0 = (bn.tur === 7 ? gmax + Hm - 0.12 : gmin - 0.15), ust = gmax + Hm;
@@ -588,7 +591,7 @@
         if (ufuk) y = 0.4;
         else { const g = I.zemin(x, z); if (g.su) continue; y = g.y; }
         tohum = 50000 + k * 13 + (ufuk ? 7 : 0);
-        const Hm = Math.max(0.45, (w * d < 0.4 && hr > 50 ? 25 : hr) * 0.15);   // ince direk ya da anten etiketli küçük tabanlar gökyüzüne çizgi çekmesin
+        const Hm = Math.max(0.45, binaH(w * d < 0.4 && hr > 50 ? 25 : hr));   // ince direk ya da anten etiketli küçük tabanlar gökyüzüne çizgi çekmesin
         const kule = hr >= 45, cam = hr >= 60 || (tur === 1 && hr >= 30);
         const key = Math.floor(x / PAR) * 1000 + Math.floor(z / PAR) + (cam ? 0.5 : 0);
         let b = kova.get(key); if (!b) kova.set(key, b = { l: [], cam, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: 0 });
