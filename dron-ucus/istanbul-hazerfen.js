@@ -385,6 +385,7 @@ body.hazerfen #gazG,body.hazerfen #kolSol,body.hazerfen #kolTasi,body.hazerfen #
     $('hzVazgec').addEventListener('click', () => H.kartKapat());
     $('hzTekrar').addEventListener('click', () => H.baslat());
     $('hzDrona').addEventListener('click', () => H.bitir());
+    if (window.OYKU) { OYKU.sar($('hzKart'), () => H.kartKapat(), 460); OYKU.sar($('hzSonuc'), () => H.bitir(), 460); }   // telefonda kaydırılır, ✕ ile kapanır
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arayuz); else arayuz();
   H._durum = () => ({ s, faz, sure, GX, GZ, BALKON, DX, DZ, DY, L });

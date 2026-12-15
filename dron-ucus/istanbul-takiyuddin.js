@@ -414,6 +414,10 @@
 #tkPano .tk-olcu{display:flex;gap:18px;justify-content:center;font-size:20px;font-variant-numeric:tabular-nums}
 #tkPano small{display:block;font-weight:400;opacity:.75;font-size:12px}
 #tkIpucu{color:#c9dbff;font-size:13.5px}
+#tkDokun{position:absolute;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#tkDokun button{min-width:128px;padding:13px 18px;background:#8fb4ff;color:#0b1430;border:0;font:700 16px/1.2 inherit;cursor:pointer;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.4);touch-action:manipulation}
+#tkDokun button.ikinci{background:rgba(10,16,30,.85);color:#fff;border:1px solid #2c3b61;font-size:14px;padding:10px 14px}
+@media (max-height:560px),(max-width:520px){#tkPano{font-size:12.5px;padding:6px 10px}#tkPano .tk-olcu{font-size:17px}#tkPano>small:last-child{display:none}}
 #tkHud{position:absolute;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));background:rgba(10,16,30,.85);color:#fff;padding:8px 14px;border-radius:3px;z-index:12;font:600 14px/1.3 inherit;pointer-events:none}
 #tkSor[hidden],#tkKart[hidden],#tkSonuc[hidden],#tkBakis[hidden],#tkHud[hidden],#tkKart [hidden]{display:none}
 body.takiyuddin #donemRozet{display:none}`;
@@ -430,7 +434,7 @@ body.takiyuddin #donemRozet{display:none}`;
 <p class="tk-kaynak">${KAYNAK}</p>
 <div class="tk-dugmeler"><button type="button" id="tkIsin">1577'ye ışınlan</button><button type="button" class="ikinci" id="tkVazgec">Vazgeç</button></div>
 </div>`);
-    yap(`<div id="tkBakis" hidden><div id="tkArti"></div><div id="tkPano"><small id="tkHedef"></small><div class="tk-olcu"><span><small>Yön</small><span id="tkYon">–</span></span><span><small>Yükseklik</small><span id="tkYuk">–</span></span></div><div id="tkIpucu"></div><small>← → yön, ↑ ↓ yükseklik · H / A: kaydet · çıkış: bakışı kapat</small></div></div>`);
+    yap(`<div id="tkBakis" hidden><div id="tkArti"></div><div id="tkPano"><small id="tkHedef"></small><div class="tk-olcu"><span><small>Yön</small><span id="tkYon">–</span></span><span><small>Yükseklik</small><span id="tkYuk">–</span></span></div><div id="tkIpucu"></div><small>← → yön, ↑ ↓ yükseklik · H / A: kaydet · çıkış: bakışı kapat</small></div><div id="tkDokun"><button type="button" id="tkKaydet">Kaydet</button><button type="button" class="ikinci" id="tkBakisKapat">Bakışı kapat</button></div></div>`);
     yap(`<div id="tkHud" hidden><span id="tkHudMetin"></span></div>`);
     yap(`<div id="tkSonuc" hidden role="dialog" aria-labelledby="tkSonBas"><h3 id="tkSonBas">Paralaksı buldun!</h3><div id="tkSonMetin"></div><p class="tk-kaynak" id="tkSonKaynak"></p><div class="tk-dugmeler"><button type="button" id="tkTekrar">Yeniden ölç</button><button type="button" class="ikinci" id="tkDevam">Uçmaya devam</button><button type="button" class="ikinci" id="tkBugun">Bugüne dön</button></div></div>`);
     $('tkSorEvet').addEventListener('click', (e) => { e.currentTarget.blur(); T.dugmeA(); });
@@ -439,6 +443,9 @@ body.takiyuddin #donemRozet{display:none}`;
     $('tkTekrar').addEventListener('click', () => { $('tkSonuc').hidden = true; T.terasaKoy('Rasathane terasındasın.'); T.basla(); });
     $('tkDevam').addEventListener('click', () => { $('tkSonuc').hidden = true; });
     $('tkBugun').addEventListener('click', () => { if (window.IST_DONEM) IST_DONEM.git(0, 'taksim'); });
+    $('tkKaydet').addEventListener('click', (e) => { e.currentTarget.blur(); if (T.aktif) kaydet(); });   // dokunmatik ekranda H tuşu yok
+    $('tkBakisKapat').addEventListener('click', (e) => { e.currentTarget.blur(); T.bitir(); });
+    if (window.OYKU) { OYKU.sar($('tkKart'), () => T.kartKapat(), 500); OYKU.sar($('tkSonuc'), () => { $('tkSonuc').hidden = true; }, 500); }   // telefonda kaydırılır, ✕ ile kapanır
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arayuz); else arayuz();
   window.TAKIYUDDIN = T;
