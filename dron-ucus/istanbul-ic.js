@@ -367,6 +367,17 @@
       hali: ['#a12a2e', '#b53a35', '#dcbc62'],
       mihrap: { x: 0, a: 0 }, minber: { x: 7, a: 0 }, mahfil: [-16, -3], avize: [10, 5.5],
     },
+    yavuzselim: {
+      ad: 'Yavuz Sultan Selim Camii', kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
+      odalar: [{ x0: -16.1, x1: 16.1, z0: -16.1, z1: 16.1, H: 20, R: 15, kasnak: 5, pandantif: 0.55, oran: 1.0, pencere: 30, kubbe: { zemin: '#f2ede2', rib: '#7a2a24', merkez: '#24405e', altin: '#c9a548', koyu: '#3a2a22' },
+        kapilar: [{ duvar: '+z', t: 0, w: 4.4, h: 6 }, { duvar: '+x', t: 7.48, w: 3, h: 4.2 }, { duvar: '-x', t: 7.48, w: 3, h: 4.2 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 16.1, n1: 19.6, w: 4.4, h: 6, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 7.48, n0: 16.1, n1: 19.4, w: 3, h: 4.2, dis: 0 }, { eksen: 'x', t: 7.48, n0: -17.7, n1: -16.1, w: 3, h: 4.2, dis: -1 }],
+      avlu: true,
+      galeri: [[-12, 12, 12.4, 16.1, 6]],   // tek kubbeli harim: fil ayağı yok; arka mahfilin sütunları ana kapının iki yanında kalır
+      hali: ['#9c2a2c', '#b0382f', '#dcbc62'],
+      mihrap: { x: 0, a: 0 }, minber: { x: 4.5, a: 0 }, mahfil: [-10, -2], avize: [9, 4.5],
+    },
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -1138,6 +1149,10 @@
       metin: 'İstanbul\'un fethinden sonra Fatih Sultan Mehmet\'in yaptırdığı ilk büyük külliyenin camisi; ilk yapı 1463–1470 arasında Atik Sinan tarafından inşa edildi. 1766 depreminde yıkıldı, Sultan III. Mustafa döneminde 1771\'de bugünkü haliyle, ana kubbe ve dört yarım kubbeyle yeniden yapıldı. Çevresinde medreseler, şifahane ve aşevinden oluşan büyük bir külliye vardı.',
       benzetme: 'Külliye bir mahallenin kalbi gibi: ortada cami, çevresinde okul, hastane ve aşevi; insanlar ibadet ederken öğrenir, tedavi olur ve doyardı.',
       soru: 'Fatih Camii\'nin bugünkü yapısı hangi yıl tamamlandı?', siklar: ['1771', '1453', '1923'], dogru: 0 },
+    yavuzselim: { ad: 'Yavuz Sultan Selim Camii (iç)', yil: '1522',
+      metin: 'Kanuni Sultan Süleyman\'ın babası Yavuz Sultan Selim adına yaptırdığı cami, Haliç\'e bakan beşinci tepededir ve 1522\'de tamamlandı. Ana mekânı tek bir büyük kubbe örter; kubbe fil ayaklarına değil, doğrudan dört duvara oturur. İki yanında misafirlerin kaldığı tabhane odaları, bahçesinde de Yavuz Sultan Selim\'in türbesi vardır.',
+      benzetme: 'Kubbe kare bir kutunun üstüne kapatılmış dev bir kâse gibi: arada direk olmadığı için içerisi tek, ferah bir salon olur.',
+      soru: 'Yavuz Sultan Selim Camii\'ni kim yaptırmıştır?', siklar: ['Kanuni Sultan Süleyman', 'Fatih Sultan Mehmet', 'II. Abdülhamid'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1156,7 +1171,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };
