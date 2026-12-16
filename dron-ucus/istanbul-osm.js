@@ -244,18 +244,19 @@
     for (const T of DOKULAR) {
       const { b, x } = T; let degisti = false;
       for (const E of liste) {
-        const kose = dortKose(E.bahce, E.c, E.sn).concat(dortKose(E.meydan, E.c, E.sn));
+        const BH = E.bahceler || [E.bahce], AY = E.ayaklar || [E.ayak];   // avlulu sarayda her avlu ayrı
+        const kose = BH.flatMap((q) => dortKose(q, E.c, E.sn)).concat(dortKose(E.meydan, E.c, E.sn));
         if (!kose.some((q) => q[0] > b.x0 && q[0] < b.x1 && q[1] > b.z0 && q[1] < b.z1)) continue;
         degisti = true;
         const yol = (k) => { x.moveTo(k[0][0], k[0][1]); for (let i = 1; i < 4; i++) x.lineTo(k[i][0], k[i][1]); x.closePath(); };
         x.save();
-        x.beginPath(); yol(dortKose(E.bahce, E.c, E.sn)); yol(dortKose(E.meydan, E.c, E.sn));
+        x.beginPath(); for (const q of BH) yol(dortKose(q, E.c, E.sn)); yol(dortKose(E.meydan, E.c, E.sn));
         if (E.yol) { const [ax, az, bx, bz] = E.yol, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; yol(dortKose({ x: (ax + bx) / 2, z: (az + bz) / 2, hx: 0.9, hz: L / 2 + 0.3 }, uz, ux)); }
         x.clip('nonzero');
         // bahçe: çimen, kenarlarda koyulaşan (ağaç gölgesi); ayak izi taş döşeme; önde meydan ve yaya yolu taş
-        x.fillStyle = '#8fb46a'; x.beginPath(); yol(dortKose(E.bahce, E.c, E.sn)); x.fill();
+        x.fillStyle = '#8fb46a'; x.beginPath(); for (const q of BH) yol(dortKose(q, E.c, E.sn)); x.fill();
         x.strokeStyle = 'rgba(60,90,40,0.25)'; x.lineWidth = 0.6; x.stroke();
-        x.fillStyle = '#d8cfbc'; x.beginPath(); yol(dortKose({ x: E.ayak.x, z: E.ayak.z, hx: E.ayak.hx + 0.6, hz: E.ayak.hz + 0.6 }, E.c, E.sn)); x.fill();
+        x.fillStyle = '#d8cfbc'; x.beginPath(); for (const q of AY) yol(dortKose({ x: q.x, z: q.z, hx: q.hx + 0.6, hz: q.hz + 0.6 }, E.c, E.sn)); x.fill();
         x.beginPath(); yol(dortKose(E.meydan, E.c, E.sn)); x.fill();
         // meydanın taş döşemesi: ince derz ızgarası
         x.strokeStyle = 'rgba(120,105,85,0.18)'; x.lineWidth = 0.05;
@@ -538,7 +539,7 @@
     V.bina.forEach((bn, bi) => { if (bn.p.length >= 3 && binaTut(bn, bi) && !(I.bosDortgende && bn.p.some((q) => I.bosDortgende(q[0], q[1])))) polDoldur(bn.p, 0.45); });
     for (const E of I.CAMI_CEVRE || []) {
       const dDoldur = (q, c, sn) => { for (let a = -q.hx; a <= q.hx; a += HC * 0.7) for (let b2 = -q.hz; b2 <= q.hz; b2 += HC * 0.7) { const x = q.x + a * c + b2 * sn, z = q.z - a * sn + b2 * c; kutuDoldur(x - 0.4, z - 0.4, x + 0.4, z + 0.4); } };
-      dDoldur({ x: E.ayak.x, z: E.ayak.z, hx: E.ayak.hx + 0.3, hz: E.ayak.hz + 0.3 }, E.c, E.sn); dDoldur(E.meydan, E.c, E.sn);
+      for (const q of E.ayaklar || [E.ayak]) dDoldur({ x: q.x, z: q.z, hx: q.hx + 0.3, hz: q.hz + 0.3 }, E.c, E.sn); dDoldur(E.meydan, E.c, E.sn);
       if (E.yol) { const [ax, az, bx, bz] = E.yol, L = Math.hypot(bx - ax, bz - az); dDoldur({ x: (ax + bx) / 2, z: (az + bz) / 2, hx: 0.8, hz: L / 2 }, (bz - az) / L, (bx - ax) / L); }
     }
     for (const y of V.yol) if (yolTut(y)) cizgiDoldur(y.p, (YOL[y.sinif] ? YOL[y.sinif][0] : 0.6) * (I.DONEM ? 0.6 : 1) / 2 + 0.25);
@@ -583,6 +584,7 @@
     // 2b) cami bahçeleri: caminin çevresinde çınar sıraları; kıble duvarının arkasında (hazire) serviler
     for (const E of I.CAMI_CEVRE || []) {
       const A0 = E.ayak, M = E.meydan, mY = (x, z) => { const dx = x - M.x, dz = z - M.z; return Math.abs(dx * E.c - dz * E.sn) < M.hx + 0.4 && Math.abs(dx * E.sn + dz * E.c) < M.hz + 0.4; };
+      if (E.ayaklar) continue;   // avlulu saray: ağaçlarını kendisi diker (selvi ve çınar sıraları modelde)
       const pay = E.bahce.hx - A0.hx;
       for (const o of pay > 2.6 ? [1.1, pay - 0.9] : [pay / 2]) {
         const hx = A0.hx + o, hz = A0.hz + o;
