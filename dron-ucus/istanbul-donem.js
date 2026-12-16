@@ -32,7 +32,7 @@
     beylerbeyi: 1865, ciragan: 1871, hidiv: 1907, haydarpasa: 1908, kopru1: 1973, kopru2: 1988, kopru3: 2016,
     camlica: 2019, camlicakule: 2021,
     galataKoprusu: 1994,   // maketteki Galata Köprüsü bugünkü köprü (ilk köprü 1845)
-    halicKopruleri: 1940,  // Atatürk Köprüsü 1940, Haliç Metro Köprüsü 2014
+    ataturkKoprusu: 1940, halicMetroKoprusu: 2014,
   };
   N.YAPIM = YAPIM;
   N.var = (id) => !N.yil || !(id in YAPIM) || YAPIM[id] <= N.yil;

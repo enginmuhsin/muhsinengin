@@ -10,7 +10,7 @@
    K. Bast ve J. Ochsendorf, MIT 2019 (1:500 ölçekli harçsız model). Ölçüler: açıklık 400 kol, sudan yükseklik 70 kol,
    uzunluk 600 kol, genişlik 40 kol (1 Floransa kolu ≈ 0,5836 m; kaynaklar toplam uzunlukta ayrışır).
    Maket: boy ve genişlik gerçek ölçekte (1 birim = 10 m); yükseklik, haritadaki tepeler gibi 1,5 kat abartılı.
-   Tam yeri bilinmez; maketteki yer Haliç'in Galata ile tarihî yarımada arasındaki dar bir yeri (bugünkü Haliç Metro Köprüsü ekseni).
+   Tam yeri bilinmez; maketteki yer Haliç'in Galata ile tarihî yarımada arasındaki dar bir yeri (Azapkapı önü, bugünkü Haliç Metro Köprüsü'nün ≈ 300 m doğusu).
    Ana betik bağlantıları: IST bloğu → LEONARDO.her(dt, p), tuş H ve oyun kolu A → LEONARDO.dugmeA(),
    istanbul.js I.kur → LEONARDO.yerAyir(I). */
 (function () {

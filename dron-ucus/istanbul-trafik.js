@@ -57,11 +57,12 @@
         bitir();
       }
     }
-    for (const y of yollar) {
-      for (let g = 0; g < 4; g++) { const q = y.p.map((a) => a.slice()); for (let i = 1; i < q.length - 1; i++) { y.p[i][0] = (q[i - 1][0] + q[i][0] * 2 + q[i + 1][0]) / 4; y.p[i][1] = (q[i - 1][1] + q[i][1] * 2 + q[i + 1][1]) / 4; } }
-      // suya düşen ya da çok dik yerdeki noktaları ayıkla
-      y.p = y.p.filter(([x, z]) => !I.suMu(x, z));
-    }
+    for (const y of yollar) for (let g = 0; g < 4; g++) { const q = y.p.map((a) => a.slice()); for (let i = 1; i < q.length - 1; i++) { y.p[i][0] = (q[i - 1][0] + q[i][0] * 2 + q[i + 1][0]) / 4; y.p[i][1] = (q[i - 1][1] + q[i][1] * 2 + q[i + 1][1]) / 4; } }
+    // suya düşen noktalarda yolu böl (Haliç bulgusu, 16 Ara 2026): eskiden su noktaları yalnızca siliniyordu, yol da iki
+    // kıyı arasında koyun üstünden dümdüz atlıyordu (Hasköy). Kopan iki uç ayrı yol olur, araç koyun ucunda döner.
+    { const bolunmus = [];
+      for (const y of yollar) { let run = []; for (const q of y.p) { if (I.suMu(q[0], q[1])) { if (run.length) bolunmus.push({ p: run, yog: y.yog }); run = []; } else run.push(q); } if (run.length) bolunmus.push({ p: run, yog: y.yog }); }
+      yollar.length = 0; yollar.push(...bolunmus); }
     // çizim: asfalt şerit + orta kesik çizgi
     const c = document.createElement('canvas'); c.width = 16; c.height = 64; const x = c.getContext('2d');
     x.fillStyle = '#55585d'; x.fillRect(0, 0, 16, 64);
@@ -160,6 +161,9 @@
      Aradaki birkaç metrelik dikiş açığını kısa bir bağlantı şeridi kapatır. Devamı olmayan çift yönlü yolda
      U dönüşü (çıkmaz sokak gerçekten öyle), tek yönlü çıkmazda araç uzaktaysa başka bir caddede yeniden doğar. */
   function serit(p) { const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2])); return { p, kum, L: kum[kum.length - 1], v: 5 }; }
+  // bağlantı şeridi suyun üstünden geçmesin (Haliç bulgusu, 16 Ara 2026): kıyıda kopan iki yol ucunu dümdüz birleştiren
+  // kısa şerit, aracı koyun içinden geçiriyordu. Köprü tablası üstündeki iki şerit arasındaki bağlantı serbest.
+  const suGecer = (A, B, kopru) => { if (kopru) return false; const d = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.ceil(d / 0.8); for (let k = 1; k < n; k++) if (I.suMu(A[0] + (B[0] - A[0]) * k / n, A[2] + (B[2] - A[2]) * k / n)) return true; return false; };
   function agKur() {
     const C = 6, G = new Map(), an = (x, z) => Math.floor(x / C) * 100003 + Math.floor(z / C);
     const yon = (A, B) => { const dx = B[0] - A[0], dz = B[2] - A[2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
@@ -187,6 +191,7 @@
           // ve bağlandığımız şerit tam bizim bittiğimiz yerde bitiyorsa (kardeş şerit) oraya geçilmesin.
           if ((q[0] - E[0]) * dA[0] + (q[2] - E[2]) * dA[1] < -1.5) continue;
           const bE = uc(b.p, -1); if (b.L - b.kum[i] < 8 && Math.hypot(bE[0] - E[0], bE[2] - E[2]) < 5) continue;
+          if (d > 0.5 && suGecer(E, q, a.kopru && b.kopru)) continue;
           const eski = aday.get(b); if (!eski || d < eski.dd) aday.set(b, { s: b, i, dd: d, duz: dA[0] * dB[0] + dA[1] * dB[1] });
         }
       }
@@ -210,6 +215,7 @@
           if ((dx * dA[0] + dz * dA[1]) / d < 0.2) continue;   // önümüzde olsun
           const dB = yon(b.p[i], b.p[i + 1]); if (dA[0] * dB[0] + dA[1] * dB[1] < -0.2) continue;
           if (Math.abs(q[1] - E[1]) > Math.max(1.5, d * 0.08)) continue;   // köprü altından üstüne atlamasın
+          if (suGecer(E, q, a.kopru && b.kopru)) continue;
           if (!en || d < en.d) en = { b, i, d };
         }
       }

@@ -144,19 +144,21 @@
 
   /* ---------- Galata Köprüsü ve Haliç: olta balıkçıları ---------- */
   function koprubalikcilari() {
-    const A = P(41.0176, 28.9728), B2 = P(41.0224, 28.9741);
+    // köprünün yeri ve tabla yüksekliği istanbul-halic.js'ten (I.GALATA); balıkçılar korkuluğun dibinde, yalnız suyun üstünde
+    const GK = I.GALATA; if (!GK) return;
+    const A = GK.A, B2 = GK.B, yuk = GK.yuk, [d0, d1] = GK.duz;
     const dx = B2[0] - A[0], dz = B2[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
     const BB = { ad: 'kopru', x: (A[0] + B2[0]) / 2, z: (A[1] + B2[1]) / 2, r: L / 2 + 15, aktif: false };
     BOLGE.push(BB);
-    for (const yan of [-1, 1]) for (let t = 3; t < L - 3; t += 0.75 + rnd() * 0.9) {
+    for (const yan of [-1, 1]) for (let t = d0; t < d1; t += 0.75 + rnd() * 0.9) {
       if (I.zemin(A[0] + ux * t + nx * yan * 4, A[1] + uz * t + nz * yan * 4).su === false) continue;   // kıyı üstündeki kısım
-      const x = A[0] + ux * t + nx * yan * 2.45, z = A[1] + uz * t + nz * yan * 2.45;
-      kisi({ bolge: BB, x, z, y: 1.66, yaw: Math.atan2(-nz * yan, nx * yan), tip: 'balikci', kadin: rnd() < 0.08, ust: sec(['#3c4a5e', '#5a4a3a', '#2f2f2f', '#6b6b4a', '#1f3a55', '#7a2a24']) });
-      if (rnd() < 0.5) KOVA.push([x - nx * yan * 0.2 + ux * 0.15, 1.66, z - nz * yan * 0.2 + uz * 0.15]);
+      const x = A[0] + ux * t + nx * yan * GK.balikci, z = A[1] + uz * t + nz * yan * GK.balikci, y = yuk(t) + 0.06;
+      kisi({ bolge: BB, x, z, y, yaw: Math.atan2(-nz * yan, nx * yan), tip: 'balikci', kadin: rnd() < 0.08, ust: sec(['#3c4a5e', '#5a4a3a', '#2f2f2f', '#6b6b4a', '#1f3a55', '#7a2a24']) });
+      if (rnd() < 0.5) KOVA.push([x - nx * yan * 0.2 + ux * 0.15, y, z - nz * yan * 0.2 + uz * 0.15]);
     }
-    // köprüde yürüyenler (kaldırım: araç şeritlerinin dışında)
-    const hat = [[A[0] + ux * 2, A[1] + uz * 2], [B2[0] - ux * 2, B2[1] - uz * 2]];
-    for (const yan of [-1, 1]) { const B = hatKalabalik('kopru-yaya', hat, 16, 0.3); B.y = 1.66; B.ofset = yan * 2.05; }
+    // köprüde yürüyenler (kaldırım: araç şeritlerinin dışında, tablanın düz kısmında)
+    const hat = [[A[0] + ux * d0, A[1] + uz * d0], [A[0] + ux * d1, A[1] + uz * d1]];
+    for (const yan of [-1, 1]) { const B = hatKalabalik('kopru-yaya', hat, 16, 0.3); B.y = yuk((d0 + d1) / 2) + 0.06; B.ofset = yan * GK.kaldirim; }
   }
   const KOVA = [];
   function halicBalikcilari() {
