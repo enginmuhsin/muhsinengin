@@ -726,9 +726,40 @@
   }
   const KENT_RENK = ['#e8dcc4', '#f1e7d3', '#d9c4a5', '#e9d2c0', '#d8d6d0', '#efe4cf', '#cdb99a', '#e5cfb4', '#f3efe6', '#c9b8a6', '#dcd6cc', '#e6e1d8'];
   const CAM_RENK = ['#7fa6c4', '#5d86a6', '#9dbdd0', '#6c8ea8', '#4f7394', '#a9c4d6', '#88a9a3', '#b9c9d6'];
+  // Araç geçen yolların orta çizgileri: kutu binalar (dış semtler ve ayrıntılı bölgedeki dolgu) bu yolların üstüne dikilmez.
+  // Denetim (16 Ara 2026): Etiler (Akmerkez) ve Ataşehir'de araçlar binaların içinden geçiyordu; yol verisi sadeleştirilmiş,
+  // bina kutusu ise gerçek tabandan çıkıyor. Yolun bir şeridi kutuya 3,5 m'den derin giriyorsa kutu atlanır.
+  function yolIzi(S) {
+    const H = 4, iz = new Map();
+    // ayrıntılı bölgede araçlar OSM caddelerinde (sınıf 1–2) gider; dolgu kutuları onların da üstüne dikilmesin
+    const V = O.hazir() ? coz() : null, ic = V ? V.yol.filter((y) => y.sinif <= 2).map((y) => ({ hw: YOL[y.sinif][0] / 2, p: y.p })) : [];
+    for (const y of [...S.yollar.map((y) => ({ hw: y.sinif === 1 ? 1.4 : 1.0, p: y.p })), ...ic]) {
+      const hw = y.hw;   // yolun yarım genişliği; trafik şeridi orta çizgiden hw/2 açıkta
+      for (let i = 0; i + 1 < y.p.length; i++) {
+        const a = y.p[i], b = y.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 0.5));
+        for (let k = 0; k <= m; k++) {
+          const x = a[0] + (b[0] - a[0]) * k / m, z = a[1] + (b[1] - a[1]) * k / m, key = Math.floor(x / H) * 100003 + Math.floor(z / H);
+          let l = iz.get(key); if (!l) iz.set(key, l = []); l.push(x, z, hw);
+        }
+      }
+    }
+    return (x, z, w, d, aci) => {   // döner: yol bu dönmüş kutunun içinden geçiyor mu
+      const ca = Math.cos(aci), sa = Math.sin(aci), R = Math.hypot(w, d) / 2 + 1.5;
+      for (let i = Math.floor((x - R) / H); i <= Math.floor((x + R) / H); i++) for (let j = Math.floor((z - R) / H); j <= Math.floor((z + R) / H); j++) {
+        const l = iz.get(i * 100003 + j); if (!l) continue;
+        for (let q = 0; q < l.length; q += 3) {
+          const dx = l[q] - x, dz = l[q + 1] - z, u = dx * ca + dz * sa, v = -dx * sa + dz * ca, e = l[q + 2] * 0.5 - 0.35;
+          if (Math.abs(u) < w / 2 + e && Math.abs(v) < d / 2 + e) return true;
+        }
+      }
+      return false;
+    };
+  }
   O.sehirKur = function (I_, sahne, EVLER) {
     I = I_; const S = sehirCoz(), tam = I.KADEME === 'tam';
     const PAR = 192, kova = new Map();
+    const yoldaMi = I.DONEM ? null : yolIzi(S);   // zaman yolculuğunda bu yollar yok
+    O.yolaGirenBina = 0;
     const kubbe = [], minare = [];
     const ekle = (dizi, ufuk) => {
       const [a16, a8, n] = dizi;
@@ -742,6 +773,7 @@
         if (!ufuk) {   // simge yapının kutusuna ya da cami bahçesine giren kutu dikilmez (Selimiye Kışlası'nın içinde bir blok duruyordu)
           const ca = Math.cos(aci), sa = Math.sin(aci), kose = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + u * w / 2 * ca - v * d / 2 * sa, z + u * w / 2 * sa + v * d / 2 * ca]);
           if (binaYok(kose)) continue;
+          if (yoldaMi && yoldaMi(x, z, w, d, aci)) { O.yolaGirenBina++; continue; }
         }
         let y;
         if (ufuk) y = 0.4;
