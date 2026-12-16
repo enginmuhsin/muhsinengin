@@ -61,6 +61,12 @@
   N.YOL = { dolgu: ['#a99a80', '#b3a68e', '#a89c86', '#b8ab92', '#bfb39b', '#c4b8a0'], kenar: '#9a8b70' };   // kaldırım taşı ve toprak
 
   const OLAY = {
+    1502: {
+      bas: '1502: II. Bayezid devrinin İstanbul\'u',
+      metin: 'Fetihten 49 yıl sonra. Beyazıt Camii\'nin yapımı sürüyor (1506\'da bitecek); Süleymaniye, Sultanahmet ve Yeni Cami henüz yok. Haliç\'te köprü yok, iki kıyı arasında kayıklar gidip gelir. Karşı kıyıda Galata, Cenevizlilerden kalan surlarıyla duruyor. Bu yıllarda Leonardo da Vinci sultana Haliç için bir köprü önerdi.',
+      benzetme: 'Fotoğraf albümünde 500 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: 'Leonardo\'nun köprüsü hiç yapılmadı; maketteki onun çizimine göre bir "yapılsaydı" denemesi. Yeri yaklaşık, yüksekliği haritadaki tepeler gibi 1,5 kat abartılı. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
     1577: {
       bas: '1577: Takiyüddin\'in rasathanesi',
       metin: 'Kasım 1577, Ramazan ayı. III. Murad\'ın izniyle Tophane sırtında kurulan rasathane yeni bitti; baş müneccim Takiyüddin aletlerini kurdu. Gökte kuyruğu uzun bir kuyruklu yıldız var. Süleymaniye 20 yıllık; Sultanahmet, Yeni Cami ve Kılıç Ali Paşa Camii henüz yok. Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir.',
@@ -106,7 +112,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
-  N.donus = N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
+  N.donus = N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -192,6 +198,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'taksim') {
       if (basla() && window.TAKIYUDDIN && TAKIYUDDIN.terasaKoy) TAKIYUDDIN.terasaKoy(N.yil ? N.yil + ' İstanbul\'u: rasathanenin terasındasın.' : 'Bugüne döndün: rasathanenin yaklaşık yerindesin.');
       if (N.yil) { N.donus = 'taksim'; N.kartAc(); }
+    } else if (N.yil && amac === 'leonardo') {
+      N.donus = 'azapkapi';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.LEONARDO && LEONARDO.ucaKoy) LEONARDO.ucaKoy(N.yil + ' İstanbul\'u: Leonardo\'nun köprüsünün Azapkapı ucundasın.');
+      N.kartAc('Göreve başla', () => { if (window.LEONARDO) LEONARDO.basla(); });
+    } else if (amac === 'azapkapi') {
+      if (basla() && window.LEONARDO && LEONARDO.ucaKoy) LEONARDO.ucaKoy(N.yil ? N.yil + ' İstanbul\'u: köprünün Azapkapı ucundasın.' : 'Bugüne döndün: Leonardo\'nun köprüsünün düşünüldüğü yerdesin.');
+      if (N.yil) { N.donus = 'azapkapi'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 
