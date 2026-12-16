@@ -963,24 +963,6 @@
   }
   const kutuNokta = (p, r, y0, ust, ad) => ({ x0: p.x - r, x1: p.x + r, z0: p.z - r, z1: p.z + r, y0, ust, ad });
 
-  // Galata Köprüsü: Haliç ağzında alçak, iki katlı, fenerli
-  function galataKoprusu(sahne, KUTULAR) {
-    const A = I.P(41.0176, 28.9728), B = I.P(41.0224, 28.9741);
-    const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) + 12, aci = Math.atan2(-dz, dx);
-    const g = new THREE.Group(), cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2;
-    const k = new THREE.Mesh(new THREE.BoxGeometry(L, 1.2, 6.5), M.kopruKoyu); k.position.set(cx, 1.0, cz); k.rotation.y = aci; g.add(k);
-    const y = new THREE.Mesh(new THREE.BoxGeometry(L, 0.05, 5.5), M.asfalt); y.position.set(cx, 1.62, cz); y.rotation.y = aci; g.add(y);
-    for (let s = -L / 2 + 4; s < L / 2; s += 6) for (const o of [-2.6, 2.6]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 5), M.koyu); d.position.set(cx + dx / Math.hypot(dx, dz) * s - dz / Math.hypot(dx, dz) * o, 2.4, cz + dz / Math.hypot(dx, dz) * s + dx / Math.hypot(dx, dz) * o); g.add(d); }
-    sahne.add(I.birlestir(g, false));
-    I.donukKutu(KUTULAR, cx, cz, L, 6.5, aci, 0.4, 1.65, 'kopru');
-    // trafik şeritleri (tramvay yolunun iki yanında)
-    const ux = Math.cos(aci), uz = -Math.sin(aci), nx = -uz, nz = ux;
-    const serit = (o, yon) => { const pts = []; for (let t = -L / 2; t <= L / 2; t += 4) pts.push([cx + ux * t + nx * o, 1.65, cz + uz * t + nz * o]); return yon > 0 ? pts : pts.reverse(); };
-    I.YOLLAR = I.YOLLAR || [];
-    I.YOLLAR.push({ pts: serit(1.6, 1), yog: 0.9, kopru: true }, { pts: serit(-1.6, -1), yog: 0.9, kopru: true });
-  }
-
-
   /* ---------- 2. aşama: yeni yapılar ---------- */
   // klasik Osmanlı camisi: kare harim, merkezî kubbe, isteğe bağlı yarım kubbeler, avlu, minareler
   function klasikCami(o) {
@@ -1246,28 +1228,6 @@
     I.YER.bozdogan = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: ust };
     I.bosBirak((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0);   // (yer ayrımı yerAyir'de)
   }
-  // Haliç'in iki köprüsü daha: Atatürk Köprüsü (alçak) ve Haliç Metro Köprüsü (eğik askılı)
-  function halicKopruleri(sahne, KUTULAR) {
-    const kopru = (a, b, y, gen, ad, pilon) => {
-      const A = I.P(...a), B = I.P(...b), dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) + 14, aci = Math.atan2(-dz, dx);
-      const cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2, ux = dx / Math.hypot(dx, dz), uz = dz / Math.hypot(dx, dz);
-      const g = new THREE.Group();
-      const k = new THREE.Mesh(new THREE.BoxGeometry(L, 0.9, gen), M.kopru); k.position.set(cx, y, cz); k.rotation.y = aci; g.add(k);
-      for (let s = -L / 2 + 6; s < L / 2 - 4; s += 9) { const p = new THREE.Mesh(new THREE.BoxGeometry(1, y + 1, gen * 0.6), M.kopruKoyu); p.position.set(cx + ux * s, (y - 1) / 2, cz + uz * s); p.rotation.y = aci; g.add(p); }
-      const cizgi = [];
-      if (pilon) for (const s of [-L * 0.18, L * 0.18]) {
-        const px = cx + ux * s, pz = cz + uz * s, h = 16;
-        const p = new THREE.Mesh(new THREE.BoxGeometry(1.2, h, 1.2), M.kopru); p.position.set(px, y + h / 2, pz); g.add(p);
-        for (let i = 1; i <= 8; i++) for (const yon of [-1, 1]) cizgi.push(new THREE.Vector3(px, y + h * (0.5 + 0.06 * i), pz), new THREE.Vector3(px + ux * yon * i * 2.6, y + 0.5, pz + uz * yon * i * 2.6));
-      }
-      const b2 = I.birlestir(g, false); if (cizgi.length) b2.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cizgi), new THREE.LineBasicMaterial({ color: '#d0d4d8' })));
-      sahne.add(b2);
-      I.donukKutu(KUTULAR, cx, cz, L, gen, aci, y - 0.5, y + 0.45, 'kopru');
-    };
-    kopru([41.0219, 28.9622], [41.0273, 28.9618], 2.4, 5, 'Atatürk', false);
-    kopru([41.0196, 28.9697], [41.0236, 28.9705], 3.4, 4, 'Haliç Metro', true);
-  }
-
   /* ---------- tarihi camilerin kapıları: taçkapı ve kitabe, harem ve selamlık girişleri, ayakkabılık ----------
      Selamlık (erkekler) girişi avludan, harimin ön yüzündeki taçkapıdır. Haremlik (kadınlar) girişi yan yüzdedir ve
      üstünde "KADINLAR" tabelası bulunur. Bir apartmanın ana kapısıyla yan kapısı gibi: ikisi de aynı binaya açılır,
@@ -1433,9 +1393,9 @@
     }
     if (I.CAMI_CEVRE && window.IST_OSM && IST_OSM.camiCevresiBoya) try { IST_OSM.camiCevresiBoya(I, I.CAMI_CEVRE); } catch (e) { console.warn('cami çevresi', e); }
     for (const [id, K] of Object.entries(KOPRU)) kopruKur(sahne, KUTULAR, id, K);
-    if (I.varMi('galataKoprusu')) galataKoprusu(sahne, KUTULAR);
     bozdogan(sahne, KUTULAR);
-    if (I.varMi('halicKopruleri')) halicKopruleri(sahne, KUTULAR);
+    // Haliç köprüleri (Galata, Atatürk, Haliç Metro): gerçek yerlerinde, iki kıyıya bağlı (istanbul-halic.js, 16 Ara 2026)
+    if (window.IST_HALIC) IST_HALIC.kur(I, sahne, KUTULAR);
   };
   Y.YER = YER;
   window.IST_YAPILAR = Y;

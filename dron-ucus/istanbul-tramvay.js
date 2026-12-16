@@ -90,7 +90,8 @@
     }
     P.push([ham[ham.length - 1][0], ham[ham.length - 1][1], 0]);
     N = P.length;
-    for (const q of P) { const z = I.zemin(q[0], q[1]); q[2] = z.su ? 1.65 : z.y; q.su = z.su; }
+    // köprü üstünde tablanın kendi yüksekliği (istanbul-halic.js): rampalar dahil, ray tablanın üstünde kalır
+    for (const q of P) { const z = I.zemin(q[0], q[1]), kb = I.kopruYuzey ? I.kopruYuzey(q[0], q[1]) : null; q[2] = kb != null ? kb + 0.02 : z.su ? 1.65 : z.y; q.su = z.su || kb != null; }
     // köprü başlarında rampa: kıyıya yakın kara noktaları tablaya yumuşakça bağlanır
     for (let it = 0; it < 3; it++) for (let i = 1; i < N - 1; i++) if (!P[i].su) P[i][2] = Math.max(P[i][2], (P[i - 1][2] + P[i + 1][2]) / 2 - 0.02);
     const Y = P.map((q) => q[2]);

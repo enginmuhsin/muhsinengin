@@ -190,7 +190,7 @@
     x.fillStyle = 'rgba(40,35,30,0.28)';
     for (let bi = 0; bi < V.bina.length; bi++) {
       const bn = V.bina[bi], p = bn.p; if (!kutuda(p) || p.length < 3 || !binaTut(bn, bi)) continue;
-      if (I.bosMu(p[0][0], p[0][1], 0.9)) continue;   // simge yapı alanında bina dikilmiyor: gölgesi de olmasın
+      if (I.bosMu(p[0][0], p[0][1], 0.9) || (I.binaEngel && I.binaEngel(p))) continue;   // simge yapı alanında bina dikilmiyor: gölgesi de olmasın
       x.beginPath(); x.moveTo(p[0][0] + 0.35, p[0][1] + 0.25); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0] + 0.35, p[i][1] + 0.25); x.closePath(); x.fill();
     }
     const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.anisotropy = 8;
@@ -309,6 +309,7 @@
   O.yapiyaGirer = (p) => yapiyaGirer(p);
   function binaYok(p) {
     const [cx, cz] = merkez(p); if (I.bosMu(cx, cz)) return true;
+    if (I.binaEngel && I.binaEngel(p)) return true;   // ör. Haliç Metro viyadüğünün altı (istanbul-halic.js)
     if (I.bosDortgende) for (let i = 0, j = p.length - 1; i < p.length; j = i++) for (const t of [0, 0.25, 0.5, 0.75]) if (I.bosDortgende(p[i][0] + (p[j][0] - p[i][0]) * t, p[i][1] + (p[j][1] - p[i][1]) * t)) return true;
     return yapiyaGirer(p);
   }
