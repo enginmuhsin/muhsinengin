@@ -273,7 +273,7 @@
     if (!adam && I() && I().P) gorselKur();
     if (rampa) { kanatT += dt; rampa.userData.sancak.rotation.y = Math.sin(kanatT * 2.6) * 0.35; }
     if (L.aktif) { L.sor = false; return; }
-    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul()));
+    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul())) && !(window.YANGIN && YANGIN.mesgul());
     const kart = $('lgKart'); if (!kart) return;
     const sor = bos && yakinMi(p) && kart.hidden && !(window.IST_DONEM && IST_DONEM.kartAcik());
     if (sor !== L.sor) { L.sor = sor; $('lgSor').hidden = !sor; }

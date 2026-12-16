@@ -85,6 +85,12 @@
       benzetme: 'Fotoğraf albümünde 400 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
       not: 'Sinan Paşa (İncili) Köşkü 1872\'de demiryolu yapılırken yıkıldı; maketteki yeri yaklaşıktır. Sokakların yerleşimi bugünkü haritadan alındı.',
     },
+    1850: {
+      bas: '1850: Abdülmecid devrinin İstanbul\'u',
+      metin: 'Tanzimat dönemi. Beyazıt\'taki taş yangın kulesi 22 yıllık; geçen yıl tepesine üç taş kat eklendi. Evlerin çoğu hâlâ ahşap ve yangın şehrin en büyük korkusu: kulede gece gündüz nöbetçiler var. Dolmabahçe Sarayı yapılıyor (1856\'da bitecek); Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir.',
+      benzetme: 'Fotoğraf albümünde 175 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: 'Haliç\'teki ilk ahşap köprüler (1836, 1845) makette gösterilmiyor. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
   };
   N.olay = () => OLAY[N.yil] || { bas: N.yil + ' yılının İstanbul\'u', metin: '', benzetme: '', not: '' };
 
@@ -112,7 +118,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
-  N.donus = N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
+  N.donus = N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -206,6 +212,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'azapkapi') {
       if (basla() && window.LEONARDO && LEONARDO.ucaKoy) LEONARDO.ucaKoy(N.yil ? N.yil + ' İstanbul\'u: köprünün Azapkapı ucundasın.' : 'Bugüne döndün: Leonardo\'nun köprüsünün düşünüldüğü yerdesin.');
       if (N.yil) { N.donus = 'azapkapi'; N.kartAc(); }
+    } else if (N.yil && amac === 'yangin') {
+      N.donus = 'beyazit';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.YANGIN && YANGIN.balkonaKoy) YANGIN.balkonaKoy(N.yil + ' İstanbul\'u: Beyazıt Kulesi\'nin nöbet balkonundasın.');
+      N.kartAc('Nöbete başla', () => { if (window.YANGIN) YANGIN.basla(); });
+    } else if (amac === 'beyazit') {
+      if (basla() && window.YANGIN && YANGIN.balkonaKoy) YANGIN.balkonaKoy(N.yil ? N.yil + ' İstanbul\'u: Beyazıt Kulesi balkonundasın.' : 'Bugüne döndün: Beyazıt Kulesi balkonundasın.');
+      if (N.yil) { N.donus = 'beyazit'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 

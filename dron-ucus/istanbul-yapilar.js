@@ -1291,6 +1291,7 @@
     const isik = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), I.ctx.isikMalz || M.altin); isik.position.set(0, 71, 0); g.add(isik);
     // Bâb-ı Seraskerî: büyük kemerli kapı
     // (Beyazıt Camii büyüyüp avlusu meydana uzanınca kapı kuleye yaklaştırıldı: 70 → 42)
+    if (I.DONEM && I.DONEM < 1866) return { g, kati: [[9, 70, 9, 0, 0]] };   // kapı 1866'da yapıldı (zaman yolculuğunda daha önceki yıllarda yok)
     kutu(g, 30, 22, 8, 0, 0, 42, M.beyaz); kutu(g, 10, 15, 8.6, 0, 0, 42, M.koyu);
     for (const sx of [-1, 1]) { kutu(g, 6, 26, 9, sx * 16, 0, 42, M.beyaz); kubbe(g, 3, sx * 16, 26, 42, M.kursun, 1, 10); }
     return { g, kati: [[9, 70, 9, 0, 0], [44, 26, 9, 0, 42]] };
