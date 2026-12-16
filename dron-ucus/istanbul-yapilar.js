@@ -769,9 +769,12 @@
   }
 
   /* ---------- köprüler (harita ölçeğinde) ---------- */
-  // Köprü yükseklikleri: kuleler ve tabla simge yapılarla aynı oranda (≈1:4) büyütülür; yoksa
-  // 1:10 harita ölçeğinde kuleler minarelerden kısa kalır (gerçekte 15 Temmuz kulesi 165 m, Sultanahmet minaresi 64 m).
-  const KOPRU_DIKEY = 3.2, TABLA_DIKEY = 2.0, INIS_K = 0.35;   // kullanıcı isteği (15 Ara): köprü ayakları daha yüksek
+  // Köprü yükseklikleri şehrin ölçek kuralına bağlıdır. Yatayda harita 1:10; simge yapılar (Galata, Ayasofya, Kız Kulesi:
+  // olcek 0,25) gerçeğin 2,5 katı yüksek durur, gökdelenler 2 kat, tepeler 1,5 kat. Köprü kuleleri simge yapı sayılır: 2,5 kat.
+  // Tabla, yollar ve gökdelenlerle aynı: 2 kat. Kullanıcı (16 Ara 2026): 3,2 katta 15 Temmuz Ayasofya'nın üstünden "başka
+  // ülkedeki bir köprü gibi, direkleri abartılı" duruyordu; 2,4 iken de kısa bulmuştu. Üç köprü aynı kurala bağlı: 15 Temmuz
+  // 165 m → 41 birim, FSM 110 m → 27,5 birim, Yavuz Sultan Selim 322 m → 80,5 birim (Çamlıca tepesi 39 birim).
+  const KOPRU_DIKEY = 2.5, TABLA_DIKEY = 2.0, INIS_K = 0.35;
   let _inisM = null;
   function inisMalz() {   // sarı çember içinde H: helikopter pisti işareti
     if (_inisM) return _inisM;

@@ -56,10 +56,10 @@
     const s = y.olcek, c = Math.cos(y.aci), sn = Math.sin(y.aci);
     return [y.x + (lx * c + lz * sn) * s, y.taban + ly * s, y.z + (-lx * sn + lz * c) * s];
   }
-  const KOPRU_DIKEY = 3.2, INIS_K = 0.35;   // istanbul-yapilar.js ile aynı (kule tepesinde iniş sekisi var)
+  const INIS_K = 0.35;   // istanbul-yapilar.js ile aynı (kule tepesinde iniş sekisi var)
   function kopruKule(a, b, kule, karma, ucA) {   // köprü kulesinin tepe noktası (maket)
     const A = I.P(...a), B = I.P(...b), K = ucA ? A : B;
-    const hK = kule / I.OLCEK * KOPRU_DIKEY;
+    const hK = kule / I.OLCEK * (I.KOPRU_DIKEY || 2.5);   // kat sayı istanbul-yapilar.js'ten gelir
     return [K[0], karma ? hK * 1.05 : hK, K[1], A, B];
   }
   function bildirim(m, ms) { try { if (typeof window.bildir === 'function') window.bildir(m, ms || 2600); } catch (e) { } }
