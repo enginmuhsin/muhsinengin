@@ -23,7 +23,7 @@
 
   // simge yapının tamamlandığı yıl (istanbul.js KARTLAR'daki yıllar; aralıkta bitiş yılı). Bu yıldan önceki dönemde kurulmaz.
   const YAPIM = {
-    ayasofya: 537, kucukayasofya: 536, hipodrom: 390, bozdogan: 378, kizkulesi: 1110, yoros: 1300, galata: 1348,
+    ayasofya: 537, kucukayasofya: 536, ayairini: 548, hipodrom: 390, bozdogan: 378, kizkulesi: 1110, yoros: 1300, galata: 1348,
     anadoluhisari: 1395, rumelihisari: 1452, kapalicarsi: 1461, fatih: 1470, topkapi: 1478, beyazitcami: 1506,
     yavuzselim: 1522, sehzade: 1548, mihrimah: 1548, suleymaniye: 1557, rustempasa: 1563, mihrimahedirnekapi: 1565,
     kilicalipasa: 1580, semsipasa: 1580, atikvalide: 1586, sultanahmet: 1617, cinili: 1640, yenicami: 1665,

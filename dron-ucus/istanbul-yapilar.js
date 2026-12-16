@@ -47,6 +47,10 @@
     cinili:       { lat: 41.019861, lon: 29.029194, olcek: 0.25, r: 8, yon: 150, bolge: 0.2, buyut: 1.2 },   // Çinili Camii (Kösem Sultan, 1640); içi gezilir
     nusretiye:    { lat: 41.02702, lon: 28.98340, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.1 },   // içi gezilir (Krikor Balyan, 1826). Gerçek: 41.02733, 28.98316; tramvay ön bahçenin önünden geçsin diye 20 m kıbleye kaydırıldı
     kilicalipasa: { lat: 41.0259, lon: 28.9820, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Tophane, Sinan 1580; Ayasofya'nın küçük kardeşi)
+    // Aya İrini (Hagia Eirene, 548): içi gezilir kilise. Gerçek yeri 41.00972, 28.98111; maketteki Topkapı 1. avlusu gerçeğinden dar
+    // olduğu için avlunun içinde, orta yoldan ve dış surdan uzak kalacak yere (≈90 m kuzeye) kaydırıldı. Ölçek sarayla aynı boyda kalsın
+    // diye camilerden küçük (0,13): dron kapılardan ve kemerlerden geçer. Kullanıcı (16 Ara 2026): "O da ziyarete açık olsun."
+    ayairini:     { lat: 41.010525, lon: 28.981751, olcek: 0.13, r: 4, yon: 90 },
     kucukayasofya: { lat: 41.00268, lon: 28.97219, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (536'da kilise, 1500'de cami)
     mihrimahedirnekapi: { lat: 41.0293, lon: 28.9369, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Sinan, 1560'lar; altıncı tepe)
     rustempasa:   { lat: 41.0177, lon: 28.9686, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Sinan, 1563; çinileriyle ünlü)
@@ -715,13 +719,7 @@
       mazgalliKule(g, 4.5, 12, sx * 75, 150, 0, M.tas, false);
     }
     yolT(0, 142, 0, 26, 7);
-    // Aya İrini: tuğla bazilika, doğuya bakar (grup içinde dünya doğusuna döndürülür)
-    { const a = new THREE.Group(); a.position.set(-42, 0, 100); a.rotation.y = 0.61; g.add(a);
-      kutu(a, 46, 12, 22, 0, 0, 0, M.tugla); kutu(a, 40, 17, 12, 1, 0, 0, M.tugla); kutu(a, 10, 10, 26, -26, 0, 0, M.tugla);
-      silindir(a, 6, 6, 13, 21, 0, 0, M.tugla, 16);
-      kasnak(a, 6.4, 4.5, 6, 17, 0, M.kasnak, 16); kubbe(a, 6.8, 6, 21.5, 0, M.kursun, 0.75);
-      kasnak(a, 4.4, 2, -9, 17, 0, M.kasnak, 10); kubbe(a, 4.8, -9, 19, 0, M.kursun, 0.7);
-      kutu(a, 47, 0.6, 23, 0, 12, 0, M.kursun); }
+    // Aya İrini artık ayrı, içi gezilir bir yapı (ayairini): avlunun batı yarısında, kendi yerinde kurulur.
     // Darphane-i Âmire (batı köşe) ve avlunun çınarları
     kutu(g, 22, 9, 14, -58, 0, 48, M.krem); cati(23, 15, 4, -58, 9, 48);
     for (const [x, z, r] of [[25, 125, 5.5], [38, 98, 6], [18, 68, 5], [46, 52, 6], [-12, 46, 5], [-30, 36, 5.5], [60, 120, 5], [58, 80, 5.5], [10, 100, 4.5]]) cinar(x, z, r);
@@ -937,7 +935,7 @@
     return _inisM;
   }
   // İçine girilen yapılar (istanbul-ic.js): bunların kutuları iç mekânla birlikte yönetilir, otomatik kutu eklenmez.
-  const IC_LI = new Set(['beyazit', 'camlicakule', 'camlica', 'dolmabahce', 'galata', 'suleymaniye', 'sultanahmet', 'ayasofya', 'yenicami', 'ortakoy']);
+  const IC_LI = new Set(['ayairini', 'beyazit', 'camlicakule', 'camlica', 'dolmabahce', 'galata', 'suleymaniye', 'sultanahmet', 'ayasofya', 'yenicami', 'ortakoy']);
   // Görünen her parçanın üstüne çarpışma kutusu: kati listesine girmemiş kuleler, köşkler, rıhtımlar, surlar.
   // Kullanıcı (15 Ara): "Beylerbeyi Sarayı'na girdim, yine çatıya ve zemine gömülme vardı ... başka binalarda varsa onu da hallet."
   const BILINEN = new Set(['BoxGeometry', 'BoxBufferGeometry', 'CylinderGeometry', 'CylinderBufferGeometry', 'ConeGeometry', 'ConeBufferGeometry', 'SphereGeometry', 'SphereBufferGeometry']);
@@ -1188,6 +1186,65 @@
   // Kılıç Ali Paşa (1580): kıble ekseninde iki yarım kubbe (Ayasofya gibi), tek minare, revaklı avlu
   const kilicalipasa = () => klasikCami({ w: 30, h: 18, r: 6.4, yarim: 2, avlu: true, avluAc: KILIC_AVLU, minareler: [[16.5, 16.5, 48, 1]] });
   // Küçük Ayasofya (536): kare gövde içinde sekizgen kubbe, tek minare, medreseli avlu
+  function ayairini() {
+    // Aya İrini (Hagia Eirene): Konstantin döneminin kilisesi 532'deki Nika ayaklanmasında yandı, Justinianus 548'de tuğladan yeniden
+    // yaptırdı; 740 depreminden sonra V. Konstantin onarttı. Fetihten sonra saray avlusunda kaldı, camiye çevrilmedi: yeniçerilerin
+    // cephanesi (Cebehane), sonra müze oldu; bugün müze ve konser salonu. Yerel eksen: −z doğu (apsis), +z batı (narteks, atriyum).
+    // İç mekân istanbul-ic.js'te (TARIF.ayairini): duvarlar, kubbeler ve kapılar buradaki ölçülerle örtüşür.
+    const g = new THREE.Group(), T = M.tugla;
+    const porfir = I.malz('#6b2c35', { roughness: 0.45 });
+    const don = (k, a) => { k.rotation.y = a; return k; };
+    // gövde: nef, yan nefler ve üstlerindeki galeriler; düz kurşun dam
+    kutu(g, 33.4, 22.4, 48.35, 0, 0, 7.825, T);
+    kutu(g, 34.2, 0.6, 49.1, 0, 22.4, 7.825, M.kursun);
+    kutu(g, 34.4, 0.5, 49.3, 0, 21.8, 7.825, M.tasKoyu);   // saçak silmesi
+    // narteks (batı giriş holü), daha alçak
+    kutu(g, 33.4, 12, 7.7, 0, 0, 35.85, T);
+    kutu(g, 34.2, 0.6, 8.3, 0, 12, 35.85, M.kursun);
+    // ana kubbe: 20 pencereli kasnak, 15 m çap, tepesi 35 m (alemsiz, kurşun kaplı)
+    kasnak(g, 8.3, 5.3, 0, 22, 0, M.ayasofyaKasnak, 20);
+    { const k = new THREE.Mesh(uvOlcek(new THREE.SphereGeometry(8.6, 40, 14, 0, PI * 2, 0, PI / 2), dilim(8.6), 2), M.kursun); k.scale.y = 0.88; k.position.set(0, 27.2, 0); g.add(k); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + PI / 8; don(kutu(g, 1.6, 4.6, 2.2, Math.sin(a) * 8.6, 22.4, Math.cos(a) * 8.6, T), a); }   // kasnak payandaları
+    // batıdaki alçak, basık kubbe (elipse yakın tonoz)
+    silindir(g, 7.2, 7.4, 1.2, 0, 22.4, 24, T, 24);
+    { const k = new THREE.Mesh(uvOlcek(new THREE.SphereGeometry(7.3, 32, 10, 0, PI * 2, 0, PI / 2), dilim(7.3), 1), M.kursun); k.scale.y = 0.5; k.position.set(0, 23.5, 24); g.add(k); }
+    // apsis: içi yarım daire, dışı üç yüzlü; kurşun yarım külah
+    { const ap = new THREE.Mesh(uvOlcek(new THREE.CylinderGeometry(9.2, 9.2, 19.5, 3, 1, false, PI / 2, PI), 2, 1.2), T); ap.position.set(0, 9.75, -16.2); g.add(ap);
+      const ku = new THREE.Mesh(new THREE.ConeGeometry(9.7, 2.6, 3, 1, false, PI / 2, PI), M.kursun); ku.position.set(0, 19.5 + 1.3, -16.2); g.add(ku);
+      for (const a of [PI * 2 / 3, PI, PI * 4 / 3]) for (const [y0, h] of [[3, 5.5], [11, 5.5]]) {
+        const n = 8.03; don(kutu(g, 2.2, h, 0.3, Math.sin(a) * n, y0, -16.2 + Math.cos(a) * n, M.cam), a);
+        don(kutu(g, 2.8, 0.35, 0.5, Math.sin(a) * n, y0 + h, -16.2 + Math.cos(a) * n, M.tasKoyu), a);
+      } }
+    // yan cepheler: payandalar, iki sıra kemerli pencere (yan nef ve galeri)
+    for (const sx of [-1, 1]) {
+      for (let z = -14; z <= 30; z += 8.8) kutu(g, 1.2, 21.6, 1.4, sx * 17.2, 0, z, T);
+      for (let z = -9.6; z <= 27; z += 8.8) for (const [y0, h] of [[3.2, 4.4], [11.4, 4.8], [17.6, 3]]) {
+        kutu(g, 0.3, h, 2.6, sx * 16.75, y0, z, M.cam); kutu(g, 0.5, 0.35, 3.2, sx * 16.8, y0 + h, z, M.tasKoyu);
+      }
+      kutu(g, 0.4, 0.5, 48.4, sx * 16.8, 10, 7.825, M.tasKoyu);   // galeri katı silmesi
+    }
+    // batı cephesi (narteksin önü): üç mermer çerçeveli kapı, üstte pencereler
+    for (const [x, w, h] of [[0, 7, 9], [-11, 6, 8], [11, 6, 8]]) {   // kapı kanatları ahşap: içeriden çıkarken gölgelendiricide delinir
+      kutu(g, w + 1.6, h + 1.2, 0.4, x, 0, 39.85, M.mermer); kutu(g, w, h, 0.45, x, 0, 39.9, M.ahsap || (M.ahsap = I.malz('#5a3a24')));
+      kutu(g, 2.4, 3.6, 0.3, x, h + 2, 39.8, M.cam);
+    }
+    for (const x of [-11, 0, 11]) kutu(g, 2.2, 3.2, 0.3, x, 16.6, 31.95, M.cam);   // gövdenin batı duvarı, narteks damının üstü
+    // atriyum: alçak duvarlar, iç kenarda revak, ortada porfir lahitler (bugün bahçede sergilenir)
+    const AH = 4.5;
+    kutu(g, 1, AH, 10.3, -16.2, 0, 44.85, M.tas); kutu(g, 1, AH, 10.3, 16.2, 0, 44.85, M.tas);
+    kutu(g, 12.7, AH, 1, -10.35, 0, 49.5, M.tas); kutu(g, 12.7, AH, 1, 10.35, 0, 49.5, M.tas);
+    for (const x of [-4.2, 4.2]) kutu(g, 1.4, AH + 1.4, 1.4, x, 0, 49.5, M.tasKoyu);   // kapı ayakları
+    kutu(g, 33.4, 0.12, 10.3, 0, 0, 44.85, M.tasKoyu);
+    for (const sx of [-1, 1]) {
+      for (let z = 41.2; z <= 48.6; z += 2.45) silindir(g, 0.32, 0.36, AH - 0.4, sx * 13.4, 0, z, M.mermer, 10);
+      kutu(g, 3.6, 0.4, 10.3, sx * 14.6, AH - 0.4, 44.85, M.kursun);
+    }
+    for (const [x, z, a] of [[-6, 43.5, 0.1], [-1, 46.5, -0.05], [5, 44, 0.12]]) {
+      don(kutu(g, 1.4, 1.2, 3, x, 0, z, porfir), a); don(kutu(g, 1.6, 0.5, 3.2, x, 1.2, z, porfir), a);
+    }
+    return { g, kati: [[33.4, 22.4, 48.35, 0, 7.825], [33.4, 12, 7.7, 0, 35.85], [18.4, 19.5, 9, 0, -20.7], [17.2, 35, 17.2, 0, 0], [14.6, 27, 14.6, 0, 24],
+      [1, AH, 10.3, -16.2, 44.85], [1, AH, 10.3, 16.2, 44.85], [12.7, AH, 1, -10.35, 49.5], [12.7, AH, 1, 10.35, 49.5]] };
+  }
   const kucukayasofya = () => klasikCami({ w: 30, h: 14, r: 8.5, avlu: true, avluAc: KUCUKAYA_AVLU, minareler: [[-16.5, 16.5, 32, 1]], duvar: M.camiDuvar });
   // Mihrimah Sultan, Edirnekapı (Sinan, 1560'lar): şehrin en yüksek tepesinde tek büyük kubbe (≈20 m), bol pencereli duvarlar, tek minare
   const mihrimahedirnekapi = () => klasikCami({ w: 28, h: 22, r: 10, avlu: true, avluAc: MIHRIMAH_E_AVLU, minareler: [[15, 15, 46, 1]] });
@@ -1475,8 +1532,8 @@
 
   /* ---------- kur ---------- */
   const KURUCU = { camlica, camlicakule, ayasofya, sultanahmet, topkapi, suleymaniye, yenicami, galata, kizkulesi, dolmabahce, ciragan, ortakoy, beylerbeyi, kuleli, rumelihisari, anadoluhisari, haydarpasa,
-    hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, sehzade, beyazitcami, nuruosmaniye, laleli, mihrimah, semsipasa, yenivalide, atikvalide, cinili, nusretiye, kilicalipasa, kucukayasofya, mihrimahedirnekapi, rustempasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
-  const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', mihrimah: 'cami', semsipasa: 'cami', yenivalide: 'cami', atikvalide: 'cami', cinili: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', kucukayasofya: 'cami', mihrimahedirnekapi: 'cami', rustempasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
+    hipodrom, kapalicarsi, beyazit, fatih, yavuzselim, sehzade, beyazitcami, nuruosmaniye, laleli, mihrimah, semsipasa, yenivalide, atikvalide, cinili, nusretiye, kilicalipasa, kucukayasofya, ayairini, mihrimahedirnekapi, rustempasa, selimiye, kucuksu, hidiv, yoros, rumelifeneri: fener(false), anadolufeneri: fener(true) };
+  const AD = { camlica: 'cami', camlicakule: 'kule', ayasofya: 'cami', sultanahmet: 'cami', suleymaniye: 'cami', yenicami: 'cami', ortakoy: 'cami', galata: 'kule', kizkulesi: 'kule', topkapi: 'saray', dolmabahce: 'saray', ciragan: 'saray', beylerbeyi: 'saray', kuleli: 'okul', rumelihisari: 'hisar', anadoluhisari: 'hisar', haydarpasa: 'gar', hipodrom: 'anit', kapalicarsi: 'carsi', beyazit: 'kule', fatih: 'cami', yavuzselim: 'cami', sehzade: 'cami', beyazitcami: 'cami', nuruosmaniye: 'cami', laleli: 'cami', mihrimah: 'cami', semsipasa: 'cami', yenivalide: 'cami', atikvalide: 'cami', cinili: 'cami', nusretiye: 'cami', kilicalipasa: 'cami', kucukayasofya: 'cami', ayairini: 'kilise', mihrimahedirnekapi: 'cami', rustempasa: 'cami', selimiye: 'saray', kucuksu: 'saray', hidiv: 'saray', yoros: 'hisar', rumelifeneri: 'fener', anadolufeneri: 'fener' };
   /* Caminin çevresi (kullanıcı, 15 Ara 2026: "Yaptığın saray ve camilerin çevresini ve onlara ulaşan yolları da düzenle ve varsa
      eksikleri tamamla"). Eskiden her caminin çevresinde 300–400 m'lik bir daire boşaltılıyordu: evler de ağaçlar da kalkıyor,
      caminin etrafı çıplak toprak kalıyordu. Şimdi yalnız yapının kendi ayak izi (avlu, minareler, medreseler dahil) ile çevresinde
