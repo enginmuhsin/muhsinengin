@@ -106,6 +106,20 @@
     // gemi düdüğü: 50-110 saniyede bir, en yakın gemilerden biri
     if (t > A.sonGemi) { if (A.sonGemi > 0 && gemiler.length && uzak(gemiler[0]) < 900) { const g = gemiler[Math.floor(Math.random() * Math.min(3, gemiler.length))]; duduk(g.x, g.z, 'gemi'); } A.sonGemi = t + Y.rastgele(50, 110); }
   };
+  /* taşıtlar (16 Ara 2026): kondun diye korna çalan taksi ve otobüs; tramvayda durak gongu ve kapı uyarısı. Hepsi sentez. */
+  function kisa(x, y, z, tonlar, tur, dilimler, tepe, ref) {
+    if (!A) return;
+    const c = A.c, t = c.currentTime + 0.02, Y = SEHIR_SES.yardim, son = dilimler[dilimler.length - 1][1];
+    const p = Y.panner(c, ref, 2000); Y.konumla(p, x, y, z, t - 0.02);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400;
+    const g = c.createGain(); g.gain.value = 0; g.connect(f); f.connect(p); p.connect(A.olay);
+    for (const [fr, a, b] of tonlar) { const o = c.createOscillator(); o.type = tur; o.frequency.value = fr; o.connect(g); o.start(t + (a || 0)); o.stop(t + (b || son) + 0.05); }
+    for (const [a, b] of dilimler) { g.gain.setValueAtTime(0, t + a); g.gain.linearRampToValueAtTime(tepe, t + a + 0.02); g.gain.setValueAtTime(tepe, t + Math.max(a + 0.03, b - 0.06)); g.gain.linearRampToValueAtTime(0, t + b); }
+    setTimeout(() => { try { p.disconnect(); } catch (e) { } }, (son + 0.5) * 1000);
+  }
+  S.korna = (x, y, z, kalin) => kisa(x, y, z, kalin ? [[233], [294]] : [[415], [523]], 'square', [[0, 0.16], [0.26, 0.62]], 0.035, 14);   // bip bip
+  S.gong = (x, y, z) => kisa(x, y, z, [[784, 0, 0.5], [659, 0.45, 1.3]], 'sine', [[0, 0.45], [0.45, 1.3]], 0.06, 8);   // durak gongu: ding-dong
+  S.kapi = (x, y, z) => kisa(x, y, z, [[1046]], 'square', [[0, 0.12], [0.25, 0.37], [0.5, 0.62]], 0.02, 8);   // kapılar kapanıyor: bip bip bip
   S._ic = () => A;   // test için
   window.ISTANBUL_SES = S;
 })();

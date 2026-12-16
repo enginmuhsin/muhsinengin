@@ -523,7 +523,7 @@ window.OYKU = (function () {
 /* Maket İstanbul: harita betikleri sırayla yüklenir (toplam ~7 MB). Bu sırada ekranda bir örtü ve ilerleme çubuğu durur;
    her dosyadan sonra çubuk ilerler, ana betik ilk kareyi çizince örtü kalkar (yukleKapat). Boyutlar (KB) yalnız çubuk içindir. */
 if (/[?&]harita=istanbul\b/.test(location.search)) (function () {
-  var D = [['istanbul-donem.js', 8], ['istanbul-gece.js', 5], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 18], ['istanbul-insan.js', 36], ['istanbul-osm.js', 46], ['istanbul-surpriz.js', 10], ['istanbul-ic.js', 92], ['istanbul-ibadet.js', 34], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27], ['istanbul-hazerfen.js', 18], ['istanbul-lagari.js', 20], ['istanbul-takiyuddin.js', 22], ['istanbul-leonardo.js', 31], ['istanbul-yangin.js', 30], ['istanbul-halic.js', 20]];
+  var D = [['istanbul-donem.js', 8], ['istanbul-gece.js', 5], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 18], ['istanbul-insan.js', 36], ['istanbul-osm.js', 46], ['istanbul-surpriz.js', 10], ['istanbul-ic.js', 92], ['istanbul-ibadet.js', 34], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27], ['istanbul-hazerfen.js', 18], ['istanbul-lagari.js', 20], ['istanbul-takiyuddin.js', 22], ['istanbul-leonardo.js', 31], ['istanbul-yangin.js', 30], ['istanbul-halic.js', 20], ['istanbul-tasit.js', 30]];
   var donem = (location.search.match(/[?&]donem=(\d{4})\b/) || [])[1];   // zaman yolculuğu (istanbul-donem.js)
   var toplam = 0, h = '<div id="yukleme" role="status" aria-live="polite"><div class="yk-ic"><b>' + (donem ? donem + ' İstanbul\'u kuruluyor' : 'Maket İstanbul yükleniyor') + '</b>' +
     '<span class="yk-not">Boğaz haritası büyük bir dosya (yaklaşık 7 MB). Bağlantına göre biraz sürebilir; sayfa donmadı, bekle.</span>' +
@@ -1027,6 +1027,7 @@ function zeminY(x, z, y = Infinity) {
   if (IST) { const a = ISTANBUL.zemin(x, z, y); h = a.y; zeminAd = a.su ? 'deniz' : ''; }
   const icCami = !!(window.CAMI && CAMI.acik && CAMI.icMekan({ x, y, z }));   // caminin içindeyken kubbenin dış kutuları zemin sayılmaz
   for (const k of KUTULAR) if ((!k.dis || !icCami) && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && k.ust <= y + 0.3 && k.ust > h) { h = k.ust; zeminAd = k.ad; }
+  if (IST && window.IST_TASIT) { const t = IST_TASIT.zemin(x, z, y); if (t && t.h > h) { h = t.h; zeminAd = t.ad; } }   // içine girilen tramvay, vapur, gemi
   return h;
 }
 if (IST) {
@@ -1936,6 +1937,7 @@ function disariCik() {
   if (kanatOyunu()) { kanatOyunu().bitir(); return; }   // kanattayken çıkış: dronuna (Galata balkonu ya da Sarayburnu rampası) dön
   if (durum !== 'ucus' || !uc || uc.dustu || (window.KUMRU && KUMRU.yuruyor())) return;
   const p = uc.poz;
+  if (IST && window.IST_TASIT && IST_TASIT.disari(p)) return;   // tramvayın, vapurun, geminin içinden damına çıkar
   const bil = IST && window.IST_IC && IST_IC.cikisBilgi ? IST_IC.cikisBilgi(p) : null;
   const ox = bil ? bil.x : p.x, oz = bil ? bil.z : p.z;
   const yer = guvenliYer(ox, oz, bil ? bil.r : 3, bil ? bil.taban : (IST ? zeminY(p.x, p.z, p.y) : 0));
@@ -2305,7 +2307,9 @@ function fizikAdim(dt) {
     if (u.hiz.y < 0) u.hiz.y = 0;
     const surtunme = Math.exp(-dt * 8); u.hiz.x *= surtunme; u.hiz.z *= surtunme;
     if (u.T * Math.cos(egim) < W * 1.001) {
-      if (!u.yerde && zy > 0.5) {
+      const ozelSoz = !u.yerde && IST && window.IST_TASIT ? IST_TASIT.inisSozu(zeminAd) : undefined;   // tramvay, vapur, gemi, araba: kendi cümlesi
+      if (ozelSoz !== undefined) { if (ozelSoz) bildir(ozelSoz, 2600); }
+      else if (!u.yerde && zy > 0.5) {
         const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', trafik: 'Yoldaki bir arabanın tavanına (seni taşıyor!)', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline', kopru: 'Köprünün üstüne', kule: 'Kulenin üstüne', saray: 'Sarayın çatısına', hisar: 'Hisarın burçlarına', yali: 'Bir yalının çatısına', gar: 'Garın çatısına', okul: 'Kuleli\'nin çatısına', vapur: 'Vapurun güvertesine (vapurla gidiyorsun!)', gemi: 'Geminin güvertesine', iskele: 'İskeleye' }[zeminAd] || (IST && !zeminAd ? 'Tepeye' : 'Bir çatıya');
         bildir(`${yer} indin: ${tr(zy, 1)} m yükseklik`, 1800);
       }
@@ -2333,7 +2337,7 @@ const _n = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3
       bir darbede dron kırılmaz, seker ve bir hak eksilir. Kolay modda 3, normal modda 2 hak.
    3) İç mekânda yumuşak hız sınırı (yukarıda, fizik adımında). */
 const KORUMA_HAK = () => (ayar.mod === 'kolay' ? 3 : 2);
-function icMekanMi(p) { if (IST) return !!((window.IST_IC && IST_IC.icMekan(p)) || (window.IST_SEYIR && IST_SEYIR.icMekan(p))); return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
+function icMekanMi(p) { if (IST) return !!((window.IST_IC && IST_IC.icMekan(p)) || (window.IST_SEYIR && IST_SEYIR.icMekan(p)) || (window.IST_TASIT && IST_TASIT.icMekan(p))); return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
 function darbeAl(c) {
   const u = uc;
   if (u.zaman < u.darbeBekle) return true;              // aynı temasın devamı: hak bir kez eksilir
@@ -2344,7 +2348,7 @@ function darbeAl(c) {
   bildir(u.hak > 0 ? `Çarpma! Koruma darbeyi aldı · ${u.hak} hak kaldı` : 'Çarpma! Koruma hakkın bitti: dikkatli uç', 1600);
   return true;
 }
-const KUTU_NE = { trafik: 'trafik', saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', pano: 'ev', cadir: 'ev', tezgah: 'ev', sahne: 'ev', masa: 'mobilya', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
+const KUTU_NE = { trafik: 'trafik', saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', pano: 'ev', cadir: 'ev', tezgah: 'ev', sahne: 'ev', masa: 'mobilya', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', otomobil: 'trafik', taksi: 'trafik', otobus: 'trafik', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
 function engelKontrol() {
   const u = uc, f = fz, p = u.poz;
   const rD = f.kol + f.t.pervaneCap * 0.0254 / 2;
@@ -2405,6 +2409,8 @@ function engelKontrol() {
       _n.set(e[1], e[2], e[3]); temas(_n, e[0] + rD, KUTU_NE[B.ad] || 'bina'); enYakin = -1;
     }
   }
+
+  if (IST && window.IST_TASIT) enYakin = Math.min(enYakin, IST_TASIT.carp(p, rD, temas));   // içine girilen tramvay, vapur, gemi (taşıtın kendi ekseninde)
 
   // yaprak döken ağaçlar: küre taç + gövde
   for (const a of yuvarlakAgaclar) {
@@ -2682,7 +2688,7 @@ function dus(neden, v) {
     metin = `Yere <b>${tr(der(v.egim), 0)}°</b> eğik değdin. İnişten önce dronu düzle (sağ kolu bırak). Eğik dronda itkinin yalnızca T·cosθ kadarı yukarı çeker, gerisi dronu yana iter.`;
     formul = `cos ${tr(der(v.egim), 0)}° = ${tr(Math.cos(v.egim), 2)} → itkinin %${tr(100 * (1 - Math.cos(v.egim)), 0)}'i yana gidiyor`;
   } else if (neden === 'engel') {
-    const ad = { agac: ['Ağaca çarptın', 'ağacın dallarına'], bina: ['Binaya çarptın', 'okul binasının duvarına'], ev: ['Binaya çarptın', 'binanın duvarına'], arac: ['Arabaya çarptın', 'park etmiş arabaya'], trafik: ['Arabaya çarptın', 'yoldaki bir arabaya'], direk: ['Direğe çarptın', 'direğe'], halka: ['Halkaya çarptın', 'halkanın çerçevesine'], kapi: ['Kapıya çarptın', 'yarış kapısının çerçevesine'], cam: ['Cama çarptın', 'kapalı bir pencerenin camına'], mobilya: ['Mobilyaya çarptın', 'odadaki eşyaya'], avize: ['Avizeye çarptın', 'avizenin halkasına'], duvar: ['Duvara çarptın', 'duvara'] }[v.ne] || ['Engele çarptın', 'engele'];
+    const ad = { agac: ['Ağaca çarptın', 'ağacın dallarına'], bina: ['Binaya çarptın', 'okul binasının duvarına'], ev: ['Binaya çarptın', 'binanın duvarına'], arac: ['Arabaya çarptın', 'park etmiş arabaya'], trafik: ['Arabaya çarptın', 'yoldaki bir arabaya'], direk: ['Direğe çarptın', 'direğe'], halka: ['Halkaya çarptın', 'halkanın çerçevesine'], kapi: ['Kapıya çarptın', 'yarış kapısının çerçevesine'], cam: ['Cama çarptın', 'kapalı bir pencerenin camına'], mobilya: ['Mobilyaya çarptın', 'odadaki eşyaya'], avize: ['Avizeye çarptın', 'avizenin halkasına'], duvar: ['Duvara çarptın', 'duvara'], tasit: ['Taşıtın içinde çarptın', 'taşıtın duvarına ya da koltuklarına'] }[v.ne] || ['Engele çarptın', 'engele'];
     const cap = f.t.pervaneCap * 2.54;
     baslik = ad[0];
     metin = `Dron ${ad[1]} <b>${tr(v.v, 1)} m/s</b> hızla değdi. Dakikada binlerce devirle dönen pervane bir dala ya da duvara değince kırılır; o köşenin itkisi bir anda kaybolur ve dron takla atar. Engelin yanından geçerken en az bir pervane çapı (<b>${tr(cap, 0)} cm</b>) boşluk bırak ve yavaşla. Hızı yarıya indirmek darbe enerjisini dörtte bire düşürür.`;
@@ -2956,13 +2962,14 @@ function kameraEngel(p, k) {
     if (t0 <= t1 && t0 > 0.02 && t0 < tmin) tmin = t0;
   }
   if (tmin < 1) { const t = Math.max(0.08, tmin - 0.12); k.set(p.x + dx * t, p.y + dy * t, p.z + dz * t); }
+  if (IST && window.IST_TASIT) IST_TASIT.kameraEngel(p, k);   // tramvayın, vapurun içinde kamera duvarın içinde kalır
 }
 /* Derinlik hassasiyeti (kullanıcı, 7 Ara 2026: "yukarıdan bakınca deniz yanıp sönüyor, çizgiler beliriyor"):
    yakın kesme düzlemi 2 cm'de kalınca 4 km'lik görüşte uzaktaki deniz, kıyı ve yollar aynı derinliğe düşüp titreşir.
    Kamera yerden yükseldikçe yakın düzlem de uzar (yükseklik × 0,15, en çok 4 m); dron ve iç mekân yakında kalır. */
 function yakinDuzlem() {
   let n = 0.02;
-  if (IST && uc && !(window.IST_IC && IST_IC.icMekan(kamera.position)) && !(window.IST_SEYIR && IST_SEYIR.icMekan(kamera.position))) {
+  if (IST && uc && !(window.IST_IC && IST_IC.icMekan(kamera.position)) && !(window.IST_SEYIR && IST_SEYIR.icMekan(kamera.position)) && !(window.IST_TASIT && IST_TASIT.icMekan(uc.poz))) {
     const h = kamera.position.y - Math.max(0, zeminY(kamera.position.x, kamera.position.z, kamera.position.y));
     n = Math.min(4, Math.max(0.02, h * 0.15));
     if (kameraModu !== 1 && dron && dron.visible) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(uc.poz) * 0.4));

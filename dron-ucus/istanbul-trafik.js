@@ -421,8 +421,56 @@
   };
   const _o = new THREE.Object3D();
   const GOR2 = 650 * 650;
+  /* Arabaya konma (öğretmen, 16 Ara 2026: "Çocuklar arabalara iniş yapabilmek istiyor"):
+     Dron yolun üstünde, bir arabanın tavanı hizasında alçaktan beklerken altından geçen araba onu "yakalar":
+     dron tavanın ortasına çekilir ve araba onu taşır. Taksi ve otobüs korna çalar. Benzetme: durakta otobüse binmek gibi;
+     sen yerinde bekle, araç gelip seni alsın. Kalkmak için yükselmek yeter. */
+  const tur = (a) => (a.tip === 'otobus' ? 'otobus' : a.renk === '#f2c21b' ? 'taksi' : 'otomobil');
+  T.tur = tur; T.ARAC = ARAC; T.TIP = TIP;
+  T.binilen = null;
+  const SOZ = {
+    taksi: 'Taksinin tepesine kondun! Sürücü korna çaldı: bip bip. Kalkmak için yüksel.',
+    otobus: 'Otobüsün tavanına kondun! Yolcular camdan sana el sallıyor. Kalkmak için yüksel.',
+    otomobil: 'Bir arabanın tavanına kondun: seni taşıyor! Kalkmak için yüksel.',
+  };
+  T.SOZ = SOZ;   // istanbul-tasit.js iniş cümleleri
+  function binis(p, once) {
+    if (typeof uc === 'undefined' || !uc || uc.dustu || typeof durum === 'undefined' || durum !== 'ucus') { T.binilen = null; return; }
+    const ayak = typeof fz !== 'undefined' && fz ? fz.ayak : 0.05;
+    const a = T.binilen;
+    if (a && once) {   // taşı: dronun arabaya göre yeri korunur
+      const [ox, oy, oz, oyaw] = once, c = Math.cos(oyaw), s = Math.sin(oyaw), dx = p.x - ox, dz = p.z - oz;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c, t = TIP[a.tip];
+      const h = p.y - (oy + (t.H + 0.08) * AK + ayak);
+      if (Math.hypot(a.x - ox, a.z - oz) < 2 && Math.abs(lx) < t.L * AK / 2 + 0.05 && Math.abs(lz) < t.W * AK / 2 + 0.12 && h > -0.1 && h < 0.25) {
+        const c2 = Math.cos(a.yaw), s2 = Math.sin(a.yaw);
+        p.x = a.x + lx * c2 + lz * s2; p.z = a.z - lx * s2 + lz * c2; p.y += a.y - oy; uc.yaw += a.yaw - oyaw;
+        if (uc._son) uc._son.copy(p);   // araçla taşınmak ışınlanma sayılmasın
+        return;
+      }
+      T.binilen = null;
+    }
+    if (uc.hiz.y > 0.6) return;   // yükselen dron yakalanmaz
+    for (const b of ARAC) {
+      if (Math.abs(b.x - p.x) > 2 || Math.abs(b.z - p.z) > 2 || Math.abs(b.y - p.y) > 2) continue;
+      const t = TIP[b.tip], c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = p.x - b.x, dz = p.z - b.z;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c, ust = b.y + (t.H + 0.08) * AK + ayak, h = p.y - ust;
+      const yL = t.L * AK / 2, yW = t.W * AK / 2;
+      if (Math.abs(lx) < yL + 0.1 && Math.abs(lz) < yW + 0.25 && h > -0.07 && h < 0.18) {
+        const nlx = Math.max(-yL * 0.7, Math.min(yL * 0.7, lx));   // mıknatıs: tavanın orta çizgisine çek
+        p.x = b.x + nlx * c; p.z = b.z - nlx * s; if (h < 0) p.y = ust;
+        if (uc._son) uc._son.copy(p);
+        T.binilen = b;
+        const k = tur(b);
+        if (window.ISTANBUL_SES && ISTANBUL_SES.korna && k !== 'otomobil') ISTANBUL_SES.korna(b.x, b.y, b.z, k === 'otobus');
+        if (typeof bildir === 'function') bildir(SOZ[k], 3200);
+        return;
+      }
+    }
+  }
   T.adim = function (dt, p, KUTULAR) {
     if (!ARAC.length) return;
+    const once = T.binilen ? [T.binilen.x, T.binilen.y, T.binilen.z, T.binilen.yaw] : null;
     const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
     for (const M of Object.values(T.MESH)) M.n = 0;
     for (const a of ARAC) {
@@ -453,9 +501,10 @@
     for (const a of ARAC) {
       if (Math.abs(a.x - p.x) > 8 || Math.abs(a.z - p.z) > 8 || Math.abs(a.y - p.y) > 6) continue;
       const t = TIP[a.tip], bas = KUTULAR.length;
-      I.donukKutu(KUTULAR, a.x, a.z, t.L * AK, t.W * AK, a.yaw, a.y, a.y + (t.H + 0.08) * AK, 'araba');
+      I.donukKutu(KUTULAR, a.x, a.z, t.L * AK, t.W * AK, a.yaw, a.y, a.y + (t.H + 0.08) * AK, tur(a));
       for (let j = bas; j < KUTULAR.length; j++) KUTULAR[j].arac = true;
     }
+    binis(p, once);
   };
   window.IST_TRAFIK = T;
 })();

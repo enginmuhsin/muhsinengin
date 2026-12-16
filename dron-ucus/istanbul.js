@@ -1151,6 +1151,7 @@
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
     if (window.IST_TRAFIK && !I.DONEM) IST_TRAFIK.adim(dt, p, KUTULAR);
     if (window.IST_TRAMVAY && !I.DONEM) IST_TRAMVAY.adim(dt, p, KUTULAR);
+    if (window.IST_TASIT && !I.DONEM) IST_TASIT.adim(dt, p);   // içine girilen tramvay, vapur, gemi (taşıtlar yürüdükten sonra)
     if (window.IST_HALIC) IST_HALIC.adim(dt);   // Haliç Metro Köprüsü'nden geçen M2 trenleri
     if (window.IST_INSAN) IST_INSAN.adim(dt, p, KUTULAR);
     if (window.IST_YAPILAR && IST_YAPILAR.isikAdim) IST_YAPILAR.isikAdim(performance.now() / 1000);   // köprü ışık gösterisi
