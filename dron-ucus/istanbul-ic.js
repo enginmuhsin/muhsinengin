@@ -566,10 +566,11 @@
       sutun: [], sutunH: 11, galeri: [[-120.8, -114, -28.8, 28.8, 11.5], [-73, -66.2, -28.8, 28.8, 11.5]],
       hali: 'saray', kristal: [5.5, 9], mihrap: null, minber: null, mahfil: null, avize: null,
     },
+    // oran 0,85 iken iç kubbenin tepesi dış kubbeden 1,9 birim yukarı taşıyordu (dışarıdan iç kabuk görünüyordu); dış kubbe yayvan (0,72)
     ayasofya: {
       ad: 'Ayasofya', kaldir: [0, 1, 2, 3], stil: 'ayasofya', B: 9.6, kible: 'ayasofya',
       odalar: [
-        { x0: -34.8, x1: 34.8, z0: -37.8, z1: 37.8, H: 26, R: 15.3, kasnak: 15, pandantif: 0.6, oran: 0.85, pencere: 40, kubbe: { zemin: '#c9a659', rib: '#7d5a22', merkez: '#c9a659', altin: '#efd27a', koyu: '#5a1c1c', mozaik: true },
+        { x0: -34.8, x1: 34.8, z0: -37.8, z1: 37.8, H: 26, R: 15.3, kasnak: 15, pandantif: 0.6, oran: 0.7, pencere: 40, kubbe: { zemin: '#c9a659', rib: '#7d5a22', merkez: '#c9a659', altin: '#efd27a', koyu: '#5a1c1c', mozaik: true },
           kapilar: [{ duvar: '+z', t: 0, w: 8, h: 13 }] },
         { x0: -29.8, x1: 29.8, z0: 40.2, z1: 49.8, H: 22, kapilar: [{ duvar: '-z', t: 0, w: 8, h: 13 }, { duvar: '+z', t: 0, w: 9, h: 11 }] },
       ],
@@ -670,8 +671,15 @@
       const hd = t.hali === 'saray' ? haliSaray() : t.hali === 'tas' ? tasZemin() : haliDoku(...t.hali);
       if (t.hali === 'tas') hd.repeat.set(W / 8, Dd / 8); else if (t.hali !== 'saray') hd.repeat.set(W / 4, Dd / 4.8);
       if (t.haliAci) { hd.center.set(0.5, 0.5); hd.rotation = -t.haliAci * PI / 180; }
-      const hali = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), basic({ map: hd, side: THREE.FrontSide }));
-      hali.rotation.x = -PI / 2; hali.position.set((od.x0 + od.x1) / 2, 0.22, (od.z0 + od.z1) / 2); g.add(hali);
+      // Halı toprağın yalnız 4–6 cm üstündeydi; uzaktaki zemine yatık bakınca toprak halının içinden yanıp sönüyordu
+      // (kullanıcı, 17 Ara 2026: "iç detaylar eklediğin bir çok cami zemini uzaktan bakınca yanıp sönüyor gibi duruyor").
+      // Halı, altındaki en yüksek toprağın üstüne oturur ve derinlikte öne çekilir (polygonOffset).
+      let ust = 0;
+      if (I && I.zemin) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const [wx, wz] = donus(b, od.x0 + W * i / 8, od.z0 + Dd * j / 8); ust = Math.max(ust, (I.zemin(wx, wz).y - b.taban) / b.o); }
+      const hy = Math.max(0.22, ust + 0.12);
+      const hm = basic({ map: hd, side: THREE.FrontSide }); hm.polygonOffset = true; hm.polygonOffsetFactor = -4; hm.polygonOffsetUnits = -8;
+      const hali = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), hm);
+      hali.rotation.x = -PI / 2; hali.position.set((od.x0 + od.x1) / 2, hy, (od.z0 + od.z1) / 2); g.add(hali);
       // tavan (kubbe deliği saydam)
       const tv = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), basic({ map: tavanDoku(od, t.stil), alphaTest: 0.5, side: THREE.FrontSide }));   // yalnız aşağıdan görünür: dış çatıyla çakışmasın
       tv.rotation.x = PI / 2; tv.position.set((od.x0 + od.x1) / 2, H - 0.08, (od.z0 + od.z1) / 2); g.add(tv);

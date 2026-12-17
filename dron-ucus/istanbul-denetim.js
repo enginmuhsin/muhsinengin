@@ -36,13 +36,30 @@
   const TUR = {
     temelsiz: 'Yapının altı boş', evTemelsiz: 'Evin altı boş', havada: 'Havada asılı parça',
     yolSuda: 'Yol suya giriyor', yolDik: 'Yol çok dik', yolBina: 'Yolun üstünde bina', yolKopuk: 'Köprü yolu boşlukta bitiyor',
-    rotaKara: 'Tekne rotası karadan geçiyor', tekneKarada: 'Tekne karada', arabaSuda: 'Araba suda', suYapi: 'Denizdeki yapı sudan kopuk'
+    rotaKara: 'Tekne rotası karadan geçiyor', tekneKarada: 'Tekne karada', arabaSuda: 'Araba suda', suYapi: 'Denizdeki yapı sudan kopuk',
+    // 17 Ara 2026 geri bildirimi (öğretmen: "karaköyde arabalar havadan uçuyor", "gemiler birbirinin içinden geçiyor")
+    yolHavada: 'Yol havada asılı', arabaHavada: 'Araba havada gidiyor', tekneCakisma: 'Tekneler iç içe geçiyor'
   };
   DN.TUR = TUR;
 
   /* ---------------- yardımcılar ---------------- */
-  const zem = (x, z) => { const r = I.zemin(x, z); return r.su ? 0 : r.y; };
-  const suMu = (x, z) => I.zemin(x, z).su;
+  // haritanın dışında zemin ufuk arazisidir (otoyollar oraya uzanır)
+  const disYer = (x, z) => { const K = I.HARITA_KUTU; if (!K || !K.ufuk || !(x < K.x0 || x > K.x1 || z < K.z0 || z > K.z1)) return null; return window.IST_OSM && window.IST_OSM.ufukY ? window.IST_OSM.ufukY(I, x, z) : null; };
+  const zem = (x, z) => { const u = disYer(x, z); if (u != null) return u; const r = I.zemin(x, z); return r.su ? 0 : r.y; };
+  const suMu = (x, z) => disYer(x, z) == null && I.zemin(x, z).su;
+  const HAVA_PAY = 0.7;   // aracın altı yerden 7 m'den fazla boşsa havada sayılır
+  const yerUstu = (x, z) => { const r = I.zemin(x, z), kb = I.kopruYuzey ? I.kopruYuzey(x, z) : null; return Math.max(r.su ? 0.4 : r.y, kb == null ? -1e9 : kb); };
+  function tekneCakisma(x, z, R, B) {   // iki teknenin gövdesi iç içe mi (döndürülmüş dikdörtgenler; kısaltılmış: burun ve kıç payı)
+    const D = window.IST_DENIZ; if (!D || !D.TEKNE || !D.TIPLER) return;
+    const L = D.TEKNE.filter((t) => Math.abs(t.x - x) <= R && Math.abs(t.z - z) <= R);
+    const ic = (a, b, Ta, Tb) => { const hx = Math.cos(a.yaw), hz = -Math.sin(a.yaw), dx = b.x - a.x, dz = b.z - a.z;
+      const ileri = Math.abs(dx * hx + dz * hz), yan = Math.abs(-dx * hz + dz * hx); return ileri < (Ta.L + Tb.L) * 0.35 && yan < (Ta.B + Tb.B) * 0.4; };
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], Ta = D.TIPLER[a.tip], Tb = D.TIPLER[b.tip]; if (!Ta || !Tb || a.iskele && b.iskele) continue;
+      if (Math.hypot(a.x - b.x, a.z - b.z) > (Ta.L + Tb.L) * 0.5) continue;
+      if (ic(a, b, Ta, Tb) && ic(b, a, Tb, Ta)) B.push({ tur: 'tekneCakisma', x: (a.x + b.x) / 2, y: 0.5, z: (a.z + b.z) / 2, ad: a.tip + '+' + b.tip, olcu: 0 });
+    }
+  }
   let YERLER = [];
   function yakinYer(x, z) {
     let en = null, enD = 260;
@@ -225,6 +242,8 @@
       if (k) {
         const [a, b, c] = p[k - 1], yat = Math.hypot(x - a, z - c);
         if (yat > 0.4 && Math.abs(y - b) / yat > DIK) ekle({ tur: 'yolDik', x, y, z, ad: 'yol', olcu: Math.abs(y - b) / yat });
+        // iki nokta arası da sınanır: uzun bir parçada yol iki tepe arasından havada geçebilir (köprü değilse)
+        if (!s.kopru) { const n = Math.min(40, Math.ceil(yat)); for (let j = 1; j < n; j++) { const u = j / n, qx = a + (x - a) * u, qz = c + (z - c) * u, qy = b + (y - b) * u, ust = qy - yerUstu(qx, qz); if (ust > HAVA_PAY) { ekle({ tur: 'yolHavada', x: qx, y: qy, z: qz, ad: 'yol', olcu: ust }); break; } } }
       }
     }
     // köprü şeridi bir yere bağlanmadan bitiyorsa (devamı yok, ucu suyun ya da boşluğun üstünde)
@@ -269,6 +288,7 @@
       const q0 = a.s.p[0]; if (R < 1e8 && Math.abs(q0[0] - x) > R + (a.s.L || 0) + 5) continue;
       const q = seritNokta(a.s, a.d); if (!q || Math.abs(q[0] - x) > R || Math.abs(q[2] - z) > R) continue;
       if (q[1] < 0.5 && suMu(q[0], q[2]) && !(I.kopruYuzey && I.kopruYuzey(q[0], q[2]) != null)) B.push({ tur: 'arabaSuda', x: q[0], y: 0, z: q[2], ad: a.tip || 'araba', olcu: 0 });
+      else { const ust = q[1] - yerUstu(q[0], q[2]); if (ust > HAVA_PAY) B.push({ tur: 'arabaHavada', x: q[0], y: q[1], z: q[2], ad: a.tip || 'araba', olcu: ust }); }
     }
   }
   function canliTekne(x, z, R, B) {
@@ -360,7 +380,7 @@
     const T = window.IST_TRAFIK, D = window.IST_DENIZ;
     if (T) for (let i = 0; i < T.SERIT.length; i++) for (const o of seritDenetle(i)) ekle(o);
     if (D) for (let i = 0; i < D.TEKNE.length; i++) for (const o of rotaDenetle(i)) ekle(o);
-    const c = []; canliAraba(0, 0, 1e9, c); canliTekne(0, 0, 1e9, c); c.forEach(ekle);
+    const c = []; canliAraba(0, 0, 1e9, c); canliTekne(0, 0, 1e9, c); tekneCakisma(0, 0, 1e9, c); c.forEach(ekle);
     return B;
   };
   DN.rapor = raporYazi;
@@ -500,7 +520,7 @@
     else v.y = 0.12;
     // canlı denetim: saniyede bir, çevredeki arabalar ve tekneler
     v.canli -= dt;
-    if (v.canli <= 0) { v.canli = 1; const L = []; if (v.tip === 'deniz') canliTekne(v.x, v.z, 40, L); L.forEach((o) => { const e = bulguEkle(o, v); if (e) v.bulgu++; }); }
+    if (v.canli <= 0) { v.canli = 1; const L = []; if (v.tip === 'deniz') { canliTekne(v.x, v.z, 40, L); tekneCakisma(v.x, v.z, 60, L); } else if (v.tip === 'kara') canliAraba(v.x, v.z, 30, L); L.forEach((o) => { const e = bulguEkle(o, v); if (e) v.bulgu++; }); }
     return 0;
   }
   function adimKara(v, dt) {

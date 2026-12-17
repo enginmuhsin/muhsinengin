@@ -160,6 +160,23 @@
      aynı yerden başlayan ya da gövdesi oradan geçen (T kavşağı) şeritler. Araç kavşakta birini seçer.
      Aradaki birkaç metrelik dikiş açığını kısa bir bağlantı şeridi kapatır. Devamı olmayan çift yönlü yolda
      U dönüşü (çıkmaz sokak gerçekten öyle), tek yönlü çıkmazda araç uzaktaysa başka bir caddede yeniden doğar. */
+  /* Havada giden araba düzeltmesi (öğretmen, 17 Ara 2026: "karaköyde arabalar havadan uçuyor"): araç iki şerit noktası
+     arasında dümdüz gider. Noktalar seyrekse ve arada çukur varsa (iki tepe arası, kıyı rıhtımı) araba çukurun üstünden
+     havada geçer. Köprü olmayan şeritte uzun aralıklara ara noktalar eklenir, her biri yerin hemen üstüne oturtulur.
+     Benzetme: ipi iki çividen gerince ip çukurun üstünde havada kalır; araya çivi çakınca ip yere yatar. */
+  function yereYatir(p) {
+    const Y = (x, z) => { const r = I.zemin(x, z); return Math.max(r.su ? 0.4 : r.y, 0.4) + 0.1; };
+    const o = [p[0]];
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.ceil(L / 2.5);
+      for (let k = 1; k < n; k++) {
+        const u = k / n, x = a[0] + (b[0] - a[0]) * u, z = a[2] + (b[2] - a[2]) * u, dz = a[1] + (b[1] - a[1]) * u;
+        o.push([x, Math.min(dz, Math.max(Y(x, z), dz - 3)), z]);   // yalnız aşağı çekilir (tepede yola gömülmez); en çok 30 m
+      }
+      o.push(b);
+    }
+    return o;
+  }
   function serit(p) { const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2])); return { p, kum, L: kum[kum.length - 1], v: 5 }; }
   // bağlantı şeridi suyun üstünden geçmesin (Haliç bulgusu, 16 Ara 2026): kıyıda kopan iki yol ucunu dümdüz birleştiren
   // kısa şerit, aracı koyun içinden geçiriyordu. Köprü tablası üstündeki iki şerit arasındaki bağlantı serbest.
@@ -184,6 +201,7 @@
           const b = l[k], i = l[k + 1]; if (b === a || b === a.es) continue;
           if (i >= b.p.length - 2 && b.L > 3) continue;   // b'nin son noktası: oraya girersek hemen biter
           const q = b.p[i], d = Math.hypot(q[0] - E[0], q[2] - E[2]); if (d > 5) continue;
+          if (Math.abs(q[1] - E[1]) > Math.max(0.6, d * 0.25)) continue;   // üst üste iki yol (köprü altı): araç yukarı aşağı sıçramasın
           const dB = yon(b.p[i], b.p[Math.min(b.p.length - 1, i + 1)]); if (dA[0] * dB[0] + dA[1] * dB[1] < -0.3) continue;   // geri dönüş değil
           // kısır döngü düzeltmesi (14 Ara 2026): yanımızdaki paralel şeride geri atlamasın. Eskiden iki şeritli tek yönlü
           // yolun şeritleri birbirinin sonuna bağlanıyordu: araç şeridin sonunda yan şeride 4 m geri atlıyor, onun sonunda
@@ -199,7 +217,7 @@
       for (const c of aday.values()) {
         const hedef = c.s.p[c.i];
         if (c.dd < 0.5) a.devam.push({ s: c.s, d: c.s.kum[c.i], duz: c.duz });
-        else { const k = serit([E, hedef]); k.v = a.v; k.devam = [{ s: c.s, d: c.s.kum[c.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: c.duz }); baglanti++; }
+        else { const k = serit(a.kopru || c.s.kopru ? [E, hedef] : yereYatir([E, hedef])); k.v = a.v; k.devam = [{ s: c.s, d: c.s.kum[c.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: c.duz }); baglanti++; }
       }
     }
     // ikinci tur: hâlâ devamı olmayan uçlar biraz daha uzağa bakar (otoyol ucu 60 m, cadde 12 m): ileri yönde en yakın şerit
@@ -219,7 +237,7 @@
           if (!en || d < en.d) en = { b, i, d };
         }
       }
-      if (en) { const k = serit([E, en.b.p[en.i]]); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: 1 }); baglanti++; }
+      if (en) { const k = serit(a.kopru || en.b.kopru ? [E, en.b.p[en.i]] : yereYatir([E, en.b.p[en.i]])); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: 1 }); baglanti++; }
     }
     // Sapaklar (14 Ara 2026): eskiden araç yalnız şeridin sonunda başka şeride geçebiliyordu. Ana cadde kavşakta bitmeden
     // devam ediyorsa ondan yan sokağa hiç girilemiyordu; yan sokaktan caddeye çıkılıyor ama girilmiyordu, sokaklar boşalıyordu.
@@ -238,7 +256,7 @@
         }
       }
       for (const [a, c] of en) {
-        const k = serit([a.p[c.j], S]); k.v = a.v; k.devam = [{ s: b, d: 0, duz: 1 }]; k.baglanti = true;
+        const k = serit(a.kopru || b.kopru ? [a.p[c.j], S] : yereYatir([a.p[c.j], S])); k.v = a.v; k.devam = [{ s: b, d: 0, duz: 1 }]; k.baglanti = true;
         (a.sapak = a.sapak || []).push({ d: a.kum[c.j], s: k, duz: c.duz });
       }
     }
@@ -257,7 +275,7 @@
         }
       }
       if (!en) return null;
-      const k = serit([E, en.b.p[en.i]]); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; return k;
+      const k = serit(a.kopru || en.b.kopru ? [E, en.b.p[en.i]] : yereYatir([E, en.b.p[en.i]])); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; return k;
     };
     // devamı olmayanlar: çift yönlüde U dönüşü (eşine ya da karşı şeride), tek yönlüde sanal dönüş şeridi (yalnız yakında, gözün önünde)
     for (const a of SERIT) {
@@ -380,7 +398,7 @@
     if (window.IST_OTOYOL) I.YOLLAR = IST_OTOYOL.ayikla(I.YOLLAR || []);
     I.YOLLAR = tramvayAyikla(I.YOLLAR || []);
     for (const y of I.YOLLAR || []) {
-      const p = y.pts; if (p.length < 2) continue;
+      const p = y.kopru ? y.pts : yereYatir(y.pts); if (p.length < 2) continue;
       const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
       const L = kum[kum.length - 1]; if (L < 1.5) continue;
       const v = y.kopru ? 5 + rnd() * 3 : 4 + rnd() * 3;

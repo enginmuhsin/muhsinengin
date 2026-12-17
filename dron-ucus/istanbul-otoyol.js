@@ -20,11 +20,41 @@
     for (const k of KUTULAR) if (k.ad === 'kopru' && x > k.x0 - 0.6 && x < k.x1 + 0.6 && z > k.z0 - 0.6 && z < k.z1 + 0.6 && k.ust > h) h = k.ust;
     return h;
   }
+  // 17 Ara 2026 (öğretmen: "köprülerden geçen yollar iki yakada da uzanabildiği kadar uzansın hemen kesilmesin"):
+  // OSM güzergâhları köprülerden birkaç kilometre sonra bitiyordu; arazi devam ederken yol ortada kesiliyordu.
+  // Her uç son doğrultusunda uzatılır: denize, bir simge yapının alanına ya da ufkun sonuna (haritanın dışında gerçek kıyı
+  // çizgisiyle çizilen metropol) kadar. Gerçek güzergâh değil, yönü doğru bir devam. Şehir kurulmadan önce hesaplanır:
+  // uzatmanın geçtiği yere ev dikilmesin.
+  O.hazirla = function (I_) {
+    I = I_;
+    const K = I.HARITA_KUTU, disarda = (x, z) => !!K && (x < K.x0 || x > K.x1 || z < K.z0 || z > K.z1);
+    const ufukY = (x, z) => (K && K.ufuk && window.IST_OSM && IST_OSM.ufukY ? IST_OSM.ufukY(I, x, z) : null);
+    const kara = (x, z) => disarda(x, z) ? ufukY(x, z) != null : !I.zemin(x, z).su && !I.bosMu(x, z, 0.8);
+    const uc = (son, onceki) => {
+      let dx = son[0] - onceki[0], dz = son[1] - onceki[1]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+      const o = [];
+      for (let d = 6; d <= 1500; d += 6) { const x = son[0] + dx * d, z = son[1] + dz * d; if (!kara(x, z)) break; o.push([x, z, 0, 1]); }
+      return o.length >= 3 ? o : [];
+    };
+    I.EK_YOL = [];
+    O.UZUN = O.HAT.map((ham) => {
+      const n = ham.length, geri = (k) => ham[Math.max(0, Math.min(n - 1, k))];
+      const bas = uc(ham[0], geri(3)).reverse(), son = uc(ham[n - 1], geri(n - 4));
+      for (const e of [bas, son]) if (e.length) {
+        I.EK_YOL.push(e.map((q) => [q[0], q[1]]));
+        for (const q of e) if (!disarda(q[0], q[1])) I.bosBirak(q[0], q[1], 1.8);   // ev, ağaç dikilmesin
+      }
+      return bas.concat(ham, son);
+    });
+    O.uzatma = I.EK_YOL.reduce((t, e) => t + e.length * 6, 0);
+  };
   O.kur = function (I_, sahne, KUTULAR) {
     I = I_;
     const kopruKut = KUTULAR.filter((k) => k.ad === 'kopru');
     const kopruSerit = (I.YOLLAR || []).filter((y) => y.kopru && !y.otoyol && !y.halic && y.pts.length > 3);   // Haliç'in şehir köprüleri otoyola bağlanmaz
-    for (const ham of O.HAT) {
+    const K = I.HARITA_KUTU, disarda = (x, z) => !!K && (x < K.x0 || x > K.x1 || z < K.z0 || z > K.z1);
+    const ufukY = (x, z) => (K && K.ufuk && window.IST_OSM && IST_OSM.ufukY ? IST_OSM.ufukY(I, x, z) : null);
+    for (const ham of (O.UZUN || O.HAT)) {
       // 3 m'de bir örnek
       const P = [];
       for (let i = 0; i + 1 < ham.length; i++) {
@@ -32,7 +62,10 @@
         for (let k = 0; k < n; k++) P.push({ x: a[0] + (b[0] - a[0]) * k / n, z: a[1] + (b[1] - a[1]) * k / n, t: a[2] && b[2] });
       }
       const s = ham[ham.length - 1]; P.push({ x: s[0], z: s[1], t: s[2] });
-      for (const q of P) { const g = I.zemin(q.x, q.z); q.zem = g.y; q.su = g.su; }
+      for (const q of P) {
+        if (disarda(q.x, q.z)) { const y = ufukY(q.x, q.z); q.zem = y == null ? 0 : y; q.su = y == null; q.dis = true; continue; }
+        const g = I.zemin(q.x, q.z); q.zem = g.y; q.su = g.su;
+      }
       // deniz geçişleri: modellenen köprünün aynı yöndeki şeridine bağlan (OSM çizgisi tabladan birkaç metre kayabilir)
       for (let i = 1; i < P.length - 1; i++) {
         if (!P[i].su || P[i - 1].su) continue;
@@ -83,10 +116,14 @@
       for (let i = 0; i < r.length; i++) {
         const q = r[i], a = r[Math.max(0, i - 1)], b = r[Math.min(r.length - 1, i + 1)];
         let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
-        const yuksek = q.y - q.zem > 0.35, ciz = !q.t && (q.tabla < 0 || q.viyaduk) && (yuksek || !I.bolgede(q.x, q.z));
+        // 17 Ara 2026 (öğretmen: "köprülerden geçen yollar iki yakada da uzanabildiği kadar uzansın hemen kesilmesin"): ayrıntılı
+        // bölgede otoyol zemin dokusunda yoktu; köprü başından sonra asfalt bitiyor, araçlar çimenin üstünden gidiyordu.
+        // Artık asfalt bölge içinde de çizilir: köprü başından haritanın kenarına kadar kesintisiz. Kenarlar yerin altında kalmasın.
+        const yuksek = q.y - q.zem > 0.35, ciz = !q.t && (q.tabla < 0 || q.viyaduk);
         if (!ciz) { bas = -1; continue; }
         const nx = -tz, nz = tx, n0 = pos.length / 3;
-        pos.push(q.x - nx * GEN / 2, q.y - 0.03, q.z - nz * GEN / 2, q.x + nx * GEN / 2, q.y - 0.03, q.z + nz * GEN / 2);
+        const ky = (x, z) => yuksek || q.viyaduk ? q.y - 0.03 : Math.max(q.y - 0.03, I.zemin(x, z).y + 0.05);
+        pos.push(q.x - nx * GEN / 2, ky(q.x - nx * GEN / 2, q.z - nz * GEN / 2), q.z - nz * GEN / 2, q.x + nx * GEN / 2, ky(q.x + nx * GEN / 2, q.z + nz * GEN / 2), q.z + nz * GEN / 2);
         kenar.push(q.x - nx * (GEN / 2 + 0.12), q.y + 0.08, q.z - nz * (GEN / 2 + 0.12), q.x - nx * GEN / 2, q.y + 0.08, q.z - nz * GEN / 2,
           q.x + nx * GEN / 2, q.y + 0.08, q.z + nz * GEN / 2, q.x + nx * (GEN / 2 + 0.12), q.y + 0.08, q.z + nz * (GEN / 2 + 0.12));
         if (bas >= 0) { idx.push(n0 - 2, n0 - 1, n0, n0 - 1, n0 + 1, n0); const k0 = n0 * 2; kidx.push(k0 - 4, k0 - 3, k0, k0 - 3, k0 + 1, k0, k0 - 2, k0 - 1, k0 + 2, k0 - 1, k0 + 3, k0 + 2); }
@@ -101,7 +138,7 @@
     sahne.add(new THREE.Mesh(kg, new THREE.MeshLambertMaterial({ color: '#b9b5ac', side: THREE.DoubleSide })));
     // şerit çizgileri: kesik beyaz (tek geometri)
     { const cz = [];
-      for (const r of YOL) for (let i = 0; i + 1 < r.length; i += 2) { const a = r[i], b = r[i + 1]; if (a.t || b.t || (a.tabla > 0 && !a.viyaduk)) continue; const yuksek = a.y - a.zem > 0.35; if (!yuksek && I.bolgede(a.x, a.z)) continue; cz.push(a.x, a.y + 0.005, a.z, a.x + (b.x - a.x) * 0.5, a.y + 0.005 + (b.y - a.y) * 0.5, a.z + (b.z - a.z) * 0.5); }
+      for (const r of YOL) for (let i = 0; i + 1 < r.length; i += 2) { const a = r[i], b = r[i + 1]; if (a.t || b.t || (a.tabla > 0 && !a.viyaduk)) continue; const yuksek = a.y - a.zem > 0.35, ly = yuksek ? a.y + 0.005 : Math.max(a.y + 0.005, I.zemin(a.x, a.z).y + 0.075); cz.push(a.x, ly, a.z, a.x + (b.x - a.x) * 0.5, ly + (b.y - a.y) * 0.5, a.z + (b.z - a.z) * 0.5); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cz, 3)); sahne.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#e8e4da' }))); }
     // viyadük ayakları
     if (ayak.length) {

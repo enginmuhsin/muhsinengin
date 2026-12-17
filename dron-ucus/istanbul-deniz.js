@@ -459,7 +459,12 @@
       const yav = n.sonraki.durak ? Math.min(1, Math.max(0.18, n.kalan / 12)) : 1;
       const ilk = t.U.S[n.i] !== undefined ? t.s - t.U.S[n.i] : 9;
       const kalk = n.i > 0 && t.yol[n.i].durak ? Math.min(1, Math.max(0.25, ilk / 8)) : 1;   // iskeleden yavaş ayrıl
-      t.hiz = t.v * yav * kalk;
+      // iskele doluysa (başka vapur yanaşmış ya da yeni ayrılıyor) açıkta bekle: iki vapur aynı yere yanaşıp iç içe girmesin
+      let bos = 1;
+      { const Y = t.yol, j1 = (n.i + 1) % Y.length, j2 = (n.i + 2) % Y.length;
+        const D2 = Y[j1].durak ? { p: Y[j1], d: n.kalan } : Y[j2].durak ? { p: Y[j2], d: n.kalan + Math.hypot(Y[j2].x - Y[j1].x, Y[j2].z - Y[j1].z) } : null;
+        if (D2 && D2.d > 13 && D2.d < 30) for (const o of TEKNE) if (o !== t && Math.hypot(o.x - D2.p.x, o.z - D2.p.z) < 10) { bos = 0; break; } }
+      t.hiz = t.v * yav * kalk * bos * (t.yolver == null ? 1 : t.yolver);
       t.s += t.hiz * dt;
       const m = yoldaNokta(t.yol, t.U, t.s);
       if (n.sonraki.durak && m.i !== n.i) { t.bekle = 9 + Math.random() * 5; t.iskele = n.sonraki.iskele; } else if (!t.bekle) t.iskele = null;
@@ -470,15 +475,16 @@
       let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.6);
     } else if (t.orta) {
       if (!ORTA_L) for (let i = 1; i < ORTA.length; i++) ORTA_L += Math.hypot(ORTA[i][0] - ORTA[i - 1][0], ORTA[i][1] - ORTA[i - 1][1]);
-      t.s += t.yon * t.v * dt / ORTA_L;
+      const vy = t.v * (t.yolver == null ? 1 : t.yolver);
+      t.s += t.yon * vy * dt / ORTA_L;
       if (t.s > 1) t.s -= 1; if (t.s < 0) t.s += 1;   // uçlarda sisin içinde öbür uca döner
-      const o = ortaNokta(t.s), yan = Math.max(0, Math.min(o.w * 0.2, 45, o.w / 2 - TIPLER[t.tip].B - 8)) * t.yon;   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
+      const o = ortaNokta(t.s), yan = Math.max(TIPLER[t.tip].B + 2.5, Math.min(o.w * 0.2, 45, o.w / 2 - TIPLER[t.tip].B - 8)) * t.yon;   // karşılıklı şeritler dar yerde de üst üste binmesin   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
       t.x = o.x - o.dz * yan; t.z = o.z + o.dx * yan;
       const o2 = ortaNokta(Math.min(1, Math.max(0, t.s + t.yon * 14 / (ORTA_L || 1)))), hx = o2.x - o2.dz * yan - t.x, hz = o2.z + o2.dx * yan - t.z;
       const hedef = Math.hypot(hx, hz) > 0.5 ? Math.atan2(-hz, hx) : Math.atan2(-o.dz * t.yon, o.dx * t.yon); let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.2);
-      t.hiz = t.v;
+      t.hiz = vy;
     } else if (t.gezgin) {
-      t.a += t.v * dt / t.r;
+      t.a += (t.ters || 1) * t.v * (t.yolver == null ? 1 : t.yolver) * dt / t.r;
       const nx = t.mx + Math.cos(t.a) * t.r, nz = t.mz + Math.sin(t.a) * t.r * 0.6;
       if (I.suMu(nx, nz) && I.kiyiUzak(nx, nz) > 4) { t.yaw = Math.atan2(-(nz - t.z), nx - t.x); t.x = nx; t.z = nz; } else { t.a += PI; }
       t.hiz = t.v;
@@ -537,9 +543,43 @@
   /* ---------- her kare ---------- */
   let zaman = 0;
   const GEMI_KUTU = [];
+  /* Yol verme (kullanıcı, 17 Ara 2026: "boğazdan geçen gemiler birbirinin içinden geçiyor"). Her tekne burnunun önündeki
+     şeritte başka bir tekne görürse yavaşlar, iyice yaklaşınca durur; öndeki uzaklaşınca yeniden hızlanır. Aynı şeritteki
+     hızlı gemi yavaşın arkasında kalır, vapur önünden geçen tankeri bekler. İki tekne birbirini önünde görürse (karşı
+     karşıya) önceliği düşük olan bekler: tanker ve konteyner gemisi > vapur > sürat teknesi > balıkçı ve yelkenli. */
+  const ONCELIK = { tanker: 3, konteyner: 3, vapur: 2, surat: 1, balikci: 0, yelkenli: 0 };
+  function onunde(a, b, Ta, Tb) {   // b, a'nın burnunun önündeki şeritte mi? uzaklık (yoksa -1)
+    const hx = Math.cos(a.yaw), hz = -Math.sin(a.yaw), dx = b.x - a.x, dz = b.z - a.z;
+    const ileri = dx * hx + dz * hz, yan = Math.abs(dx * -hz + dz * hx);
+    const yarim = Ta.L * 0.5 + Tb.L * 0.5;
+    if (ileri <= Ta.L * 0.2 || yan > Ta.B * 0.6 + Math.max(Tb.B, Tb.L * 0.5) * 0.7 + 1.5) return -1;
+    return ileri - yarim;   // burundan karşı teknenin kıçına kalan aralık (eksi: bindirmiş)
+  }
+  function yolVer(dt) {
+    const n = TEKNE.length;
+    for (const t of TEKNE) { t.yolver = 1; if (t.dondu) t.dondu = Math.max(0, t.dondu - dt); }
+    for (let i = 0; i < n; i++) {
+      const a = TEKNE[i], Ta = TIPLER[a.tip]; if (a.bekle > 0) continue;
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const b = TEKNE[j], Tb = TIPLER[b.tip];
+        if (Math.abs(a.x - b.x) > Ta.L + Tb.L + 30 || Math.abs(a.z - b.z) > Ta.L + Tb.L + 30) continue;
+        const ara = onunde(a, b, Ta, Tb); if (ara === -1) continue;
+        const geri = onunde(b, a, Tb, Ta);
+        if (geri !== -1 && !(b.bekle > 0)) {   // karşı karşıya: önceliği düşük (eşitse sırası sonra gelen) bekler
+          const pa = ONCELIK[a.tip] || 0, pb = ONCELIK[b.tip] || 0;
+          if (pa > pb || (pa === pb && i < j)) continue;
+          if (a.gezgin && !a.dondu) { a.ters = -(a.ters || 1); a.dondu = 6; }   // küçük tekne burnunu çevirip uzaklaşır
+        }
+        const pay = 4 + Ta.L * 0.4;   // yavaşlamaya başlama payı
+        a.yolver = Math.min(a.yolver, Math.max(0, Math.min(1, (ara - 2) / pay)));
+      }
+    }
+  }
   D.adim = function (dt, p, KUTULAR) {
     zaman += dt;
     const once = new Map();
+    yolVer(dt);
     for (const t of TEKNE) { once.set(t, [t.x, t.z, t.yaw]); konumla(t, dt); }
     guncelleMatris(zaman);
     martiAdim(dt, zaman);
@@ -580,6 +620,6 @@
     for (let k = 1; k <= t.yol.length; k++) { const q = t.yol[(i + k) % t.yol.length]; if (q.durak && q.iskele) return ad(q.iskele); }
     return null;
   };
-  D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE; D.KUS = KUS;
+  D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE; D.KUS = KUS; D.TIPLER = TIPLER;   // denetim: tekne boyları (çakışma sınaması)
   window.IST_DENIZ = D;
 })();
