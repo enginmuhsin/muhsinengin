@@ -255,7 +255,7 @@
     if (!kopru && !isaret && I() && I().P) gorselKur();
     if (isaret) isaret.userData.isik.material.opacity = 0.1 + 0.06 * Math.sin(performance.now() / 420);
     if (BURADA() && kopru) gorevAdim(dt, p);
-    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul())) && !(window.YANGIN && YANGIN.mesgul()) && !(window.IFTAR && IFTAR.mesgul());
+    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul())) && !(window.YANGIN && YANGIN.mesgul()) && !(window.IFTAR && IFTAR.mesgul()) && !(window.MAHYACI && MAHYACI.mesgul());
     const kart = $('leoKart'); if (!kart) return;
     const kartlar = kart.hidden && $('leoSonuc').hidden && !(window.IST_DONEM && IST_DONEM.kartAcik());
     let sor = false;

@@ -218,7 +218,7 @@
     if (kandil) kandil.material.opacity = 0.8 + 0.2 * Math.sin(performance.now() / 160);
     if (hedefIsik) hedefIsik.visible = adim === 'galata';
     if (T.aktif) { T.sor = false; sorGoster(false); return; }
-    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.YANGIN && YANGIN.mesgul()) && !(window.IFTAR && IFTAR.mesgul());
+    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.YANGIN && YANGIN.mesgul()) && !(window.IFTAR && IFTAR.mesgul()) && !(window.MAHYACI && MAHYACI.mesgul());
     const kart = $('tkKart'); if (!kart) return;
     const kartlar = kart.hidden && $('tkSonuc').hidden && !(window.IST_DONEM && IST_DONEM.kartAcik());
     let sor = false;

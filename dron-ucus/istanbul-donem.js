@@ -73,6 +73,12 @@
       benzetme: 'Fotoğraf albümünde 450 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
       not: 'Rasathanenin tam yeri ve görünüşü bilinmez; maketteki yaklaşıktır. Kuyruklu yıldızın gökteki yeri de yaklaşıktır. Sokakların yerleşimi bugünkü haritadan alındı.',
     },
+    1617: {
+      bas: '1617: Ramazan, Sultanahmet Camii yeni bitti',
+      metin: 'I. Ahmed devri. Sultanahmet Camii\'nin altı minaresi yeni tamamlandı; Ramazan ayı başlıyor ve minarelerin arasına bir mahya asılacak. Yeni Cami henüz yok, Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir. Evler çoğunlukla ahşap, sokaklar toprak ve taş.',
+      benzetme: 'Fotoğraf albümünde 400 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: 'Fatih Camii\'nin bugünkü hâli 1771\'de yeniden yapıldı; 1617\'de Fatih\'in yaptırdığı ilk cami duruyordu. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
     1632: {
       bas: '1632: IV. Murad devrinin İstanbul\'u',
       metin: 'Sultanahmet Camii 15 yıllık, şehrin en yeni büyük camisi. Yeni Cami\'nin yapımı yarım kalmış; ancak 1665\'te bitecek. Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir. Dolmabahçe, Çırağan, Beylerbeyi sarayları ve Ortaköy Camii henüz yapılmadı. Evler çoğunlukla ahşap, sokaklar toprak ve taş.',
@@ -124,7 +130,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
-  N.donus = N.yil === 1870 ? 'tophane' : N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
+  N.donus = N.yil === 1617 ? 'sultanahmet' : N.yil === 1870 ? 'tophane' : N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -234,6 +240,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'tophane') {
       if (basla() && window.IFTAR && IFTAR.topaKoy) IFTAR.topaKoy(N.yil ? N.yil + ' İstanbul\'u: Tophane\'deki iftar topunun yanındasın.' : 'Bugüne döndün: iftar topunun atıldığı Tophane sahilindesin.');
       if (N.yil) { N.donus = 'tophane'; N.kartAc(); }
+    } else if (N.yil && amac === 'mahya') {
+      N.donus = 'sultanahmet';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.MAHYACI && MAHYACI.halkayaKoy) MAHYACI.halkayaKoy(N.yil + ' İstanbul\'u: Sultanahmet Camii\'nin önündesin.');
+      N.kartAc('Mahya kurmaya başla', () => { if (window.MAHYACI) MAHYACI.basla(); });
+    } else if (amac === 'sultanahmet') {
+      if (basla() && window.MAHYACI && MAHYACI.halkayaKoy) MAHYACI.halkayaKoy(N.yil ? N.yil + ' İstanbul\'u: Sultanahmet Camii\'nin önündesin.' : 'Bugüne döndün: ilk mahyanın kurulduğu anlatılan Sultanahmet Camii\'nin önündesin.');
+      if (N.yil) { N.donus = 'sultanahmet'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 
