@@ -37,9 +37,13 @@
       return o.length >= 3 ? o : [];
     };
     I.EK_YOL = [];
+    // uzantı ancak haritanın dışına çıkabiliyorsa çizilir: yol gerçekte şehrin dışına doğru devam eder. Suya ya da binaya
+    // dayanan (şehrin içinde biten) uç uzatılmaz; eskiden dümdüz uzayıp mahallelerin ortasından geçiyordu (17 Ara akşamı, Beyoğlu ve Üsküdar)
+    const kenar = (q) => !K || disarda(q[0], q[1]) || Math.min(q[0] - K.x0, K.x1 - q[0], q[1] - K.z0, K.z1 - q[1]) < 20;
+    const disari = (e) => (e.length && kenar(e[e.length - 1])) ? e : [];
     O.UZUN = O.HAT.map((ham) => {
       const n = ham.length, geri = (k) => ham[Math.max(0, Math.min(n - 1, k))];
-      const bas = uc(ham[0], geri(3)).reverse(), son = uc(ham[n - 1], geri(n - 4));
+      const bas = disari(uc(ham[0], geri(3))).reverse(), son = disari(uc(ham[n - 1], geri(n - 4)));
       for (const e of [bas, son]) if (e.length) {
         I.EK_YOL.push(e.map((q) => [q[0], q[1]]));
         for (const q of e) if (!disarda(q[0], q[1])) I.bosBirak(q[0], q[1], 1.8);   // ev, ağaç dikilmesin

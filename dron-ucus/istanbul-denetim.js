@@ -525,12 +525,13 @@
   }
   function adimKara(v, dt) {
     const T = window.IST_TRAFIK, si = v.W[v.s], S = T.SERIT[si];
-    if (v.gecis) {   // iki şerit arası: yükselip süzülerek geçer
-      const g = v.gecis; g.u = Math.min(1, g.u + dt * HIZ.kara / Math.max(1, g.L));
+    if (v.gecis) {   // iki şerit arası: yerde süzülür; yer boyunca gidemiyorsa (uzak, sudan, köprüden) görünmeden geçer
+      // 17 Ara akşamı: eskiden 40 metreye kadar havalanıp kavis çizerek geçiyordu; çocuklar "Karaköy'de arabalar uçuyor" dedi
+      const g = v.gecis; g.u = Math.min(1, g.u + dt * HIZ.kara / Math.max(1, g.gizli ? Math.min(g.L, 16) : g.L));
       const u = g.u; v.x = g.x0 + (g.x1 - g.x0) * u; v.z = g.z0 + (g.z1 - g.z0) * u;
-      v.y = g.y0 + (g.y1 - g.y0) * u + Math.sin(u * Math.PI) * Math.min(4, 0.8 + g.L * 0.08);
-      v.durum = 'geçiyor';
-      if (u >= 1) v.gecis = null;
+      v.y = g.gizli ? g.y0 + (g.y1 - g.y0) * u : zem(v.x, v.z) + 0.3;
+      v.gizli = g.gizli; v.durum = 'geçiyor';
+      if (u >= 1) { v.gecis = null; v.gizli = false; }
       return 0;
     }
     v.durum = 'yol tarıyor';
@@ -544,7 +545,13 @@
       const N = T.SERIT[v.W[v.s]].p[0];
       const L = Math.hypot(N[0] - v.x, N[2] - v.z);
       v.d = 0;
-      if (L > 1) v.gecis = { x0: v.x, z0: v.z, y0: v.y, x1: N[0], z1: N[2], y1: N[1] + 0.3, L, u: 0 };
+      if (L > 1) {
+        const g = { x0: v.x, z0: v.z, y0: v.y, x1: N[0], z1: N[2], y1: N[1] + 0.3, L, u: 0 };
+        // yerde gidilebilir mi: kısa, uçları yerde ve arada su yok
+        let yerde = L <= 15 && Math.abs(g.y0 - 0.3 - zem(g.x0, g.z0)) < 0.8 && Math.abs(g.y1 - 0.3 - zem(g.x1, g.z1)) < 0.8;
+        for (let k = 1; yerde && k < 4; k++) { const a = k / 4; if (suMu(g.x0 + (g.x1 - g.x0) * a, g.z0 + (g.z1 - g.z0) * a)) yerde = false; }
+        g.gizli = !yerde; v.gecis = g;
+      }
       return 4;
     }
     return 1;
@@ -671,7 +678,7 @@
   function aracCiz(v, p) {
     const m = v.m; if (!m) return;
     const uzak = Math.abs(v.x - p.x) > GORUS || Math.abs(v.z - p.z) > GORUS;
-    m.g.visible = GORUN && !uzak; if (!m.g.visible) return;
+    m.g.visible = GORUN && !uzak && !v.gizli; if (!m.g.visible) return;
     const t = v.t;
     m.g.position.set(v.x, v.y, v.z); m.g.rotation.y = v.yaw;
     if (v.tip === 'hava') {
