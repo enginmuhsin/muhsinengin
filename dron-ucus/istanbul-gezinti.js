@@ -90,6 +90,10 @@
     kisa: { ad: 'Kısa gezinti', alt: 'Tarihi Yarımada', duraklar: [...YARIMADA, 'yenicami', 'galata'] },
     orta: { ad: 'Orta gezinti', alt: 'Tarihi Yarımada, Haliç, Galata', duraklar: [...YARIMADA, 'laleli', 'sehzade', 'bozdogan', 'fatih', 'mihrimahedirnekapi', 'yavuzselim', 'halic', 'rustempasa', 'yenicami', 'galata', 'kilicalipasa', 'nusretiye', 'dolmabahce', 'kizkulesi'] },
     uzun: { ad: 'Uzun gezinti', alt: 'Yarımada, Haliç ve Boğaz', duraklar: [...YARIMADA, 'bozdogan', 'fatih', 'halic', 'yenicami', 'galata', 'dolmabahce', 'ciragan', 'ortakoy', 'kopru1', 'kuleli', 'rumelihisari', 'kopru2', 'anadoluhisari', 'kucuksu', 'beylerbeyi', 'camlica', 'camlicakule', 'cinili', 'atikvalide', 'yenivalide', 'mihrimah', 'semsipasa', 'kizkulesi', 'selimiye', 'haydarpasa'] },
+    // Kullanıcı (17 Ara 2026): "Gezintide Yavuz Sultan Selim köprüsüne kadar da gidilsin." Boğaz turu kıyı kıyı kuzeye
+    // çıkar, Karadeniz ağzında iki feneri dolaşıp Anadolu yakasından döner; büyük tur bunu Yarımada ve Çamlıca ile birleştirir.
+    bogaz: { ad: 'Boğaz turu', alt: 'Dolmabahçe\'den Yavuz Sultan Selim Köprüsü\'ne', duraklar: ['dolmabahce', 'ciragan', 'ortakoy', 'kopru1', 'rumelihisari', 'kopru2', 'kopru3', 'rumelifeneri', 'anadolufeneri', 'yoros', 'hidiv', 'anadoluhisari', 'kucuksu', 'kuleli', 'beylerbeyi', 'kizkulesi'] },
+    buyuk: { ad: 'Büyük İstanbul turu', alt: 'Yarımada, Haliç, bütün Boğaz ve Çamlıca', duraklar: [...YARIMADA, 'bozdogan', 'fatih', 'halic', 'yenicami', 'galata', 'dolmabahce', 'ciragan', 'ortakoy', 'kopru1', 'rumelihisari', 'kopru2', 'kopru3', 'rumelifeneri', 'anadolufeneri', 'yoros', 'hidiv', 'anadoluhisari', 'kucuksu', 'kuleli', 'beylerbeyi', 'camlica', 'camlicakule', 'cinili', 'atikvalide', 'yenivalide', 'mihrimah', 'semsipasa', 'kizkulesi', 'selimiye', 'haydarpasa'] },
   };
   G.ROTA = ROTA;
   let yol = null;   // { egri, L, duraklar: [{k, x, z, y, R, s0, s1}], s }
@@ -130,24 +134,35 @@
     noktalar.push(new THREE.Vector3(bas.x, zem(bas.x, bas.z) + 1.2, bas.z));
     const egri = new THREE.CatmullRomCurve3(noktalar, false, 'centripetal', 0.5);
     const L = egri.getLength();
-    // durakların eğri üstündeki konumu (yay uzunluğu): eğriyi örnekle
-    const N = Math.ceil(L / 2), orn = egri.getSpacedPoints(N);
-    for (const d of duraklar) {
-      let s0 = null, s1 = null;
-      orn.forEach((p, i) => { const r = Math.hypot(p.x - d.x, p.z - d.z); if (r < d.R * 1.35) { if (s0 == null) s0 = i / N * L; s1 = i / N * L; } });
-      d.s0 = s0 == null ? 0 : s0; d.s1 = s1 == null ? 0 : s1;
-    }
+    // durakların eğri üstündeki konumu (yay uzunluğu). Eskiden eğrinin durağa yakın geçtiği HER yer sayılıyordu: dönüşte
+    // 15 Temmuz Köprüsü'nün yanından ikinci kez geçince köprünün aralığı Beylerbeyi'ne kadar uzuyor, bilgi kartı orada
+    // takılıyor, FSM'nin kartı geç geliyordu (kullanıcı, 17 Ara 2026). Şimdi her durak yalnız kendi yörünge yayını kapsar.
+    const BOL = 24, uz = egri.getLengths((noktalar.length - 1) * BOL);
+    const sAt = (i) => uz[Math.min(uz.length - 1, Math.round(i * BOL))];
+    for (const d of duraklar) { d.s0 = sAt(d.i0); d.s1 = sAt(d.i0 + 4); }
+    duraklar.forEach((d, i) => { d.onceS1 = i ? duraklar[i - 1].s1 : 0; });
     yol = { egri, L, duraklar, s: 0, rota: rotaAd, bas };
     yol.sure = tahminSure(yol);
     return yol;
   }
-  const HIZ_DURAK = 4.2, HIZ_YOL = 11, HIZ_DENIZ = 15;
-  function hizAt(s) {
-    for (const d of yol.duraklar) if (s > d.s0 - 8 && s < d.s1 + 4) return HIZ_DURAK;
+  // Hız: duraklarda yavaş, aradaki yolda hızlı. Kullanıcı (17 Ara 2026): "harita büyük, bir yerden bir yere gitmek zaman
+  // alıyor; gerekirse dron hızlandırılabilsin." Uzun ara yolda dron kendiliğinden hızlanır (yolun ortasında en hızlı,
+  // durağa yaklaşırken yavaşlar); ayrıca alttaki çubukta 1×, 2×, 4× hız düğmesi var.
+  const HIZ_DURAK = 4.2, HIZ_YOL = 11, HIZ_DENIZ = 15, HIZ_UZUN = 40;
+  let carpan = 1;
+  function hizAt(s, kat) {
+    const c = kat == null ? carpan : kat;
+    for (const d of yol.duraklar) if (s > d.s0 - 8 && s < d.s1 + 4) return HIZ_DURAK * Math.min(c, 2);
     const p = yol.egri.getPointAt(Math.min(1, s / yol.L));
-    return I().suMu(p.x, p.z) && p.y > 35 ? HIZ_DENIZ : HIZ_YOL;
+    let v = I().suMu(p.x, p.z) && p.y > 35 ? HIZ_DENIZ : HIZ_YOL;
+    // en yakın iki durağa (ya da başlangıca/bitişe) uzaklık: ara yol uzunsa ortasında hızlan
+    let geri = s, ileri = yol.L - s;
+    for (const d of yol.duraklar) { if (d.s1 + 4 <= s) geri = Math.min(geri, s - d.s1 - 4); else if (d.s0 - 8 >= s) ileri = Math.min(ileri, d.s0 - 8 - s); }
+    const pay = Math.min(geri, ileri);
+    if (pay > 30) v = Math.min(HIZ_UZUN, v + (pay - 30) * 0.12);
+    return v * c;
   }
-  function tahminSure(y) { let t = 0; for (let s = 0; s < y.L; s += 5) t += 5 / hizAt(s); return t; }
+  function tahminSure(y) { let t = 0; for (let s = 0; s < y.L; s += 5) t += 5 / hizAt(s, 1); return t; }
 
   /* ---------------- REHBER DRON: "Hezarfen" ---------------- */
   // İMZA DAMGASI: sitenin yörüngeli küp simgesi, yuvarlak gövdenin sırtına mühür gibi basılır.
@@ -218,7 +233,7 @@
     yolKur(rotaAd);
     if (!rehber) { rehber = rehberYap(); sahne.add(rehber); }
     rehber.visible = true;
-    G.aktif = true; duraklat = false; ilkKare = true; bitisT = 0;
+    G.aktif = true; duraklat = false; ilkKare = true; bitisT = 0; carpan = 1; if ($('gezHiz')) $('gezHiz').textContent = '1×';
     uc.hiz.set(0, 0, 0); uc.yerde = false;
     $('gezSec').hidden = true; $('gezCubuk').hidden = false; $('gezBilgi').hidden = true;
     $('gezRota').textContent = ROTA[rotaAd].ad;
@@ -260,11 +275,15 @@
       rehber.userData.isik.visible = (performance.now() / 600 | 0) % 2 === 0;
     }
     // yakındaki durak
-    yakinDurak = null;
-    for (const d of yol.duraklar) if (yol.s > d.s0 - 25 && yol.s < d.s1 + 15) { yakinDurak = d; break; }
+    yakinDurak = null; let enU = 1e9;
+    for (const d of yol.duraklar) {   // kart, durağa varmadan biraz önce gelir; aralıklar çakışırsa yaklaşılan durak kazanır
+      const on = Math.max(30, (d.s0 - (d.onceS1 || 0)) * 0.45);
+      if (yol.s > d.s0 - on && yol.s < d.s1 + 12) { const u = Math.abs(yol.s - (d.s0 + d.s1) / 2); if (u < enU) { enU = u; yakinDurak = d; } }
+    }
     bilgiYaz(_p);
     $('gezIlerleme').style.width = (u * 100).toFixed(1) + '%';
   };
+  G._dene = (ad) => { yolKur(ad); return yol; };   // başsız deneme için
   G.rehberPoz = () => (G.aktif && rehber ? rehber.position : null);
   G.kamera = function (dt) {
     if (typeof dron !== 'undefined' && dron) dron.visible = false;
@@ -373,8 +392,9 @@ body.gezinti #gazG,body.gezinti #kolSol,body.gezinti #kolSag,body.gezinti #kolTa
     $('gsMuzik').addEventListener('change', (e) => secimDegis(e.target.value));
     $('mzSec').value = secili; $('gsMuzik').value = kademe === 2 ? 'yok' : secili;
     const cubuk = document.createElement('div'); cubuk.id = 'gezCubuk'; cubuk.hidden = true;
-    cubuk.innerHTML = `<span id="gezRota"></span><span class="gc-cizgi"><span id="gezIlerleme"></span></span><button type="button" id="gezDur">Duraklat</button><button type="button" id="gezBitir">Bitir</button>`;
+    cubuk.innerHTML = `<span id="gezRota"></span><span class="gc-cizgi"><span id="gezIlerleme"></span></span><button type="button" id="gezHiz" aria-label="Gezinti hızı">1×</button><button type="button" id="gezDur">Duraklat</button><button type="button" id="gezBitir">Bitir</button>`;
     hud.append(cubuk);
+    $('gezHiz').addEventListener('click', () => { carpan = carpan === 1 ? 2 : carpan === 2 ? 4 : 1; $('gezHiz').textContent = carpan + '×'; $('gezHiz').setAttribute('aria-label', 'Gezinti hızı ' + carpan + ' kat'); });
     $('gezDur').addEventListener('click', () => { duraklat = !duraklat; $('gezDur').textContent = duraklat ? 'Devam' : 'Duraklat'; });
     $('gezBitir').addEventListener('click', () => G.bitir());
     const bilgi = document.createElement('div'); bilgi.id = 'gezBilgi'; bilgi.hidden = true; bilgi.setAttribute('aria-live', 'polite');

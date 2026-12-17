@@ -25,7 +25,7 @@
     dolmabahce:   { lat: 41.0390, lon: 29.0000, olcek: 0.12, r: 40, kiyi: 7, bolge: 0.12, buyut: 1.5 },
     ciragan:      { lat: 41.0437, lon: 29.0162, olcek: 0.15, r: 22, kiyi: 7, bolge: 0.15, buyut: 1.2 },
     ortakoy:      { lat: 41.0472, lon: 29.0268, olcek: 0.25, r: 10, kiyi: 5.6, bolge: 0.2 },   // içi gezilir; −z denize (kıble yönüne yakın)
-    beylerbeyi:   { lat: 41.0426, lon: 29.0393, olcek: 0.22, r: 14, kiyi: 7, bolge: 0.22 },
+    beylerbeyi:   { lat: 41.0426, lon: 29.0393, olcek: 0.22, r: 21, kiyi: 7, bolge: 0.22 },   // 17 Ara: bahçe setleri ve köşklerle büyüdü
     kuleli:       { lat: 41.0569, lon: 29.0523, olcek: 0.2, r: 15, kiyi: 6 },
     rumelihisari: { lat: 41.0848, lon: 29.0560, olcek: 0.2, r: 24, kiyi: 4.5 },
     anadoluhisari:{ lat: 41.0823, lon: 29.0668, olcek: 0.25, r: 9, kiyi: 5.5 },
@@ -66,7 +66,10 @@
   // köprüler: kule konumları (enlem, boylam) ve ölçüler (gerçek m)
   const KOPRU = {
     kopru1: { a: [41.0481, 29.0322], b: [41.0423, 29.0427], kule: 165, tabla: 64, gen: 33, yan: 240, tip: 'asma' },
-    kopru2: { a: [41.0896, 29.0573], b: [41.0937, 29.0677], kule: 110, tabla: 64, gen: 39, yan: 210, tip: 'asma' },
+    // FSM (kullanıcı, 17 Ara 2026: "çok minyatür gibi duruyor"): gerçek oranla 15 Temmuz'un üçte ikisi kalıyor, iki yanındaki
+    // 1,5 kat abartılı tepelerin ve 2 kat binaların arasında oyuncak gibi görünüyordu. Kule ve tabla kendi katsayısıyla
+    // büyütüldü (kule 36 birim: 15 Temmuz'dan yine kısa, gerçekteki sıra korunur); tabla 39 m genişliğiyle en geniş köprü.
+    kopru2: { a: [41.0896, 29.0573], b: [41.0937, 29.0677], kule: 110, tabla: 64, gen: 39, yan: 210, tip: 'asma', dikey: 3.3, tablaDikey: 2.4, genK: 2.5, kalin: 1.35 },
     kopru3: { a: [41.2005, 29.1080], b: [41.2048, 29.1245], kule: 322, tabla: 70, gen: 59, yan: 378, tip: 'karma' },
   };
 
@@ -113,7 +116,7 @@
     }
     for (const [id, k] of Object.entries(KOPRU)) {
       const A = I.P(...k.a), B = I.P(...k.b);
-      I.YER[id] = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: k.kule / I.OLCEK * KOPRU_DIKEY };
+      I.YER[id] = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: k.kule / I.OLCEK * (k.dikey || KOPRU_DIKEY) };
       // köprü ayakları ve ankrajlar: bina dikilmesin
       const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, yan = k.yan / I.OLCEK + 120;
       for (let t = -yan; t <= L + yan; t += 8) I.bosBirak(A[0] + ux * t, A[1] + uz * t, 9);
@@ -237,6 +240,10 @@
     const tasHarita = tuval(512, 512, (x, w, h) => tasCiz(x, w, h, { akinti: true }));
     M.tas = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, map: tasHarita });
     M.tasKoyu = new THREE.MeshStandardMaterial({ color: '#d2c6ae', roughness: 0.9, map: tasHarita });
+    // Yere serili döşeme (avlu mermeri) toprağın yalnız birkaç santim üstünde: uzaktan bakınca toprakla yer değiştirip yanıp
+    // sönüyordu (kullanıcı, 17 Ara 2026). Derinlikte öne çekilen ayrı malzeme.
+    M.cimenD = M.cimen.clone(); Object.assign(M.cimenD, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });   // yere serili çimen parter
+    M.doseme = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, map: tasHarita, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
     M.kursun = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0.2, map: kursunDoku() });
     M.kasnak = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, map: kasnakDoku() });
     M.ayasofya = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.92, map: sivaDoku('#d39a78', false) });
@@ -267,11 +274,19 @@
     const geo = new THREE.SphereGeometry(r, seg, Math.max(6, seg / 2 | 0), 0, PI * 2, 0, PI / 2); if (m.map) uvOlcek(geo, dilim(r), Math.max(1, Math.round(r * PI / 2 / 2 / 4)));
     const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.scale.y = yassi; g.add(k);
     if (r > 3) { const e = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.015, r * 1.03, Math.max(0.3, r * 0.04), seg, 1, true), M.kursun); e.position.set(x, y + Math.max(0.15, r * 0.02), z); g.add(e); }   // etek çemberi
+    // Kubbe eteği ile kasnağın üst kenarı arasında ince bir halka açık kalıyordu (kasnak kubbeden biraz geniş, üstü açık):
+    // yukarıdan bakınca bu aralıktan içerisi görünüyor, kubbenin çevresinde "kesik" gibi duruyordu (kullanıcı, 17 Ara 2026).
+    if (r > 3) { const h = new THREE.Mesh(new THREE.RingGeometry(r * 0.97, r * 1.09, seg), M.kursun); h.rotation.x = -PI / 2; h.position.set(x, y + 0.04, z); g.add(h); }
     alem(g, x, y + r * yassi, z, r * 0.05 + 0.6); return k;
   }
   function yarimKubbe(g, r, x, y, z, yon, m, yassi = 1) {   // yon: dışa doğru açı (0 → +z)
     const geo = new THREE.SphereGeometry(r, 24, 8, 0, PI, 0, PI / 2); if (m.map) uvOlcek(geo, dilim(r, 0.5), Math.max(1, Math.round(r * PI / 2 / 2 / 4)));
-    const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.rotation.y = yon; k.scale.y = yassi; g.add(k); return k;
+    const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.rotation.y = yon; k.scale.y = yassi; g.add(k);
+    // Yarım kubbenin merkeze bakan düz yüzü açıktı: ana kasnak bu yüzün yalnız ortasını örtüyor, yanlardan bakınca yarım
+    // kubbenin içinden karşısı ve caminin içi görünüyordu (Çamlıca, Fatih). Açık yüz kemer alınlığı gibi taşla kapanır.
+    const ag = new THREE.CircleGeometry(r, 24, 0, PI); ag.rotateY(PI);
+    const al = new THREE.Mesh(ag, M.tas); al.position.z = 0.02; k.add(al);
+    return k;
   }
   function alem(g, x, y, z, s) { silindir(g, s * 0.25, s * 0.25, s * 1.2, x, y, z, M.altin, 6); const a = new THREE.Mesh(new THREE.SphereGeometry(s * 0.45, 8, 6), M.altin); a.position.set(x, y + s * 1.4, z); g.add(a); }
   // kasnak: kubbenin oturduğu silindir; pencereli dokuda pencere sayısı verilebilir (Ayasofya 40, Sultanahmet 28)
@@ -443,7 +458,7 @@
     }
     // avlu: batıya (Atmeydanı'na) bakan ana kapı ve iki yan kapı açık; arka revak (son cemaat yeri) yüksek
     avlu(g, 64, 64, 0, 64, 11, 2.8, SULTANAHMET_AVLU);
-    kutu(g, 62, 0.12, 62, 0, 0.02, 64, M.tas);   // avlunun mermer döşemesi
+    kutu(g, 62, 0.12, 62, 0, 0.02, 64, M.doseme);   // avlunun mermer döşemesi
     // avlu taçkapısı: iki ayak, kemerli üst kısım ve kubbe; ortası geçit
     for (const sx of [-1, 1]) kutu(g, 2.4, 16, 3.4, sx * 5.2, 0, 96.5, M.camiDuvar);
     kutu(g, 12.8, 6, 3.4, 0, 10, 96.5, M.camiDuvar); kubbe(g, 3, 0, 16, 96.5, M.kursun, 0.8, 12);
@@ -489,7 +504,7 @@
       payanda(g, 3, 23, 4, sx * 30.5, -14, M.tas); payanda(g, 3, 23, 4, sx * 30.5, 14, M.tas);
       kutu(g, 3, 8, 46, sx * 31, 0, 0, M.camiDuvar);   // yan revaklar
     }
-    const AV = avlu(g, ...Y.AVLU.suleymaniye); kutu(g, 56, 0.12, 46, 0, 0.02, 52, M.tas);   // içi gezilen avlu: kapılar açık, mermer döşeme
+    const AV = avlu(g, ...Y.AVLU.suleymaniye); kutu(g, 56, 0.12, 46, 0, 0.02, 52, M.doseme);   // içi gezilen avlu: kapılar açık, mermer döşeme
     const [sdx, sdz, sdr, sdh] = AV.sadirvan;
     minare(g, -30, 30, 76, 2.3, 3); minare(g, 30, 30, 76, 2.3, 3); minare(g, -30, 76, 56, 2.1, 2); minare(g, 30, 76, 56, 2.1, 2);
     // külliye: iki yanda medreseler (kubbeli hücre sıraları, her hücrede külahlı baca)
@@ -513,7 +528,7 @@
     for (const [x, z, a] of [[0, -8.6, PI], [0, 8.6, 0], [-8.6, 0, -PI / 2], [8.6, 0, PI / 2]]) yarimKubbe(g, 8.6, x, 21, z, a, M.kursun);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { kubbe(g, 4.2, sx * 15.5, 20, sz * 15.5, M.kursun, 0.85, 12); silindir(g, 1.8, 1.8, 6, sx * 9.5, 21, sz * 9.5, M.tas, 8); kubbe(g, 1.9, sx * 9.5, 27, sz * 9.5, M.kursun, 1, 8); }
     avlu(g, ...Y.AVLU.yenicami);
-    kutu(g, 39, 0.12, 36, 0, 0.02, 40, M.tas);   // avlunun mermer döşemesi
+    kutu(g, 39, 0.12, 36, 0, 0.02, 40, M.doseme);   // avlunun mermer döşemesi
     minare(g, -21.5, 21.5, 64, 2.0, 3); minare(g, 21.5, 21.5, 64, 2.0, 3);
     kutu(g, 14, 15, 22, 30, 0, -6, M.tas); kubbe(g, 3, 30, 15, -10, M.kursun, 0.9, 10);   // hünkâr kasrı
     // çarpışma: harim, kubbe çekirdeği, şadırvan, hünkâr kasrı (avlu duvarları ve revaklar iç mekânla birlikte istanbul-ic.js'te kurulur)
@@ -599,12 +614,32 @@
         kasirPencere(kx, y, kz1, 0, !ucgen);                                                                // ön cephe
         if (y > 5) for (const z of [kz0 + 7, kz1 - 2.5]) kasirPencere(kx - sx * 3, y, z, -sx * PI / 2, ucgen);   // avluya bakan iç cephe (avlu duvarının üstü)
       }
-      // minare: kaidesi kanadın içinde, ince gövde, tek şerefe; şerefe altında altın yaldızlı akantlı konsol halkası
-      const mx = sx * 11.2, mz = kz1 - 1.3, MH = 38, mr = 0.8;
-      minare(g, mx, mz, MH, mr, 1, 0, M.beyaz);
-      const sy = MH * 0.70;
-      silindir(g, mr * 1.55, mr * 1.02, MH * 0.03, mx, sy - MH * 0.03, mz, M.altin, 16);
-      for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2; silindir(g, 0.1, 0.18, MH * 0.03, mx + Math.cos(a) * mr * 1.2, sy - MH * 0.03, mz + Math.sin(a) * mr * 1.2, M.beyaz, 6); }   // ters volütler
+      // Minare (kullanıcı: "orta köy camisinin minarelerini orjinali gibi yap"). Asıl minareler klasik kalem minare
+      // değil: kaidesi hünkâr kasrı kanadının içinden yükselen köşeli kürsü, üstünde sekizgen geçiş, ince düz gövde
+      // (1909 onarımında yivleri kalkmış), tek şerefe; şerefe altında içe kıvrık volütlü konsollar ve aralarında altın
+      // yaldızlı akantus yaprakları; ajurlu korkuluk; şerefeden sonra uzunca bir petek, ince sivri kurşun külah.
+      const mx = sx * 11.2, mz = kz1 - 1.3, MH = 38, mr = 0.75;
+      const kur = KH + 3.2;                                                     // köşeli kürsü kanat çatısının üstüne çıkar
+      kutu(g, mr * 2.9, kur, mr * 2.9, mx, 0, mz, M.beyaz);
+      kutu(g, mr * 3.3, 0.45, mr * 3.3, mx, kur - 0.45, mz, M.beyaz);          // kürsü silmesi
+      for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const v = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), M.beyaz); v.position.set(mx + ox * mr * 1.35, kur + 0.25, mz + oz * mr * 1.35); g.add(v); }   // köşe topuzları
+      silindir(g, mr * 1.05, mr * 1.4, 1.6, mx, kur, mz, M.beyaz, 8);            // sekizgen pabuç
+      const g0 = kur + 1.6, sy = MH * 0.64;
+      silindir(g, mr * 0.95, mr * 1.02, sy - g0, mx, g0, mz, M.beyaz, 16);       // ince düz gövde
+      for (const y of [g0 + 0.4, g0 + (sy - g0) * 0.45]) silindir(g, mr * 1.1, mr * 1.1, 0.35, mx, y, mz, M.beyaz, 16);   // bilezikler
+      // şerefe altı: altın akantus halkası ve içe kıvrık volütlü konsollar
+      silindir(g, mr * 1.5, mr * 1.0, 1.4, mx, sy - 1.4, mz, M.altin, 16);
+      for (let k = 0; k < 12; k++) { const a = k / 12 * PI * 2; const v = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.08, 5, 8, PI * 1.5), M.beyaz); v.position.set(mx + Math.cos(a) * mr * 1.45, sy - 0.75, mz + Math.sin(a) * mr * 1.45); v.rotation.y = -a; g.add(v); silindir(g, 0.09, 0.16, 1.4, mx + Math.cos(a) * mr * 1.3, sy - 1.4, mz + Math.sin(a) * mr * 1.3, M.beyaz, 6); }
+      silindir(g, mr * 1.85, mr * 1.85, 0.32, mx, sy, mz, M.beyaz, 20);          // şerefe döşemesi
+      // ajurlu korkuluk: ince dikmeler ve küpeşte
+      for (let k = 0; k < 20; k++) { const a = k / 20 * PI * 2; kutu(g, 0.12, 0.95, 0.12, mx + Math.cos(a) * mr * 1.78, sy + 0.32, mz + Math.sin(a) * mr * 1.78, M.beyaz); }
+      const kp = new THREE.Mesh(new THREE.TorusGeometry(mr * 1.78, 0.09, 4, 24), M.beyaz); kp.rotation.x = PI / 2; kp.position.set(mx, sy + 1.3, mz); g.add(kp);
+      const im = new THREE.Object3D(); im.position.set(mx, sy + 1.0, mz); im.userData.serefe = mr * 1.9; g.add(im);   // gece ışığı
+      const p0 = sy + 0.32, p1 = MH * 0.82;
+      silindir(g, mr * 0.78, mr * 0.82, p1 - p0, mx, p0, mz, M.beyaz, 16);       // uzun petek
+      silindir(g, mr * 0.98, mr * 0.84, 0.5, mx, p1 - 0.5, mz, M.beyaz, 16);    // petek silmesi
+      const kul = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.92, MH * 0.17, 16), M.kursun); kul.position.set(mx, p1 + MH * 0.085, mz); g.add(kul);
+      alem(g, mx, p1 + MH * 0.17, mz, mr * 0.45);
     }
     return r;
   }
@@ -674,16 +709,78 @@
     kutu(g, 330, 2.2, 16, 0, 0, -32, M.tas);
     return { g, kati: [[190, 22, 42, 0, 0], [60, 18, 34, -125, 6], [50, 18, 30, 120, 6]] };
   }
+  // Boğaz sarayları için ortak parçalar (17 Ara 2026). Kullanıcı: "boğazdaki sarayları hâlâ bitirmemişsin, Beylerbeyi ve
+  // Küçüksu Kasrı vb." Önceden tek kutu ve iki köşkten ibarettiler; şimdi cephe düzeni, merdivenler, rıhtım, bahçe ve köşkler var.
+  function alinlik(g, w, h, x, y, z, ry, m, d = 0.8) {   // üçgen alınlık (cephe tepesindeki çatı üçgeni)
+    const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.lineTo(-w / 2, 0);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); geo.translate(0, 0, -d / 2);
+    const k = new THREE.Mesh(geo, m || M.beyaz); k.position.set(x, y, z); k.rotation.y = ry || 0; g.add(k); return k;
+  }
+  function korkulukDiz(g, x0, z0, x1, z1, y, h = 1.1, ara = 0.7) {   // babalı taş korkuluk: alt ve üst kuşak, aralarda balüster
+    const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    kutu(g, L, 0.18, 0.45, mx, y, mz, M.beyaz, a); kutu(g, L, 0.16, 0.5, mx, y + h - 0.16, mz, M.beyaz, a);
+    const n = Math.max(2, Math.round(L / ara));
+    for (let i = 0; i <= n; i++) { const t = i / n, bx = x0 + (x1 - x0) * t, bz = z0 + (z1 - z0) * t; if (i % 8 === 0) kutu(g, 0.45, h, 0.45, bx, y, bz, M.beyaz, a); else silindir(g, 0.09, 0.13, h - 0.3, bx, y + 0.16, bz, M.beyaz, 6); }
+  }
+  function fenerDirek(g, x, z, y0 = 0, h = 4.2) {   // dökme demir rıhtım feneri
+    silindir(g, 0.28, 0.36, 0.5, x, y0, z, M.koyu, 8); silindir(g, 0.08, 0.12, h, x, y0 + 0.5, z, M.koyu, 6);
+    silindir(g, 0.3, 0.18, 0.55, x, y0 + h + 0.4, z, M.cam, 6); const k = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.35, 6), M.koyu); k.position.set(x, y0 + h + 1.12, z); g.add(k);
+  }
+  function selviDik(g, x, z, h = 9) { silindir(g, 0.15, 0.2, 1, x, 0, z, M.kutuk, 5); const c = new THREE.Mesh(new THREE.ConeGeometry(1.1, h, 7), M.selvi); c.position.set(x, 1 + h / 2 - 0.3, z); g.add(c); }
+  function cepheDizi(g, x0, x1, z, y0, H, katlar, ry) {   // düz cephe boyunca pilastr, kat silmeleri ve pencere alınlıkları
+    const yon = z < 0 ? -1 : 1, n = Math.round((x1 - x0) / 5.2);
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; kutu(g, 0.9, H, 0.5, x, y0, z + yon * 0.25, M.beyaz); }
+    for (const f of katlar) kutu(g, x1 - x0 + 0.8, 0.45, 0.7, (x0 + x1) / 2, y0 + H * f, z + yon * 0.3, M.beyaz);
+    for (let i = 0; i < n; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / n; for (const f of katlar) { if (f > 0.95) continue; const yy = y0 + H * f + H * 0.36; if (i % 2) alinlik(g, 2.4, 0.7, x, yy, z + yon * 0.45, 0, M.beyaz, 0.3); else kutu(g, 2.4, 0.22, 0.4, x, yy, z + yon * 0.45, M.beyaz); } }
+  }
   function beylerbeyi() {
+    // Beylerbeyi Sarayı (Sarkis ve Agop Balyan, 1861–1865). Yerel eksen: −z deniz. Rıhtım boyunca uzanan iki katlı ana yapı
+    // yüksek bir bodrumun üstünde durur; denize bakan cephenin ortasında alınlıklı çıkıntı ve iki kollu merdiven vardır.
+    // Rıhtımın iki ucunda çadır çatılı Deniz Köşkleri (Harem ve Selamlık); arkada setler halinde bahçe, büyük havuz,
+    // Mermer (Ahır) Köşk ve Sarı Köşk. Gerçek ölçüler yaklaşık: ana yapı 65 × 40 m, rıhtım 160 m.
     const g = new THREE.Group();
-    sarayBlok(g, 65, 40, 18, 0, 6, M.sarayCephe);
-    kutu(g, 120, 2.2, 14, 0, 0, -22, M.tas);
-    for (const sx of [-1, 1]) {   // deniz köşkleri
-      kutu(g, 9, 7, 9, sx * 50, 2.2, -22, M.beyaz);
-      const c = new THREE.Mesh(new THREE.ConeGeometry(7.4, 4, 4), M.kursun); c.rotation.y = PI / 4; c.position.set(sx * 50, 2.2 + 7 + 2, -22); g.add(c);
+    const BOD = 3.2, KAT = 15.5, UST = BOD + KAT;
+    kutu(g, 66, BOD, 40, 0, 0, 6, M.tas);                                   // rustik bodrum
+    kutu(g, 64, KAT, 38, 0, BOD, 6, M.sarayCephe);                          // iki kat
+    kutu(g, 66.6, 1.1, 40.6, 0, UST, 6, M.beyaz);                           // saçak silmesi
+    korkulukDiz(g, -33, -14.3, 33, -14.3, UST + 1.1, 1.0, 0.8); korkulukDiz(g, -33, 26.3, 33, 26.3, UST + 1.1, 1.0, 0.8);   // çatı korkuluğu
+    const c = new THREE.Mesh(kirmaCati(), M.kursun); c.scale.set(60, 4.2, 34); c.position.set(0, UST + 1.1 + 2.1, 6); g.add(c);
+    cepheDizi(g, -32, 32, -13, BOD, KAT, [0, 0.5, 0.98]); cepheDizi(g, -32, 32, 25, BOD, KAT, [0, 0.5, 0.98]);
+    for (const sz of [-1, 1]) {   // deniz ve bahçe cephelerinin ortasındaki çıkıntı (risalit) ve alınlığı
+      const zc = sz < 0 ? -14.5 : 26.5;
+      kutu(g, 20, KAT + 1.5, 3, 0, BOD, zc, M.sarayCephe); kutu(g, 21, 0.8, 3.6, 0, UST + 1.5, zc, M.beyaz);
+      alinlik(g, 21, 4.2, 0, UST + 2.3, zc, 0, M.beyaz, 3);
+      for (const x of [-9.5, -3.2, 3.2, 9.5]) kutu(g, 1.2, KAT + 1.5, 1.2, x, BOD, zc + sz * 1.6, M.beyaz);   // çifte pilastr
+      const tug = new THREE.Mesh(new THREE.CircleGeometry(1.4, 20), M.altin); tug.position.set(0, UST + 3.6, zc + sz * 1.55); if (sz > 0) tug.rotation.y = PI; g.add(tug);   // alınlıkta tuğra madalyonu
     }
-    kutu(g, 120, 3, 1.4, 0, 0, 30, M.krem);
-    return { g, kati: [[65, 20, 40, 0, 6], [9, 13, 9, -50, -22], [9, 13, 9, 50, -22]] };
+    for (const sx of [-1, 1]) kutu(g, 3, BOD + KAT * 0.5, 8, sx * 7.5, 0, -19, M.beyaz);   // iki kollu deniz merdiveninin yan duvarları
+    for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 13), M.mermer); m.position.set(sx * 3.2, (BOD + 2) / 2 + 0.3, -21); m.rotation.x = -0.42; g.add(m); }
+    kutu(g, 12, 0.5, 4, 0, BOD + 1.6, -17.3, M.mermer);                     // merdiven sahanlığı (giriş kapısı)
+    // rıhtım: taş duvar, korkuluk, rıhtım fenerleri ve deniz kapıları
+    kutu(g, 170, 2.4, 16, 0, -0.4, -32, M.tas);
+    korkulukDiz(g, -84, -39.6, 84, -39.6, 2.0, 1.0, 0.9);
+    for (let x = -76; x <= 76; x += 19) fenerDirek(g, x, -37.5, 2.0);
+    for (const sx of [-1, 1]) {   // Deniz Köşkleri: rıhtımın uçlarında, çadır çatılı, kemerli büyük pencereli
+      const kx = sx * 64, kz = -32;
+      kutu(g, 13, 1.2, 13, kx, 2.0, kz, M.tas); kutu(g, 11, 8.5, 11, kx, 3.2, kz, M.sarayCephe); kutu(g, 12.4, 0.8, 12.4, kx, 11.7, kz, M.beyaz);
+      for (const [dx, dz] of [[-5.5, -5.5], [5.5, -5.5], [-5.5, 5.5], [5.5, 5.5]]) kutu(g, 1, 8.5, 1, kx + dx, 3.2, kz + dz, M.beyaz);
+      const ct = new THREE.Mesh(new THREE.ConeGeometry(9.2, 5.5, 4), M.kursun); ct.rotation.y = PI / 4; ct.position.set(kx, 12.5 + 2.75, kz); g.add(ct);
+      alem(g, kx, 18, kz, 0.8);
+    }
+    // arka bahçe: iki set, istinat duvarları, büyük havuz, Mermer Köşk ve Sarı Köşk
+    kutu(g, 150, 3, 1.4, 0, 0, 30, M.krem);                                  // ana yapı ile bahçe arasındaki sınır
+    kutu(g, 150, 0.4, 32, 0, 0, 46, M.cimenD);
+    kutu(g, 150, 6, 2, 0, 0, 62, M.tas); korkulukDiz(g, -75, 61, 75, 61, 6, 1.0, 1.0);   // üst set duvarı
+    kutu(g, 150, 0.4, 30, 0, 6, 78, M.cimenD);
+    kutu(g, 46, 1, 20, 0, 6, 78, M.tas); kutu(g, 44, 0.3, 18, 0, 6.85, 78, M.havuz);   // büyük havuz (üst set)
+    for (const sx of [-1, 1]) { kutu(g, 10, 0.5, 6, sx * 14, 0, 58, M.mermer); const m = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 9), M.mermer); m.position.set(sx * 14, 3.1, 60); m.rotation.x = 0.6; g.add(m); }   // setler arası merdiven
+    // Mermer (Ahır) Köşk: üst sette, havuzun batısında
+    kutu(g, 14, 7, 10, -52, 6, 78, M.mermer); kutu(g, 15, 0.7, 11, -52, 13, 78, M.beyaz); const mk = new THREE.Mesh(kirmaCati(), M.kursun); mk.scale.set(14, 2.4, 10); mk.position.set(-52, 14.9, 78); g.add(mk);
+    // Sarı Köşk: üst sette, havuzun doğusunda
+    kutu(g, 12, 9, 12, 52, 6, 78, M.krem); kutu(g, 13, 0.7, 13, 52, 15, 78, M.beyaz); const sk = new THREE.Mesh(kirmaCati(), M.kizil); sk.scale.set(12, 3, 12); sk.position.set(52, 17.2, 78); g.add(sk);
+    for (let x = -66; x <= 66; x += 11) { if (Math.abs(x) < 30) continue; selviDik(g, x, 36); }
+    for (let x = -70; x <= 70; x += 14) selviDik(g, x, 90, 11);
+    return { g, kati: [[66, UST + 1.1, 40, 0, 6], [13, 15, 13, -64, -32], [13, 15, 13, 64, -32], [170, 2, 16, 0, -32], [14, 14, 10, -52, 78], [12, 16, 12, 52, 78]] };
   }
   function topkapi() {
     // Topkapı Sarayı. Yerel eksen: avlular kuzeydoğuya (−z) sıralanır; −x batı (Harem, Haliç tarafı), +x doğu (mutfaklar, Marmara).
@@ -695,7 +792,7 @@
     const don = (k, a) => { k.rotation.y = a; return k; };
     const duvar = (x0, z0, x1, z1, h = 7) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; don(kutu(g, L, h, 2.2, mx, 0, mz, M.tas), a); don(kutu(g, L + 0.4, 0.6, 2.8, mx, h, mz, M.tasKoyu), a); };
     const yolT = (x0, z0, x1, z1, w = 4) => { const L = Math.hypot(x1 - x0, z1 - z0); don(kutu(g, L, 0.25, w, (x0 + x1) / 2, 0, (z0 + z1) / 2, M.tasKoyu), Math.atan2(-(z1 - z0), x1 - x0)); };
-    const cimen = (x0, z0, x1, z1, y = 0) => kutu(g, Math.abs(x1 - x0), 0.18, Math.abs(z1 - z0), (x0 + x1) / 2, y, (z0 + z1) / 2, M.cimen);
+    const cimen = (x0, z0, x1, z1, y = 0) => kutu(g, Math.abs(x1 - x0), 0.18, Math.abs(z1 - z0), (x0 + x1) / 2, y, (z0 + z1) / 2, M.cimenD);
     const selvi = (x, z, h = 11, y = 0) => { silindir(g, 0.35, 0.45, 1.4, x, y, z, M.kutuk, 5); const k = new THREE.Mesh(new THREE.ConeGeometry(1.5, h, 7), M.selvi); k.position.set(x, y + 1.2 + h / 2, z); g.add(k); };
     const cinar = (x, z, r = 5) => { silindir(g, 0.6, 0.8, r * 1.2, x, 0, z, M.kutuk, 6); const t = new THREE.Mesh(new THREE.SphereGeometry(r, 9, 6), M.cinar); t.position.set(x, r * 1.75, z); t.scale.y = 0.75; g.add(t); };
     const sutunlar = (x0, z0, x1, z1, h, ara = 3.5, r = 0.45, y = 0) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / ara)); for (let i = 0; i <= n; i++) silindir(g, r, r, h, x0 + (x1 - x0) * i / n, y, z0 + (z1 - z0) * i / n, M.mermer, 8); };
@@ -986,7 +1083,7 @@
     I.KOPRU_DIKEY = KOPRU_DIKEY; I.INIS_K = INIS_K;
     const A = I.P(...K.a), B = I.P(...K.b);
     const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
-    const s = 1 / I.OLCEK, hK = K.kule * s * KOPRU_DIKEY, hT = K.tabla * s * TABLA_DIKEY, gen = K.gen * s * (K.tip === 'karma' ? 1.5 : 2), yan = K.yan * s;
+    const s = 1 / I.OLCEK, hK = K.kule * s * (K.dikey || KOPRU_DIKEY), hT = K.tabla * s * (K.tablaDikey || TABLA_DIKEY), gen = K.gen * s * (K.genK || (K.tip === 'karma' ? 1.5 : 2)), yan = K.yan * s, KL = K.kalin || 1;
     const karma = K.tip === 'karma';
     const g = new THREE.Group();
     const nok = (t, o, y) => new THREE.Vector3(A[0] + ux * t + nx * o, y, A[1] + uz * t + nz * o);
@@ -1007,7 +1104,7 @@
     while (t0 > -yan - 160 && yer(t0) < hT - 0.8) t0 -= 2;
     while (t1 < L + yan + 160 && yer(t1) < hT - 0.8) t1 += 2;
     const TL = t1 - t0;
-    parca(TL, 0.9, gen, (t0 + t1) / 2, 0, hT - 0.9, M.kopru);
+    parca(TL, 0.9 * KL, gen, (t0 + t1) / 2, 0, hT - 0.9 * KL, M.kopru);
     parca(TL, 0.06, gen * 0.86, (t0 + t1) / 2, 0, hT + 0.0, M.asfalt);
     parca(TL, 0.08, 0.25, (t0 + t1) / 2, 0, hT, M.kopru);   // orta refüj
     for (const o of [-1, 1]) parca(TL, 0.45, 0.14, (t0 + t1) / 2, o * gen / 2, hT, M.kopruKoyu);   // korkuluk
@@ -1024,8 +1121,8 @@
         parca(2.0, 2.4, yanAt(hK * 0.72) * 2 + 1.4, t, 0, hK * 0.72, M.kopru);   // üst bağ kirişi
         parca(2.4, hK * 0.1, 3.2, t, 0, hK * 0.95, M.kopru);   // birleşik tepe
       } else {
-        for (const o of [-1, 1]) cubuk(nok(t, o * gen * 0.5, y0), nok(t, o * gen * 0.5, hK), 1.15, 0.95, M.kopru);
-        for (const f of [0.38, 0.7, 0.98]) parca(1.3, 1.3, gen + 1.6, t, 0, hK * f - 1.3, M.kopru);
+        for (const o of [-1, 1]) cubuk(nok(t, o * gen * 0.5, y0), nok(t, o * gen * 0.5, hK), 1.15 * KL, 0.95 * KL, M.kopru);
+        for (const f of [0.38, 0.7, 0.98]) parca(1.3 * KL, 1.3 * KL, gen + 1.6 * KL, t, 0, hK * f - 1.3 * KL, M.kopru);
       }
       parca(6, 1.4 - y0, gen * (karma ? 1.9 : 1) + 5, t, 0, y0 - 0.7, M.tasKoyu);   // temel
       if (karma) { KUTULAR.push(kutuNokta(nok(t, 0, 0), 1.6, hK * 0.6, hK * 1.05, 'kule')); for (const o of [-1, 1]) for (const f of [0, 0.3]) KUTULAR.push(kutuNokta(nok(t, o * (gen * 0.82 * (1 - f) + 1.1 * f), 0), 1.4, 0, hK * (f + 0.35), 'kule')); }
@@ -1056,7 +1153,7 @@
       for (let i = 0; i <= 14; i++) { const t = L + (-ank) * i / 14; pts.push(nok(t, o * (karma ? 1.1 + (kabloO - 1.1) * i / 14 : kabloO), hT + 0.4 + (hK * 0.97 - hT - 0.4) * (1 - i / 14) ** 1.25)); }
       return pts;
     };
-    for (const o of [-1, 1]) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kabloNok(o)), 120, 0.26, 6, false), M.kablo));
+    for (const o of [-1, 1]) g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(kabloNok(o)), 120, 0.26 * KL, 6, false), M.kablo));
     // askılar ve eğik askılar
     const cizgi = [];
     for (const o of [-1, 1]) {
@@ -1121,7 +1218,7 @@
     for (const [x, z, a] of YAR) yarimKubbe(g, R, x, o.h + R * 0.35, z, a, M.kursun);
     if (o.yarim) kutu(g, R * 2.1, R * 0.35, R * 2.1, 0, o.h, 0, M.tas);
     const AV = o.avluAc ? avlu(g, W, W * 0.85, 0, W * 0.93, o.avluH || o.h * 0.45, W / 22, o.avluAc) : o.avlu ? avlu(g, W, W * 0.85, 0, W * 0.93, o.h * 0.45, W / 22) : null;
-    if (o.avluAc) kutu(g, W - 2, 0.12, W * 0.85 - 2, 0, 0.02, W * 0.93, M.tas);   // içi gezilen avlunun mermer döşemesi
+    if (o.avluAc) kutu(g, W - 2, 0.12, W * 0.85 - 2, 0, 0.02, W * 0.93, M.doseme);   // içi gezilen avlunun mermer döşemesi
     if (o.revak) { kutu(g, W, o.h * 0.55, W * 0.28, 0, 0, W * 0.64, M.tas); for (let x = -W / 2 + W / 10; x < W / 2; x += W / 5) kubbe(g, W / 12, x, o.h * 0.55, W * 0.64, M.kursun, 0.8, 10); }
     for (const [x, z, H, n] of o.minareler) minare(g, x, z, H, o.minareR || W / 22, n, 0, o.minareM);
     // maket görünümünden çıkarmak için mimari ayrıntılar (kullanıcı, 7 Ara 2026: "Fatih maket gibi duruyor")
@@ -1300,6 +1397,8 @@
     const g = new THREE.Group();
     kutu(g, 70, 30, 70, 0, 0, 0, M.camiDuvar);
     for (const [x, z, a] of [[0, -17, PI], [0, 17, 0], [-17, 0, -PI / 2], [17, 0, PI / 2]]) yarimKubbe(g, 17, x, 30, z, a, M.kursun);
+    // Yarım kubbelerin arası (45° köşegenler) boş kalınca iç kabuk görünüyordu: kasnağı çatıdan başlat
+    silindir(g, 17.6, 17.6, 17, 0, 30, 0, M.camiDuvar, 32);
     kasnak(g, 17.6, 8, 0, 47, 0, M.tas);
     for (let i = 0; i < 32; i++) { const a = i / 32 * PI * 2; kutu(g, 1.3, 3.2, 0.6, Math.cos(a) * 17.7, 49, Math.sin(a) * 17.7, M.cam, -a + PI / 2); }   // kasnak pencereleri
     kubbe(g, 17, 0, 55, 0, M.kursun, 1.0, 32);
@@ -1340,13 +1439,47 @@
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { kutu(g, 34, 38, 34, sx * 120, 0, sz * 118, M.kuleliCephe); const c = new THREE.Mesh(kirmaCati(), M.kursun); c.scale.set(36, 14, 36); c.position.set(sx * 120, 45, sz * 118); g.add(c); }
     return { g, kati: [[260, 26, 30, 0, -115], [260, 26, 30, 0, 115], [30, 26, 200, -115, 0], [30, 26, 200, 115, 0], [34, 52, 34, -120, -118], [34, 52, 34, 120, -118], [34, 52, 34, -120, 118], [34, 52, 34, 120, 118]] };
   }
-  function kucuksu() {   // rokoko kasır: beyaz, iki katlı, çift merdivenli deniz cephesi
+  function kucuksu() {
+    // Küçüksu Kasrı (Nigoğos Balyan, 1857): Göksu ile Küçüksu derelerinin arasında, padişahın av ve dinlenme kasrı.
+    // Yerel eksen: −z deniz. Yüksek bodrum, iki kat; denize bakan cephe zengin taş oymalı, ortasında at nalı biçimli
+    // iki kollu merdiven. Önünde dökme demir parmaklıklı küçük bahçe ve deniz kapıları; yanında Mihrişah Valide
+    // Sultan'ın barok Küçüksu Çeşmesi (1806). Gerçek ölçü yaklaşık 27 × 15 m.
     const g = new THREE.Group();
-    kutu(g, 27, 13, 15, 0, 0, 0, M.ortakoyDuvar); kutu(g, 28, 1, 16, 0, 13, 0, M.beyaz);
-    const c = new THREE.Mesh(kirmaCati(), M.kursun); c.scale.set(27, 3, 15); c.position.set(0, 15.5, 0); g.add(c);
-    for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.6, 9), M.beyaz); m.position.set(sx * 5, 3, -10); m.rotation.x = -0.55; g.add(m); }
-    kutu(g, 50, 1.2, 10, 0, -0.6, -12, M.tas);
-    return { g, kati: [[27, 18, 15, 0, 0]] };
+    const BOD = 2.6, KAT = 11, UST = BOD + KAT;
+    kutu(g, 27.6, BOD, 15.6, 0, 0, 0, M.tas);
+    kutu(g, 27, KAT, 15, 0, BOD, 0, M.ortakoyDuvar);
+    kutu(g, 28.4, 0.9, 16.4, 0, UST, 0, M.beyaz);
+    korkulukDiz(g, -14, -8.1, 14, -8.1, UST + 0.9, 0.9, 0.55); korkulukDiz(g, -14, 8.1, 14, 8.1, UST + 0.9, 0.9, 0.55);
+    for (const sx of [-1, 1]) korkulukDiz(g, sx * 14, -8.1, sx * 14, 8.1, UST + 0.9, 0.9, 0.55);
+    const c = new THREE.Mesh(kirmaCati(), M.kursun); c.scale.set(25, 2.4, 13); c.position.set(0, UST + 0.9 + 1.2, 0); g.add(c);
+    for (const z of [-7.5, 7.5]) {   // oymalı cephe: köşe ve ara pilastrları, kat kuşağı, pencere taçları
+      const yon = z < 0 ? -1 : 1;
+      for (const x of [-13.2, -8, -3.2, 3.2, 8, 13.2]) kutu(g, 0.8, KAT, 0.45, x, BOD, z + yon * 0.2, M.beyaz);
+      kutu(g, 27.4, 0.5, 0.6, 0, BOD + KAT * 0.5, z + yon * 0.25, M.beyaz);
+      for (const x of [-10.6, -5.6, 0, 5.6, 10.6]) for (const yy of [BOD + 3.6, BOD + KAT * 0.5 + 3.6]) { const t = new THREE.Mesh(new THREE.CircleGeometry(1.0, 14, 0, PI), M.beyaz); t.position.set(x, yy, z + yon * 0.3); if (yon > 0) t.rotation.y = 0; else t.rotation.y = PI; g.add(t); }
+    }
+    alinlik(g, 9, 2.2, 0, UST + 0.9, -7.9, 0, M.beyaz, 1.2);              // deniz cephesi ortasında alınlık
+    // at nalı merdiven: iki kol, kavis çizerek giriş sahanlığına çıkar
+    kutu(g, 7, 0.4, 3, 0, BOD + 0.2, -9.6, M.mermer);
+    for (const sx of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const a = i / 6 * PI * 0.5, rx = sx * (3.5 + Math.sin(a) * 3.2), rz = -11 - Math.cos(a) * 0 - Math.sin(a) * 2.4 - (1 - Math.cos(a)) * 0.6;
+      kutu(g, 1.9, BOD + 0.2 - (i + 1) * (BOD + 0.2) / 8, 2.2, rx, 0, rz - i * 0.4, M.mermer, sx * a * 0.6);
+    }
+    // ön bahçe, dökme demir parmaklık ve iki deniz kapısı
+    kutu(g, 40, 0.3, 9, 0, 0, -16, M.cimenD);
+    kutu(g, 52, 1.4, 6, 0, -0.6, -23.5, M.tas);
+    for (let x = -24; x <= 24; x += 0.8) { if (Math.abs(Math.abs(x) - 9) < 1.4) continue; silindir(g, 0.05, 0.05, 1.9, x, 0.8, -21, M.koyu, 4); }
+    kutu(g, 48, 0.12, 0.12, 0, 2.5, -21, M.koyu); kutu(g, 48, 0.12, 0.12, 0, 1.0, -21, M.koyu);
+    for (const sx of [-1, 1]) {   // kapı ayakları: üstünde vazo
+      for (const d of [-1.5, 1.5]) { kutu(g, 0.9, 3.2, 0.9, sx * 9 + d, 0.8, -21, M.beyaz); const v = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), M.beyaz); v.position.set(sx * 9 + d, 4.4, -21); g.add(v); }
+      fenerDirek(g, sx * 20, -22.5, 0.8, 3.2);
+    }
+    // Küçüksu Çeşmesi: kare gövde, geniş saçak, kurşun külah
+    kutu(g, 4.6, 5.2, 4.6, 19, 0, -2, M.mermer); kutu(g, 6.6, 0.5, 6.6, 19, 5.2, -2, M.beyaz);
+    const ck = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.6, 4), M.kursun); ck.rotation.y = PI / 4; ck.position.set(19, 5.7 + 1.3, -2); g.add(ck);
+    for (const [dx, dz] of [[0, -2.35], [0, 2.35], [-2.35, 0], [2.35, 0]]) kutu(g, 1.6, 0.6, 0.4, 19 + dx, 0.3, -2 + dz, M.tasKoyu, dx ? PI / 2 : 0);   // yalaklar
+    for (const x of [-12, -6, 6, 12]) selviDik(g, x, 11, 8);
+    return { g, kati: [[27.6, UST + 1.8, 15.6, 0, 0], [4.6, 6.5, 4.6, 19, -2]] };
   }
   function hidiv() {   // art nouveau köşk: yuvarlak köşe kulesi, kırmızı kiremit
     const g = new THREE.Group();

@@ -77,10 +77,36 @@
      ARAZİ: bölge başına ince ızgara + boyanmış sokak dokusu
      ===================================================================== */
   const IZ = [];   // { b, x0, z0, st, nx, nz, y }
+  const KIYI_DOLGU = 2.0;   // sahil caddesi altında doldurulan suyun kıyıya en çok uzaklığı (20 m)
   O.zeminKur = function (I_, sahne) {
     I = I_; const V = coz(); GKAT = I.KADEME === 'tam' ? 1 : 0.45; if (GN) GN.SINIR = I.KADEME === 'tam' ? 260000 : 90000;   // pencere ışığı tavanı: açılış hızlı, eski bilgisayar kasmasın
     const tam = I.KADEME === 'tam';
     const st = tam ? 1.25 : 2.5;
+    /* Kıyı yolu dolgusu (öğretmen, 17 Ara 2026: "beyler beyi sarayı tarafındaki sahil yolları parçalı denize giren var"):
+       kıyı çizgisi verisi kaba (20 m'lik adımlar), OSM'deki sahil caddesi ise suyun tam kenarından geçer. Cadde boyası
+       suyun altına düşen yerlerde yol parça parça görünüyor, araç şeridi de orada kopuyordu. Ana caddelerin altındaki
+       kıyıya yakın (20 m'den yakın) su hücreleri rıhtım gibi doldurulur: yol karada kalır, şerit kopmaz.
+       Benzetme: sahil yolu yapılırken kıyıya taş dökülüp dolgu yapılması gibi. */
+    const DOLGU = new Set(), dolguAn = (i, j) => i * 100003 + j;
+    const DOLGU_ST = st;
+    for (const yl of V.yol) {
+      if (yl.sinif > 2) continue;
+      const r = YOL[yl.sinif][0] / 2 + 0.45;
+      for (let i = 0; i + 1 < yl.p.length; i++) {
+        const a = yl.p[i], c = yl.p[i + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.ceil(L / (st * 0.5)));
+        for (let k = 0; k <= n; k++) {
+          const x = a[0] + (c[0] - a[0]) * k / n, z = a[1] + (c[1] - a[1]) * k / n;
+          // kıyıya yakın mı: yolun çevresinde (yarım genişlik + bir hücre) su var mı. Kıyıdaki ızgara üçgeni kara ile su
+          // köşesi arasında eğildiği için yol, kıyı çizgisinin bir hücre içerisindeyse de suya batar.
+          const rr = r + st; let yakin = I.suMu(x, z);
+          for (let q = 0; q < 8 && !yakin; q++) yakin = I.suMu(x + Math.cos(q * 0.785) * rr, z + Math.sin(q * 0.785) * rr);
+          if (!yakin || I.kiyiUzak(x, z) > KIYI_DOLGU) continue;
+          const i0 = Math.floor((x - rr) / DOLGU_ST), i1 = Math.ceil((x + rr) / DOLGU_ST), j0 = Math.floor((z - rr) / DOLGU_ST), j1 = Math.ceil((z + rr) / DOLGU_ST);
+          for (let ii = i0; ii <= i1; ii++) for (let jj = j0; jj <= j1; jj++) if (Math.hypot(ii * DOLGU_ST - x, jj * DOLGU_ST - z) <= rr) DOLGU.add(dolguAn(ii, jj));
+        }
+      }
+    }
+    I.KIYI_DOLGU = DOLGU.size;
     for (const b of I.BOLGELER) {
       const nx = Math.round((b.x1 - b.x0) / st) + 1, nz = Math.round((b.z1 - b.z0) / st) + 1;
       const y = new Float32Array(nx * nz);
@@ -93,6 +119,7 @@
         else {
           const su = I.suMu(x, z), d = I.kiyiUzak(x, z);
           h = su ? -Math.min(6, 1.5 + d * 0.08) : I.yukseklik(x, z, false, d);   // kıyıda su hızla derinleşir: kıyı çizgisi keskin kalsın
+          if (su && DOLGU.has(dolguAn(Math.round(x / DOLGU_ST), Math.round(z / DOLGU_ST)))) h = 0.42;   // sahil yolu dolgusu
         }
         y[j * nx + i] = h;
       }
@@ -162,6 +189,23 @@
     if (zin) {
       x.fillStyle = '#2c5566'; x.beginPath(); polCiz(I.DENIZ_POL); x.fill('evenodd');
       x.fillStyle = '#c4bba9'; for (const ada of zin.slice(2)) { x.beginPath(); polCiz(ada); x.fill(); }
+      // sahil yolu dolgusu (zeminKur): doldurulan su hücreleri dokuda da kara rengi olsun
+      x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#c4bba9';
+      for (const yl of V.yol) {
+        if (yl.sinif > 2 || !kutuda(yl.p)) continue;
+        const rr = YOL[yl.sinif][0] / 2 + 0.45 + (tam ? 1.25 : 2.5); x.lineWidth = rr * 2;
+        let acik = false;
+        for (let i = 0; i + 1 < yl.p.length; i++) {
+          const a = yl.p[i], c = yl.p[i + 1], L = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.ceil(L / 0.6));
+          for (let k = 0; k <= n; k++) {
+            const px = a[0] + (c[0] - a[0]) * k / n, pz = a[1] + (c[1] - a[1]) * k / n;
+            let dol = I.suMu(px, pz); for (let q = 0; q < 8 && !dol; q++) dol = I.suMu(px + Math.cos(q * 0.785) * rr, pz + Math.sin(q * 0.785) * rr);
+            dol = dol && I.kiyiUzak(px, pz) <= KIYI_DOLGU;
+            if (dol && !acik) { x.beginPath(); x.moveTo(px, pz); acik = true; } else if (dol) x.lineTo(px, pz); else if (acik) { x.lineTo(px, pz); x.stroke(); acik = false; }
+          }
+        }
+        if (acik) x.stroke();
+      }
     }
     // alanlar: büyükten küçüğe (iç içe olanlarda küçük üstte kalsın)
     const alanlar = V.alan.filter((a) => kutuda(a.p)).sort((a, b2) => Math.abs(alanHesap(b2.p)) - Math.abs(alanHesap(a.p)));
