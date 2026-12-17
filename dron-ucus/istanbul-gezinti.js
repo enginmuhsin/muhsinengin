@@ -12,7 +12,7 @@
   /* ---------------- MÜZİK ---------------- */
   const PARCA = [
     { id: 'turk-klasik', ad: 'Türk klasik', s: 'sabaia123', tur: ['saray', 'deniz', 'genel'] },
-    { id: 'sultanin-yukselisi', ad: 'Sultanın yükselişi', s: 'AKAcademy', tur: ['saray', 'hisar'] },
+    { id: 'sultanin-yukselisi', ad: 'Sultanın yükselişi', s: 'AKAcademy', tur: ['saray', 'hisar', 'kule', 'deniz', 'genel', 'carsi', 'anit', 'cami'], agirlik: 3 },   // öğretmenin en sevdiği: her yerde aday, 3 kat sık (Aralık 2026)
     { id: 'kusatma', ad: 'Kuşatma', s: 'openmindaudio', tur: ['hisar', 'kule'] },
     { id: 'balad', ad: 'Doğu baladı', s: 'abydos_music', tur: ['deniz', 'genel'] },
     { id: 'neseli-ezgi', ad: 'Neşeli Türk ezgisi', s: 'india_happy', tur: ['carsi', 'genel', 'deniz'] },
@@ -38,7 +38,11 @@
     if (t === 'cami' && ramazanMi() && Math.random() < 0.5) t = 'ramazan';
     const aday = PARCA.filter((p) => p.tur.includes(t) && p.id !== calan);
     const L = aday.length ? aday : PARCA.filter((p) => p.tur.includes('genel'));
-    return L[(Math.random() * L.length) | 0];
+    // Ağırlıklı çekiliş: agirlik'ı 3 olan parça torbaya 3 bilet atar.
+    const top = L.reduce((t, p) => t + (p.agirlik || 1), 0);
+    let r = Math.random() * top;
+    for (const p of L) { r -= p.agirlik || 1; if (r < 0) return p; }
+    return L[L.length - 1];
   }
   function cal(p) {
     if (!p || p.id === calan) return;
