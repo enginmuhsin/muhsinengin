@@ -91,6 +91,12 @@
       benzetme: 'Fotoğraf albümünde 175 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
       not: 'Haliç\'teki ilk ahşap köprüler (1836, 1845) makette gösterilmiyor. Sokakların yerleşimi bugünkü haritadan alındı.',
     },
+    1870: {
+      bas: '1870: Ramazan akşamı, iftar vakti',
+      metin: 'Aralık 1870, Sultan Abdülaziz devri, Ramazan ayı. Güneş batmak üzere; şehir akşam ezanını ve Tophane\'den atılacak iftar topunu bekliyor. Dolmabahçe ve Beylerbeyi sarayları yeni; Çırağan Sarayı\'nın yapımı sürüyor. Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir.',
+      benzetme: 'Fotoğraf albümünde 155 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: '1870 yılı örnek olarak seçildi. Haliç\'teki o dönemin ahşap köprüsü makette gösterilmiyor. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
   };
   N.olay = () => OLAY[N.yil] || { bas: N.yil + ' yılının İstanbul\'u', metin: '', benzetme: '', not: '' };
 
@@ -118,7 +124,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
-  N.donus = N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
+  N.donus = N.yil === 1870 ? 'tophane' : N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -220,6 +226,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'beyazit') {
       if (basla() && window.YANGIN && YANGIN.balkonaKoy) YANGIN.balkonaKoy(N.yil ? N.yil + ' İstanbul\'u: Beyazıt Kulesi balkonundasın.' : 'Bugüne döndün: Beyazıt Kulesi balkonundasın.');
       if (N.yil) { N.donus = 'beyazit'; N.kartAc(); }
+    } else if (N.yil && amac === 'iftar') {
+      N.donus = 'tophane';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.IFTAR && IFTAR.topaKoy) IFTAR.topaKoy(N.yil + ' İstanbul\'u: Tophane\'deki iftar topunun yanındasın.');
+      N.kartAc('Gözcü yerine geç', () => { if (window.IFTAR) IFTAR.basla(); });
+    } else if (amac === 'tophane') {
+      if (basla() && window.IFTAR && IFTAR.topaKoy) IFTAR.topaKoy(N.yil ? N.yil + ' İstanbul\'u: Tophane\'deki iftar topunun yanındasın.' : 'Bugüne döndün: iftar topunun atıldığı Tophane sahilindesin.');
+      if (N.yil) { N.donus = 'tophane'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 
