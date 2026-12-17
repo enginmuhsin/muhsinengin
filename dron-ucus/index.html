@@ -2969,19 +2969,23 @@ function kameraEngel(p, k) {
    Kamera yerden yükseldikçe yakın düzlem de uzar (yükseklik × 0,15, en çok 4 m); dron ve iç mekân yakında kalır. */
 function yakinDuzlem() {
   let n = 0.02;
-  if (IST && uc && !(window.IST_IC && IST_IC.icMekan(kamera.position)) && !(window.IST_SEYIR && IST_SEYIR.icMekan(kamera.position)) && !(window.IST_TASIT && IST_TASIT.icMekan(uc.poz))) {
+  const rp = window.GEZINTI && GEZINTI.rehberPoz && GEZINTI.rehberPoz(), hp = kanatOyunu() && kanatOyunu().figurPoz();
+  if (IST && (uc || rp || hp) && !(window.IST_IC && IST_IC.icMekan(kamera.position)) && !(window.IST_SEYIR && IST_SEYIR.icMekan(kamera.position)) && !(uc && window.IST_TASIT && IST_TASIT.icMekan(uc.poz))) {
     const h = kamera.position.y - Math.max(0, zeminY(kamera.position.x, kamera.position.z, kamera.position.y));
     n = Math.min(4, Math.max(0.02, h * 0.15));
-    if (kameraModu !== 1 && dron && dron.visible) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(uc.poz) * 0.4));
-    const rp = window.GEZINTI && GEZINTI.rehberPoz && GEZINTI.rehberPoz(); if (rp) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(rp) * 0.4));
-    const hp = kanatOyunu() && kanatOyunu().figurPoz(); if (hp) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(hp) * 0.4));
+    if (uc && kameraModu !== 1 && dron && dron.visible) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(uc.poz) * 0.4));
+    if (rp) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(rp) * 0.4));
+    if (hp) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(hp) * 0.4));
   }
   if (Math.abs(kamera.near - n) > 0.005) kamera.near = n;
 }
 function kameraGuncelle(dt) {
   kamera.up.set(0, 1, 0);   // kuş bakışı kamerası 'yukarı'yı dronun burnuna çevirir; öbür kameralar için geri al
-  if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); return; }
-  if (kanatOyunu()) { kanatOyunu().kamera(dt); return; }
+  // 17 Ara 2026 (öğretmen: "gezintide gökyüzüne bakarken parlak bir çizgi perspektifi ikiye ayırıyor, gidip gelen bir ışık gibi"):
+  // gezinti ve kanat oyunları kendi kamerasını kurup buradan erken dönüyordu; yakın düzlem 2 cm'de kalıyor, ufuktaki kıyı,
+  // deniz ve uzak şehir aynı derinliğe düşüp titreşiyordu (7 Ara'da uçuş kamerası için düzeltilen sorunun aynısı).
+  if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); yakinDuzlem(); kamera.updateProjectionMatrix(); return; }
+  if (kanatOyunu()) { kanatOyunu().kamera(dt); if (kanatOyunu().figurPoz()) { yakinDuzlem(); kamera.updateProjectionMatrix(); } return; }
   if (window.KUMRU && KUMRU.kamera(dt)) return;
   const u = uc, f = fz, p = u.poz;
   const yer = Math.max(0.15, f.kol * 2);
