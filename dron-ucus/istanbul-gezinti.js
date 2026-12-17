@@ -27,6 +27,8 @@
     { id: 'sessiz-sema', ad: 'Sessiz semâ', s: 'Emand_Edroff', tur: ['cami', 'kule', 'genel', 'kuytu'] },
     { id: 'dervisin-teslimi', ad: 'Dervişin teslimiyeti', s: 'Emand_Edroff', tur: ['cami', 'deniz', 'genel', 'kuytu'] },
     { id: 'makam-yansimalari', ad: 'Makam yansımaları', s: 'Mohamed_hassan', tur: ['kuytu'], agirlik: 3 },   // yalnız kuytu yerlerde (öğretmenin isteği): sık çalmasın, keşfin ödülü olsun
+    { id: 'col-kralligi', ad: 'Çöl krallığı', s: 'Vadim_Makes_Sound', tur: ['carsi', 'anit', 'saray', 'genel'] },
+    { id: 'sultanin-ordulari', ad: 'Sultanın orduları', s: 'TokyoRifft', tur: ['hisar', 'kule', 'saray'] },
     { id: 'hosgeldin-ramazan', ad: 'Hoş geldin Ramazan', s: 'Sound_Jam', tur: ['ramazan'] },
     { id: 'ramazan-aile', ad: 'Ramazan ve aile', s: 'Sound_Jam', tur: ['ramazan'] },
     { id: 'ramazan-gecesi', ad: 'Ramazan gecesi', s: 'Sound_Jam', tur: ['ramazan'] },
