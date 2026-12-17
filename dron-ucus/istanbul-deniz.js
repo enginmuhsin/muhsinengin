@@ -268,7 +268,14 @@
   // iki nokta arası, karaya değmeyen yol: gerekirse orta hat üzerinden
   function yol(A, B, r = 3) {
     const S = suYolu(A, B, r);
-    if (S) return yumusat([A, ...S.slice(1, -1), B]);
+    if (S) {
+      // yumuşatma burunlarda köşeyi karaya kesebilir (denetim, 17 Ara 2026: Hidiv Kasrı önünde vapur karadan geçiyordu):
+      // önce daha az yumuşat, olmazsa ızgara yolunu olduğu gibi kullan
+      const P0 = [A, ...S.slice(1, -1), B];
+      const kuru = (P) => { for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L; t += 2) { const x = a[0] + (b[0] - a[0]) * t / L, z = a[1] + (b[1] - a[1]) * t / L; if (Math.hypot(x - A[0], z - A[1]) < 14 || Math.hypot(x - B[0], z - B[1]) < 14) continue; if (!I.suMu(x, z) || !I.zemin(x, z).su) return false; } } return true; };
+      for (const tur of [2, 1]) { const P = yumusat(P0, tur); if (kuru(P)) return P; }
+      return P0;
+    }
     return yolEski(A, B);
   }
   function yolEski(A, B) {

@@ -1573,6 +1573,38 @@
     }
     (I.CAMI_CEVRE = I.CAMI_CEVRE || []).push(E);
   }
+  // Temel: yapının düzlüğünün dışına, yamaca ya da kıyıya uzanan duvar ve kuleler zemine değmiyordu. Topkapı'nın Marmara'ya
+  // bakan surlarının altı boştu, kalkış pedinden hemen görünüyordu (kullanıcı, 17 Ara 2026). Yere oturan her kutu ve silindirin
+  // tabanı zeminden yüksekse altına aynı taştan bir temel iner; denizin üstündeyse sudan yükselen rıhtım duvarı gibi durur.
+  const _tv = new THREE.Vector3();
+  function temelle(g, dis, s, taban) {
+    if (!I || !I.zemin) return 0;
+    let n = 0;
+    for (const k of g.children.slice()) {
+      if (!k.isMesh || k.userData.temel || k.rotation.x || k.rotation.z) continue;
+      const tip = k.geometry.type, p = k.geometry.parameters;
+      if (tip !== 'BoxGeometry' && tip !== 'CylinderGeometry') continue;
+      const h = p.height, alt = k.position.y - h / 2;
+      if (Math.abs(alt) > 0.6) continue;   // yalnız yere oturan parçalar
+      const kutuMu = tip === 'BoxGeometry', w = kutuMu ? p.width : p.radiusBottom * 2, d = kutuMu ? p.depth : p.radiusBottom * 2;
+      if (w * s < 0.25 || d * s < 0.25) continue;
+      const nu = Math.min(12, Math.ceil(w * s / 1.5) + 1), nv = Math.min(6, Math.ceil(d * s / 1.5) + 1);
+      let gmin = Infinity;
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+        const u = nu > 1 ? i / (nu - 1) - 0.5 : 0, v = nv > 1 ? j / (nv - 1) - 0.5 : 0;
+        if (!kutuMu && u * u + v * v > 0.26) continue;
+        _tv.set(u * w, -h / 2, v * d).applyMatrix4(k.matrixWorld);
+        const z = I.zemin(_tv.x, _tv.z); gmin = Math.min(gmin, z.su ? -0.3 : z.y);
+      }
+      const dus = taban - gmin;
+      if (!(dus > 0.12) || dus > 60) continue;
+      const hh = (dus + 0.3) / s, y0 = alt - hh + 0.02;
+      const t = kutuMu ? kutu(g, w, hh, d, k.position.x, y0, k.position.z, k.material, k.rotation.y) : silindir(g, p.radiusBottom, p.radiusBottom, hh, k.position.x, y0, k.position.z, k.material, p.radialSegments);
+      t.userData.temel = true; n++;
+    }
+    if (n) dis.updateMatrixWorld(true);
+    return n;
+  }
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
     // gece: tarihi yapılar projektörle aydınlatılır (sıcak sarı); pencereler karanlık kalsın diye dokulu yüzlerde ışık dokusu = cephe dokusu
@@ -1588,6 +1620,7 @@
       const dis = new THREE.Group(); dis.add(g); g.scale.setScalar(s); dis.position.set(y.x, y.taban, y.z); dis.rotation.y = y.aci;
       if (kapilar) { const c = Math.cos(y.aci), sn = Math.sin(y.aci); I.CAMI_KAPI = I.CAMI_KAPI || []; for (const k of kapilar) I.CAMI_KAPI.push({ id, tur: k.tur, x: y.x + (k.lx * c + k.lz * sn) * s, z: y.z + (-k.lx * sn + k.lz * c) * s, y: y.taban, yaw: k.yaw + y.aci }); }
       dis.updateMatrixWorld(true);
+      try { const n = temelle(g, dis, s, y.taban); if (n) (Y.TEMEL = Y.TEMEL || {})[id] = n; } catch (e) { console.warn('temel', id, e); }
       if (window.IST_GECE) { const _v = new THREE.Vector3(); dis.traverse((o) => { if (o.userData.serefe) { const rr = o.userData.serefe * s; for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; _v.set(Math.cos(a) * o.userData.serefe, 0, Math.sin(a) * o.userData.serefe); o.localToWorld(_v); IST_GECE.ekle('serefe', _v.x, _v.y, _v.z, k % 2 ? '#fff6e0' : '#ffffff'); } } }); }
       if (!IC_LI.has(id) && AD[id] !== 'cami') try { otoKutu(dis, id, AD[id], KUTULAR); } catch (e) { console.warn('oto kutu', id, e); }
       const b = I.birlestir(dis); sahne.add(b);

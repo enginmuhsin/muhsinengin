@@ -657,8 +657,10 @@
       for (const r of runs) {
         if (r.length < 2) continue;   // kısa bağlantı yolları da kalsın: yol ağı kopmasın (araç yalnız 20 m+ şeritte doğar)
         const pts = (o) => kaydir(r, o).map(([x, z]) => [x, I.zemin(x, z).y + 0.04, z]);
-        if (y.tek) I.YOLLAR.push({ pts: pts(-w / 4), yog: yog * 0.7 }, { pts: pts(w / 4), yog: yog * 0.7 });
-        else I.YOLLAR.push({ pts: pts(w / 4), yog }, { pts: pts(-w / 4).reverse(), yog });
+        // şerit, kıyıda yolun ortasından yana kayınca suya düşebilir (denetim, 17 Ara 2026: "Araba suda"): orada bölünür
+        const ekle = (l, yg) => { for (const q of kuruBol(l)) I.YOLLAR.push({ pts: q, yog: yg }); };
+        if (y.tek) { ekle(pts(-w / 4), yog * 0.7); ekle(pts(w / 4), yog * 0.7); }
+        else { ekle(pts(w / 4), yog); ekle(pts(-w / 4).reverse(), yog); }
         toplam += r.length * 2;
       }
     }
@@ -731,6 +733,12 @@
   // Araç geçen yolların orta çizgileri: kutu binalar (dış semtler ve ayrıntılı bölgedeki dolgu) bu yolların üstüne dikilmez.
   // Denetim (16 Ara 2026): Etiler (Akmerkez) ve Ataşehir'de araçlar binaların içinden geçiyordu; yol verisi sadeleştirilmiş,
   // bina kutusu ise gerçek tabandan çıkıyor. Yolun bir şeridi kutuya 3,5 m'den derin giriyorsa kutu atlanır.
+  // şeridi suya ya da deniz seviyesindeki kıyı çizgisine değdiği yerlerde böler: araç suda yürümesin
+  function kuruBol(l) {
+    const o = []; let c = [];
+    for (const q of l) { const z = I.zemin(q[0], q[2]); if (z.su || z.y < 0.1) { if (c.length > 1) o.push(c); c = []; } else c.push(q); }
+    if (c.length > 1) o.push(c); return o;
+  }
   function yolIzi(S) {
     const H = 4, iz = new Map();
     // ayrıntılı bölgede araçlar OSM caddelerinde (sınıf 1–2) gider; dolgu kutuları onların da üstüne dikilmesin
@@ -777,9 +785,15 @@
           if (binaYok(kose)) continue;
           if (yoldaMi && yoldaMi(x, z, w, d, aci)) { O.yolaGirenBina++; continue; }
         }
-        let y;
-        if (ufuk) y = 0.4;
-        else { const g = I.zemin(x, z); if (g.su) continue; y = g.y; }
+        let y, yb;
+        if (ufuk) { y = 0.4; yb = y - 0.3; }
+        else {
+          const g = I.zemin(x, z); if (g.su) continue; y = g.y;
+          // yamaçta bina: taban en alçak köşeye iner, altı boş kalmaz (denetim: "Evin altı boş")
+          const ca = Math.cos(aci), sa = Math.sin(aci); let gm = y;
+          for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const r = I.zemin(x + u * w * 0.45 * ca - v * d * 0.45 * sa, z + u * w * 0.45 * sa + v * d * 0.45 * ca); const gy = r.su ? 0 : r.y; if (gy < gm) gm = gy; }
+          yb = Math.max(gm, y - 8) - 0.3;
+        }
         tohum = 50000 + k * 13 + (ufuk ? 7 : 0);
         const DN = I.DONEM && tur !== 5;
         const Hm = DN ? binaH(3.2 * (w * d < 0.5 ? 1 + ((k * 7) % 2) : 2 + ((k * 7) % 2))) : Math.max(0.45, binaH(w * d < 0.4 && hr > 50 ? 25 : hr));   // ince direk ya da anten etiketli küçük tabanlar gökyüzüne çizgi çekmesin; dönem: 1–3 kat
@@ -787,7 +801,7 @@
         const key = Math.floor(x / PAR) * 1000 + Math.floor(z / PAR) + (cam ? 0.5 : 0);
         let b = kova.get(key); if (!b) kova.set(key, b = { l: [], cam, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: 0 });
         const renk = DN ? IST_DONEM.DUVAR[(rnd() * IST_DONEM.DUVAR.length) | 0] : cam ? CAM_RENK[(rnd() * CAM_RENK.length) | 0] : tur === 2 ? '#c9c6bf' : tur === 5 || tur === 6 ? '#e7dfcf' : KENT_RENK[(rnd() * KENT_RENK.length) | 0];
-        b.l.push([x, y - 0.3, z, w, d, Hm + 0.3, aci, renk, DN ? w * d < 8 : cati && !kule]);
+        b.l.push([x, yb, z, w, d, Hm + (y - yb), aci, renk, DN ? w * d < 8 : cati && !kule]);
         if (GN) {   // gece: kutunun dört yüzünde yanan pencereler (uzaktan şehir ışıltısı)
           const c = Math.cos(aci), sn = Math.sin(aci), nk = Math.max(1, Math.floor(Hm / KAT)), ol = (ufuk ? 0.003 : 0.015) * GKAT * (DN ? 0.35 : 1);
           for (let f = 0; f < 4; f++) { const yanX = f < 2, L = yanX ? d : w, sg = f % 2 ? 1 : -1, np = Math.max(1, Math.floor(L * 2 / 0.9));
@@ -805,7 +819,7 @@
             if (!ufuk) EVLER.push({ x0: mx - 0.25, x1: mx + 0.25, z0: mz - 0.25, z1: mz + 0.25, y0: y, ust: y + mh, ad: 'minare' });
           }
         }
-        if (!ufuk) I.donukKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y - 0.3, y + Hm + (tur === 5 ? Math.min(3, 0.42 * Math.sqrt(w * d)) : 0), tur === 5 ? 'cami' : 'ev');
+        if (!ufuk) I.donukKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, yb, y + Hm + (tur === 5 ? Math.min(3, 0.42 * Math.sqrt(w * d)) : 0), tur === 5 ? 'cami' : 'ev');
         if (!ufuk && (DN ? w * d < 8 : cati && !kule)) I.catiKutu(EVLER, x, z, w * 0.9, d * 0.9, aci, y + Hm, Math.min(0.7, 0.25 * Math.sqrt(w * d)) + 0.05, 'cati');
       }
     };
@@ -857,8 +871,10 @@
       for (const r of runs) {
         if (r.length < 2) continue;   // kısa bağlantı yolları da kalsın: yol ağı kopmasın (araç yalnız 20 m+ şeritte doğar)
         const pts = (of) => kaydir(r.map((q) => [q[0], q[1]]), of).map(([x, z], i) => [x, r[i][2] + 0.06, z]);
-        if (y.tek) I.YOLLAR.push({ pts: pts(0), yog: yg });
-        else I.YOLLAR.push({ pts: pts(w / 4), yog: yg }, { pts: pts(-w / 4).reverse(), yog: yg });
+        // şerit, kıyıda yolun ortasından yana kayınca suya düşebilir (denetim, 17 Ara 2026: "Araba suda"):
+        // suya ya da kıyı çizgisine (deniz seviyesi) değen noktada şerit bölünür, araç orada döner
+        if (y.tek) for (const l of kuruBol(pts(0))) I.YOLLAR.push({ pts: l, yog: yg });
+        else { for (const l of kuruBol(pts(w / 4))) I.YOLLAR.push({ pts: l, yog: yg }); for (const l of kuruBol(pts(-w / 4).reverse())) I.YOLLAR.push({ pts: l, yog: yg }); }
       }
     }
     O.lodSayisi = toplam;
