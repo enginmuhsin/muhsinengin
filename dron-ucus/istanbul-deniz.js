@@ -45,11 +45,11 @@
 
   /* ---------- tekne modelleri (maket metresi, yerel +x baş) ---------- */
   const MODEL = {
-    vapur() {   // Boğaz vapuru: 14 m (gerçek ~70 m, 1:5)
+    vapur(acik) {   // Boğaz vapuru: 14 m (gerçek ~70 m, 1:5). acik: içine girilen vapur (istanbul-tasit.js alt salonu kendisi çizer)
       const G = new Govde();
       G.ekle(gemiKesit(14, 3.4, 0.9, 0.18), '#22272c', 0, -0.4, 0);
       G.ekle(gemiKesit(14, 3.5, 0.55, 0.18), '#f4f3ef', 0, 0.5, 0);
-      G.kutu(10.5, 0.9, 3.1, -0.6, 1.05, 0, '#f4f3ef'); G.kutu(10.6, 0.32, 3.15, -0.6, 1.35, 0, '#2b3b4a');   // alt salon ve pencere bandı
+      if (!acik) { G.kutu(10.5, 0.9, 3.1, -0.6, 1.05, 0, '#f4f3ef'); G.kutu(10.6, 0.32, 3.15, -0.6, 1.35, 0, '#2b3b4a'); }   // alt salon ve pencere bandı
       G.kutu(8, 0.8, 2.8, -1, 1.95, 0, '#f4f3ef'); G.kutu(8.1, 0.28, 2.85, -1, 2.2, 0, '#2b3b4a');            // üst salon
       G.kutu(9, 0.1, 3.3, -0.8, 2.75, 0, '#e3e0d8');                                                          // üst güverte
       G.kutu(1.4, 0.7, 2.2, 3.4, 2.85, 0, '#f4f3ef'); G.kutu(1.45, 0.25, 2.25, 3.4, 3.1, 0, '#2b3b4a');       // kaptan köşkü
@@ -57,26 +57,30 @@
       G.ekle(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 5), '#ddd', 4.2, 3.6, 0);
       return { geo: G.geo(), L: 14, B: 3.5, H: 2.85, olcek: 1 };
     },
-    tanker() {   // 32 m (gerçek ~190 m, 1:6)
+    tanker(acik) {   // 32 m (gerçek ~190 m, 1:6). acik: kaptan köşkü istanbul-tasit.js'ten
       const G = new Govde();
       G.ekle(gemiKesit(32, 5.4, 1.2, 0.14), '#8f2d24', 0, -0.9, 0);
       G.ekle(gemiKesit(32, 5.5, 1.3, 0.14), '#1f2a33', 0, 0.3, 0);
       G.kutu(22, 0.12, 5.0, 2, 1.6, 0, '#5d6b45');                                       // güverte
       for (let x = -6; x <= 12; x += 3) G.kutu(0.25, 0.4, 4.2, x, 1.72, 0, '#c9c3b5');    // boru köprüleri
       G.kutu(22, 0.22, 0.3, 2, 1.8, 0, '#d7d1c4');
-      G.kutu(5, 4.2, 4.6, -12.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 4; k++) G.kutu(5.05, 0.22, 4.65, -12.5, 2.3 + k * 0.95, 0, '#2e3a44');
-      G.kutu(1.4, 0.3, 6, -11, 5.4, 0, '#f1efe9');                                        // köprü kanatları
+      if (acik) { G.kutu(5, 3.15, 4.6, -12.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 3; k++) G.kutu(5.05, 0.22, 4.65, -12.5, 2.3 + k * 0.95, 0, '#2e3a44'); }   // köşkün altındaki katlar
+      else {
+        G.kutu(5, 4.2, 4.6, -12.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 4; k++) G.kutu(5.05, 0.22, 4.65, -12.5, 2.3 + k * 0.95, 0, '#2e3a44');
+        G.kutu(1.4, 0.3, 6, -11, 5.4, 0, '#f1efe9');                                        // köprü kanatları
+      }
       G.kutu(1.4, 2.2, 1.6, -14, 5.8, 0, '#d9d4c8'); G.kutu(1.45, 0.5, 1.65, -14, 7.6, 0, '#1d1f22');   // baca
       return { geo: G.geo(), L: 32, B: 5.5, H: 1.8, olcek: 1 };
     },
-    konteyner() {   // 34 m
+    konteyner(acik) {   // 34 m
       const G = new Govde();
       G.ekle(gemiKesit(34, 5.6, 1.1, 0.16), '#7d2a22', 0, -0.9, 0);
       G.ekle(gemiKesit(34, 5.7, 1.4, 0.16), '#20406a', 0, 0.2, 0);
       const renk = ['#c0392b', '#2e86c1', '#d68910', '#1e8449', '#7f8c8d', '#a04000', '#f4f6f6', '#5b2c6f'];
       let i = 0;
       for (let x = -9; x <= 13; x += 2.5) for (let z = -2; z <= 2; z += 1.0) { const h = 1 + ((i * 7) % 3) * 0.55; G.kutu(2.3, h, 0.95, x, 1.6, z, renk[(i++ * 5) % renk.length]); }
-      G.kutu(4, 3.8, 5.0, -13.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 3; k++) G.kutu(4.05, 0.22, 5.05, -13.5, 2.4 + k * 0.95, 0, '#2e3a44');
+      if (acik) { G.kutu(4, 2.75, 5.0, -13.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 2; k++) G.kutu(4.05, 0.22, 5.05, -13.5, 2.4 + k * 0.95, 0, '#2e3a44'); }
+      else { G.kutu(4, 3.8, 5.0, -13.5, 1.6, 0, '#f1efe9'); for (let k = 0; k < 3; k++) G.kutu(4.05, 0.22, 5.05, -13.5, 2.4 + k * 0.95, 0, '#2e3a44'); }
       G.kutu(1.2, 2, 1.4, -15.4, 5.4, 0, '#20406a');
       return { geo: G.geo(), L: 34, B: 5.7, H: 1.6, olcek: 1 };
     },
@@ -264,7 +268,14 @@
   // iki nokta arası, karaya değmeyen yol: gerekirse orta hat üzerinden
   function yol(A, B, r = 3) {
     const S = suYolu(A, B, r);
-    if (S) return yumusat([A, ...S.slice(1, -1), B]);
+    if (S) {
+      // yumuşatma burunlarda köşeyi karaya kesebilir (denetim, 17 Ara 2026: Hidiv Kasrı önünde vapur karadan geçiyordu):
+      // önce daha az yumuşat, olmazsa ızgara yolunu olduğu gibi kullan
+      const P0 = [A, ...S.slice(1, -1), B];
+      const kuru = (P) => { for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L; t += 2) { const x = a[0] + (b[0] - a[0]) * t / L, z = a[1] + (b[1] - a[1]) * t / L; if (Math.hypot(x - A[0], z - A[1]) < 14 || Math.hypot(x - B[0], z - B[1]) < 14) continue; if (!I.suMu(x, z) || !I.zemin(x, z).su) return false; } } return true; };
+      for (const tur of [2, 1]) { const P = yumusat(P0, tur); if (kuru(P)) return P; }
+      return P0;
+    }
     return yolEski(A, B);
   }
   function yolEski(A, B) {
@@ -478,7 +489,9 @@
     let f = 0;
     TEKNE.forEach((t, i) => {
       const T = TIPLER[t.tip], sal = Math.sin(zaman * 1.3 + t.sallan) * (T.L < 6 ? 0.05 : 0.015);
-      _o.position.set(t.x, 0.05 + Math.sin(zaman * 1.7 + t.sallan) * 0.04, t.z); _o.rotation.set(sal, t.yaw, 0, 'YXZ'); _o.scale.set(1, 1, 1); _o.updateMatrix();
+      t.py = 0.05 + Math.sin(zaman * 1.7 + t.sallan) * 0.04; t.sal = sal;   // içine girilen tekne (istanbul-tasit.js) aynı salınımla çizilir
+      const sc = t.acik ? 0 : 1;
+      _o.position.set(t.x, t.py, t.z); _o.rotation.set(sal, t.yaw, 0, 'YXZ'); _o.scale.set(sc, sc, sc); _o.updateMatrix();
       T.im.setMatrixAt(t.idx, _o.matrix);
       // dümen suyu: hızla uzar
       const L = (t.hiz || 0) * (T.L > 20 ? 5 : 4) + 0.01;
@@ -535,7 +548,7 @@
     GEMI_KUTU.length = 0;
     for (const t of TEKNE) {
       const T = TIPLER[t.tip];
-      if (Math.abs(t.x - p.x) > T.L + 10 || Math.abs(t.z - p.z) > T.L + 10) continue;
+      if (t.acik || Math.abs(t.x - p.x) > T.L + 10 || Math.abs(t.z - p.z) > T.L + 10) continue;
       const bas = KUTULAR.length;
       I.donukKutu(KUTULAR, t.x, t.z, T.L * 0.92, T.B * 0.85, t.yaw, -1, T.H + 0.05, t.tip === 'vapur' ? 'vapur' : 'gemi');
       for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].gemi = true; KUTULAR[j].tekne = t; }
@@ -543,6 +556,7 @@
     // güvertedeki dron tekneyle birlikte gider
     if (typeof uc !== 'undefined' && uc && uc.yerde && !uc.dustu) {
       for (const t of TEKNE) {
+        if (t.acik) continue;   // içine girilen tekneyi istanbul-tasit.js taşır
         const T = TIPLER[t.tip], o = once.get(t);
         const c = Math.cos(o[2]), s = Math.sin(o[2]), dx = p.x - o[0], dz = p.z - o[1];
         const lx = dx * c - dz * s, lz = dx * s + dz * c;   // teknenin yerel ekseni
@@ -556,6 +570,16 @@
     } else D.uzerinde = null;
   };
   D.ISK = ISK;
+  Object.assign(D, { MODEL, OLC, TIPLER, Govde, gemiKesit });
+  // vapurun gittiği iskele (iskelede bekliyorsa o iskele): iskele adı (eminonu, kadikoy…)
+  D.sonrakiIskele = function (t) {
+    if (!t.yol) return null;
+    const ad = (K) => { for (const k in ISK) if (ISK[k] === K) return k; return null; };
+    if (t.bekle > 0 && t.iskele) return ad(t.iskele);
+    const s = ((t.s % t.U.L) + t.U.L) % t.U.L; let i = 0; while (i < t.yol.length - 1 && t.U.S[i + 1] < s) i++;
+    for (let k = 1; k <= t.yol.length; k++) { const q = t.yol[(i + k) % t.yol.length]; if (q.durak && q.iskele) return ad(q.iskele); }
+    return null;
+  };
   D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE; D.KUS = KUS;
   window.IST_DENIZ = D;
 })();
