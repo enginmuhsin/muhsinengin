@@ -43,8 +43,10 @@
   DN.TUR = TUR;
 
   /* ---------------- yardımcılar ---------------- */
-  const zem = (x, z) => { const r = I.zemin(x, z); return r.su ? 0 : r.y; };
-  const suMu = (x, z) => I.zemin(x, z).su;
+  // haritanın dışında zemin ufuk arazisidir (otoyollar oraya uzanır)
+  const disYer = (x, z) => { const K = I.HARITA_KUTU; if (!K || !K.ufuk || !(x < K.x0 || x > K.x1 || z < K.z0 || z > K.z1)) return null; return window.IST_OSM && window.IST_OSM.ufukY ? window.IST_OSM.ufukY(I, x, z) : null; };
+  const zem = (x, z) => { const u = disYer(x, z); if (u != null) return u; const r = I.zemin(x, z); return r.su ? 0 : r.y; };
+  const suMu = (x, z) => disYer(x, z) == null && I.zemin(x, z).su;
   const HAVA_PAY = 0.7;   // aracın altı yerden 7 m'den fazla boşsa havada sayılır
   const yerUstu = (x, z) => { const r = I.zemin(x, z), kb = I.kopruYuzey ? I.kopruYuzey(x, z) : null; return Math.max(r.su ? 0.4 : r.y, kb == null ? -1e9 : kb); };
   function tekneCakisma(x, z, R, B) {   // iki teknenin gövdesi iç içe mi (döndürülmüş dikdörtgenler; kısaltılmış: burun ve kıç payı)

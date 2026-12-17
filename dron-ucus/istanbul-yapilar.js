@@ -114,6 +114,11 @@
       if (y.su || y.x == null) continue;
       const r = Math.max(y.r, 10); I.duzle(y.x, y.z, r, r * 1.6 + 8, y.taban); y.bosQ = I.bosBirak(y.x, y.z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([y.x, y.z, y.r * 1.25 + 3, id]);
     }
+    // Tüneller (17 Ara 2026, öğretmen: "Tüneli de yap"): Beylerbeyi'de sahil yolu (Abdullahağa Caddesi) sarayın bahçesinin
+    // altından tünelle geçer. Saray alanı yolu kesmesin: bu dairenin içinde saray alanına giren yol yerin altına iner.
+    I.TUNELLER = I.TUNELLER || [];
+    if (YER.beylerbeyi && YER.beylerbeyi.x != null) I.TUNELLER.push({ ad: 'Beylerbeyi tüneli', x: YER.beylerbeyi.x, z: YER.beylerbeyi.z, r: YER.beylerbeyi.r * 3 });
+    I.tunelde = (x, z) => I.TUNELLER.some((t) => Math.hypot(x - t.x, z - t.z) < t.r);
     for (const [id, k] of Object.entries(KOPRU)) {
       const A = I.P(...k.a), B = I.P(...k.b);
       I.YER[id] = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, yuk: k.kule / I.OLCEK * (k.dikey || KOPRU_DIKEY) };

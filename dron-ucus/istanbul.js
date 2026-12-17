@@ -457,6 +457,7 @@
     deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
     I.denizDoku = dd;
     // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
+    I.HARITA_KUTU = { x0: a[0], x1: b[0], z0: a[1], z1: b[1], ufuk: SEHIR };   // otoyollar haritanın kenarından ufka uzar
     if (SEHIR) { IST_OSM.ufukKur(I, sahne, { x0: a[0], x1: b[0], z0: a[1], z1: b[1] }); return; }   // ufukta dağ değil metropol
     const ufukM = I.malz('#7d93a6', { flatShading: true });
     for (let i = 0; i < 18; i++) {
@@ -1045,9 +1046,11 @@
     I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };
     const BUGUN = !I.DONEM;   // dönem perdesinde (1632) araba, tramvay, otoyol, vapur yok
     if (window.IST_TRAFIK && BUGUN) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
+    if (window.IST_OTOYOL && BUGUN && IST_OTOYOL.hazirla) IST_OTOYOL.hazirla(I);   // otoyol uzatmaları: önce yer ayrılır, sonra şehir
     kentKur(sahne);
     I.KUTULAR = KUTULAR;
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
+    if (window.IST_OSM && IST_OSM.tunelAgizKur && BUGUN) I.TUNEL_AGZI = IST_OSM.tunelAgizKur(I, sahne);   // Beylerbeyi tüneli: taş kemerli ağızlar
     if (window.IST_OTOYOL && BUGUN) IST_OTOYOL.kur(I, sahne, KUTULAR);   // otoyollar: köprüleri haritanın kenarına bağlar
     if (window.IST_TRAFIK && BUGUN) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
     if (window.IST_TRAMVAY && BUGUN) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar

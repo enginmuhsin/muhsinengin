@@ -693,14 +693,17 @@
         const a = y.p[i], b = y.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
         for (let s = 0; s < L; s += 2) {
           const x = a[0] + (b[0] - a[0]) * s / L, z = a[1] + (b[1] - a[1]) * s / L;
-          if (!I.bolgede(x, z) || I.bosMu(x, z) || I.zemin(x, z).su) { if (runs[runs.length - 1].length) runs.push([]); continue; }
+          if (!I.bolgede(x, z) || I.zemin(x, z).su) { if (runs[runs.length - 1].length) runs.push([]); continue; }
+          if (I.bosMu(x, z)) { if (I.tunelde && I.tunelde(x, z)) { runs[runs.length - 1].push([x, z, 1]); continue; } if (runs[runs.length - 1].length) runs.push([]); continue; }
           runs[runs.length - 1].push([x, z]);
         }
       }
       const w = YOL[y.sinif][0], yog = (y.sinif === 1 ? 1.1 : 0.6) * (I.KADEME === 'tam' ? 1 : 0.4);   // tablette daha az araç
       for (const r of runs) {
         if (r.length < 2) continue;   // kısa bağlantı yolları da kalsın: yol ağı kopmasın (araç yalnız 20 m+ şeritte doğar)
-        const pts = (o) => kaydir(r, o).map(([x, z]) => [x, I.zemin(x, z).y + 0.04, z]);
+        const derin = tunelDerin(r, 2);
+        const pts = (o) => kaydir(r.map((q) => [q[0], q[1]]), o).map(([x, z], i) => [x, I.zemin(x, z).y + 0.04 - derin[i], z]);
+        tunelAgzi(r, derin, w);
         // şerit, kıyıda yolun ortasından yana kayınca suya düşebilir (denetim, 17 Ara 2026: "Araba suda"): orada bölünür
         const ekle = (l, yg) => { for (const q of kuruBol(l)) I.YOLLAR.push({ pts: q, yog: yg }); };
         if (y.tek) { ekle(pts(-w / 4), yog * 0.7); ekle(pts(w / 4), yog * 0.7); }
@@ -778,6 +781,45 @@
   // Denetim (16 Ara 2026): Etiler (Akmerkez) ve Ataşehir'de araçlar binaların içinden geçiyordu; yol verisi sadeleştirilmiş,
   // bina kutusu ise gerçek tabandan çıkıyor. Yolun bir şeridi kutuya 3,5 m'den derin giriyorsa kutu atlanır.
   // şeridi suya ya da deniz seviyesindeki kıyı çizgisine değdiği yerlerde böler: araç suda yürümesin
+  // Tünel (17 Ara 2026): tünel içindeki noktalar (q[2] = 1) yerin altına iner; ağızdan içeri rampa (eğim 0,16), en çok 0,6 birim (6 m).
+  // Arabalar ağızdaki taş kemerden girip toprağın altında kaybolur, öbür ağızdan çıkar; şerit kesilmediği için yol ağı kopmaz.
+  const TUNEL_DIP = 0.6, TUNEL_EGIM = 0.16;
+  function tunelDerin(r, adim) {
+    const n = r.length, d = new Array(n).fill(0);
+    if (!r.some((q) => q[2] === 1)) return d;
+    let son = -1e9;
+    for (let i = 0; i < n; i++) { if (r[i][2] !== 1) son = i; else d[i] = (i - son) * adim; }
+    son = 1e9;
+    for (let i = n - 1; i >= 0; i--) { if (r[i][2] !== 1) son = i; else d[i] = Math.min(d[i], (son - i) * adim); }
+    return d.map((u) => Math.min(TUNEL_DIP, u * TUNEL_EGIM));
+  }
+  const AGIZ = [];   // tünel ağızları: { x, z, yaw, w, y } (yapilar değil, burada dikilir; aynı ağız iki şeritten bir kez)
+  function tunelAgzi(r, derin, w) {
+    for (let i = 1; i < r.length; i++) {
+      const gir = r[i][2] === 1 && r[i - 1][2] !== 1, cik = r[i][2] !== 1 && r[i - 1][2] === 1;
+      if (!gir && !cik) continue;
+      const a = r[i - 1], b = r[i], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
+      if (AGIZ.some((q) => Math.hypot(q.x - x, q.z - z) < w * 2)) continue;
+      AGIZ.push({ x, z, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), w, y: I.zemin(x, z).y, ic: gir ? 1 : -1 });
+    }
+  }
+  O.tunelAgizKur = function (I_, sahne) {   // taş kemerli ağız: iki ayak, üstte kemer taşı ve korkuluk, içi karanlık
+    I = I_; if (!AGIZ.length) return 0;
+    const tas = new THREE.MeshStandardMaterial({ color: '#b9ad97', roughness: 0.9 }), kara = new THREE.MeshBasicMaterial({ color: '#0d0d0f' });
+    for (const a of AGIZ) {
+      const g = new THREE.Group(), W = a.w + 0.7, H = 0.62, K = 0.5;
+      const kutu = (sx, sy, sz, x, y, z, m) => { const k = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); k.position.set(x, y, z); g.add(k); };
+      kutu(K, H + 0.25, 0.3, 0, (H + 0.25) / 2 - 0.25, -(W / 2 + 0.1), tas);   // ayaklar (yerel z: yol genişliği)
+      kutu(K, H + 0.25, 0.3, 0, (H + 0.25) / 2 - 0.25, W / 2 + 0.1, tas);
+      kutu(K, 0.22, W + 0.5, 0, H + 0.11, 0, tas);                              // kemer taşı
+      kutu(K * 0.8, 0.08, W + 0.6, 0, H + 0.26, 0, tas);                        // korkuluk silmesi
+      kutu(0.05, H + 0.25, W, a.ic * (K / 2 + 0.03), (H + 0.25) / 2 - 0.25, 0, kara);  // karanlık iç (tünelin içeri tarafında)
+      kutu(K * 1.2, H + 0.5, W + 1.2, a.ic * (K / 2 + 0.65), (H + 0.5) / 2 - 0.3, 0, tas);  // ağzın arkası: toprak set (iç taraf kapalı görünsün)
+      g.position.set(a.x, a.y, a.z); g.rotation.y = a.yaw;
+      sahne.add(g);
+    }
+    return AGIZ.length;
+  };
   function kuruBol(l) {
     const o = []; let c = [];
     for (const q of l) { const z = I.zemin(q[0], q[2]); if (z.su || z.y < 0.1) { if (c.length > 1) o.push(c); c = []; } else c.push(q); }
@@ -787,7 +829,7 @@
     const H = 4, iz = new Map();
     // ayrıntılı bölgede araçlar OSM caddelerinde (sınıf 1–2) gider; dolgu kutuları onların da üstüne dikilmesin
     const V = O.hazir() ? coz() : null, ic = V ? V.yol.filter((y) => y.sinif <= 2).map((y) => ({ hw: YOL[y.sinif][0] / 2, p: y.p })) : [];
-    for (const y of [...S.yollar.map((y) => ({ hw: y.sinif === 1 ? 1.4 : 1.0, p: y.p })), ...ic]) {
+    for (const y of [...S.yollar.map((y) => ({ hw: y.sinif === 1 ? 1.4 : 1.0, p: y.p })), ...ic, ...(I.EK_YOL || []).map((p) => ({ hw: 1.6, p }))]) {
       const hw = y.hw;   // yolun yarım genişliği; trafik şeridi orta çizgiden hw/2 açıkta
       for (let i = 0; i + 1 < y.p.length; i++) {
         const a = y.p[i], b = y.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 0.5));
@@ -906,7 +948,8 @@
         for (let s = 0; s < L; s += 3) {
           const x = a[0] + (bq[0] - a[0]) * s / L, z = a[1] + (bq[1] - a[1]) * s / L;
           const g = I.zemin(x, z);
-          if (g.su || I.bosMu(x, z, 0.6)) { if (runs[runs.length - 1].length) runs.push([]); continue; }
+          if (g.su) { if (runs[runs.length - 1].length) runs.push([]); continue; }
+          if (I.bosMu(x, z, 0.6)) { if (I.tunelde && I.tunelde(x, z)) { runs[runs.length - 1].push([x, z, g.y, 1]); continue; } if (runs[runs.length - 1].length) runs.push([]); continue; }
           runs[runs.length - 1].push([x, z, g.y]);
         }
       }
@@ -914,7 +957,9 @@
       const yg = I.KADEME === 'tam' ? 0.8 : 0.3;
       for (const r of runs) {
         if (r.length < 2) continue;   // kısa bağlantı yolları da kalsın: yol ağı kopmasın (araç yalnız 20 m+ şeritte doğar)
-        const pts = (of) => kaydir(r.map((q) => [q[0], q[1]]), of).map(([x, z], i) => [x, r[i][2] + 0.06, z]);
+        const derin = tunelDerin(r.map((q) => [q[0], q[1], q[3]]), 3);
+        const pts = (of) => kaydir(r.map((q) => [q[0], q[1]]), of).map(([x, z], i) => [x, r[i][2] + 0.06 - derin[i], z]);
+        tunelAgzi(r.map((q) => [q[0], q[1], q[3]]), derin, w);
         // şerit, kıyıda yolun ortasından yana kayınca suya düşebilir (denetim, 17 Ara 2026: "Araba suda"):
         // suya ya da kıyı çizgisine (deniz seviyesi) değen noktada şerit bölünür, araç orada döner
         if (y.tek) for (const l of kuruBol(pts(0))) I.YOLLAR.push({ pts: l, yog: yg });
@@ -926,9 +971,20 @@
   };
 
   // ufuk zemini: haritanın dışında kalan kara (kaba ızgara), kıyı gerçek poligondan
+  // ufuk zemininin yüksekliği (ızgara köşelerinden çift doğrusal): ufka uzanan otoyol bu yüzeye oturur
+  const UF = { A: 20, X0: -2800, X1: 2500, Z0: -2900, Z1: 1150 };
+  const ufukKose = (x, z) => I.suMu(x, z) ? -4 : 0.35 + 2 * Math.max(0, Math.sin(x * 0.004) * Math.sin(z * 0.005));
+  O.ufukY = function (I_, x, z) {
+    I = I || I_;
+    if (x < UF.X0 || x > UF.X1 - UF.A || z < UF.Z0 || z > UF.Z1 - UF.A) return null;
+    const i = Math.floor((x - UF.X0) / UF.A), j = Math.floor((z - UF.Z0) / UF.A), x0 = UF.X0 + i * UF.A, z0 = UF.Z0 + j * UF.A, u = (x - x0) / UF.A, v = (z - z0) / UF.A;
+    const a = ufukKose(x0, z0), b = ufukKose(x0 + UF.A, z0), c = ufukKose(x0, z0 + UF.A), d = ufukKose(x0 + UF.A, z0 + UF.A);
+    if (a < 0 || b < 0 || c < 0 || d < 0) return null;   // kıyı hücresi: yol orada biter
+    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);   // ızgara üçgenleriyle aynı bölünme
+  };
   O.ufukKur = function (I_, sahne, kutu) {
     I = I_;
-    const A = 20, X0 = -2800, X1 = 2500, Z0 = -2900, Z1 = 1150;
+    const A = UF.A, X0 = UF.X0, X1 = UF.X1, Z0 = UF.Z0, Z1 = UF.Z1;
     const nx = Math.round((X1 - X0) / A) + 1, nz = Math.round((Z1 - Z0) / A) + 1;
     const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), idx = [];
     const c = new THREE.Color();
