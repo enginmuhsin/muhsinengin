@@ -1,0 +1,56 @@
+# Maket İstanbul Android paketi (Play Store için).
+# Elle (Actions > Android paketi > Run workflow) ya da uygulama/maket-istanbul/ değişince çalışır.
+# Şimdilik her çalışmada tek kullanımlık bir deneme anahtarıyla imzalar: çıkan APK telefona
+# elle kurulup denenebilir. Play Store'a gidecek pakette kalıcı yükleme anahtarı kullanılacak.
+name: Android paketi
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'uygulama/maket-istanbul/**'
+      - '.github/workflows/android-paket.yml'
+permissions:
+  contents: read
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Proje üret
+        run: |
+          npm install --no-save --no-audit --no-fund @bubblewrap/core@1.24.1
+          node uygulama/maket-istanbul/android-paket.mjs android-proje
+      - name: Derle
+        working-directory: android-proje
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Deneme anahtarıyla imzala
+        working-directory: android-proje
+        run: |
+          SIFRE=$(openssl rand -hex 24)
+          echo "::add-mask::$SIFRE"
+          keytool -genkeypair -keystore deneme.keystore -alias maket -keyalg RSA -keysize 2048 \
+            -validity 3650 -storepass "$SIFRE" -keypass "$SIFRE" -dname "CN=Maket Istanbul deneme"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p ../cikti
+          "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk hizali.apk
+          "$BT/apksigner" sign --ks deneme.keystore --ks-key-alias maket --ks-pass "pass:$SIFRE" \
+            --out ../cikti/maket-istanbul-deneme.apk hizali.apk
+          jarsigner -keystore deneme.keystore -storepass "$SIFRE" -signedjar ../cikti/maket-istanbul-deneme.aab \
+            app/build/outputs/bundle/release/app-release.aab maket
+          "$BT/apksigner" verify --print-certs ../cikti/maket-istanbul-deneme.apk | grep -i sha-256
+          rm deneme.keystore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maket-istanbul-android
+          path: cikti/
+          retention-days: 14
