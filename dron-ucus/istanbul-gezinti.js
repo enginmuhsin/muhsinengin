@@ -19,8 +19,16 @@
     { id: 'col-kervani', ad: 'Çöl kervanı', s: 'SergeQuadrado', tur: ['carsi', 'anit'] },
     { id: 'sufi-dansi', ad: 'Sufi dansı', s: 'SergeQuadrado', tur: ['cami', 'kule'] },
     { id: 'huzunlu-sufi', ad: 'Hüzünlü sufi', s: 'SergeQuadrado', tur: ['cami'] },
-    { id: 'kissa', ad: 'Kıssa', s: 'SergeQuadrado', tur: ['cami', 'anit'] },
+    { id: 'kissa', ad: 'Kıssa', s: 'SergeQuadrado', tur: ['cami', 'anit', 'kuytu'] },
     { id: 'ruya', ad: 'Rüya', s: 'SergeQuadrado', tur: ['cami', 'genel'] },
+    // Aralık 2026: arka planda dinlemek için seçilen huzurlu parçalar (öğretmenin seçimi, Pixabay)
+    { id: 'bogazda-safak', ad: 'Boğaz\'da şafak', s: 'OpenMindAudio', tur: ['deniz', 'saray', 'genel', 'kule'], agirlik: 2 },
+    { id: 'atlas-turkiye', ad: 'Atlas: Türkiye', s: 'Vadim_Makes_Sound', tur: ['deniz', 'genel', 'anit', 'hisar'], agirlik: 2 },
+    { id: 'sessiz-sema', ad: 'Sessiz semâ', s: 'Emand_Edroff', tur: ['cami', 'kule', 'genel', 'kuytu'] },
+    { id: 'dervisin-teslimi', ad: 'Dervişin teslimiyeti', s: 'Emand_Edroff', tur: ['cami', 'deniz', 'genel', 'kuytu'] },
+    { id: 'makam-yansimalari', ad: 'Makam yansımaları', s: 'Mohamed_hassan', tur: ['kuytu'], agirlik: 3 },   // yalnız kuytu yerlerde (öğretmenin isteği): sık çalmasın, keşfin ödülü olsun
+    { id: 'col-kralligi', ad: 'Çöl krallığı', s: 'Vadim_Makes_Sound', tur: ['carsi', 'anit', 'saray', 'genel'] },
+    { id: 'sultanin-ordulari', ad: 'Sultanın orduları', s: 'TokyoRifft', tur: ['hisar', 'kule', 'saray'] },
     { id: 'hosgeldin-ramazan', ad: 'Hoş geldin Ramazan', s: 'Sound_Jam', tur: ['ramazan'] },
     { id: 'ramazan-aile', ad: 'Ramazan ve aile', s: 'Sound_Jam', tur: ['ramazan'] },
     { id: 'ramazan-gecesi', ad: 'Ramazan gecesi', s: 'Sound_Jam', tur: ['ramazan'] },
@@ -50,15 +58,35 @@
     yeni.src = 'muzik/' + p.id + '.mp3'; yeni.volume = 0; yeni.currentTime = 0;
     const s = yeni.play(); if (s && s.catch) s.catch(() => { });
     aktifO = 1 - aktifO; calan = p.id; calmaSure = 0; gecis = 0;
-    yeni.onended = () => { calan = null; };   // bitince sıradakini seç
+    yeni.onended = () => { calan = null; if (document.hidden) arkaPlanSonraki(); };   // bitince sıradakini seç
     const b = $('mzAd'); if (b) b.textContent = p.ad;
   }
+  /* Arka planda dinleme (Aralık 2026, öğretmenin isteği): sekme gizlenince çizim döngüsü durur ama müzik
+     susmaz. Çalan parça sonuna kadar çalar, bitince aynı yer türüne göre sıradaki gelir; kuşlar ve şehir
+     sesi de sürer. Radyoyu açık bırakıp başka odaya geçmek gibi: ekran yok ama İstanbul çalmaya devam eder. */
+  const seviyeHesap = () => KADEME[kademe][1] * (G.aktif ? 1 : 0.6);
+  function arkaPlanSonraki() {
+    const seviye = seviyeHesap();
+    if (seviye <= 0) return;
+    cal(parcaSec(calanTur === 'secim' ? null : calanTur));
+    oyn[aktifO].volume = Math.min(1, seviye); gecis = 1;   // döngü yokken yumuşak geçiş yapılamaz, doğrudan başlar
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden || !calan) return;
+    // Yarım kalan geçişi bitir: eski parça sussun, yenisi tam seste kalsın.
+    const a = oyn[aktifO], b = oyn[1 - aktifO];
+    if (!b.paused) b.pause();
+    a.volume = Math.min(1, seviyeHesap()); gecis = 1;
+  });
   function muzikAdim(dt, tur) {
-    const seviye = KADEME[kademe][1] * (G.aktif ? 1 : 0.6);
-    if (seviye <= 0 || document.hidden) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); calan = null; return; }
+    const seviye = seviyeHesap();
+    if (seviye <= 0) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); calan = null; return; }
     calmaSure += dt;
     const istenen = secili === 'oto' ? (tur || 'genel') : 'secim';
-    if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && calmaSure > 30)) { calanTur = istenen; cal(parcaSec(tur)); }
+    // Yer değişince parça hemen kesilmez: en az 150 sn çalar (çoğu parça böylece sonuna kadar dinlenir).
+    // Kuytu bir yere girince 15 sn yeter: gizli bir kapıdan girince müziğin de değişmesi keşfi hissettirir.
+    const esik = istenen === 'kuytu' ? 15 : 150;
+    if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && calmaSure > esik)) { calanTur = istenen; cal(parcaSec(tur)); }
     gecis = Math.min(1, gecis + dt / 2.5);   // 2,5 sn yumuşak geçiş
     const a = oyn[aktifO], b = oyn[1 - aktifO];
     a.volume = Math.min(1, seviye * gecis);
@@ -317,10 +345,23 @@
   }
 
   /* ---------------- her kare (gezinti dışında da): müzik ---------------- */
+  /* Kuytu yerler: gizli kartı olan iç mekânlar (Yerebatan, cami ve saray içleri), sürpriz keşifler ve
+     seyir noktaları. Ana yoldan sapıp bir köşeye girince oraya özel, daha seyrek parçalar çalar. */
+  let kuytuSaat = 1, kuytuMu = false;
+  function kuytuBak(p, ist) {
+    if (!ist || !ist.KARTLAR) return false;
+    for (const k of ist.KARTLAR) {
+      if (!k.gizli) continue;
+      try { if (k.kosul ? k.kosul(p, true) : (k.x != null && Math.hypot(p.x - k.x, p.z - k.z) < (k.r || 20) * 1.2)) return true; } catch (e) { }
+    }
+    return false;
+  }
   G.her = function (dt, p) {
     let tur = 'genel';
     const ist = I();
-    if (G.aktif && yakinDurak) tur = TUR[yakinDurak.k.id] || 'genel';
+    kuytuSaat += dt; if (kuytuSaat > 0.5) { kuytuSaat = 0; kuytuMu = kuytuBak(p, ist); }   // yarım saniyede bir bakmak yeter
+    if (kuytuMu) tur = 'kuytu';
+    else if (G.aktif && yakinDurak) tur = TUR[yakinDurak.k.id] || 'genel';
     else if (ist && ist.KARTLAR) {
       let en = null; for (const k of ist.KARTLAR) { if (k.x == null || k.gizli) continue; const d = Math.hypot(p.x - k.x, p.z - k.z); if (d < Math.max(40, (k.r || 30) * 1.2) && (!en || d < en.d)) en = { k, d }; }
       if (en) tur = TUR[en.k.id] || 'genel'; else if (ist.suMu(p.x, p.z)) tur = 'deniz';
