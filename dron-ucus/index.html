@@ -20,6 +20,11 @@
 <meta name="theme-color" content="#0c1415">
 <link rel="icon" href="../simge.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* Maket İstanbul uygulaması: ?harita=istanbul ile açılınca kendi adı, simgesi ve uygulama tanımı (istanbul-uygulama.js) */
+if (/[?&]harita=istanbul\b/.test(location.search)) { document.querySelector('link[rel="manifest"]').href = 'istanbul.webmanifest'; document.title = 'Maket İstanbul · Muhsin ENGİN';
+  document.write('<link rel="apple-touch-icon" href="simge/maket-istanbul-180.png"><meta name="apple-mobile-web-app-title" content="Maket İstanbul"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'); }
+</script>
+<script src="istanbul-uygulama.js"></script>
 <link rel="stylesheet" href="../ortak/tokenlar.css">
 <style>
 @font-face { font-family: "Bricolage"; font-weight: 700; font-display: swap; src: url(../fonts/bricolage-grotesque-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
@@ -124,6 +129,11 @@ summary{cursor:pointer;color:var(--yazi);font-weight:500;line-height:20px;paddin
 .tus{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin-top:10px}
 kbd{font-family:var(--f-govde);background:rgba(255,255,255,.08);border:1px solid var(--cizgi);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--yazi);white-space:nowrap}
 .alt-not{font-size:12px;color:var(--soluk);line-height:1.5}
+.kur-kutu{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0 4px}
+.kur-kutu[hidden]{display:none}
+.kur-kutu button{min-height:44px;padding:0 14px;background:none;border:1.5px solid var(--agirlik);border-radius:0;font:600 14px/1.2 var(--f-govde);color:var(--agirlik)}
+.kur-kutu button:hover{box-shadow:0 0 0 2px var(--gece),0 0 0 3.5px var(--agirlik)}
+.kur-kutu button[hidden]{display:none}
 .alt-not a{color:var(--yazi)}
 
 /* ---------- HUD ---------- */
@@ -378,6 +388,10 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 
     <button class="basla" id="basla" type="button">Uçuşa başla <kbd>Enter</kbd></button>
     <p class="hata" id="baslaHata"></p>
+    <div class="kur-kutu" id="kurKutu" hidden>
+      <button id="bKur" type="button">Telefona kur · Maket İstanbul uygulaması</button>
+      <p class="alt-not" id="kurNot">Simgesiyle ana ekrana eklenir, dokununca tam ekran açılır.</p>
+    </div>
 
     <details>
       <summary>Kumanda</summary>
