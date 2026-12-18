@@ -195,7 +195,7 @@
     if (isaret) isaret.userData.isik.material.opacity = 0.08 + 0.06 * Math.sin(performance.now() / 420);
     if (kule) { sepetAdim(dt); dumanAdim(dt); if (BURADA()) gorevAdim(dt, p); }
     if (gIsik && gIsik.visible) gIsik.material.opacity = 0.08 + 0.06 * Math.sin(performance.now() / 300);
-    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul())) && !(window.LEONARDO && LEONARDO.mesgul()) && !(window.IFTAR && IFTAR.mesgul());
+    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul())) && !(window.LEONARDO && LEONARDO.mesgul()) && !(window.IFTAR && IFTAR.mesgul()) && !(window.MAHYACI && MAHYACI.mesgul());
     const kart = $('ykKart'); if (!kart) return;
     const kartlar = kart.hidden && $('ykSonuc').hidden && $('ykSecim').hidden && !(window.IST_DONEM && IST_DONEM.kartAcik());
     let sor = false;

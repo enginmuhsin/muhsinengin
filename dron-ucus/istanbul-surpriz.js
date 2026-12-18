@@ -41,6 +41,7 @@
     const UST = harf(M.ust), ALT = harf(M.alt);
     for (const id in MAHYA_CAMI) {
       const y = Y[id]; if (!y || y.x == null) continue;
+      if (id === 'sultanahmet' && I.DONEM === 1617) continue;   // 1617: Sultanahmet'in mahyasını oyuncu kurar (istanbul-mahyaci.js)
       const [ust, alt] = MAHYA_CAMI[id];
       // asılacak satırlar: [noktalar, minare çifti, satırın üst yüksekliği]
       const satir = alt ? [[UST, ust, 0], [ALT, alt, 0]] : [[UST, ust, 0], [ALT, ust, 1]];

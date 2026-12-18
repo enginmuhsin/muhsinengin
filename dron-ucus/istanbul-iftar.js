@@ -148,7 +148,7 @@
       if (typeof geceAcik !== 'undefined' && !geceAcik && typeof zamanUygula === 'function') zamanUygula(true);   // Ramazan akşamı, iftar vakti
       atesAdim(); gorevAdim(dt, p);
     }
-    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul())) && !(window.LEONARDO && LEONARDO.mesgul()) && !(window.YANGIN && YANGIN.mesgul());
+    const bos = typeof durum !== 'undefined' && durum === 'ucus' && !(window.GEZINTI && GEZINTI.aktif) && !(window.KUMRU && KUMRU.faz) && !(window.HAZERFEN && HAZERFEN.aktif) && !(window.LAGARI && LAGARI.aktif) && !(window.TAKIYUDDIN && (TAKIYUDDIN.aktif || TAKIYUDDIN.mesgul())) && !(window.LEONARDO && LEONARDO.mesgul()) && !(window.YANGIN && YANGIN.mesgul()) && !(window.MAHYACI && MAHYACI.mesgul());
     const kart = $('ifKart'); if (!kart) return;
     const kartlar = kart.hidden && $('ifSonuc').hidden && $('ifSecim').hidden && !(window.IST_DONEM && IST_DONEM.kartAcik());
     const sor = !!(bos && kartlar && yavas() && halkada(p) && (adim === null || adim === 'bitti'));

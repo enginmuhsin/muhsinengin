@@ -195,7 +195,7 @@ body.tahta #gorevP .hedef{font-size:17px}
       const liste = $('kolListe') && !$('kolListe').hidden;
       if (durum === 'ucus') {
         if (!listeGosterildi && !(typeof dokunmatik !== 'undefined' && dokunmatik)) { listeGosterildi = true; bildir('Oyun kolu: tuş listesi için Back\'e kısa bas', 2600); }
-        if (A) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.TAKIYUDDIN && TAKIYUDDIN.dugmeA())) otoDugme(); }   // Galata balkonu: Hazerfen; Sarayburnu rampası: Lagari
+        if (A) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA()) && !(window.TAKIYUDDIN && TAKIYUDDIN.dugmeA())) otoDugme(); }   // Galata balkonu: Hazerfen; Sarayburnu rampası: Lagari
         if (Y) kameraDegis();
         // B: kısa bas fren, 0,8 sn basılı tut dışarı çık
         const b = uzunBas(g, 1, 0.8, () => { if (typeof disariCik === 'function') disariCik(); });
