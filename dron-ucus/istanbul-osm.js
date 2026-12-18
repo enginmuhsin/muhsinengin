@@ -373,6 +373,37 @@
   const PARCALAR = [];        // { m, x, z }
   const DUVAR = ['#efe3cc', '#e8d6b8', '#dcc6a6', '#f2e9da', '#e4cdb7', '#d9d2c4', '#efdcc0', '#cdb79b', '#e9e0d0', '#f1d9b5', '#d8c0a8', '#c9c3b8'];
   const DUVAR_YENI = ['#d8d6d1', '#c9ccce', '#e6e2da', '#bfc4c8', '#dcd3c3', '#eeeeea'];
+  // zemin kat dükkânları: yol kenarındaki duvarlarda camekân, tente, tabela (marka yok, yalnız renk ve harf lekeleri). 4 dükkân yan yana, 256×64
+  const DUKKAN = [   // [tabela, tente 1, tente 2, vitrin malları]
+    ['#b3262e', '#c8303a', '#f1ece2', ['#e9c46a', '#d1495b', '#edae49', '#8d6a4f']],   // fırın, pastane
+    ['#1f6f50', '#2a8a62', '#f1ece2', ['#6a994e', '#a7c957', '#f2e8cf', '#bc4749']],   // manav, bakkal
+    ['#20456e', '#2f5f93', '#e8edf2', ['#cdd7e2', '#8ea9c9', '#f4f4f4', '#3a5a80']],   // eczane, optik
+    ['#7a4a1c', '#a8652a', '#f3dfb8', ['#c9a227', '#8b5e34', '#e8d5b0', '#6f4518']],   // kuyumcu, çaycı
+  ];
+  function dukkanDoku(gece) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const x = c.getContext('2d');
+    let t = 913; const r = () => (t = (t * 16807) % 2147483647) / 2147483647;
+    x.fillStyle = gece ? '#000' : '#d9d4cc'; x.fillRect(0, 0, 256, 64);
+    DUKKAN.forEach(([tb, t1, t2, mal], k) => {
+      const X = k * 64;
+      if (!gece) {
+        x.fillStyle = '#bdb6ab'; x.fillRect(X, 0, 4, 64); x.fillRect(X + 60, 0, 4, 64);   // ayak
+        x.fillStyle = tb; x.fillRect(X + 4, 2, 56, 12);   // tabela
+        x.fillStyle = 'rgba(255,255,255,0.85)'; for (let q = 0; q < 5; q++) x.fillRect(X + 12 + q * 8, 5, 5, 6);   // harfler (okunmaz)
+        for (let q = 0; q < 7; q++) { x.fillStyle = q % 2 ? t2 : t1; x.fillRect(X + 4 + q * 8, 14, 8, 7); x.beginPath(); x.arc(X + 8 + q * 8, 21, 4, 0, Math.PI); x.fill(); }   // çizgili tente, dalgalı kenar
+        const gr = x.createLinearGradient(0, 24, 0, 60); gr.addColorStop(0, '#2a3138'); gr.addColorStop(1, '#4a535b'); x.fillStyle = gr; x.fillRect(X + 6, 25, 36, 35);   // vitrin camı
+        for (let raf = 0; raf < 3; raf++) { x.fillStyle = 'rgba(200,190,170,0.6)'; x.fillRect(X + 7, 33 + raf * 9, 34, 1); for (let q = 0; q < 6; q++) { x.fillStyle = mal[(q + raf + k) % 4]; x.fillRect(X + 8 + q * 5.5, 28 + raf * 9 + r() * 2, 4, 4); } }
+        x.fillStyle = 'rgba(255,255,255,0.14)'; x.beginPath(); x.moveTo(X + 6, 44); x.lineTo(X + 22, 25); x.lineTo(X + 28, 25); x.lineTo(X + 6, 52); x.fill();
+        x.fillStyle = '#3b2f28'; x.fillRect(X + 45, 26, 13, 34); x.fillStyle = '#5c6770'; x.fillRect(X + 47, 28, 9, 18); x.fillStyle = '#d8c07a'; x.fillRect(X + 54, 46, 2, 2);   // kapı
+        x.fillStyle = '#8c857b'; x.fillRect(X + 4, 60, 56, 4);   // denizlik taşı
+      } else {
+        x.fillStyle = tb; x.fillRect(X + 4, 2, 56, 12); x.fillStyle = '#fff6dc'; for (let q = 0; q < 5; q++) x.fillRect(X + 12 + q * 8, 5, 5, 6);
+        if (k !== 3) { x.fillStyle = '#ffe2a8'; x.fillRect(X + 6, 25, 36, 35); x.fillStyle = '#ffd48a'; x.fillRect(X + 47, 28, 9, 18); }   // biri kapalı: kepenk
+      }
+    });
+    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.wrapS = THREE.RepeatWrapping; d.anisotropy = 4; return d;
+  }
+  const DUK_U = 0.85;   // bir dükkânın genişliği (maket m)
   O.kur = function (I_, sahne, EVLER, AGACLAR) {
     I = I_; const V = coz(), tam = I.KADEME === 'tam';
     const kova = new Map();   // parça anahtarı → dizi
@@ -380,8 +411,28 @@
       const k = Math.floor(x / PARCA) * 1000 + Math.floor(z / PARCA);
       let b = kova.get(k); if (!b) kova.set(k, b = { p: [], n: [], uv: [], c: [], x: (Math.floor(x / PARCA) + 0.5) * PARCA, z: (Math.floor(z / PARCA) + 0.5) * PARCA }); return b;
     };
+    const dkova = new Map();   // zemin kat dükkânları ayrı malzemeyle
+    const dkovaAl = (x, z) => {
+      const k = Math.floor(x / PARCA) * 1000 + Math.floor(z / PARCA);
+      let b = dkova.get(k); if (!b) dkova.set(k, b = { p: [], n: [], uv: [], c: [], x: (Math.floor(x / PARCA) + 0.5) * PARCA, z: (Math.floor(z / PARCA) + 0.5) * PARCA }); return b;
+    };
+    // yol kenarı ızgarası (1 maket m): duvarın önü yolsa zemin katı dükkân olur
+    const YG = (() => {
+      if (I.DONEM) return null;
+      let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const b of I.BOLGELER) { x0 = Math.min(x0, b.x0); z0 = Math.min(z0, b.z0); x1 = Math.max(x1, b.x1); z1 = Math.max(z1, b.z1); }
+      const W = Math.ceil(x1 - x0) + 1, H = Math.ceil(z1 - z0) + 1; if (W * H > 2.4e7) return null;
+      const a = new Uint8Array(W * H);
+      for (const y of V.yol) { if (y.sinif < 1 || y.sinif > 5) continue; const r = YOL[y.sinif][0] / 2 + 0.9, p = y.p;
+        for (let i = 0; i + 1 < p.length; i++) { const A = p[i], B = p[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+          for (let s = 0; s <= L; s += 0.7) { const cx = A[0] + (B[0] - A[0]) * s / (L || 1), cz = A[1] + (B[1] - A[1]) * s / (L || 1);
+            for (let dz = -r; dz <= r; dz += 0.7) for (let dx = -r; dx <= r; dx += 0.7) { if (dx * dx + dz * dz > r * r) continue; const gi = Math.floor(cx + dx - x0), gj = Math.floor(cz + dz - z0); if (gi >= 0 && gj >= 0 && gi < W && gj < H) a[gj * W + gi] = 1; } } } }
+      return (x, z) => { const gi = Math.floor(x - x0), gj = Math.floor(z - z0); return gi >= 0 && gj >= 0 && gi < W && gj < H && a[gj * W + gi] === 1; };
+    })();
+    const hsh = (k) => { let h = (k * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+    let dukSayi = 0;
     const cl = new THREE.Color();
     const renk = (hex) => cl.set(hex).convertSRGBToLinear();
+    const BEYAZ = new THREE.Color(1, 1, 1);
     const v3 = new THREE.Vector3(), w3 = new THREE.Vector3(), n3 = new THREE.Vector3();
     // üçgen ekle: istenen normale göre sarım düzeltilir
     function ucgen(B, a, b, c, nx, ny, nz, uva, uvb, uvc, col) {
@@ -432,6 +483,7 @@
       // duvar rengi
       const tas = bn.tur === 2 || bn.tur === 9;
       const dr = DN ? renk(han ? ['#d9cfb8', '#cfc3a8', '#e0d6c0'][(rnd() * 3) | 0] : IST_DONEM.DUVAR[(rnd() * IST_DONEM.DUVAR.length) | 0]).clone() : yali ? renk(YALI[(rnd() * YALI.length) | 0]).clone() : tas ? renk(['#e7dfcf', '#ddd3c0', '#efe8da'][(rnd() * 3) | 0]) : renk((bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI : DUVAR)[(rnd() * (bn.tur === 4 || bn.tur === 5 ? DUVAR_YENI.length : DUVAR.length)) | 0]).clone();
+      const dukBina = YG && !DN && !yali && !tas && bn.tur !== 3 && bn.tur !== 6 && bn.tur !== 7 && bn.tur !== 8 && Hm >= KAT * 2.2, dukOran = bogaz ? 0.5 : 0.85;
       // duvarlar
       let cevre = 0;
       const pencereU = tas ? 2.8 : 1.4;   // 4 pencere aralığı
@@ -442,6 +494,18 @@
         const vA = (ust - y0) / (KAT * 4);
         ucgen(B, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], ust, b[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1 - vA], [u1, 1], dr);
         ucgen(B, [a[0], y0, a[1]], [b[0], ust, b[1]], [a[0], ust, a[1]], nx, 0, nz, [u0, 1 - vA], [u1, 1], [u0, 1], dr);
+        if (dukBina && L > 0.45) {   // zemin kat dükkânı: yola bakan duvara, duvardan 3 cm önde
+          const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+          if (YG(mx + nx * 0.9, mz + nz * 0.9) && !YG(mx - nx * 0.6, mz - nz * 0.6) && hsh(bi * 31 + i) < dukOran) {
+            const ga = I.zemin(a[0], a[1]).y, gb = I.zemin(b[0], b[1]).y, o = 0.03, h = KAT * 0.9, DB = dkovaAl(cx, cz), du = (bi % 4) * DUK_U;
+            const A0 = [a[0] + nx * o, Math.max(y0, ga - 0.06), a[1] + nz * o], B0 = [b[0] + nx * o, Math.max(y0, gb - 0.06), b[1] + nz * o];
+            const A1 = [A0[0], Math.min(ust - 0.05, ga + h), A0[2]], B1 = [B0[0], Math.min(ust - 0.05, gb + h), B0[2]];
+            const s0 = (du + (cevre - L)) / DUK_U, s1 = (du + cevre) / DUK_U, ta = Math.min(1, (A1[1] - A0[1]) / h), tb = Math.min(1, (B1[1] - B0[1]) / h);   // kısa duvarda tabela üstte kalsın
+            ucgen(DB, A0, B0, B1, nx, 0, nz, [s0, 1 - ta], [s1, 1 - tb], [s1, 1], BEYAZ);
+            ucgen(DB, A0, B1, A1, nx, 0, nz, [s0, 1 - ta], [s1, 1], [s0, 1], BEYAZ);
+            dukSayi++;
+          }
+        }
         // gece: bu duvardaki yanan pencereler (ışık noktası)
         if (GN && bn.tur !== 7) { const nk = Math.max(1, Math.floor((ust - y0 - 0.15) / KAT)), np = Math.floor(L / 0.7), ol = (yali ? 0.35 : 0.08) * GKAT * (DN ? 0.35 : 1);   // dönemde kandil ışığı: seyrek
           for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = (j + 0.5) / np; GN.ekle('pencere', a[0] + dx * u + nx * 0.04, y0 + 0.2 + (k + 0.5) * KAT, a[1] + dz * u + nz * 0.04, GN.pencereRengi(rnd)); } }
@@ -501,6 +565,17 @@
       const m = new THREE.Mesh(g, malz); m.castShadow = tam; m.receiveShadow = true; sahne.add(m);
       PARCALAR.push({ m, x: B.x, z: B.z });
     }
+    if (dkova.size) {
+      const dm = new THREE.MeshStandardMaterial({ map: dukkanDoku(false), roughness: 0.7, emissive: '#ffd08a', emissiveMap: dukkanDoku(true), emissiveIntensity: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+      if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([dm, 1.0]);
+      for (const B of dkova.values()) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2));
+        g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, dm); m.receiveShadow = true; sahne.add(m); PARCALAR.push({ m, x: B.x, z: B.z });
+      }
+    }
+    O.dukkanSayisi = dukSayi;
     camiKur(sahne, kubbe, minare);
     agacKur(sahne, V, AGACLAR, tam);
     trafikYollari(V);

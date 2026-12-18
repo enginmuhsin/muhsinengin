@@ -569,7 +569,20 @@
     yalilarKur(sahne);
     agaclarKur(sahne);
   }
-  function pencereIsik() {   // gece ışığı: 4×4 pencerenin yaklaşık yarısı yanık
+  function pencereIsik() {   // gece ışığı: yeni cephe dokusuyla aynı yerde, pencerelerin yaklaşık yarısı yanık, bazısında perde
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128);
+    const yan = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (yan[j * 4 + i]) {
+      const X = i * 32, Y = j * 32, sic = (i * 7 + j * 3) % 5;
+      const gr = x.createLinearGradient(0, Y + 8, 0, Y + 24); gr.addColorStop(0, sic === 0 ? '#cfe2ff' : '#ffe0a8'); gr.addColorStop(1, sic === 0 ? '#9fb8e8' : '#ffc070');
+      x.fillStyle = gr; x.fillRect(X + 10, Y + 8, 12, 16);
+      if ((i + j) % 2) { x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(X + 10, Y + 8, 3, 16); x.fillRect(X + 19, Y + 8, 3, 16); }   // perde
+      x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(X + 15, Y + 8, 2, 16); x.fillRect(X + 10, Y + 14, 12, 1);   // kayıt
+    }
+    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; return d;
+  }
+  function pencereIsikEski() {   // yalı dokusu için eski 4×4 düzen
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
     x.fillStyle = '#000'; x.fillRect(0, 0, 64, 64);
     const yan = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0];
@@ -608,12 +621,31 @@
     I.mahalleCamiSayisi = n; I.mahalleCamiler = camiler;
   }
   I.pencereDoku = () => pencereDoku(); I.pencereIsik = () => pencereIsik();
-  function pencereDoku() {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64);
-    x.fillStyle = 'rgba(40,55,75,0.55)';
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) x.fillRect(i * 16 + 4, j * 16 + 5, 8, 8);
-    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; return d;
+  function pencereDoku() {   // cephe: sıva, kat silmeleri, söveli pencereler, denizlik, cam yansıması, perde, ara ara balkon (18 Ara 2026)
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+    let t = 77; const r = () => (t = (t * 16807) % 2147483647) / 2147483647;   // şehrin tohumuna dokunmasın
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 128, 128);   // taban beyaz: duvar rengi köşe rengiyle çarpılır, kararmasın
+    for (let k = 0; k < 90; k++) { x.fillStyle = 'rgba(' + (r() < 0.5 ? '255,255,255' : '120,110,100') + ',0.06)'; x.fillRect((r() * 128) | 0, (r() * 128) | 0, 2 + r() * 6, 1 + r() * 3); }   // sıva lekeleri
+    for (let j = 0; j < 4; j++) { const Y = j * 32; x.fillStyle = '#e2dfda'; x.fillRect(0, Y + 30, 128, 2); }   // kat silmesi
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 6, 5);   // çatıların kullandığı boş köşe hep beyaz
+    const balkon = [0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0], perde = [1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+      const X = i * 32, Y = j * 32, k = j * 4 + i;
+      x.fillStyle = '#cfcac4'; x.fillRect(X + 7, Y + 5, 18, 22); x.fillStyle = '#ffffff'; x.fillRect(X + 8, Y + 6, 16, 20);   // söve
+      x.fillStyle = '#9a958f'; x.fillRect(X + 9, Y + 7, 14, 18);   // pervaz gölgesi
+      const gr = x.createLinearGradient(0, Y + 8, 0, Y + 24); gr.addColorStop(0, '#7f97ad'); gr.addColorStop(0.45, '#3d4f62'); gr.addColorStop(1, '#26303b');
+      x.fillStyle = gr; x.fillRect(X + 10, Y + 8, 12, 16);   // cam: üstte gök yansıması
+      x.fillStyle = 'rgba(255,255,255,0.18)'; x.beginPath(); x.moveTo(X + 10, Y + 15); x.lineTo(X + 16, Y + 8); x.lineTo(X + 19, Y + 8); x.lineTo(X + 10, Y + 19); x.fill();   // parıltı
+      if (perde[k]) { x.fillStyle = 'rgba(236,226,206,0.85)'; x.fillRect(X + 10, Y + 8, 3, 16); x.fillRect(X + 19, Y + 8, 3, 16); }
+      x.fillStyle = '#f4f4f4'; x.fillRect(X + 15, Y + 8, 2, 16); x.fillRect(X + 10, Y + 14, 12, 1);   // kayıt
+      x.fillStyle = '#ffffff'; x.fillRect(X + 7, Y + 25, 18, 2); x.fillStyle = '#b9b5b0'; x.fillRect(X + 7, Y + 27, 18, 1);   // denizlik
+      if (balkon[k]) {   // balkon döşemesi ve korkuluk
+        x.fillStyle = '#8f8a84'; x.fillRect(X + 3, Y + 27, 26, 2);
+        x.fillStyle = 'rgba(55,58,62,0.9)'; x.fillRect(X + 3, Y + 18, 26, 1); x.fillRect(X + 3, Y + 18, 1, 9); x.fillRect(X + 28, Y + 18, 1, 9);
+        for (let q = X + 6; q < X + 28; q += 3) x.fillRect(q, Y + 19, 1, 8);
+      }
+    }
+    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.anisotropy = 4; return d;
   }
   // yalılar: Boğaz kıyısında, suya bakan ahşap konaklar (iki-üç katlı, kırma çatılı, renkli)
   const YALI_BOLGE = [   // [başlangıç enlemi, bitiş enlemi, yaka]
@@ -641,7 +673,7 @@
     }
     const n = yer.length;
     const renk = ['#8a3b2e', '#e9e1cf', '#c98a5b', '#f0d8a8', '#7a5a43', '#d9c3a0', '#a4b6b0', '#e8c9c2'];
-    const yM = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.9, map: yaliDoku(), emissive: '#ffc874', emissiveMap: pencereIsik(), emissiveIntensity: 0 });
+    const yM = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.9, map: yaliDoku(), emissive: '#ffc874', emissiveMap: pencereIsikEski(), emissiveIntensity: 0 });
     if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([yM, 0.9]);
     const gov = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), yM, n);
     const catiG = new THREE.ConeGeometry(0.74, 1, 4); catiG.rotateY(PI / 4);
@@ -1058,6 +1090,7 @@
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
+    if (window.IST_CARSI) try { IST_CARSI.kur(I, sahne, KUTULAR); } catch (e) { console.warn('Kapalıçarşı içi', e); }   // içinde dolaşılan çarşı
     if (window.IST_IBADET && BUGUN) IST_IBADET.kur(I, sahne, KUTULAR);   // Ayasofya ve Yeni Cami: ibadete açık düzen (güvenlik, cemaat, vakitler)
     if (window.IST_SEYIR) IST_SEYIR.kur(I, sahne, KUTULAR);   // gizli seyir noktaları (yalnız kilidi açık cihazda)
     // isim etiketleri ve kart konumları
@@ -1163,6 +1196,7 @@
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     if (window.IST_IC) IST_IC.adim(dt, p);
+    if (window.IST_CARSI) IST_CARSI.adim(dt, p);
     if (window.IST_IBADET) IST_IBADET.adim(dt, p);
     if (window.IST_SEYIR) IST_SEYIR.adim(dt, p);
     yakT -= dt;

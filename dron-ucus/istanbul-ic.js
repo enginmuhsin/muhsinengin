@@ -1501,12 +1501,14 @@
     if (S) sarnicKur(sahne);
   };
   IC.icMekan = function (p) {
+    if (window.IST_CARSI && IST_CARSI.icinde(p)) return true;   // Kapalıçarşı sokakları
     if (S && S.icinde && S.icinde(p)) return true;
     for (const b of BINALAR) if (b.icinde(p)) return true;
     return false;
   };
   // "Dışarı çık" için: dron hangi mekânın içindeyse onun merkezi, yarıçapı ve taban yüksekliği (index.html güvenli yeri arar)
   IC.cikisBilgi = function (p) {
+    const kc = window.IST_CARSI && IST_CARSI.cikisBilgi(p); if (kc) return kc;
     if (S && S.icinde && (S.icinde(p) || IC.yerAltinda(p))) return { x: (S.hx0 + S.hx1) / 2, z: (S.hz0 + S.hz1) / 2, r: 2, taban: S.gd, ad: 'Yerebatan Sarnıcı' };
     for (const b of BINALAR) if (b.icinde(p)) return { x: b.mx, z: b.mz, r: Math.max(3, b.r * 0.55), taban: b.taban, ad: KART[b.id] && KART[b.id].ad };
     return null;

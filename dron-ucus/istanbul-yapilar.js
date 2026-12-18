@@ -1037,7 +1037,7 @@
     return _inisM;
   }
   // İçine girilen yapılar (istanbul-ic.js): bunların kutuları iç mekânla birlikte yönetilir, otomatik kutu eklenmez.
-  const IC_LI = new Set(['ayairini', 'beyazit', 'camlicakule', 'camlica', 'dolmabahce', 'galata', 'suleymaniye', 'sultanahmet', 'ayasofya', 'yenicami', 'ortakoy']);
+  const IC_LI = new Set(['kapalicarsi', 'ayairini', 'beyazit', 'camlicakule', 'camlica', 'dolmabahce', 'galata', 'suleymaniye', 'sultanahmet', 'ayasofya', 'yenicami', 'ortakoy']);
   // Görünen her parçanın üstüne çarpışma kutusu: kati listesine girmemiş kuleler, köşkler, rıhtımlar, surlar.
   // Kullanıcı (15 Ara): "Beylerbeyi Sarayı'na girdim, yine çatıya ve zemine gömülme vardı ... başka binalarda varsa onu da hallet."
   const BILINEN = new Set(['BoxGeometry', 'BoxBufferGeometry', 'CylinderGeometry', 'CylinderBufferGeometry', 'ConeGeometry', 'ConeBufferGeometry', 'SphereGeometry', 'SphereBufferGeometry']);
@@ -1378,6 +1378,7 @@
     return { g, kati: [[6, 28, 6, 0, -25], [5, 33, 5, 0, 45], [11, 12, 11, 0, -75]] };
   }
   function kapalicarsi() {   // kubbeli çatılar denizi ve kapılar
+    if (window.IST_CARSI) return IST_CARSI.dis(M, kutu, kubbe);   // içinde dolaşılan çarşı: sokaklar açık, tonozlu (istanbul-carsi.js)
     const g = new THREE.Group();
     kutu(g, 240, 9, 200, 0, 0, 0, M.krem);
     for (let x = -108; x <= 108; x += 13.5) for (let z = -88; z <= 88; z += 13.5) kubbe(g, 5.4, x, 9, z, M.kursun, 0.7, 8);
