@@ -29,7 +29,7 @@
       adres: 'https://masterclass.muhsinengin.com/hafta/', sayfalar: []
     },
     {
-      id: 'haftanin-sorulari-2026-H51', tarih: '2026-12-13',
+      id: 'haftanin-sorulari-2026-H51', tarih: '2026-12-14',
       baslik: 'Haftanın Soruları: Bölenlerin çarpımı ve Karede 135° gören nokta',
       metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Bölenlerin çarpımı", geometride "Karede 135° gören nokta" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 20 Aralık Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',
       adres: 'https://masterclass.muhsinengin.com/hafta/', sayfalar: []
@@ -323,6 +323,8 @@
     '@media (prefers-reduced-motion:reduce){.yn-not{transition:none}}' +
     /* telefon yan tutulunca (ör. simülatörde kollar varken) not ekranın üst ortasında küçük bir şerit olur */
     '@media (orientation:landscape) and (max-height:560px){.yn-not{left:50%;right:auto;top:calc(6px + env(safe-area-inset-top,0px));bottom:auto;max-width:min(420px,calc(100vw - 360px));padding:.4rem 2.4rem .45rem .75rem;font-size:12.5px;transform:translate(-50%,-10px)}.yn-not.acik{transform:translate(-50%,0)}.yn-not .yn-govde,.yn-not .yn-ust{display:none}.yn-not b{display:inline;font-size:.95rem;margin-right:.4em}.yn-kapat{width:36px;height:36px}}' +
+    /* telefon dik tutulunca not alttaki düğmeleri (ör. simülatörde "Uçuşa başla") kapatmasın: üstte, iki satırlık kısa şerit */
+    '@media (orientation:portrait) and (max-width:600px){.yn-not{left:12px;right:12px;bottom:auto;top:calc(8px + env(safe-area-inset-top,0px));max-width:none;padding:.5rem 2.6rem .55rem .8rem;font-size:13.5px;transform:translateY(-10px)}.yn-not.acik{transform:none}.yn-not .yn-govde{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.yn-not .yn-ust{margin-bottom:.1rem}}' +
     /* Yenilikler sekmesi: diğer sekmelerden ayrışan renk; yeni güncelleme varken yanıp söner */
     '.yn-sekme{background:linear-gradient(135deg,#d6303f,#f08a24)!important;color:#fff!important;font-weight:700!important;text-decoration:none!important;box-shadow:0 1px 4px rgba(214,48,63,.35)}' +
     '.yn-sekme:hover,.yn-sekme:focus-visible{filter:brightness(1.08);color:#fff!important}' +
@@ -410,7 +412,7 @@
   })[0];
   if (!ilgili) return;
   stilEkle();
-  var alcak = matchMedia('(orientation:landscape) and (max-height:560px)').matches;   // telefon yan: kısa not
+  var alcak = matchMedia('(orientation:landscape) and (max-height:560px), (orientation:portrait) and (max-width:600px)').matches;   // telefon: kısa not, kısa süre
   var not = el('aside', 'yn-not'); not.setAttribute('role', 'status'); not.setAttribute('aria-label', 'Yenilik');
   var ust = el('p', 'yn-ust'); ust.appendChild(el('span', 'yn-yeni', 'yeni'));
   if (ilgili.oneri) ust.appendChild(el('span', 'yn-oneri', 'Öğrenci önerisiyle'));

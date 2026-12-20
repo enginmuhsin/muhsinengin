@@ -56,10 +56,10 @@
     const s = y.olcek, c = Math.cos(y.aci), sn = Math.sin(y.aci);
     return [y.x + (lx * c + lz * sn) * s, y.taban + ly * s, y.z + (-lx * sn + lz * c) * s];
   }
-  const KOPRU_DIKEY = 2.4;   // istanbul-yapilar.js ile aynı
+  const INIS_K = 0.35;   // istanbul-yapilar.js ile aynı (kule tepesinde iniş sekisi var)
   function kopruKule(a, b, kule, karma, ucA) {   // köprü kulesinin tepe noktası (maket)
     const A = I.P(...a), B = I.P(...b), K = ucA ? A : B;
-    const hK = kule / I.OLCEK * KOPRU_DIKEY;
+    const hK = kule / I.OLCEK * (I.KOPRU_DIKEY || 2.5);   // kat sayı istanbul-yapilar.js'ten gelir
     return [K[0], karma ? hK * 1.05 : hK, K[1], A, B];
   }
   function bildirim(m, ms) { try { if (typeof window.bildir === 'function') window.bildir(m, ms || 2600); } catch (e) { } }
@@ -400,12 +400,12 @@
     try {   // 15 Temmuz Şehitler Köprüsü: Avrupa kulesi tepesine cam seki
       const [x, hK, z, A, B] = kopruKule([41.0481, 29.0322], [41.0423, 29.0427], 165, false, true);
       const aci = Math.atan2(-(B[1] - A[1]), B[0] - A[0]);
-      halkaKur(sahne, 'seyir_kopru1', [x, hK + 1.7, z], 1.0, [hK + 0.12, 1.3, 33 / I.OLCEK + 0.6, aci]);
+      halkaKur(sahne, 'seyir_kopru1', [x, hK + INIS_K + 1.7, z], 1.0, [hK + INIS_K + 0.12, 1.3, 33 / I.OLCEK + 0.6, aci]);
     } catch (e) { console.warn('seyir köprü1', e); }
     try {   // Yavuz Sultan Selim Köprüsü: Avrupa (Garipçe) kulesinin birleşik tepesi
       const [x, hK, z, A, B] = kopruKule([41.2005, 29.1080], [41.2048, 29.1245], 322, true, true);
       const aci = Math.atan2(-(B[1] - A[1]), B[0] - A[0]);
-      halkaKur(sahne, 'seyir_kopru3', [x, hK + 1.8, z], 1.1, [hK + 0.12, 1.8, 2.2, aci]);
+      halkaKur(sahne, 'seyir_kopru3', [x, hK + INIS_K + 1.8, z], 1.1, [hK + INIS_K + 0.12, 1.8, 2.2, aci]);
     } catch (e) { console.warn('seyir köprü3', e); }
     try { const y = IST_YAPILAR.YER.kizkulesi, q = yapiNokta('kizkulesi', 9, 0, 0); if (q) halkaKur(sahne, 'seyir_kizkulesi', [q[0], y.taban + 26 * y.olcek + 1.3, q[2]], 0.8); } catch (e) { console.warn('seyir kız kulesi', e); }
     try { const y = IST_YAPILAR.YER.rumelihisari, q = yapiNokta('rumelihisari', 105, 0, -10); if (q) halkaKur(sahne, 'seyir_rumelihisari', [q[0], y.taban + 52 * y.olcek + 1.2, q[2]], 0.9); } catch (e) { console.warn('seyir rumeli', e); }

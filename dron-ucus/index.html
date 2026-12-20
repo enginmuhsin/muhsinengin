@@ -20,6 +20,11 @@
 <meta name="theme-color" content="#0c1415">
 <link rel="icon" href="../simge.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* Maket İstanbul uygulaması: ?harita=istanbul ile açılınca kendi adı, simgesi ve uygulama tanımı (istanbul-uygulama.js) */
+if (/[?&]harita=istanbul\b/.test(location.search)) { document.querySelector('link[rel="manifest"]').href = 'istanbul.webmanifest'; document.title = 'Maket İstanbul · Muhsin ENGİN';
+  document.write('<link rel="apple-touch-icon" href="simge/maket-istanbul-180.png"><meta name="apple-mobile-web-app-title" content="Maket İstanbul"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'); }
+</script>
+<script src="istanbul-uygulama.js"></script>
 <link rel="stylesheet" href="../ortak/tokenlar.css">
 <style>
 @font-face { font-family: "Bricolage"; font-weight: 700; font-display: swap; src: url(../fonts/bricolage-grotesque-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
@@ -124,6 +129,15 @@ summary{cursor:pointer;color:var(--yazi);font-weight:500;line-height:20px;paddin
 .tus{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin-top:10px}
 kbd{font-family:var(--f-govde);background:rgba(255,255,255,.08);border:1px solid var(--cizgi);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--yazi);white-space:nowrap}
 .alt-not{font-size:12px;color:var(--soluk);line-height:1.5}
+.kur-kutu{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:6px 14px;margin:14px 0 6px;padding:12px 14px;border:1.5px solid var(--agirlik);background:rgba(143,179,255,.07)}
+.kur-kutu[hidden]{display:none}
+.kur-kutu img{width:48px;height:48px;border-radius:11px;display:block}
+.kur-kutu b{font:600 15px/1.3 var(--f-govde);color:var(--yazi)}
+.kur-kutu .alt-not{margin:2px 0 0}
+.kur-kutu button{min-height:44px;padding:0 16px;background:var(--agirlik);border:0;border-radius:0;font:700 14px/1.2 var(--f-govde);color:var(--gece);white-space:nowrap}
+.kur-kutu button:hover{box-shadow:0 0 0 2px var(--gece),0 0 0 3.5px var(--agirlik)}
+.kur-kutu button[hidden]{display:none}
+@media (max-width:420px){.kur-kutu{grid-template-columns:40px 1fr}.kur-kutu img{width:40px;height:40px}.kur-kutu button{grid-column:1/-1}}
 .alt-not a{color:var(--yazi)}
 
 /* ---------- HUD ---------- */
@@ -222,8 +236,12 @@ body.dokun.fizikAcik #fizikP{display:block;bottom:auto;top:calc(150px + env(safe
    fizik paneli gizli, telefonda gaz göstergesi yerine sol kolun altında küçük yüzde, ses düğmeleri "⋯" altında. */
 #bEkran,#bDaha{display:none}
 body.ist #bEkran{display:block}
+@media (max-width:620px),(max-height:560px){#bEkran{display:block}}
 body.sade #bDaha{display:block}
 body.sade:not(.dahaAcik) .dugmeler .ek{display:none}
+#bCik{background:#e0662a;color:#fff}
+#bCik:not([hidden]){animation:cikNabiz 1.6s ease-in-out 3}
+@keyframes cikNabiz{50%{filter:brightness(1.35)}}
 body.sade #gorevP{padding:6px 10px;max-width:min(420px,calc(100vw - 24px));pointer-events:auto;cursor:pointer;opacity:.92}
 body.sade #gorevP .ad{display:none}
 body.sade #gorevP .hedef{font-size:12.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -284,7 +302,32 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
   .secim>span{flex:1 1 100%;width:auto}
   #telem{min-width:0}
 }
+/* Maket İstanbul yüklenirken örtü (harita verisi birkaç MB; öğrenci sayfanın donduğunu sanmasın) */
+#yukleme{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(10,17,18,.94);color:var(--yazi,#eef3f6)}
+#yukleme .yk-ic{width:min(420px,100%);display:flex;flex-direction:column;gap:10px;font:15px/1.45 var(--f-govde,system-ui,sans-serif)}
+#yukleme b{font:700 22px/1.2 var(--serif,serif)}
+#yukleme .yk-not{color:var(--soluk,#b8c4cc);font-size:14px}
+#yukleme .yk-cubuk{height:10px;border:1.5px solid var(--agirlik,#7fb3ff);background:transparent}
+#yukleme .yk-cubuk i{display:block;height:100%;width:0;background:var(--agirlik,#7fb3ff);transition:width .3s}
+#yukleme .num{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soluk,#b8c4cc)}
+#yukleme a{color:var(--agirlik,#7fb3ff);font-weight:600}
+/* 3B (WebGL) açılamayan cihazda menünün başındaki uyarı */
+#webglYok{border:2px solid var(--kotu,#ff7a6b);padding:12px 14px;font-size:14px;line-height:1.45;color:var(--yazi,#eef3f6)}
+#webglYok b{display:block;font:700 17px/1.3 var(--serif,serif);margin-bottom:4px;color:var(--kotu,#ff7a6b)}
+#webglYok p{margin:0 0 6px}
+#webglYok ul{margin:0;padding-left:1.2em}
+/* hikâye kartları (Hazerfen, Lagari, Takiyüddin, dönem kartı): telefonda ekranı kaplamasın, kaydırılsın, her zaman kapatılabilsin */
+.oyku-perde{position:fixed;inset:0;z-index:14;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:rgba(4,8,10,.35);pointer-events:auto;overscroll-behavior:contain}
+.oyku-perde[hidden]{display:none}
+.oyku-kutu{position:relative;display:flex;flex-direction:column;max-height:100%;width:min(480px,100%)}
+.oyku-kutu>.oyku-kart{--kpy:16px;--kpx:18px;position:relative!important;left:auto!important;top:auto!important;transform:none!important;max-height:none!important;width:100%!important;box-sizing:border-box;flex:0 1 auto;min-height:0;overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:var(--kpy) var(--kpx) 0!important}
+.oyku-kart>h3:first-of-type{padding-right:34px}
+.oyku-kart>.oyku-alt{position:sticky;bottom:0;margin:6px calc(-1 * var(--kpx)) 0!important;padding:10px var(--kpx) var(--kpy);background:inherit;box-shadow:0 -10px 14px -10px rgba(0,0,0,.7)}
+.oyku-kapat{position:absolute;top:4px;right:4px;z-index:2;width:40px;height:40px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:700 20px/1 system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oyku-kapat:hover,.oyku-kapat:focus-visible{background:rgba(255,255,255,.25)}
+@media (max-height:560px),(max-width:520px){.oyku-kutu>.oyku-kart{--kpy:11px;--kpx:13px;font-size:13px!important;line-height:1.45!important}.oyku-kart h3{font-size:16px!important}.oyku-kart p{margin-bottom:7px!important}.oyku-kart .oyku-alt button{padding:8px 11px!important;font-size:13px!important}.oyku-kapat{width:36px;height:36px;font-size:18px}}
 @media (prefers-reduced-motion:reduce){#bildirim{transition:none}}
+@media (prefers-reduced-motion:reduce){#yukleme .yk-cubuk i{transition:none}}
 </style>
 <script src="../ortak/sayac.js" defer></script>
 <script src="../ortak/gorus-baglanti.js" defer></script>
@@ -298,6 +341,11 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
       <div class="kas"><a href="../dron/index.html" style="color:inherit;text-decoration:none">← Dron Hangarı</a> · 4. adım: Uçur</div>
       <h1>Dron Uçuş <span class="ik-alt">Simülatörü</span></h1>
       <p class="giris">Laboratuvarda hesapladığın itki, ağırlık ve batarya burada gerçekten uçuyor. Aynı formüller, artık elinde kumanda var.</p>
+      <div class="kur-kutu" id="kurKutu" hidden>
+        <img src="simge/maket-istanbul-192.png" alt="" width="48" height="48">
+        <div class="kur-yazi"><b>Maket İstanbul uygulaması</b><p class="alt-not" id="kurNot">Telefonuna simgesiyle kur, dokununca tam ekran açılsın.</p></div>
+        <button id="bKur" type="button">Telefona kur</button>
+      </div>
     </div>
 
     <div>
@@ -342,6 +390,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
       </div>
       <div class="secim" role="group" aria-label="Zaman"><span>Zaman</span>
         <button class="cip" data-zaman="gunduz" aria-pressed="true">Gündüz</button>
+        <button class="cip" data-zaman="gunbatimi" aria-pressed="false">Gün batımı · altın saat</button>
         <button class="cip" data-zaman="aksam" aria-pressed="false">Akşam · ışıklar yanar</button>
       </div>
       <p class="pid-bilgi" id="pidBilgi"></p>
@@ -350,6 +399,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
     <button class="basla" id="basla" type="button">Uçuşa başla <kbd>Enter</kbd></button>
     <p class="hata" id="baslaHata"></p>
 
+
     <details>
       <summary>Kumanda</summary>
       <div class="tus">
@@ -357,14 +407,17 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
         <kbd>A / D</kbd><span>Sola / sağa dön (yaw)</span>
         <kbd>↑ ↓ ← →</kbd><span>İleri, geri, yana eğil (pitch, roll). I J K L de olur.</span>
         <kbd>Akro</kbd><span>Ok tuşları eğim açısını değil eğilme hızını verir; tuşu bırakınca dron o açıda kalır. Düzeltmek için ters yöne bas.</span>
-        <kbd>C</kbd><span>Kamera: takip, FPV, pilot gözü</span>
+        <kbd>C</kbd><span>Kamera: takip, FPV, pilot gözü, kuş bakışı (yere dik, ekranın üstü dronun burnu)</span>
+        <kbd>+ / −</kbd><span>Kamerayı yaklaştır, uzaklaştır. Fare tekerleği ve dokunmatikte iki parmakla sıkıştırma da aynı işi yapar.</span>
         <kbd>F</kbd><span>Tam ekran (akıllı tahta için)</span>
         <kbd>K</kbd><span>Maket İstanbul: açılan Kâşif kartını büyüt ya da küçült</span>
         <kbd>R</kbd><span>Görevi baştan başlat</span>
+        <kbd>O</kbd><span>Dışarı çık: sarnıçta, camide, sarayda ya da dar bir yerde takıldıysan dron en yakın açık yere iner, uçuş sürer</span>
+        <kbd>P</kbd><span>Başlangıca dön: dron kalkış pedine iner, batarya ve görev kaldığı yerden sürer</span>
         <kbd>Esc</kbd><span>Menüye dön</span>
         <kbd>T</kbd><span>Otomatik kalkış: motorlar çalışır, dron 2 m'ye çıkar ve hover gazında asılı kalıp komut bekler. Havadayken T otomatik iniş yapar.</span>
         <kbd>Kol komutu</kbd><span>Gerçek kumandalardaki gibi: iki kolu birden içe-aşağı (sol kol sağ alta, sağ kol sol alta) yarım saniye tut → otomatik kalkış. Gamepad'de de çalışır.</span>
-        <kbd>Oyun kolu</kbd><span>PS ya da Xbox tipi kolu USB/Bluetooth ile bağla, bir tuşuna bas. Mode 2: sol çubuk gaz + dönüş, sağ çubuk eğim. A/✕ oto kalkış · iniş, Y/△ kamera, Start uçuşa başla, Back/Share 1 sn basılı menü. Çarpınca kol titrer. <b>İki pilot</b> seçilirse ekran ikiye bölünür: 1. kol sol yarıdaki, 2. kol sağ yarıdaki dronu uçurur (tek kol varsa kol 2. pilotun, 1. pilot dokunmatik ya da klavyeyle uçar).</span>
+        <kbd>Oyun kolu</kbd><span>PS ya da Xbox tipi kolu USB/Bluetooth ile bağla, bir tuşuna bas. Mode 2: sol çubuk gaz + dönüş, sağ çubuk eğim. A oto kalkış · iniş, B fren (basılı: dışarı çık), X müzik ya da gece fener, Y kamera, LT hassas, RT tam hız, LB/RB müzik ya da fener, yön tuşları kamera uzaklığı, Start defter, sol çubuğa 1 sn bas başlangıca dön. Uçarken Back'e kısa basınca bütün liste açılır, 1 sn basılı menü. Çarpınca kol titrer. <b>İki pilot</b> seçilirse ekran ikiye bölünür: 1. kol sol yarıdaki, 2. kol sağ yarıdaki dronu uçurur (tek kol varsa kol 2. pilotun, 1. pilot dokunmatik ya da klavyeyle uçar).</span>
         <kbd>Dokunmatik</kbd><span>Ekranda iki kol çıkar. Akıllı tahtada Ayarlar'dan <b>Ekran: Akıllı tahta</b> seç (büyük kollar, tam ekran, avuç koruması). <b>Kollar: bitişik</b> seç: iki kol yan yana gelir, tek öğrenci iki eliyle yetişir; ortadaki ⇔ tutamaçla kumandayı durduğun yere sürükle.</span>
       </div>
     </details>
@@ -379,6 +432,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
     <div class="ilerleme"><span>Süre <b id="gSure" class="num">0,0 s</b></span><span id="gEk"></span></div>
   </div>
   <div class="dugmeler">
+    <button id="bCik" type="button" hidden title="Bir mekânda ya da dar yerde takıldıysan seni en yakın açık yere çıkarır (O tuşu, kolda B basılı)">Dışarı çık</button>
     <button id="bOto" type="button" title="Otomatik kalkış: 2 m'ye çıkar ve orada asılı bekler (T tuşu ya da iki kolu içe-aşağı indir)">Oto kalkış</button>
     <button id="bKamera" type="button">Kamera: Takip</button>
     <button id="bKol" class="ek" type="button" hidden title="Ayrık: kollar ekranın iki ucunda (telefon, iki kişilik takım). Bitişik: kollar yan yana, tek öğrenci kullanır; ortadaki tutamaçla taşınır.">Kollar: ayrık</button>
@@ -387,7 +441,9 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
     <button id="bOrtam" class="ek" type="button" title="Şehir, deniz ve kalabalık sesleri">Ortam: açık</button>
     <button id="bTam" class="ek" type="button" hidden>Tam ekran</button>
     <button id="bEkran" class="ek" type="button" title="Sade ekran: manzara için bilgi panelleri küçülür">Ekran: sade</button>
+    <button id="bBasa" class="ek" type="button" title="Dronu kalkış pedine geri getirir; batarya ve görev kaldığı yerden sürer (P tuşu, kolda sol çubuğa 1 sn bas)">Başlangıca dön</button>
     <button id="bDaha" type="button" title="Ses, müzik ve ekran ayarları" aria-label="Daha fazla düğme">⋯</button>
+    <button id="bDefter" type="button" hidden title="Uçuş defteri: buraya kadarki yükseklik, hız ve batarya grafiklerin (N). Uçuş bu sırada bekler.">Defterim</button>
     <button id="bMenu" type="button">Menü</button>
   </div>
   <div id="gazG" class="panel" aria-hidden="true">
@@ -433,7 +489,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
     <p id="sonucMetin"></p>
     <div class="formul" id="sonucFormul" hidden></div>
     <div id="sonucOlcum"></div>
-    <div class="satir"><button id="sTekrar" class="ana" type="button">Tekrar uç</button><button id="sMenu" type="button">Menü</button></div>
+    <div class="satir"><button id="sDevam" class="ana" type="button" hidden>Uçuşa devam</button><button id="sTekrar" class="ana" type="button">Tekrar uç</button><button id="sMenu" type="button">Menü</button></div>
   </div>
 </div>
 
@@ -453,12 +509,69 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
-<script>if (/[?&]harita=istanbul\b/.test(location.search)) document.write('<script src="istanbul-gece.js"><\/script><script src="istanbul-kiyi.js"><\/script><script src="istanbul-osm-veri.js"><\/script><script src="istanbul-sehir-veri.js"><\/script><script src="istanbul-agac.js"><\/script><script src="istanbul-tramvay.js"><\/script><script src="istanbul-otoyol.js"><\/script><script src="istanbul-insan.js"><\/script><script src="istanbul-osm.js"><\/script><script src="istanbul-surpriz.js"><\/script><script src="istanbul-ic.js"><\/script><script src="istanbul-seyir.js"><\/script><script src="istanbul-kumru.js"><\/script><script src="istanbul-gezinti.js"><\/script>');</script>
+<script>
+/* Hikâye kartlarını sarar: arkasına yarı saydam bir perde, köşesine her zaman görünen bir ✕, altına sabit düğme satırı.
+   Kart kendi hidden özelliğiyle açılıp kapanmayı sürdürür; perde onu izler. Esc ve perdeye dokunmak da kartı kapatır. */
+window.OYKU = (function () {
+  const acik = [];
+  function sar(kart, kapat, genislik) {
+    if (!kart || kart.closest('.oyku-perde')) return;
+    const perde = document.createElement('div'); perde.className = 'oyku-perde';
+    const kutu = document.createElement('div'); kutu.className = 'oyku-kutu';
+    perde.style.zIndex = getComputedStyle(kart).zIndex || 14;
+    if (genislik) kutu.style.width = 'min(' + genislik + 'px, 100%)';
+    kart.parentNode.insertBefore(perde, kart); perde.appendChild(kutu); kutu.appendChild(kart);
+    kart.classList.add('oyku-kart');
+    const alt = kart.querySelector(':scope > [class$="-dugmeler"]'); if (alt) alt.classList.add('oyku-alt');
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'oyku-kapat'; x.textContent = '✕'; x.setAttribute('aria-label', 'Kapat');
+    kutu.appendChild(x);
+    const kapa = () => { kapat(); if (!kart.hidden) kart.hidden = true; };
+    x.addEventListener('click', (e) => { e.stopPropagation(); kapa(); });
+    perde.addEventListener('click', (e) => { if (e.target === perde) kapa(); });
+    const izle = () => { perde.hidden = kart.hidden; if (!kart.hidden) kart.scrollTop = 0; };
+    new MutationObserver(izle).observe(kart, { attributes: true, attributeFilter: ['hidden'] });
+    izle();
+    acik.push({ kart, kapa });
+  }
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape') return;
+    for (let i = acik.length - 1; i >= 0; i--) if (!acik[i].kart.hidden) { e.preventDefault(); e.stopImmediatePropagation(); acik[i].kapa(); return; }
+  }, true);
+  return { sar, acikMi: () => acik.some((o) => !o.kart.hidden) };
+})();
+</script>
+<script>
+/* Maket İstanbul: harita betikleri sırayla yüklenir (toplam ~7 MB). Bu sırada ekranda bir örtü ve ilerleme çubuğu durur;
+   her dosyadan sonra çubuk ilerler, ana betik ilk kareyi çizince örtü kalkar (yukleKapat). Boyutlar (KB) yalnız çubuk içindir. */
+if (/[?&]harita=istanbul\b/.test(location.search)) (function () {
+  var D = [['istanbul-donem.js', 8], ['istanbul-gece.js', 5], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 18], ['istanbul-insan.js', 49], ['istanbul-osm.js', 77], ['istanbul-surpriz.js', 10], ['istanbul-ic.js', 92], ['istanbul-carsi.js', 26], ['istanbul-ibadet.js', 34], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27], ['istanbul-hazerfen.js', 18], ['istanbul-lagari.js', 20], ['istanbul-takiyuddin.js', 22], ['istanbul-leonardo.js', 31], ['istanbul-yangin.js', 30], ['istanbul-iftar.js', 24], ['istanbul-mahyaci.js', 24], ['istanbul-halic.js', 20], ['istanbul-tasit.js', 30], ['istanbul-denetim.js', 40]];
+  var donem = (location.search.match(/[?&]donem=(\d{4})\b/) || [])[1];   // zaman yolculuğu (istanbul-donem.js)
+  var toplam = 0, h = '<div id="yukleme" role="status" aria-live="polite"><div class="yk-ic"><b>' + (donem ? donem + ' İstanbul\'u kuruluyor' : 'Maket İstanbul yükleniyor') + '</b>' +
+    '<span class="yk-not">Boğaz haritası büyük bir dosya (yaklaşık 7 MB). Bağlantına göre biraz sürebilir; sayfa donmadı, bekle.</span>' +
+    '<div class="yk-cubuk"><i id="ykDolu"></i></div><span class="num" id="ykAdim">Harita indiriliyor…</span></div></div>';
+  D.forEach(function (d) { toplam += d[1]; });
+  window.YUKLEME_ADIM = function (i) {
+    var biten = 0; for (var k = 0; k < i; k++) biten += D[k][1];
+    var c = document.getElementById('ykDolu'), a = document.getElementById('ykAdim');
+    if (c) c.style.width = Math.round(90 * biten / toplam) + '%';        // son %10: sahnenin kurulması
+    if (a) a.textContent = i < D.length ? 'Harita indiriliyor… %' + Math.round(100 * biten / toplam) : 'Sahne kuruluyor…';
+  };
+  D.forEach(function (d, i) { h += '<script src="' + d[0] + '"><\/script><script>YUKLEME_ADIM(' + (i + 1) + ')<\/script>'; });
+  document.write(h);
+  // bir şey takılırsa örtü sonsuza dek kalmasın: sayfa yüklendikten 8 sn sonra hâlâ duruyorsa çıkış yolu göster
+  addEventListener('load', function () { setTimeout(function () {
+    var a = document.getElementById('ykAdim'); if (!a) return;
+    a.innerHTML = 'Harita açılamadı gibi görünüyor. Sayfayı yenile ya da <a href="./">Kahramankazan haritasıyla uç</a>.';
+  }, 8000); });
+})();
+function yukleKapat() { var y = document.getElementById('yukleme'); if (y) y.remove(); }
+</script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
 <script src="istanbul-deniz.js"></script>
 <script src="istanbul-trafik.js"></script>
 <script src="istanbul-ses.js"></script>
+<script src="ucus-defteri.js" defer></script>
 <script src="tahta.js" defer></script>
 <script src="iki-pilot.js" defer></script>
 <script src="birlikte.js" defer></script>
@@ -484,7 +597,7 @@ let fz = null;          // seçili dronun hesapla() çıktısı + türetilmiş s
 let uc = null;          // uçuş durumu
 let gorevD = null;      // görev durumu
 let durum = 'menu';     // menu | ucus | sonuc
-let kameraModu = 0; const KAMERALAR = ['Takip', 'FPV', 'Pilot gözü'];
+let kameraModu = 0; const KAMERALAR = ['Takip', 'FPV', 'Pilot gözü', 'Kuş bakışı'];
 let sesAcik = true;
 
 const GOREVLER = {
@@ -552,7 +665,23 @@ const Voc = (soc) => 3.4 + 0.8 * soc;
    3B SAHNE
    ===================================================================== */
 const tuval = $('sahne');
-const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
+/* 3B çizim (WebGL) açılamazsa (eski okul bilgisayarı, akıllı tahta, kapalı donanım hızlandırma) betik burada durur.
+   Eskiden ekran siyah kalıyor, "Uçuşa başla" tepkisiz görünüyordu; şimdi menünün başında ne yapılacağı yazıyor. */
+function webglYok() {
+  yukleKapat();
+  const b = $('basla'); if (b) { b.disabled = true; b.textContent = '3B sahne bu cihazda açılamadı'; }
+  const ic = document.querySelector('#menu .ic'); if (!ic || $('webglYok')) return;
+  const p = document.createElement('div'); p.id = 'webglYok'; p.setAttribute('role', 'alert');
+  p.innerHTML = '<b>Bu cihazda 3B sahne açılamadı</b>' +
+    '<p>Simülatör, tarayıcının 3B çizim desteğini (WebGL) kullanıyor. Bu cihaz ya da tarayıcı şu an buna izin vermiyor, bu yüzden uçuş başlamıyor.</p>' +
+    '<ul><li>Tarayıcıyı güncelle ya da Chrome, Edge veya Firefox ile aç.</li>' +
+    '<li>Tarayıcı ayarlarında donanım hızlandırma açık olsun, sonra sayfayı yenile.</li>' +
+    '<li>Okul bilgisayarında açılmazsa telefon ya da tablette dene.</li></ul>';
+  ic.insertBefore(p, ic.firstChild);
+}
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { webglYok(); throw e; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.shadowMap.enabled = true;
@@ -617,20 +746,29 @@ function geceKur() {
 let geceAcik = false;
 function zamanUygula(zorla) {
   const gece = !!zorla || ayar.zaman === 'aksam'; geceAcik = gece;
+  const altin = !gece && ayar.zaman === 'gunbatimi';   // gün batımı: alçak, sıcak güneş; uzun gölgeler; ufukta turuncu pus
+  GUNES_OFS.set(altin ? -80 : 30, altin ? 21 : 60, altin ? 55 : 20);
   if (gokMat) {
-    gokMat.uniforms.ust.value.set(gece ? '#071026' : '#3f7fc8');
-    gokMat.uniforms.alt.value.set(gece ? (IST ? '#1f2848' : '#3b4568') : '#cfe0ee');
-    if (gokMat.userData.dokuHazir) gokMat.uniforms.dokuVar.value = gece ? 0 : 1;
+    const U = gokMat.uniforms;
+    U.ust.value.set(gece ? '#071026' : altin ? '#4f72aa' : '#3f7fc8');
+    U.alt.value.set(gece ? (IST ? '#1f2848' : '#3b4568') : altin ? '#f0b27a' : '#cfe0ee');
+    if (gokMat.userData.dokuHazir) U.dokuVar.value = gece ? 0 : altin ? 0.6 : 1;
+    U.gunesYon.value.copy(GUNES_OFS).normalize();
+    U.gunesRenk.value.set(gece ? '#000000' : altin ? '#ffc27a' : '#fff4d6'); U.parla.value = gece ? 0 : altin ? 1 : 0.6;
+    U.ton.value.set(altin ? '#ffcf9e' : '#ffffff');
+    U.ufukRenk.value.set(altin ? '#ffcf9a' : '#e9eef0'); U.pus.value = gece ? 0 : altin ? 0.55 : 0.12;
   }
-  sahne.fog.color.set(gece ? (IST ? '#121a30' : '#1b2440') : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
-  if (IST) { sahne.fog.near = gece ? 120 : 250; sahne.fog.far = gece ? 1100 : 1900; }   // Boğaz: uzaklar puslu ama görünür
-  if (hemiIsik) { hemiIsik.intensity = gece ? (IST ? 0.08 : 0.2) : 0.75; hemiIsik.color.set(gece ? '#6d7fb0' : '#dcecff'); hemiIsik.groundColor.set(gece ? '#141a10' : '#4a5d2e'); }
-  gunes.color.set(gece ? '#a9bbff' : '#fff3df'); gunes.intensity = gece ? (IST ? 0.13 : 0.32) : 1.15;   // gece: ay ışığı
+  sahne.fog.color.set(gece ? (IST ? '#121a30' : '#1b2440') : altin ? '#e8bb92' : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
+  if (IST) { sahne.fog.near = gece ? 120 : altin ? 200 : 250; sahne.fog.far = gece ? 1100 : altin ? 1500 : 1900; }   // Boğaz: uzaklar puslu ama görünür
+  if (hemiIsik) { hemiIsik.intensity = gece ? (IST ? 0.08 : 0.2) : altin ? 0.6 : 0.75; hemiIsik.color.set(gece ? '#6d7fb0' : altin ? '#ffd9b4' : '#dcecff'); hemiIsik.groundColor.set(gece ? '#141a10' : altin ? '#5c4632' : '#4a5d2e'); }
+  gunes.color.set(gece ? '#a9bbff' : altin ? '#ffb36b' : '#fff3df'); gunes.intensity = gece ? (IST ? 0.13 : 0.32) : altin ? 1.3 : 1.15;   // gece: ay ışığı
   GECE.nesne.forEach((o) => { o.visible = gece; });
-  GECE.malz.forEach(([m, k]) => { m.emissiveIntensity = gece ? k : (m.userData.gunduz || 0); });
+  GECE.malz.forEach(([m, k]) => { m.emissiveIntensity = gece ? k : altin ? k * 0.3 : (m.userData.gunduz || 0); });   // gün batımında pencereler yanmaya başlar
   GECE.isik.forEach(([l, k]) => { l.intensity = gece ? k : 0; l.visible = gece; });   // gündüz ışık hesaplamaya hiç girmesin
   GECE.pedIsik.forEach((p) => { p.m.visible = gece; });
   if (dronFar) { dronFar.intensity = gece ? 2.2 : 0; dronFar.visible = gece; }
+  const DU = window.ISTANBUL && ISTANBUL.denizU;   // deniz: güneş yansıması ve gökyüzü rengi zamana uyar
+  if (DU) { DU.dzGunes.value.copy(GUNES_OFS).normalize(); DU.dzGunesRenk.value.set(gece ? '#5a6a90' : altin ? '#ffb871' : '#fff4d6'); DU.dzGok.value.set(gece ? '#1a2440' : altin ? '#e9b88e' : '#c9dced'); }
 }
 
 // her kare: ped ışıkları sırayla yanıp söner (pist ışığı gibi), iniş farı dronu izler
@@ -851,11 +989,15 @@ function kasabaYap() {
   const geo = new THREE.SphereGeometry(900, 32, 16);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { ust: { value: new THREE.Color('#3f7fc8') }, alt: { value: UFUK }, gokDoku: { value: null }, dokuVar: { value: 0 } },
+    uniforms: { ust: { value: new THREE.Color('#3f7fc8') }, alt: { value: UFUK }, gokDoku: { value: null }, dokuVar: { value: 0 },
+      gunesYon: { value: new THREE.Vector3(30, 60, 20).normalize() }, gunesRenk: { value: new THREE.Color('#fff4d6') }, parla: { value: 0.6 }, ton: { value: new THREE.Color('#ffffff') }, ufukRenk: { value: new THREE.Color('#e9eef0') }, pus: { value: 0.12 } },
     // maket İstanbul: gündüz gerçek bulutlu gökyüzü (Poly Haven, CC0; eşdikdörtgen, yalnız üst yarı)
     vertexShader: 'varying vec3 yon; void main(){ yon = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 ust; uniform vec3 alt; uniform sampler2D gokDoku; uniform float dokuVar; varying vec3 yon; void main(){ vec3 d = normalize(yon); float h = d.y; float k = pow(clamp(h,0.0,1.0),0.55); vec3 c = mix(alt,ust,k);'
-      + ' if (dokuVar > 0.0) { float u = atan(d.z, d.x) / 6.2831853 + 0.5; float v = 1.0 - (1.5707963 - asin(clamp(h,-1.0,1.0))) / 1.626; vec3 g = texture2D(gokDoku, vec2(u, clamp(v, 0.002, 0.998))).rgb; c = mix(c, g, dokuVar * smoothstep(-0.03, 0.06, h)); }'
+    fragmentShader: 'uniform vec3 ust; uniform vec3 alt; uniform sampler2D gokDoku; uniform float dokuVar; uniform vec3 gunesYon; uniform vec3 gunesRenk; uniform float parla; uniform vec3 ton; uniform vec3 ufukRenk; uniform float pus; varying vec3 yon; void main(){ vec3 d = normalize(yon); float h = d.y; float k = pow(clamp(h,0.0,1.0),0.55); vec3 c = mix(alt,ust,k);'
+      + ' if (dokuVar > 0.0) { float u = atan(d.z, d.x) / 6.2831853 + 0.5; float v = 1.0 - (1.5707963 - asin(clamp(h,-1.0,1.0))) / 1.626; vec3 g = texture2D(gokDoku, vec2(u, clamp(v, 0.002, 0.998))).rgb * ton; c = mix(c, g, dokuVar * smoothstep(-0.03, 0.06, h)); }'
+      // güneş: parlak teker, etrafında hale ve geniş ışıma; ufukta güneşe doğru ısınan pus (videodaki altın saat havası)
+      + ' float s = max(dot(d, normalize(gunesYon)), 0.0); c = mix(c, ufukRenk, pus * (1.0 - smoothstep(0.0, 0.22, abs(h))) * (0.45 + 0.55 * pow(s, 3.0)));'
+      + ' c += gunesRenk * (smoothstep(0.9994, 0.9997, s) * 1.4 + pow(s, 60.0) * 0.5 * parla + pow(s, 8.0) * 0.16 * parla);'
       + ' gl_FragColor = vec4(c,1.0); }',
   });
   if (IST) new THREE.TextureLoader().load('istanbul-gok.jpg', (t) => { t.wrapS = THREE.RepeatWrapping; mat.uniforms.gokDoku.value = t; mat.uniforms.dokuVar.value = geceAcik ? 0 : 1; mat.userData.dokuHazir = true; });
@@ -863,7 +1005,8 @@ function kasabaYap() {
 }
 hemiIsik = new THREE.HemisphereLight('#dcecff', '#4a5d2e', 0.75); sahne.add(hemiIsik);
 const gunes = new THREE.DirectionalLight('#fff3df', 1.15);
-gunes.position.set(30, 60, 20);
+const GUNES_OFS = new THREE.Vector3(30, 60, 20);   // güneşin dron/sahne merkezine göre yeri (gün batımında alçalır)
+gunes.position.copy(GUNES_OFS);
 gunes.castShadow = true;
 gunes.shadow.mapSize.set(1024, 1024);
 Object.assign(gunes.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 140 });
@@ -919,6 +1062,7 @@ function zeminY(x, z, y = Infinity) {
   if (IST) { const a = ISTANBUL.zemin(x, z, y); h = a.y; zeminAd = a.su ? 'deniz' : ''; }
   const icCami = !!(window.CAMI && CAMI.acik && CAMI.icMekan({ x, y, z }));   // caminin içindeyken kubbenin dış kutuları zemin sayılmaz
   for (const k of KUTULAR) if ((!k.dis || !icCami) && x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && k.ust <= y + 0.3 && k.ust > h) { h = k.ust; zeminAd = k.ad; }
+  if (IST && window.IST_TASIT) { const t = IST_TASIT.zemin(x, z, y); if (t && t.h > h) { h = t.h; zeminAd = t.ad; } }   // içine girilen tramvay, vapur, gemi
   return h;
 }
 if (IST) {
@@ -1597,15 +1741,23 @@ addEventListener('keydown', (e) => {
   if (durum === 'menu' && e.code === 'Enter') { e.preventDefault(); baslat(); }
   if (durum === 'ucus') {
     if (e.code === 'KeyC') kameraDegis();
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') kameraUzak(0.8);       // + : kamera yaklaşır
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') kameraUzak(1.25); // − : kamera uzaklaşır
     if (e.code === 'KeyT') otoDugme();
     if (e.code === 'KeyF') tamEkran();
     if (e.code === 'KeyK') { const kk = document.getElementById('kasifKart'); if (kk && !kk.hidden) kk.classList.toggle('kucuk'); }
     if (e.code === 'KeyR') baslat();
+    if (e.code === 'KeyO' && !e.repeat) disariCik();
+    if (e.code === 'KeyH' && !e.repeat) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA())) window.TAKIYUDDIN && TAKIYUDDIN.dugmeA(); }
+    if (e.code === 'KeyP' && !e.repeat) baslangicaDon();
     if (e.code === 'Escape') menuyeDon();
+    if (e.code === 'KeyN' && !e.repeat) defterAc();   // yalnız serbest uçuşta açılır
     if (e.code === 'KeyV' && ayar.gorev === 'serbest') { gorevD.ruzgarHiz = gorevD.ruzgarHiz ? 0 : 5; bildir(gorevD.ruzgarHiz ? 'Rüzgâr: 5 m/s' : 'Rüzgâr kapalı'); }
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   } else if (durum === 'sonuc') {
-    if (e.code === 'Enter' || e.code === 'KeyR') baslat();
+    if (e.code === 'Enter' && !$('sDevam').hidden) { e.preventDefault(); ucusaDevam(); }   // defter açıkken Enter uçuşa döndürür
+    else if (e.code === 'Enter' || e.code === 'KeyR') baslat();
+    if (e.code === 'KeyN' && !e.repeat && !$('sDevam').hidden) ucusaDevam();
     if (e.code === 'Escape') menuyeDon();
   }
 });
@@ -1666,8 +1818,18 @@ function dokunmatikAyarla() {
   kolDuzenUygula();
 }
 addEventListener('touchstart', () => { if (!dokunmatik) { dokunmatik = true; dokunmatikAyarla(); } }, { passive: true });
+// kamera yakınlığı: sahnede iki parmakla sıkıştır (dokunmatik) ya da fare tekerleği. Kollar ayrı öğeler olduğundan onları etkilemez.
+{ const sh = $('sahne'), par = new Map(); let ilkMesafe = 0, ilkUzak = 1, sonBildir = 0;
+  const mesafe = () => { const [a, b] = [...par.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const ayarla = (k) => { kamUzak = sinirla(k, 0.6, 3); if (performance.now() - sonBildir > 600) { sonBildir = performance.now(); bildir('Kamera: ' + (kamUzak < 0.95 ? 'yakın' : kamUzak > 1.05 ? 'uzak' : 'normal'), 600); } };
+  sh.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; par.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (par.size === 2) { ilkMesafe = mesafe(); ilkUzak = kamUzak; } });
+  sh.addEventListener('pointermove', (e) => { if (!par.has(e.pointerId)) return; par.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (par.size === 2 && ilkMesafe > 20 && durum === 'ucus') ayarla(ilkUzak * ilkMesafe / Math.max(20, mesafe())); });
+  const birak = (e) => { par.delete(e.pointerId); ilkMesafe = 0; };
+  sh.addEventListener('pointerup', birak); sh.addEventListener('pointercancel', birak); sh.addEventListener('pointerleave', birak);
+  sh.addEventListener('wheel', (e) => { if (durum !== 'ucus') return; e.preventDefault(); ayarla(kamUzak * Math.exp(sinirla(e.deltaY, -120, 120) * 0.0015)); }, { passive: false }); }
 dokunmatikAyarla();
 
+const KOL_HIZ = { normal: 0.72, hassas: 0.35 };   // oyun kolunda eğim ölçeği: RT tam (1), LT hassas
 function girdiOku(dt) {
   const k = (a, b) => (tus[a] || tus[b] ? 1 : 0);
   let p = k('ArrowUp', 'KeyI') - k('ArrowDown', 'KeyK');
@@ -1694,7 +1856,11 @@ function girdiOku(dt) {
     if (o && o.gpKilit && a.every((v) => Math.abs(v) < 0.3)) o.gpKilit = false;   // komuttan sonra kollar bırakıldı
     if (a.some((v) => v !== 0) && !(o && o.gpKilit)) {
       const gpGaz = sinirla((-gp.axes[1] + 1) / 2, 0, 1);
-      girdi.yaw = a[0]; girdi.roll = a[2]; girdi.pitch = -a[3];
+      // yeni başlayana yumuşak kol: ortaya yakın küçük hareketler ince (expo), RT basılıyken tam hız, LT basılıyken hassas
+      const tet = (i) => (gp.buttons[i] ? gp.buttons[i].value || (gp.buttons[i].pressed ? 1 : 0) : 0);
+      const expo = (v) => v * (0.45 + 0.55 * v * v);
+      const olc = KOL_HIZ.normal + (1 - KOL_HIZ.normal) * tet(7) - (KOL_HIZ.normal - KOL_HIZ.hassas) * tet(6);
+      girdi.yaw = expo(a[0]) * Math.max(olc, 0.55); girdi.roll = expo(a[2]) * olc; girdi.pitch = -expo(a[3]) * olc;
       if (ayar.mod === 'normal') { girdi.gaz = gpGaz; if (o && Math.abs(gpGaz - uc.gazK) < 0.06) mudahale = true; }   // gaz kolu hover'ı yakaladı
       else { girdi.tirman = -a[1]; if (o && Math.abs(a[1]) > 0.15) mudahale = true; }
     }
@@ -1718,6 +1884,7 @@ function girdiOku(dt) {
   cscSure = (gpCsc || dokCsc) && uc && uc.yerde && !uc.oto && !uc.dustu ? cscSure + dt : 0;
   if (cscSure > 0.1 && cscSure - dt <= 0.1) bildir('Kol komutu: motorlar çalışıyor…', 700);
   if (cscSure > 0.5) { cscSure = 0; otoKalkis(); }
+  if (uc && uc.fren > 0) { uc.fren -= dt; girdi.roll = girdi.pitch = 0; }   // fren (kolda B): kollar bırakılmış sayılır, konum tutma dronu durdurur
   if (uc && uc.oto) otoGirdi(mudahale);
   if (gorevD) ek(gorevD.tip, 'girdi', gorevD, dt);
   if (gorevD && gorevD.bekle) { girdi.roll = girdi.pitch = girdi.yaw = girdi.tirman = 0; if (ayar.mod === 'normal') girdi.gaz = 0; }
@@ -1760,6 +1927,78 @@ function otoGirdi(mudahale) {
     const L = kollar.kolSol;
     if (!L.aktif) { L.y = 2 * u.gazK - 1; L.x = 0; $('kolSol').querySelector('i').style.transform = `translate(0px,${-L.y * 46}px)`; }
   } else if (o.faz !== 'tut') girdi.tirman = 0;
+}
+/* ---------- takılınca kurtar: "Dışarı çık" ve "Başlangıca dön" (Aralık 2026, öğretmen isteği) ----------
+   Sarnıçta, camide, sarayda ya da iki yapının arasına sıkışan öğrenci oyunu baştan açmak zorunda kalmasın.
+   Benzetme: asansörde mahsur kalana kapıyı açan düğme gibi; uçuş, batarya ve görev kaldığı yerden sürer. */
+function guvenliYer(ox, oz, rmin, tabanRef) {
+  let en = null, enPuan = Infinity, bulunduR = 0;
+  const S = IST ? ISTANBUL.sinir : null;
+  for (let r = rmin; r <= rmin + 120; r += 2) {
+    const n = Math.max(12, Math.min(72, Math.round(r * 1.5)));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + r * 0.37, x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r;
+      if (S && (x < S.x0 + 2 || x > S.x1 - 2 || z < S.z0 + 2 || z > S.z1 - 2)) continue;
+      const h = zeminY(x, z); if (zeminAd === 'deniz') continue;
+      const ust = zeminAd;
+      const p = { x, y: h + 1.2, z };
+      if (icMekanMi(p) || (window.IST_IC && IST_IC.yerAltinda && IST_IC.yerAltinda(p))) continue;
+      let dolu = false;   // çevresinde 0,8 m boşluk ve üstünde 3 m açık gök
+      for (const k of KUTULAR) if (!k.hareketli && x > k.x0 - 0.8 && x < k.x1 + 0.8 && z > k.z0 - 0.8 && z < k.z1 + 0.8 && k.y0 < h + 3 && k.ust > h + 0.05) { dolu = true; break; }
+      if (dolu) continue;
+      const puan = r + Math.abs(h - tabanRef) * 4 + (ust ? 8 : 0);   // yere (yapının tabanına) en yakın açık yer; korkuluk, çatı gibi yapı üstleri son seçenek
+      if (puan < enPuan) { enPuan = puan; en = { x, z, h }; if (!bulunduR) bulunduR = r; }
+    }
+    if (en && r > bulunduR + 8) break;
+  }
+  return en;
+}
+function dronuKoy(x, y, z, yaw, mesaj) {
+  const u = uc;
+  u.poz.set(x, y, z); u.hiz.set(0, 0, 0);
+  if (u.onceki) u.onceki.copy(u.poz); if (u._son) u._son.copy(u.poz);
+  u.yerde = true; u.gaz = 0; u.gazK = 0; u.integ = 0; u.oto = null; u.zeminKutu = null; u.fren = 0;
+  u.roll = u.pitch = u.rRoll = u.rPitch = u.hRoll = u.hPitch = u.iRoll = u.iPitch = 0;
+  if (yaw != null) u.yaw = yaw;
+  girdi.gaz = 0; for (const k in yumusak) yumusak[k] = 0;
+  kollar.kolSol.sifirla(); kollar.kolSag.sifirla(); cscSure = 0;
+  kameraAni = true; takilma.t = 0; takilma.goster = 0;
+  if (gorevD && gorevD.tip !== 'serbest') gorevD.hile = true;   // yarışlı görevde rekor sayılmaz
+  bildir(mesaj, 2600);
+}
+// tarihî uçuş oyunlarından biri (Hazerfen, Lagari) sürüyorsa o; yoksa null
+function kanatOyunu() { return window.HAZERFEN && HAZERFEN.aktif ? HAZERFEN : window.LAGARI && LAGARI.aktif ? LAGARI : window.TAKIYUDDIN && TAKIYUDDIN.aktif ? TAKIYUDDIN : null; }
+function disariCik() {
+  if (kanatOyunu()) { kanatOyunu().bitir(); return; }   // kanattayken çıkış: dronuna (Galata balkonu ya da Sarayburnu rampası) dön
+  if (durum !== 'ucus' || !uc || uc.dustu || (window.KUMRU && KUMRU.yuruyor())) return;
+  const p = uc.poz;
+  if (IST && window.IST_TASIT && IST_TASIT.disari(p)) return;   // tramvayın, vapurun, geminin içinden damına çıkar
+  const bil = IST && window.IST_IC && IST_IC.cikisBilgi ? IST_IC.cikisBilgi(p) : null;
+  const ox = bil ? bil.x : p.x, oz = bil ? bil.z : p.z;
+  const yer = guvenliYer(ox, oz, bil ? bil.r : 3, bil ? bil.taban : (IST ? zeminY(p.x, p.z, p.y) : 0));
+  if (!yer) { baslangicaDon(); return; }
+  dronuKoy(yer.x, yer.h + fz.ayak, yer.z, Math.atan2(-(yer.x - ox), -(yer.z - oz)), (bil && bil.ad ? bil.ad + ': ' : '') + 'Dışarı çıktın. Uçuşa buradan devam et (A ya da T: kalkış).');
+}
+function baslangicaDon() {
+  if (kanatOyunu()) kanatOyunu().bitir(true);
+  if (durum !== 'ucus' || !uc || uc.dustu || (window.KUMRU && KUMRU.yuruyor())) return;
+  dronuKoy(0, zeminY(0, 0) + fz.ayak, 0, 0, 'Kalkış pedine döndün. Batarya ve görev kaldığı yerden sürüyor.');
+}
+/* takılma sezici: pilot 4 saniyedir kolu itiyor ama dron yerinden kıpırdamıyorsa ya da iç mekândaysa çıkış düğmesi görünür */
+const takilma = { t: 0, goster: 0, x: 0, y: 0, z: 0 };
+function takilmaAdim(dt) {
+  const b = $('bCik'); if (!b) return;
+  if (durum !== 'ucus' || !uc || uc.dustu) { b.hidden = true; return; }
+  const ic = icMekanMi(uc.poz) || !!(window.IST_IC && IST_IC.yerAltinda && IST_IC.yerAltinda(uc.poz));
+  const itiyor = Math.abs(girdi.pitch) + Math.abs(girdi.roll) + (ayar.mod === 'kolay' ? Math.abs(girdi.tirman) : 0) > 0.45;
+  if (itiyor) {
+    if (!takilma.t) { takilma.x = uc.poz.x; takilma.y = uc.poz.y; takilma.z = uc.poz.z; }
+    takilma.t += dt;
+    if (Math.hypot(uc.poz.x - takilma.x, uc.poz.y - takilma.y, uc.poz.z - takilma.z) > 1.2) takilma.t = 0;
+    else if (takilma.t > 4) { if (!takilma.goster) bildir('Takıldın mı? "Dışarı çık" düğmesi (kolda B basılı) seni açık bir yere çıkarır.', 3200); takilma.goster = 10; takilma.t = 0; }
+  } else takilma.t = 0;
+  if (takilma.goster > 0) takilma.goster -= dt;
+  b.hidden = !(ic || takilma.goster > 0);
 }
 // fizik adımında: irtifa denetleyicisi (kolay moddaki dikey hız PI'si, hedef hız irtifa hatasından gelir)
 function otoGaz(dt, egim, Tmaks) {
@@ -1896,6 +2135,7 @@ function hayaletYap() {
 }
 
 function baslat() {
+  if (kanatOyunu()) kanatOyunu().bitir(true);
   _fz0 = fizikHazirla(ayar.tasarim);
   if (!_fz0.ucabilir) return;
   const { g, t } = gorevKur();
@@ -1914,12 +2154,14 @@ function baslat() {
     hak: KORUMA_HAK(), darbeBekle: 0,
   };
   uc.pid = ayar.denge === 'pid' ? pidKazanc() : null;
+  if (window.DEFTER) DEFTER.basla();   // Uçuş defteri: bu uçuşun grafik verisi sıfırdan
   if (g.tip === 'pist' && g.rekor && g.rekor.iz) g.hayalet = hayaletYap();
   girdi.gaz = 0; for (const k in yumusak) yumusak[k] = 0;
   kollar.kolSol.sifirla(); kollar.kolSag.sifirla(); cscSure = 0;
   durum = 'ucus';
   if (window.KUMRU) KUMRU.sifirla();
   $('menu').hidden = true; $('sonuc').hidden = true; $('hud').hidden = false; $('uyari').hidden = true;
+  $('bDefter').hidden = g.tip !== 'serbest';   // serbest uçuşun sonuç kartı yok: defter bu düğmeyle açılır
   $('gAd').textContent = [GOREVLER[g.gorevAdi || g.tip].ad, ayar.kumanda === 'akro' ? 'Akro' : '', uc.pid ? 'PID' : ''].filter(Boolean).join(' · ');
   $('tahminP').hidden = true;
   if (g.tip !== 'kurtarma') KURTARMA.kapat();
@@ -1948,6 +2190,7 @@ function tahminTamam() {
 
 function menuyeDon() {
   if (window.GEZINTI && GEZINTI.aktif) GEZINTI.bitir(true);
+  if (kanatOyunu()) kanatOyunu().bitir(true);
   durum = 'menu'; $('hud').hidden = true; $('sonuc').hidden = true; $('menu').hidden = false; $('tahminP').hidden = true;
   for (const k in EK) ek(k, 'kapat');
   KURTARMA.kapat();
@@ -1996,8 +2239,9 @@ function fizikAdim(dt) {
     u.hRoll = kRoll * maksEgim; u.hPitch = kPitch * maksEgim;
     // GPS konum tutma (uzun menzil ve ağır yük, kolay mod): kollar bırakılınca dron yer hızını sıfırlayacak
     // yönde eğilir. İstenen ivme a = −k·v; küçük açılarda a ≈ g·tanθ ⇒ θ = atan(a/g).
-    if (f.tip.gps && ayar.mod === 'kolay' && !u.yerde && !u.dustu && Math.abs(kRoll) < 0.05 && Math.abs(kPitch) < 0.05) {
-      const ax = -1.3 * u.hiz.x, az = -1.3 * u.hiz.z, sy = Math.sin(u.yaw), cy = Math.cos(u.yaw);
+    // Maket İstanbul'da kolay modda her dron konum tutar (yeni başlayan kolu bırakınca dron süzülüp gitmez); fren düğmesi her modda
+    if ((u.fren > 0 || ((f.tip.gps || IST) && ayar.mod === 'kolay')) && !u.yerde && !u.dustu && Math.abs(kRoll) < 0.05 && Math.abs(kPitch) < 0.05) {
+      const kf = u.fren > 0 ? 2.2 : 1.3, ax = -kf * u.hiz.x, az = -kf * u.hiz.z, sy = Math.sin(u.yaw), cy = Math.cos(u.yaw);
       const ileri = -ax * sy - az * cy, sag = ax * cy - az * sy, sinirG = maksEgim * 0.7;
       u.hPitch = sinirla(Math.atan(ileri / G), -sinirG, sinirG); u.hRoll = sinirla(Math.atan(sag / G), -sinirG, sinirG);
     }
@@ -2068,7 +2312,8 @@ function fizikAdim(dt) {
   u.hiz.addScaledVector(F, dt / f.m);
   // iç mekânda yumuşak hız sınırı: koridorda koşulmaz (kolay 4 m/s, normal 6 m/s)
   if (icMekanMi(u.poz)) {
-    const vMax = ayar.mod === 'kolay' ? 4 : 6, vh = Math.hypot(u.hiz.x, u.hiz.z);
+    const saygi = !!(window.IST_IBADET && IST_IBADET.saygi(u.poz));   // camide saygı modu: ağır ve sessiz
+    const vMax = saygi ? (ayar.mod === 'kolay' ? 1.5 : 2.2) : ayar.mod === 'kolay' ? 4 : 6, vh = Math.hypot(u.hiz.x, u.hiz.z);
     if (vh > vMax) { const k = 1 - (1 - vMax / vh) * Math.min(1, dt * 6); u.hiz.x *= k; u.hiz.z *= k; }
   }
   u.poz.addScaledVector(u.hiz, dt);
@@ -2078,7 +2323,11 @@ function fizikAdim(dt) {
   if (carpma0 && !darbeAl(carpma0)) return dus('engel', carpma0);
 
   // --- yer teması (bina çatısı da zemin sayılır) ---
-  const zy = zeminY(u.poz.x, u.poz.z, u.poz.y - f.ayak), taban = zy + f.ayak;
+  let zy = zeminY(u.poz.x, u.poz.z, u.poz.y - f.ayak);
+  if (IST && zeminAd !== 'deniz') {   // yamaçta kolların ucu da yere değsin: yalnız merkezden ölçünce yokuş yukarı kol toprağa gömülüyordu
+    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = ISTANBUL.zemin(u.poz.x + ax * f.kol, u.poz.z + az * f.kol, u.poz.y - f.ayak); if (!a.su && a.y > zy && a.y < u.poz.y + 0.3) zy = a.y; }
+  }
+  const taban = zy + f.ayak;
   if (u.poz.y <= taban) {
     const carpma = -u.hiz.y;
     if (IST && zeminAd === 'deniz' && !u.dustu) return dus('su', { v: Math.hypot(u.hiz.x, u.hiz.y, u.hiz.z) });
@@ -2093,7 +2342,9 @@ function fizikAdim(dt) {
     if (u.hiz.y < 0) u.hiz.y = 0;
     const surtunme = Math.exp(-dt * 8); u.hiz.x *= surtunme; u.hiz.z *= surtunme;
     if (u.T * Math.cos(egim) < W * 1.001) {
-      if (!u.yerde && zy > 0.5) {
+      const ozelSoz = !u.yerde && IST && window.IST_TASIT ? IST_TASIT.inisSozu(zeminAd) : undefined;   // tramvay, vapur, gemi, araba: kendi cümlesi
+      if (ozelSoz !== undefined) { if (ozelSoz) bildir(ozelSoz, 2600); }
+      else if (!u.yerde && zy > 0.5) {
         const yer = { cati: 'Okulun çatısına', makine: 'Okulun çatısına', panel: 'Güneş panellerinin üstüne', sacak: 'Giriş saçağına', ev: 'Bir evin çatısına', durak: 'Otobüs durağının çatısına', araba: 'Bir arabanın tavanına', trafik: 'Yoldaki bir arabanın tavanına (seni taşıyor!)', cami: 'Caminin çatısına', kubbe: 'Caminin kubbesine', avlu: 'Cami avlusuna', sadirvan: 'Şadırvanın kubbesine', serefe: 'Minarenin şerefesine', minare: 'Minarenin içine', sahanlik: 'Şerefe kapısının eşiğine', pano: 'İlan panosunun üstüne', cadir: 'İftar çadırının üstüne', tezgah: 'Bir tezgâhın çatısına', sahne: 'Sahneye', saat: 'Saat kulesinin balkonuna', minber: 'Minberin basamağına', kursu: 'Vaaz kürsüsüne', mahfil: 'Müezzin mahfiline', kopru: 'Köprünün üstüne', kule: 'Kulenin üstüne', saray: 'Sarayın çatısına', hisar: 'Hisarın burçlarına', yali: 'Bir yalının çatısına', gar: 'Garın çatısına', okul: 'Kuleli\'nin çatısına', vapur: 'Vapurun güvertesine (vapurla gidiyorsun!)', gemi: 'Geminin güvertesine', iskele: 'İskeleye' }[zeminAd] || (IST && !zeminAd ? 'Tepeye' : 'Bir çatıya');
         bildir(`${yer} indin: ${tr(zy, 1)} m yükseklik`, 1800);
       }
@@ -2121,7 +2372,7 @@ const _n = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3
       bir darbede dron kırılmaz, seker ve bir hak eksilir. Kolay modda 3, normal modda 2 hak.
    3) İç mekânda yumuşak hız sınırı (yukarıda, fizik adımında). */
 const KORUMA_HAK = () => (ayar.mod === 'kolay' ? 3 : 2);
-function icMekanMi(p) { if (IST) return !!((window.IST_IC && IST_IC.icMekan(p)) || (window.IST_SEYIR && IST_SEYIR.icMekan(p))); return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
+function icMekanMi(p) { if (IST) return !!((window.IST_IC && IST_IC.icMekan(p)) || (window.IST_SEYIR && IST_SEYIR.icMekan(p)) || (window.IST_TASIT && IST_TASIT.icMekan(p))); return SEHIR.icMekan(p) || OKUL.icMekan(p) || !!(window.CAMI && ((CAMI.icMekan && CAMI.icMekan(p)) || (CAMI.minareIc && CAMI.minareIc(p)))); }
 function darbeAl(c) {
   const u = uc;
   if (u.zaman < u.darbeBekle) return true;              // aynı temasın devamı: hak bir kez eksilir
@@ -2132,7 +2383,7 @@ function darbeAl(c) {
   bildir(u.hak > 0 ? `Çarpma! Koruma darbeyi aldı · ${u.hak} hak kaldı` : 'Çarpma! Koruma hakkın bitti: dikkatli uç', 1600);
   return true;
 }
-const KUTU_NE = { trafik: 'trafik', saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', pano: 'ev', cadir: 'ev', tezgah: 'ev', sahne: 'ev', masa: 'mobilya', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
+const KUTU_NE = { trafik: 'trafik', saat: 'ev', harim: 'ev', minber: 'mobilya', kursu: 'mobilya', mahfil: 'mobilya', serefe: 'ev', pano: 'ev', cadir: 'ev', tezgah: 'ev', sahne: 'ev', masa: 'mobilya', cami: 'ev', kubbe: 'ev', avlu: 'ev', sadirvan: 'ev', ev: 'ev', durak: 'ev', araba: 'arac', otomobil: 'trafik', taksi: 'trafik', otobus: 'trafik', cam: 'cam', mobilya: 'mobilya', duvar: 'ev' };
 function engelKontrol() {
   const u = uc, f = fz, p = u.poz;
   const rD = f.kol + f.t.pervaneCap * 0.0254 / 2;
@@ -2175,6 +2426,7 @@ function engelKontrol() {
   if (icCami) enYakin = Math.min(enYakin, CAMI.icCarp(p, rD, temas));   // kasnak, kubbe kabuğu, avize
   if (window.CAMI && CAMI.minareCarp) enYakin = Math.min(enYakin, CAMI.minareCarp(p, rD, temas));   // minare gövdesi, kapıları ve iç kuyusu
   if (window.CEMAAT && CEMAAT.uzakTut) CEMAAT.uzakTut(p, u.hiz, rD, bildir, u.zaman);   // insanlara (namaz kılanlara) yaklaşılmaz
+  if (window.IST_IBADET && IST_IBADET.carp) IST_IBADET.carp(p, u.hiz, rD, bildir, u.zaman);   // Ayasofya ve Yeni Cami: namazda kapıda bekleme, mihrap önü, cemaat
   for (const B of KUTULAR) {
     if (B.yok || (B.dis && icCami)) continue;                    // yok: yalnız iniş yüzeyi (çarpışması özel işlevde)
     if (p.x < B.x0 - rD || p.x > B.x1 + rD || p.z < B.z0 - rD || p.z > B.z1 + rD) continue;   // hızlı eleme (şehirde yüzlerce kutu var)
@@ -2192,6 +2444,8 @@ function engelKontrol() {
       _n.set(e[1], e[2], e[3]); temas(_n, e[0] + rD, KUTU_NE[B.ad] || 'bina'); enYakin = -1;
     }
   }
+
+  if (IST && window.IST_TASIT) enYakin = Math.min(enYakin, IST_TASIT.carp(p, rD, temas));   // içine girilen tramvay, vapur, gemi (taşıtın kendi ekseninde)
 
   // yaprak döken ağaçlar: küre taç + gövde
   for (const a of yuvarlakAgaclar) {
@@ -2469,7 +2723,7 @@ function dus(neden, v) {
     metin = `Yere <b>${tr(der(v.egim), 0)}°</b> eğik değdin. İnişten önce dronu düzle (sağ kolu bırak). Eğik dronda itkinin yalnızca T·cosθ kadarı yukarı çeker, gerisi dronu yana iter.`;
     formul = `cos ${tr(der(v.egim), 0)}° = ${tr(Math.cos(v.egim), 2)} → itkinin %${tr(100 * (1 - Math.cos(v.egim)), 0)}'i yana gidiyor`;
   } else if (neden === 'engel') {
-    const ad = { agac: ['Ağaca çarptın', 'ağacın dallarına'], bina: ['Binaya çarptın', 'okul binasının duvarına'], ev: ['Binaya çarptın', 'binanın duvarına'], arac: ['Arabaya çarptın', 'park etmiş arabaya'], trafik: ['Arabaya çarptın', 'yoldaki bir arabaya'], direk: ['Direğe çarptın', 'direğe'], halka: ['Halkaya çarptın', 'halkanın çerçevesine'], kapi: ['Kapıya çarptın', 'yarış kapısının çerçevesine'], cam: ['Cama çarptın', 'kapalı bir pencerenin camına'], mobilya: ['Mobilyaya çarptın', 'odadaki eşyaya'], avize: ['Avizeye çarptın', 'avizenin halkasına'], duvar: ['Duvara çarptın', 'duvara'] }[v.ne] || ['Engele çarptın', 'engele'];
+    const ad = { agac: ['Ağaca çarptın', 'ağacın dallarına'], bina: ['Binaya çarptın', 'okul binasının duvarına'], ev: ['Binaya çarptın', 'binanın duvarına'], arac: ['Arabaya çarptın', 'park etmiş arabaya'], trafik: ['Arabaya çarptın', 'yoldaki bir arabaya'], direk: ['Direğe çarptın', 'direğe'], halka: ['Halkaya çarptın', 'halkanın çerçevesine'], kapi: ['Kapıya çarptın', 'yarış kapısının çerçevesine'], cam: ['Cama çarptın', 'kapalı bir pencerenin camına'], mobilya: ['Mobilyaya çarptın', 'odadaki eşyaya'], avize: ['Avizeye çarptın', 'avizenin halkasına'], duvar: ['Duvara çarptın', 'duvara'], tasit: ['Taşıtın içinde çarptın', 'taşıtın duvarına ya da koltuklarına'] }[v.ne] || ['Engele çarptın', 'engele'];
     const cap = f.t.pervaneCap * 2.54;
     baslik = ad[0];
     metin = `Dron ${ad[1]} <b>${tr(v.v, 1)} m/s</b> hızla değdi. Dakikada binlerce devirle dönen pervane bir dala ya da duvara değince kırılır; o köşenin itkisi bir anda kaybolur ve dron takla atar. Engelin yanından geçerken en az bir pervane çapı (<b>${tr(cap, 0)} cm</b>) boşluk bırak ve yavaşla. Hızı yarıya indirmek darbe enerjisini dörtte bire düşürür.`;
@@ -2556,11 +2810,32 @@ function bitir(basarili) {
 }
 
 function sonucGoster(kas, baslik, metin, formul, olcum) {
-  durum = 'sonuc';
+  durum = 'sonuc'; $('sDevam').hidden = true; $('sTekrar').classList.add('ana');
   $('sonucKas').textContent = kas; $('sonucBaslik').textContent = baslik; $('sonucMetin').innerHTML = metin;
   $('sonucFormul').hidden = !formul; $('sonucFormul').textContent = formul || '';
   $('sonucOlcum').innerHTML = olcum.map(([a, b]) => `<span>${a}</span><b class="num">${b}</b>`).join('');
-  $('sonuc').hidden = false; $('sTekrar').focus();
+  $('sonuc').hidden = false;
+  if (window.DEFTER) DEFTER.goster($('sonuc').querySelector('.kart'));   // sonuç kartında kendi uçuşunun grafikleri
+  $('sTekrar').focus();
+}
+
+/* Serbest uçuşta "Defterim" (14 Ara 2026): serbest uçuşun bitişi ve sonuç kartı yok,
+   bu yüzden Uçuş Defteri hiç görünmüyordu. Düğme (ya da N) uçuşu dondurur, sonuç kartında o ana kadarki grafikleri
+   açar; "Uçuşa devam" dronu bıraktığı yerden, aynı hız ve bataryayla sürdürür. Kart açıkken fizik adımı çalışmaz. */
+function defterAc() {
+  if (durum !== 'ucus' || !uc || uc.dustu || !gorevD || gorevD.tip !== 'serbest') return;
+  const s = window.DEFTER && DEFTER.ozet(DEFTER._veri());
+  if (!s || s.T < 3) { bildir('Defter için biraz daha uç'); return; }
+  sesSus();
+  sonucGoster(GOREVLER.serbest.ad, 'Uçuş defterin',
+    'Buraya kadarki uçuşunun grafikleri. Sekmeler arasında geç, parmağını ya da fareni eğrinin üstünde gezdir, soruyu kendi verinle çöz. <b>Uçuşa devam</b> ile dron kaldığı yerden sürer.',
+    null, [['Süre', tr(gorevD.sure, 1) + ' s'], ['Yükseklik', tr(Math.max(0, uc.poz.y), 1) + ' m'], ['Kalan batarya', '%' + tr(Math.max(0, uc.soc) * 100, 0)]]);
+  $('sDevam').hidden = false; $('sTekrar').classList.remove('ana'); $('sDevam').focus();
+}
+function ucusaDevam() {
+  if (durum !== 'sonuc' || !uc || uc.dustu) return;
+  $('sonuc').hidden = true; $('sDevam').hidden = true;
+  durum = 'ucus';
 }
 
 /* ---------- efektler ---------- */
@@ -2690,9 +2965,9 @@ function sesGuncelle() {
   ses.ana.frequency.setTargetAtTime(Math.min(2600, Math.max(1100, 800 + bpf * 0.6)), t, 0.08);
   // tasarımın gürültüsü: 60 dB'den her 10 dB fazlası sesi ~2 kat gürleştirir (sınırlı)
   const db = fz.gurultuDb || 62, tasarim = Math.min(1.7, Math.max(0.45, Math.pow(10, (db - 62) / 20)));
-  const seviye = SES_KADEME[sesKademe][1] * (window.CEMAAT && CEMAAT.sessiz ? 0.35 : 1);   // ezan ve hutbe sırasında dron sesi kısılır
-  ses.kazanc.gain.setTargetAtTime((0.03 + 0.05 * uc.gaz) * tasarim * seviye, t, 0.08);   // hafif ama hissedilir
-  const ortam = { gece: geceAcik, icMekan: icMekanMi(kamera.position), sessiz: !!(window.CEMAAT && CEMAAT.sessiz) };
+  const seviye = SES_KADEME[sesKademe][1] * ((window.CEMAAT && CEMAAT.sessiz) || (window.IST_IBADET && IST_IBADET.sessiz) ? 0.35 : 1);   // ezan ve hutbe sırasında dron sesi kısılır
+  ses.kazanc.gain.setTargetAtTime(kanatOyunu() ? 0 : (0.03 + 0.05 * uc.gaz) * tasarim * seviye, t, 0.08);   // kanatla süzülürken motor sesi yok   // hafif ama hissedilir
+  const ortam = { gece: geceAcik, icMekan: icMekanMi(kamera.position), sessiz: !!((window.CEMAAT && CEMAAT.sessiz) || (window.IST_IBADET && IST_IBADET.sessiz)) };
   if (window.SEHIR_SES) SEHIR_SES.adim(kamera, ortamAcik ? 1 : 0, ortam);
   if (window.ISTANBUL_SES) ISTANBUL_SES.adim(kamera, ortamAcik ? 1 : 0, ortam);
 }
@@ -2702,7 +2977,10 @@ function sesGuncelle() {
    ===================================================================== */
 let kameraAni = true;
 const kamHedef = new THREE.Vector3(), kamPoz = new THREE.Vector3();
-function kameraDegis() { kameraModu = (kameraModu + 1) % 3; $('bKamera').textContent = 'Kamera: ' + KAMERALAR[kameraModu]; kameraAni = true; }
+let kusYaw = 0;   // kuş bakışı kamerasının yumuşatılmış yönü
+let kamUzak = 1;   // takip kamerasının uzaklığı (oyun kolunda yön tuşu yukarı/aşağı)
+function kameraUzak(k, sessiz) { kamUzak = k == null ? 1 : sinirla(kamUzak * k, 0.6, 3); if (!sessiz) bildir('Kamera uzaklığı: ' + (kamUzak < 0.95 ? 'yakın' : kamUzak > 1.05 ? 'uzak' : 'normal'), 700); }
+function kameraDegis() { kameraModu = (kameraModu + 1) % KAMERALAR.length; $('bKamera').textContent = 'Kamera: ' + KAMERALAR[kameraModu]; kameraAni = true; }
 // takip kamerası ile dron arasında bir kutu (duvar, döşeme) varsa kamerayı engelin önüne çek
 function kameraEngel(p, k) {
   const dx = k.x - p.x, dy = k.y - p.y, dz = k.z - p.z; let tmin = 1;
@@ -2719,27 +2997,35 @@ function kameraEngel(p, k) {
     if (t0 <= t1 && t0 > 0.02 && t0 < tmin) tmin = t0;
   }
   if (tmin < 1) { const t = Math.max(0.08, tmin - 0.12); k.set(p.x + dx * t, p.y + dy * t, p.z + dz * t); }
+  if (IST && window.IST_TASIT) IST_TASIT.kameraEngel(p, k);   // tramvayın, vapurun içinde kamera duvarın içinde kalır
 }
 /* Derinlik hassasiyeti (kullanıcı, 7 Ara 2026: "yukarıdan bakınca deniz yanıp sönüyor, çizgiler beliriyor"):
    yakın kesme düzlemi 2 cm'de kalınca 4 km'lik görüşte uzaktaki deniz, kıyı ve yollar aynı derinliğe düşüp titreşir.
    Kamera yerden yükseldikçe yakın düzlem de uzar (yükseklik × 0,15, en çok 4 m); dron ve iç mekân yakında kalır. */
 function yakinDuzlem() {
   let n = 0.02;
-  if (IST && uc && !(window.IST_IC && IST_IC.icMekan(kamera.position)) && !(window.IST_SEYIR && IST_SEYIR.icMekan(kamera.position))) {
+  const rp = window.GEZINTI && GEZINTI.rehberPoz && GEZINTI.rehberPoz(), hp = kanatOyunu() && kanatOyunu().figurPoz();
+  if (IST && (uc || rp || hp) && !(window.IST_IC && IST_IC.icMekan(kamera.position)) && !(window.IST_SEYIR && IST_SEYIR.icMekan(kamera.position)) && !(uc && window.IST_TASIT && IST_TASIT.icMekan(uc.poz))) {
     const h = kamera.position.y - Math.max(0, zeminY(kamera.position.x, kamera.position.z, kamera.position.y));
     n = Math.min(4, Math.max(0.02, h * 0.15));
-    if (kameraModu !== 1 && dron && dron.visible) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(uc.poz) * 0.4));
-    const rp = window.GEZINTI && GEZINTI.rehberPoz && GEZINTI.rehberPoz(); if (rp) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(rp) * 0.4));
+    if (uc && kameraModu !== 1 && dron && dron.visible) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(uc.poz) * 0.4));
+    if (rp) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(rp) * 0.4));
+    if (hp) n = Math.min(n, Math.max(0.02, kamera.position.distanceTo(hp) * 0.4));
   }
   if (Math.abs(kamera.near - n) > 0.005) kamera.near = n;
 }
 function kameraGuncelle(dt) {
-  if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); return; }
+  kamera.up.set(0, 1, 0);   // kuş bakışı kamerası 'yukarı'yı dronun burnuna çevirir; öbür kameralar için geri al
+  // 17 Ara 2026 (öğretmen: "gezintide gökyüzüne bakarken parlak bir çizgi perspektifi ikiye ayırıyor, gidip gelen bir ışık gibi"):
+  // gezinti ve kanat oyunları kendi kamerasını kurup buradan erken dönüyordu; yakın düzlem 2 cm'de kalıyor, ufuktaki kıyı,
+  // deniz ve uzak şehir aynı derinliğe düşüp titreşiyordu (7 Ara'da uçuş kamerası için düzeltilen sorunun aynısı).
+  if (window.GEZINTI && GEZINTI.aktif) { GEZINTI.kamera(dt); yakinDuzlem(); kamera.updateProjectionMatrix(); return; }
+  if (kanatOyunu()) { kanatOyunu().kamera(dt); if (kanatOyunu().figurPoz()) { yakinDuzlem(); kamera.updateProjectionMatrix(); } return; }
   if (window.KUMRU && KUMRU.kamera(dt)) return;
   const u = uc, f = fz, p = u.poz;
   const yer = Math.max(0.15, f.kol * 2);
   if (kameraModu === 0) {
-    const d = 0.6 + f.kol * 7, h = 0.22 + f.kol * 2.4;
+    const d = (0.6 + f.kol * 7) * kamUzak, h = (0.22 + f.kol * 2.4) * Math.sqrt(kamUzak);
     const geri = new THREE.Vector3(Math.sin(u.yaw) * d, h, Math.cos(u.yaw) * d);
     kamPoz.copy(p).add(geri); kamPoz.y = Math.max(kamPoz.y, 0.25);
     kameraEngel(p, kamPoz);
@@ -2753,6 +3039,19 @@ function kameraGuncelle(dt) {
     kamera.position.copy(new THREE.Vector3(0, f.kol * 0.18, -f.kol * 0.5).applyQuaternion(_q).add(p));
     kamera.quaternion.copy(_q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), rad(ayar.mod === 'kolay' ? 8 : 22)));
     kamera.fov = 100;
+  } else if (kameraModu === 3) {
+    /* Kuş bakışı (kullanıcı, 15 Ara 2026: "yere kuş bakışı bakamıyoruz"): kamera dronun tam üstünde, yere dik bakar.
+       Ekranın üstü hep dronun burnunun baktığı yöndür (araç navigasyonundaki gibi), böylece "ileri" hep yukarıdır.
+       Yükseklik iki parmakla, fare tekerleğiyle, + / − tuşlarıyla ya da oyun kolunda yön tuşuyla değişir. */
+    const hb = (4 + f.kol * 30) * kamUzak;
+    kamPoz.set(p.x, p.y + hb, p.z);
+    kameraEngel(p, kamPoz);   // tavanlı bir yerdeysek (cami içi) kamera tavanın altında kalır
+    const k = kameraAni ? 1 : 1 - Math.exp(-dt * 6);
+    kamera.position.lerp(kamPoz, k);
+    let fark = ((u.yaw - kusYaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;   // dönüşte ekran yumuşakça döner
+    kusYaw = kameraAni ? u.yaw : kusYaw + fark * (1 - Math.exp(-dt * 7));
+    kamera.up.set(-Math.sin(kusYaw), 0, -Math.cos(kusYaw));
+    kamHedef.copy(p); kamera.lookAt(p.x, Math.min(p.y, kamera.position.y - 0.05), p.z); kamera.fov = 60;
   } else {
     kamera.position.set(-2.5, 1.7, 3.5);
     const mesafe = kamera.position.distanceTo(p);
@@ -2822,7 +3121,7 @@ function hudGuncelle(dt) {
     ek = g.bekle ? '' : `Sabit <b>${tr(Math.min(8, g.asili), 1)}/8 s</b> · Tahminin <b>${g.tahmin}°</b>`;
   }
   if (EK[g.tip]) { const r = EK[g.tip].hud ? EK[g.tip].hud(g) : null; if (r) { hedef = r.hedef; ek = r.ek; } }
-  if (g.tip === 'serbest') { hedef = 'Serbest uçuş. V: rüzgâr, C: kamera.'; ek = ''; }
+  if (g.tip === 'serbest') { hedef = 'Serbest uçuş. V: rüzgâr, C: kamera, N: defterim.'; ek = ''; }
   $('gHedef').innerHTML = hedef; $('gEk').innerHTML = ek;
   // uyarılar
   const uy = $('uyari'); let m = '';
@@ -2839,7 +3138,7 @@ function hudGuncelle(dt) {
     ok.hidden = false;
     const v = g.hedef.clone().sub(u.poz);
     const kamYaw = Math.atan2(-(kamHedef.x - kamera.position.x), -(kamHedef.z - kamera.position.z));
-    const yaw = kameraModu === 1 ? u.yaw : kamYaw;
+    const yaw = kameraModu === 1 || kameraModu === 3 ? u.yaw : kamYaw;
     const aci = Math.atan2(-v.x, -v.z) - yaw;
     $('okIsaret').style.transform = `rotate(${-aci}rad)`;
     $('okMesafe').textContent = tr(v.length(), 0) + ' m';
@@ -2891,10 +3190,12 @@ function dongu(simdi) {
   if (durum === 'ucus' || (durum === 'sonuc' && uc)) {
     const gezinti = durum === 'ucus' && window.GEZINTI && GEZINTI.aktif;   // otomatik İstanbul gezintisi: fizik yerine rota
     if (gezinti) GEZINTI.adim(dt);
-    const yaya = durum === 'ucus' && !gezinti && window.KUMRU && KUMRU.yuruyor();   // özel giriş: pilot dairede yürüyor, dron fiziği bekler
+    const kanatO = durum === 'ucus' && !gezinti ? kanatOyunu() : null, hazer = !!kanatO;   // Hazerfen ya da Lagari uçuşu: dron fiziği bekler
+    if (hazer) { girdiOku(dt); kanatO.adim(dt); }
+    const yaya = durum === 'ucus' && !gezinti && !hazer && window.KUMRU && KUMRU.yuruyor();   // özel giriş: pilot dairede yürüyor, dron fiziği bekler
     if (yaya) { girdiOku(dt); KUMRU.adim(dt); }
     else if (window.KUMRU && KUMRU.faz) KUMRU.adim(dt);
-    if (durum === 'ucus' && !uc.dustu && !gezinti && !yaya) {
+    if (durum === 'ucus' && !uc.dustu && !gezinti && !yaya && !hazer) {
       SEHIR.dronKonum = uc.poz;   // yoldaki sürücüler önlerindeki alçak dronu görüp fren yapar
       if (uc.yerde && uc.zeminKutu && uc.zeminKutu.hareketli) {   // yoldaki bir arabanın tavanına inen dronu araba taşır
         const K = uc.zeminKutu; uc.poz.x += K.dx; uc.poz.z += K.dz; if (uc._son) { uc._son.x += K.dx; uc._son.z += K.dz; }
@@ -2918,7 +3219,7 @@ function dongu(simdi) {
     if (window.KUMRU) KUMRU.ciz(dt);
     gorevGorsel(dt);
     kameraGuncelle(dt);
-    if (durum === 'ucus') { hudGuncelle(dt); sesGuncelle(); }
+    if (durum === 'ucus') { hudGuncelle(dt); if (!hazer) takilmaAdim(dt); sesGuncelle(); if (window.DEFTER) DEFTER.adim(uc); }
   } else if (durum === 'menu') {
     menuAci += dt * 0.25;
     const L = fz ? fz.kol : 0.11;
@@ -2928,7 +3229,7 @@ function dongu(simdi) {
     if (innerWidth > 900) kamera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); else kamera.clearViewOffset();
     kamera.updateProjectionMatrix();
     if (dron) pervaneler.forEach((p) => { p.rotation.y += dt * 2 * p.userData.yon; });
-    gunes.position.set(30, 60, 20); gunes.target.position.set(0, 0, 0);
+    gunes.position.copy(GUNES_OFS); gunes.target.position.set(0, 0, 0);
   }
   // rüzgâr tulumu
   if (uc && gorevD) {
@@ -2948,15 +3249,23 @@ function dongu(simdi) {
   FENER.adim(dt);
   if (IST) {
     const p = uc ? uc.poz : kamera.position;
-    const gez = !!(window.GEZINTI && GEZINTI.aktif);
+    const gez = !!(window.GEZINTI && GEZINTI.aktif) || !!kanatOyunu();
     ISTANBUL.adim(dt, p, KUTULAR, agaclar, durum === 'ucus' && uc && !uc.dustu && !gez);
     if (window.GEZINTI) { if (durum === 'ucus') GEZINTI.her(dt, p); else GEZINTI.sus(); }
+    if (window.HAZERFEN && durum === 'ucus') HAZERFEN.her(dt, p);
+    if (window.LAGARI && durum === 'ucus') LAGARI.her(dt, p);
+    if (window.TAKIYUDDIN && durum === 'ucus') TAKIYUDDIN.her(dt, p);
+    if (window.LEONARDO && durum === 'ucus') LEONARDO.her(dt, p);
+    if (window.YANGIN && durum === 'ucus') YANGIN.her(dt, p);
+    if (window.IFTAR && durum === 'ucus') IFTAR.her(dt, p);
+    if (window.MAHYACI && durum === 'ucus') MAHYACI.her(dt, p);
     // iskele başındaki şarj pedinde batarya dolar (yaklaşık 12 saniyede tam)
     if (durum === 'ucus' && uc && uc.yerde && !uc.dustu && uc.soc < 1 && ISTANBUL.pedde(uc.poz)) { uc.soc = Math.min(1, uc.soc + dt / 12); uc.bataryaBitti = false; }
   } else SEHIR.adim(dt, performance.now() / 1000);
   if (window.BIRLIKTE) BIRLIKTE.adim(dt);   // birlikte uçuş (sınıf odası): diğer dronlar, işaretler
   if (window.CEMAAT) CEMAAT.adim(dt, kamera);
   if (gokKure) gokKure.position.copy(kamera.position);       // gökyüzü kubbesi kamerayla gelir: ufkun ötesinde boşluk görünmez
+  if (IST && ISTANBUL.denizU) ISTANBUL.denizU.dzZaman.value = performance.now() / 1000;   // denizdeki dalga parıltısı akar
   if (yildizlar) yildizlar.position.copy(kamera.position);
   // menüde arka plan sahnesi yarım hızda çizilir (göz fark etmez; menü kaydırma ve dokunma akıcı kalır, eski bilgisayar rahatlar)
   menuKare = durum === 'menu' ? menuKare + 1 : 0;
@@ -2980,6 +3289,7 @@ function kaliteUygula(k, sessiz) {
   // gölgeyi kapatırken gölgelendiricileri yeniden derlemiyoruz (bütün şehirde uçuş ortasında saniyelerce takılma yapıyordu):
   // gölge kamerası noktaya küçülür, gölge geçişinde hiçbir şey çizilmez ve her yer aydınlık görünür.
   { const sc = gunes.shadow.camera, e = q.golge ? 12 : 0.001; if (sc.right !== e) { Object.assign(sc, { left: -e, right: e, top: e, bottom: -e }); sc.updateProjectionMatrix(); } }
+  if (window.ISTANBUL && ISTANBUL.denizU) ISTANBUL.denizU.dzParla.value = k >= 3 ? 0 : 1;   // en düşük kalitede deniz parıltısı kapanır
   if (!sessiz && !IST) bildir(`Akıcılık için görüntü kalitesi: ${q.ad}`, 1800);
 }
 function kaliteSifirla() { kOlcT = 0; kOlcN = 0; kBekle = 3; }
@@ -3026,7 +3336,7 @@ function dronCiz(dt) {
   const zy = zeminY(u.poz.x, u.poz.z, u.poz.y), h = Math.max(0, u.poz.y - zy);
   const s = fz.kol * 1.3 * (1 + h * 0.08);
   leke.scale.set(s, s, s); leke.position.set(u.poz.x, zy + 0.012, u.poz.z); leke.material.opacity = 0.32 / (1 + h * 0.25);
-  gunes.position.set(u.poz.x + 30, 60, u.poz.z + 20); gunes.target.position.copy(u.poz);
+  gunes.position.set(u.poz.x + GUNES_OFS.x, GUNES_OFS.y, u.poz.z + GUNES_OFS.z); gunes.target.position.copy(u.poz);
 }
 
 /* =====================================================================
@@ -3078,17 +3388,19 @@ function menuKur() {
   // harita seçimi: sayfa yeniden yüklenir (her harita kendi sahnesini kurar; akıllı tahtada bellek yetsin)
   document.querySelectorAll('[data-harita]').forEach((b) => {
     b.setAttribute('aria-pressed', (b.dataset.harita === 'istanbul') === IST);
-    b.addEventListener('click', () => { if ((b.dataset.harita === 'istanbul') === IST) return; const u = new URL(location.href); if (b.dataset.harita === 'istanbul') u.searchParams.set('harita', 'istanbul'); else u.searchParams.delete('harita'); location.href = u.toString(); });
+    b.addEventListener('click', () => { if ((b.dataset.harita === 'istanbul') === IST) return; const u = new URL(location.href); u.searchParams.delete('donem'); if (b.dataset.harita === 'istanbul') u.searchParams.set('harita', 'istanbul'); else u.searchParams.delete('harita'); location.href = u.toString(); });
   });
   $('haritaNot').hidden = !IST;
   $('labYukle').addEventListener('click', labYukle);
   $('labLink').addEventListener('keydown', (e) => { if (e.key === 'Enter') labYukle(); });
   $('basla').addEventListener('click', baslat);
   $('sTekrar').addEventListener('click', baslat); $('sMenu').addEventListener('click', menuyeDon);
+  $('sDevam').addEventListener('click', ucusaDevam); $('bDefter').addEventListener('click', defterAc);
   // dokunmatikte menü düğmesine yanlışlıkla değen el uçuşu bitirmesin: ikinci dokunuşta menüye döner
   let menuOnay = 0;
-  // sade ekran: İstanbul'da varsayılan açık, tercih saklanır
-  { let sade = IST; try { const v = localStorage.getItem('dron-ucus-sade'); if (v != null) sade = v === '1'; } catch (e) { }
+  // sade ekran: İstanbul'da ve küçük ekranlı telefonlarda varsayılan açık, tercih saklanır
+  // (kullanıcı, 15 Ara 2026: "küçük ekranlı telefonlarda ekran yazıdan kapanıyor")
+  { let sade = IST || matchMedia('(max-width:620px), (max-height:560px)').matches; try { const v = localStorage.getItem('dron-ucus-sade'); if (v != null) sade = v === '1'; } catch (e) { }
     const uygula = () => { document.body.classList.toggle('sade', sade); $('bEkran').textContent = 'Ekran: ' + (sade ? 'sade' : 'ayrıntılı'); };
     document.body.classList.toggle('ist', IST); uygula();
     $('bEkran').addEventListener('click', () => { sade = !sade; try { localStorage.setItem('dron-ucus-sade', sade ? '1' : '0'); } catch (e) { } uygula(); });
@@ -3101,6 +3413,8 @@ function menuKur() {
   }); $('bKamera').addEventListener('click', kameraDegis);
   $('bFizik').addEventListener('click', () => document.body.classList.toggle('fizikAcik'));
   $('bOto').addEventListener('click', otoDugme);
+  $('bCik').addEventListener('click', (e) => { e.currentTarget.blur(); disariCik(); });
+  $('bBasa').addEventListener('click', (e) => { e.currentTarget.blur(); baslangicaDon(); });
   sesDugmesi();
   $('bSes').addEventListener('click', () => { sesKademe = (sesKademe + 1) % SES_KADEME.length; sesAcik = SES_KADEME[sesKademe][1] > 0; try { localStorage.setItem('dron-ucus-ses', String(sesKademe)); } catch (e) { } sesDugmesi(); if (sesAcik) sesBaslat(); else sesSus(true); });
   $('bOrtam').addEventListener('click', () => { ortamAcik = !ortamAcik; window.ORTAM_SES = ortamAcik ? 1 : 0; try { localStorage.setItem('dron-ucus-ortam', ortamAcik ? '1' : '0'); } catch (e) { } sesDugmesi(); if (ortamAcik) sesBaslat(); else { if (window.SEHIR_SES) SEHIR_SES.sus(); if (window.ISTANBUL_SES) ISTANBUL_SES.sus(); } });
@@ -3143,6 +3457,7 @@ if (location.hash.includes('kv=')) { $('labLink').value = location.hash; labYukl
 // sayfa açıkken adres çubuğuna yeni bir laboratuvar linki yapıştırılırsa da yükle (uçuş sırasında değil)
 addEventListener('hashchange', () => { if (durum === 'menu' && location.hash.includes('kv=')) { $('labLink').value = location.hash; labYukle(); } });
 zamanUygula(); menuOnizle(); requestAnimationFrame(dongu);
+requestAnimationFrame(() => requestAnimationFrame(yukleKapat));   // Maket İstanbul örtüsü: ilk kare çizildikten sonra
 </script>
 </body>
 </html>

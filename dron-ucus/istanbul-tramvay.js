@@ -90,7 +90,8 @@
     }
     P.push([ham[ham.length - 1][0], ham[ham.length - 1][1], 0]);
     N = P.length;
-    for (const q of P) { const z = I.zemin(q[0], q[1]); q[2] = z.su ? 1.65 : z.y; q.su = z.su; }
+    // köprü üstünde tablanın kendi yüksekliği (istanbul-halic.js): rampalar dahil, ray tablanın üstünde kalır
+    for (const q of P) { const z = I.zemin(q[0], q[1]), kb = I.kopruYuzey ? I.kopruYuzey(q[0], q[1]) : null; q[2] = kb != null ? kb + 0.02 : z.su ? 1.65 : z.y; q.su = z.su || kb != null; }
     // köprü başlarında rampa: kıyıya yakın kara noktaları tablaya yumuşakça bağlanır
     for (let it = 0; it < 3; it++) for (let i = 1; i < N - 1; i++) if (!P[i].su) P[i][2] = Math.max(P[i][2], (P[i - 1][2] + P[i + 1][2]) / 2 - 0.02);
     const Y = P.map((q) => q[2]);
@@ -186,7 +187,9 @@
       const bas = t.s - t.yon * m * (MOD + BOS), son = bas - t.yon * MOD;
       nokta(bas, o, _a); nokta(son, o, _b);
       const cx = (_a[0] + _b[0]) / 2, cy = (_a[1] + _b[1]) / 2, cz = (_a[2] + _b[2]) / 2, yaw = Math.atan2(-(_a[2] - _b[2]), _a[0] - _b[0]);
-      _o.position.set(cx, cy, cz); _o.rotation.set(0, yaw, 0); _o.scale.set(1, 1, 1); _o.updateMatrix();
+      (t.mod || (t.mod = []))[m] = { x: cx, y: cy, z: cz, yaw };   // içine girilen tramvay (istanbul-tasit.js) modülleri buradan izler
+      const sc = t.acik ? 0 : 1;   // içine girilen tramvayın yerine ayrıntılı, içi açık modeli çizilir
+      _o.position.set(cx, cy, cz); _o.rotation.set(0, yaw, 0); _o.scale.set(sc, sc, sc); _o.updateMatrix();
       R.modul.setMatrixAt(k * NMOD + m, _o.matrix);
       if (m === 0) { t.x = cx; t.y = cy; t.z = cz; t.yaw = yaw; t.ax = _a[0]; t.az = _a[2]; _o.position.set(_a[0], _a[1], _a[2]); _o.updateMatrix(); R.burun.setMatrixAt(k * 2, _o.matrix); }
       if (m === NMOD - 1) { t.bx = _b[0]; t.bz = _b[2]; _o.position.set(_b[0], _b[1], _b[2]); _o.rotation.set(0, yaw + PI, 0); _o.updateMatrix(); R.burun.setMatrixAt(k * 2 + 1, _o.matrix); }
@@ -237,7 +240,7 @@
     for (let i = KUTULAR.length - 1; i >= 0; i--) if (KUTULAR[i].tramvay) KUTULAR.splice(i, 1);
     if (!p) return;
     TRAM.forEach((t, k) => {
-      if (Math.abs(t.x - p.x) > 14 || Math.abs(t.z - p.z) > 14 || Math.abs(t.y - p.y) > 6) return;
+      if (t.acik || Math.abs(t.x - p.x) > 14 || Math.abs(t.z - p.z) > 14 || Math.abs(t.y - p.y) > 6) return;
       ornekler(t, (x, y, z, yaw) => {
         const bas = KUTULAR.length;
         I.donukKutu(KUTULAR, x, z, MOD, GEN, yaw, y + 0.02, y + 0.1 + YUK * 0.9, 'tramvay');
@@ -248,7 +251,7 @@
     R.uzerinde = null;
     if (typeof uc !== 'undefined' && uc && uc.yerde && !uc.dustu) {
       TRAM.forEach((t, k) => {
-        if (R.uzerinde) return;
+        if (R.uzerinde || t.acik) return;
         const l0 = once[k]; let m = 0;
         ornekler(t, (x, y, z, yaw) => {
           if (R.uzerinde) { m++; return; }
@@ -266,5 +269,13 @@
     }
   };
   R.TRAM = TRAM;
+  Object.assign(R, { MOD, BOS, NMOD, GEN, YUK, burunGeo });
+  // sıradaki durak (durakta duruyorsa o durak)
+  R.sonrakiDurak = function (t) {
+    let en = null;
+    for (const d of R.DURAK || []) { const ileri = (d.s - t.s) * t.yon; if (ileri > -0.2 && (!en || ileri < en.ileri)) en = { d, ileri }; }
+    return en ? en.d : null;
+  };
+  R.kapiAcik = (t) => t.bekle > 0 && t.v < 0.01;
   window.IST_TRAMVAY = R;
 })();

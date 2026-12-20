@@ -29,6 +29,9 @@
   const MX = 111320 * Math.cos(LAT0 * PI / 180) / I.OLCEK, MZ = 110950 / I.OLCEK;
   I.P = (lat, lon) => [(lon - LON0) * MX, -(lat - LAT0) * MZ];
   I.etkin = new URLSearchParams(location.search).get('harita') === 'istanbul';
+  // zaman yolculuğu (istanbul-donem.js): ?donem=1632 → harita o yıla göre kurulur; 0 = bugün
+  I.DONEM = I.etkin && window.IST_DONEM ? IST_DONEM.yil : 0;
+  I.varMi = (id) => !window.IST_DONEM || IST_DONEM.var(id);
   // Ayrıntı kademesi: okul bilgisayarında 'tam', tablet ve dokunmatik tahtada 'hafif' (?kalite=tam|hafif ile seçilebilir)
   {
     const q = new URLSearchParams(location.search).get('kalite');
@@ -239,6 +242,18 @@
   I.catiKutu = function (KUTULAR, cx, cz, w, d, th, ust, yuk, ad) {
     for (const [k, f] of [[0.8, 0.28], [0.55, 0.52], [0.3, 0.76]]) I.donukKutu(KUTULAR, cx, cz, w * k, d * k, th, ust - 0.05, ust + yuk * f, ad);
   };
+  // tam kaplama: dönük dikdörtgeni ızgaraya böler, her hücreyi tam kapsayan kutu ekler (köşelerde boşluk kalmaz).
+  // Simge yapıların çatıları için: eski bölme köşeleri açıkta bırakıyor, çatı köşesine inen dron çatının içine gömülüyordu.
+  I.donukKutuTam = function (KUTULAR, cx, cz, w, d, th, y0, ust, ad) {
+    const c = Math.cos(th), s = Math.sin(th), cs = Math.max(1.5, Math.sqrt(w * d / 60));
+    const nx = Math.max(1, Math.ceil(w / cs)), nz = Math.max(1, Math.ceil(d / cs)), ax = w / nx, az = d / nz;
+    const hx = (ax * Math.abs(c) + az * Math.abs(s)) / 2, hz = (ax * Math.abs(s) + az * Math.abs(c)) / 2;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const lx = -w / 2 + ax * (i + 0.5), lz = -d / 2 + az * (j + 0.5);
+      const x = cx + lx * c + lz * s, z = cz - lx * s + lz * c;
+      KUTULAR.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, y0, ust, ad });
+    }
+  };
   I.donukKutu = function (KUTULAR, cx, cz, w, d, th, y0, ust, ad) {
     const c = Math.cos(th), s = Math.sin(th);
     const uzunX = w >= d, L = uzunX ? w : d, k = Math.max(1, uzunX ? d : w), n = Math.max(1, Math.round(L / k)), adim = L / n;
@@ -281,8 +296,21 @@
     const k = r < 30 ? 0 : Math.min(1, (r - 30) / 900);
     const yum = k * k * (3 - 2 * k);
     let h = 0.4 + yum * tepeYuk(x, z) / I.OLCEK * I.DIKEY;
-    if (!duzsuz) for (const D of DUZ) { const dd = Math.hypot(x - D[0], z - D[1]); if (dd < D[3]) { const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]); h = D[4] + (h - D[4]) * t * t * (3 - 2 * t); } }
-    return h;
+    if (duzsuz) return h;
+    // Düzlükler: her yapının iç dairesi tam kendi taban yüksekliğinde, dışında doğal araziye yumuşak geçiş.
+    // Eskiden düzlükler sırayla uygulanıyordu; yan yana iki yapıda (Ayasofya ile Sultanahmet gibi) sonraki yapının
+    // geçiş halkası öncekinin düz yerini kendi yüksekliğine çekiyordu: Ayasofya'nın zemini tabanından 1 m aşağıda,
+    // Kapalıçarşı'nın yanı 1,6 m yukarıda kalıyordu (bina havada ya da toprağa gömülü). Artık ağırlıklı ortalama:
+    // iç dairede ağırlık sonsuza gider, orada başka düzlük söz hakkı bulamaz.
+    let wMax = 0, sw = 0, sh = 0;
+    for (const D of DUZ) {
+      const dd = Math.hypot(x - D[0], z - D[1]); if (dd >= D[3]) continue;
+      const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]), w = 1 - t * t * (3 - 2 * t);
+      if (w <= 0) continue;
+      const v = w / ((1 - w) * (1 - w) + 1e-9);
+      if (w > wMax) wMax = w; sw += v; sh += v * D[4];
+    }
+    return sw ? h * (1 - wMax) + wMax * sh / sw : h;
   }
   // düzlükler: yapıların oturduğu yerler [x, z, iç yarıçap, dış yarıçap, yükseklik]
   const DUZ = [];
@@ -295,14 +323,15 @@
   I.HIZ = H;   // su ve kıyı uzaklığı ızgarası (gemi rotaları kullanır)
   // çizilen arazi ızgarası (10 m): zemin yüksekliği de aynı ızgaradan okunur, dron arazinin içine gömülmesin
   let AD = 2;
-  I.zemin = function (x, z, yy) {   // bilinear; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
+  I.zemin = function (x, z, yy) {   // üçgen içi doğrusal; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
     if (I.yerAlti) { const r = I.yerAlti(x, z, yy); if (r) return r; }
     if (I.bolgeZemin) { const b = I.bolgeZemin(x, z); if (b) return b; }
     const fx = (x - H.x0) / (H.adim * AD), fz = (z - H.z0) / (H.adim * AD);
     if (fx < 0 || fz < 0 || fx >= (H.nx - 1) / AD - 1 || fz >= (H.nz - 1) / AD - 1) return { y: 0, su: true };
     const i = (fx | 0) * AD, j = (fz | 0) * AD, u = fx - (fx | 0), v = fz - (fz | 0), n = H.nx;
     const a = H.y[j * n + i], b = H.y[j * n + i + AD], c = H.y[(j + AD) * n + i], d = H.y[(j + AD) * n + i + AD];
-    const y = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+    // çizilen ağdaki üçgenlerle aynı bölme (köşegen b–c): sorgu, ekrandaki yüzeyle birebir aynı yüksekliği verir
+    const y = u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
     return y <= 0.02 ? { y: 0, su: true } : { y, su: false };
   };
   I.uzak = function (x, z) {   // ızgaradan kıyı uzaklığı (yaklaşık)
@@ -383,13 +412,21 @@
     // gerçek harita dokusu (istanbul-harita.webp: OSM orman, park, yol; 1 piksel = 10 m)
     const SEHIR = !!(window.IST_OSM && IST_OSM.sehirHazir && IST_OSM.sehirHazir());
     if (SEHIR) I.HARITA_DOKU = { x0: a[0], z0: a[1], x1: a[0] + Math.ceil(b[0] - a[0]), z1: a[1] + Math.ceil(b[1] - a[1]) };
-    const uvs = SEHIR ? new Float32Array(gx * gz * 2) : null;
+    const uvs = SEHIR && !I.DONEM ? new Float32Array(gx * gz * 2) : null;   // zaman yolculuğu: bugünün harita dokusu (yollar, mahalleler) çizilmez
     for (let j = 0; j < gz; j++) for (let i = 0; i < gx; i++) {
       const k = (j * ad) * H.nx + i * ad, x = H.x0 + i * ad * H.adim, z = H.z0 + j * ad * H.adim, y = H.y[k], v = j * gx + i;
       pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z;
       const d = H.d[k] * I.OLCEK, ky = kentYogun(x, z), orman = ormanMi(x, z, H.d[k]);
       if (uvs) { const T = I.HARITA_DOKU; uvs[v * 2] = (x - T.x0) / (T.x1 - T.x0); uvs[v * 2 + 1] = 1 - (z - T.z0) / (T.z1 - T.z0); }
       if (H.su[k]) c.set('#2e5b6e');
+      else if (I.DONEM) {   // o yılın arazisi: kıyıda toprak, yerleşimde toprak sokak, dışarıda tarla, bağ, koru
+        const ye = IST_DONEM.yerlesim(I, x, z), t = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 3) * Math.sin(z * 0.09 - x * 0.03);
+        if (d < 25) c.set('#b5a58a');
+        else if (orman) c.setRGB(0.20 + 0.04 * Math.sin(x * 0.2), 0.36 + 0.05 * Math.sin(z * 0.17), 0.18);
+        else if (ye >= 0.5) c.setRGB(0.60 + 0.03 * t, 0.54 + 0.02 * t, 0.43);
+        else if (t > 0.35) c.setRGB(0.58, 0.52, 0.36);   // sürülmüş tarla
+        else c.setRGB(0.40 + 0.05 * t, 0.53 + 0.04 * t, 0.29);
+      }
       else if (uvs) c.set(d < 25 ? '#ece6da' : '#ffffff');   // renk dokudan gelir
       else if (d < 25) c.set('#b9b2a3');                        // rıhtım, sahil yolu
       else if (orman) c.setRGB(0.20 + 0.04 * Math.sin(x * 0.2), 0.36 + 0.05 * Math.sin(z * 0.17), 0.18);
@@ -413,19 +450,72 @@
     // deniz: hafif dalgalı doku, yarı mat
     const dc = document.createElement('canvas'); dc.width = dc.height = 256; const x = dc.getContext('2d');
     x.fillStyle = '#3f7f96'; x.fillRect(0, 0, 256, 256);
+    { const r = ((t) => () => (t = (t * 16807) % 2147483647) / 2147483647)(91);   // kendi tohumu: şehrin yerleşimi değişmesin
+      for (let i = 0; i < 70; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); const k = r() < 0.5; g.addColorStop(0, k ? 'rgba(20,60,85,0.16)' : 'rgba(120,190,205,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.save(); x.translate(r() * 256, r() * 256); x.scale(18 + r() * 40, 6 + r() * 14); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, PI * 2); x.fill(); x.restore(); }   // akıntı lekeleri: düz mavi yerine canlı su
+      for (let i = 0; i < 260; i++) { const y = r() * 256, x0 = r() * 256, L = 8 + r() * 22; x.strokeStyle = `rgba(16,48,66,${0.08 + r() * 0.1})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(x0, y + 1.4); x.quadraticCurveTo(x0 + L / 2, y + 2.6, x0 + L, y + 1.4); x.stroke(); }   // dalga gölgeleri
+    }
     for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${200 + rnd() * 55},${230 + rnd() * 25},255,${0.05 + rnd() * 0.1})`; x.fillRect(rnd() * 256, rnd() * 256, 6 + rnd() * 14, 1.5); }
     const dd = new THREE.CanvasTexture(dc); dd.wrapS = dd.wrapT = THREE.RepeatWrapping; dd.repeat.set(160, 220); dd.encoding = THREE.sRGBEncoding;
     // deniz opak: yarı saydamken alttaki harita dokusunun çizgileri (vapur hatları, sınırlar) suyun içinde beliren çizgiler gibi görünüyordu
     const deniz = new THREE.Mesh(new THREE.PlaneGeometry(b[0] - a[0] + 4000, b[1] - a[1] + 4000), new THREE.MeshStandardMaterial({ map: dd, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: false }));
     deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
     I.denizDoku = dd;
+    denizParlat(deniz.material);
     // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
+    I.HARITA_KUTU = { x0: a[0], x1: b[0], z0: a[1], z1: b[1], ufuk: SEHIR };   // otoyollar haritanın kenarından ufka uzar
     if (SEHIR) { IST_OSM.ufukKur(I, sahne, { x0: a[0], x1: b[0], z0: a[1], z1: b[1] }); return; }   // ufukta dağ değil metropol
     const ufukM = I.malz('#7d93a6', { flatShading: true });
     for (let i = 0; i < 18; i++) {
       const t = i / 18, yan = i % 2 ? b[0] + 500 : a[0] - 500, z = a[1] + (b[1] - a[1]) * t;
       const m = new THREE.Mesh(new THREE.ConeGeometry(500 + (i % 3) * 120, 50 + (i % 4) * 18, 5), ufukM); m.position.set(yan, 10, z); sahne.add(m);
     }
+  }
+
+  /* deniz: kıyıda sığ turkuaz, açıkta lacivert; güneş yansıması (dalgalı parıltı) ve yatık bakışta gökyüzü yansıması.
+     Kıyı rengi bir kez hesaplanan küçük bir dokudan gelir; parıltı tek düzlemde birkaç sinüs: telefonda hafif. */
+  function denizParlat(m) {
+    let kd = null;
+    if (H.d && H.nx > 1) {
+      const sx = Math.max(1, Math.ceil(H.nx / 512)), W = Math.ceil(H.nx / sx), Hh = Math.ceil(H.nz / sx);
+      const c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'), im = x.createImageData(W, Hh);
+      for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) {
+        const k = Math.min(H.nz - 1, j * sx) * H.nx + Math.min(H.nx - 1, i * sx), o = (j * W + i) * 4, d = H.d[k];
+        const t = Math.min(1, Math.max(0, d / 28));   // 0…280 m: sığdan derine
+        // sığ: turkuaz, derin: lacivert; alfa = karışım gücü
+        im.data[o] = 70 + (24 - 70) * t; im.data[o + 1] = 168 + (70 - 168) * t; im.data[o + 2] = 168 + (110 - 168) * t;
+        im.data[o + 3] = H.su[k] ? 255 * (0.6 * (1 - t) + 0.14 * t) : 150;
+      }
+      x.putImageData(im, 0, 0);
+      kd = new THREE.CanvasTexture(c); kd.encoding = THREE.sRGBEncoding; kd.wrapS = kd.wrapT = THREE.ClampToEdgeWrapping;
+    }
+    const U = I.denizU = {
+      dzZaman: { value: 0 }, dzGunes: { value: new THREE.Vector3(0.45, 0.8, 0.3).normalize() },
+      dzGunesRenk: { value: new THREE.Color('#fff4d6') }, dzGok: { value: new THREE.Color('#c9dced') }, dzParla: { value: 1 },
+      dzKiyi: { value: kd }, dzKiyiVar: { value: kd ? 1 : 0 },
+      dzKutu: { value: new THREE.Vector4(H.x0, H.z0, (H.nx - 1) * H.adim, (H.nz - 1) * H.adim) },
+    };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'varying vec3 dzDP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  dzDP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 dzDP; uniform float dzZaman; uniform vec3 dzGunes; uniform vec3 dzGunesRenk; uniform vec3 dzGok; uniform float dzParla; uniform sampler2D dzKiyi; uniform float dzKiyiVar; uniform vec4 dzKutu;\n'
+        + sh.fragmentShader
+          .replace('#include <map_fragment>', '#include <map_fragment>\n  if (dzKiyiVar > 0.5) { vec4 kr = texture2D(dzKiyi, clamp((dzDP.xz - dzKutu.xy) / dzKutu.zw, 0.0, 1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, kr.rgb, kr.a); }')
+          .replace('#include <fog_fragment>', [
+            'if (dzParla > 0.0) {',
+            '  vec3 V = normalize(cameraPosition - dzDP); float uz = length(cameraPosition - dzDP); vec2 p = dzDP.xz; float t = dzZaman;',
+            '  float g = 1.0 / (1.0 + uz * 0.012);',   // uzakta dalga söner: titreşim olmasın
+            '  vec2 e = vec2(sin(p.x * 6.0 + t * 1.6) + sin(p.x * 2.3 - p.y * 3.1 + t * 1.1) * 1.4 + sin((p.x + p.y) * 13.0 + t * 2.7) * 0.5,',
+            '                cos(p.y * 5.3 - t * 1.3) + sin(p.y * 2.7 + p.x * 1.9 + t * 0.9) * 1.4 + cos((p.x - p.y) * 11.0 - t * 2.3) * 0.5);',
+            '  vec3 N = normalize(vec3(e.x * 0.045 * g, 1.0, e.y * 0.045 * g));',
+            '  float fr = pow(1.0 - max(dot(N, V), 0.0), 4.0);',
+            '  gl_FragColor.rgb = mix(gl_FragColor.rgb, dzGok, fr * 0.6);',
+            '  float s = max(dot(reflect(-V, N), dzGunes), 0.0);',
+            '  gl_FragColor.rgb += dzGunesRenk * (pow(s, 220.0) * 1.8 + pow(s, 20.0) * 0.16 + pow(s, 4.0) * 0.05);',
+            '}',
+            '#include <fog_fragment>'].join('\n'));
+    };
+    m.customProgramCacheKey = () => 'denizParilti';
   }
 
   // kentin yoğunluğu (0…1): güney yoğun, kuzey seyrek; Boğaz köyleri kıyıda
@@ -456,13 +546,18 @@
   /* ---------- kent dokusu: binalar, yalılar, ağaçlar ---------- */
   // boş bırakılacak daireler (simge yapı çevresi, köprü ayakları, yollar): 20 m'lik ızgarada tutulur, sorgu hızlı kalır
   const BOS_IZ = new Map(), BOS_H = 20;
-  I.bosBirak = (x, z, r) => {
-    const q = [x, z, r];
+  const bosKaydet = (q, x, z, r) => {
     for (let i = Math.floor((x - r) / BOS_H); i <= Math.floor((x + r) / BOS_H); i++) for (let j = Math.floor((z - r) / BOS_H); j <= Math.floor((z + r) / BOS_H); j++) {
       const k = i * 100003 + j; let l = BOS_IZ.get(k); if (!l) BOS_IZ.set(k, l = []); l.push(q);
     }
+    return q;
   };
-  I.bosMu = (x, z, k = 1) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => Math.hypot(x - q[0], z - q[1]) < q[2] * k); };
+  I.bosBirak = (x, z, r) => bosKaydet([x, z, r], x, z, r);   // döner: daire (yarıçapı sonradan daraltılabilir)
+  // döndürülmüş dikdörtgen boşluk (cami ve çevresi): merkez, yön (c = cos, sn = sin; yerel → dünya: x + lx·c + lz·sn, z − lx·sn + lz·c), yarı ölçüler
+  I.bosDortgen = (x, z, c, sn, hx, hz) => bosKaydet({ x, z, c, sn, hx, hz }, x, z, Math.hypot(hx, hz));
+  const dortgende = (q, x, z) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.sn) < q.hx && Math.abs(dx * q.sn + dz * q.c) < q.hz; };
+  I.bosDortgende = (x, z) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => !q.length && dortgende(q, x, z)); };
+  I.bosMu = (x, z, k = 1) => { const l = BOS_IZ.get(Math.floor(x / BOS_H) * 100003 + Math.floor(z / BOS_H)); return !!l && l.some((q) => q.length ? Math.hypot(x - q[0], z - q[1]) < q[2] * k : k > 0 && dortgende(q, x, z)); };
   const EVLER = [];  // çarpışma: { x0, x1, z0, z1, y0, ust }
   I.EVLER = EVLER;
   const AGACLAR = [];
@@ -489,7 +584,10 @@
       const lat = LAT0 - jz / MZ;
       const katS = lat < 41.07 ? 3 + Math.floor(rnd() * 5) : 2 + Math.floor(rnd() * 3);
       const w = 4 + rnd() * 4, dd = 4 + rnd() * 4, h = katS * 0.62 + (zy.y - y0);
-      bloklar.push({ x: jx, z: jz, y0, w, d: dd, h, aci: (rnd() - 0.5) * 0.5, cati: rnd() < (lat < 41.07 ? 0.45 : 0.75) });
+      const aci = (rnd() - 0.5) * 0.5;
+      // simge yapının kendi kutusuna giren blok dikilmez (Selimiye Kışlası'nın içinde bir blok duruyordu)
+      if (window.IST_OSM && IST_OSM.yapiyaGirer) { const ca = Math.cos(aci), sa = Math.sin(aci); if (IST_OSM.yapiyaGirer([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [jx + u * w / 2 * ca + v * dd / 2 * sa, jz - u * w / 2 * sa + v * dd / 2 * ca]))) continue; }
+      bloklar.push({ x: jx, z: jz, y0, w, d: dd, h, aci, cati: rnd() < (lat < 41.07 ? 0.45 : 0.75) });
     }
     // mahalle camileri: şehre serpiştirilmiş küçük kubbeler ve minareler (silüetin imzası)
     const camiler = [];
@@ -523,7 +621,20 @@
     yalilarKur(sahne);
     agaclarKur(sahne);
   }
-  function pencereIsik() {   // gece ışığı: 4×4 pencerenin yaklaşık yarısı yanık
+  function pencereIsik() {   // gece ışığı: yeni cephe dokusuyla aynı yerde, pencerelerin yaklaşık yarısı yanık, bazısında perde
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 128, 128);
+    const yan = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (yan[j * 4 + i]) {
+      const X = i * 32, Y = j * 32, sic = (i * 7 + j * 3) % 5;
+      const gr = x.createLinearGradient(0, Y + 8, 0, Y + 24); gr.addColorStop(0, sic === 0 ? '#cfe2ff' : '#ffe0a8'); gr.addColorStop(1, sic === 0 ? '#9fb8e8' : '#ffc070');
+      x.fillStyle = gr; x.fillRect(X + 10, Y + 8, 12, 16);
+      if ((i + j) % 2) { x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(X + 10, Y + 8, 3, 16); x.fillRect(X + 19, Y + 8, 3, 16); }   // perde
+      x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(X + 15, Y + 8, 2, 16); x.fillRect(X + 10, Y + 14, 12, 1);   // kayıt
+    }
+    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; return d;
+  }
+  function pencereIsikEski() {   // yalı dokusu için eski 4×4 düzen
     const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
     x.fillStyle = '#000'; x.fillRect(0, 0, 64, 64);
     const yan = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0];
@@ -562,12 +673,31 @@
     I.mahalleCamiSayisi = n; I.mahalleCamiler = camiler;
   }
   I.pencereDoku = () => pencereDoku(); I.pencereIsik = () => pencereIsik();
-  function pencereDoku() {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d');
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 64, 64);
-    x.fillStyle = 'rgba(40,55,75,0.55)';
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) x.fillRect(i * 16 + 4, j * 16 + 5, 8, 8);
-    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; return d;
+  function pencereDoku() {   // cephe: sıva, kat silmeleri, söveli pencereler, denizlik, cam yansıması, perde, ara ara balkon (18 Ara 2026)
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+    let t = 77; const r = () => (t = (t * 16807) % 2147483647) / 2147483647;   // şehrin tohumuna dokunmasın
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 128, 128);   // taban beyaz: duvar rengi köşe rengiyle çarpılır, kararmasın
+    for (let k = 0; k < 90; k++) { x.fillStyle = 'rgba(' + (r() < 0.5 ? '255,255,255' : '120,110,100') + ',0.06)'; x.fillRect((r() * 128) | 0, (r() * 128) | 0, 2 + r() * 6, 1 + r() * 3); }   // sıva lekeleri
+    for (let j = 0; j < 4; j++) { const Y = j * 32; x.fillStyle = '#e2dfda'; x.fillRect(0, Y + 30, 128, 2); }   // kat silmesi
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 6, 5);   // çatıların kullandığı boş köşe hep beyaz
+    const balkon = [0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0], perde = [1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+      const X = i * 32, Y = j * 32, k = j * 4 + i;
+      x.fillStyle = '#cfcac4'; x.fillRect(X + 7, Y + 5, 18, 22); x.fillStyle = '#ffffff'; x.fillRect(X + 8, Y + 6, 16, 20);   // söve
+      x.fillStyle = '#9a958f'; x.fillRect(X + 9, Y + 7, 14, 18);   // pervaz gölgesi
+      const gr = x.createLinearGradient(0, Y + 8, 0, Y + 24); gr.addColorStop(0, '#7f97ad'); gr.addColorStop(0.45, '#3d4f62'); gr.addColorStop(1, '#26303b');
+      x.fillStyle = gr; x.fillRect(X + 10, Y + 8, 12, 16);   // cam: üstte gök yansıması
+      x.fillStyle = 'rgba(255,255,255,0.18)'; x.beginPath(); x.moveTo(X + 10, Y + 15); x.lineTo(X + 16, Y + 8); x.lineTo(X + 19, Y + 8); x.lineTo(X + 10, Y + 19); x.fill();   // parıltı
+      if (perde[k]) { x.fillStyle = 'rgba(236,226,206,0.85)'; x.fillRect(X + 10, Y + 8, 3, 16); x.fillRect(X + 19, Y + 8, 3, 16); }
+      x.fillStyle = '#f4f4f4'; x.fillRect(X + 15, Y + 8, 2, 16); x.fillRect(X + 10, Y + 14, 12, 1);   // kayıt
+      x.fillStyle = '#ffffff'; x.fillRect(X + 7, Y + 25, 18, 2); x.fillStyle = '#b9b5b0'; x.fillRect(X + 7, Y + 27, 18, 1);   // denizlik
+      if (balkon[k]) {   // balkon döşemesi ve korkuluk
+        x.fillStyle = '#8f8a84'; x.fillRect(X + 3, Y + 27, 26, 2);
+        x.fillStyle = 'rgba(55,58,62,0.9)'; x.fillRect(X + 3, Y + 18, 26, 1); x.fillRect(X + 3, Y + 18, 1, 9); x.fillRect(X + 28, Y + 18, 1, 9);
+        for (let q = X + 6; q < X + 28; q += 3) x.fillRect(q, Y + 19, 1, 8);
+      }
+    }
+    const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.anisotropy = 4; return d;
   }
   // yalılar: Boğaz kıyısında, suya bakan ahşap konaklar (iki-üç katlı, kırma çatılı, renkli)
   const YALI_BOLGE = [   // [başlangıç enlemi, bitiş enlemi, yaka]
@@ -595,7 +725,7 @@
     }
     const n = yer.length;
     const renk = ['#8a3b2e', '#e9e1cf', '#c98a5b', '#f0d8a8', '#7a5a43', '#d9c3a0', '#a4b6b0', '#e8c9c2'];
-    const yM = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.9, map: yaliDoku(), emissive: '#ffc874', emissiveMap: pencereIsik(), emissiveIntensity: 0 });
+    const yM = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.9, map: yaliDoku(), emissive: '#ffc874', emissiveMap: pencereIsikEski(), emissiveIntensity: 0 });
     if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([yM, 0.9]);
     const gov = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), yM, n);
     const catiG = new THREE.ConeGeometry(0.74, 1, 4); catiG.rotateY(PI / 4);
@@ -716,6 +846,10 @@
       metin: 'Sultan I. Ahmed yaptırdı, mimarı Sedefkâr Mehmed Ağa. İçindeki binlerce mavi tonlu İznik çinisi yüzünden dünyada "Mavi Cami" diye de bilinir.',
       benzetme: 'Kubbeler bir şelale gibi basamak basamak iner: önce yarım kubbeler, sonra küçük kubbeler, en altta duvarlar.',
       soru: 'Sultanahmet Camii\'nin kaç minaresi var?', siklar: ['4', '2', '6'], dogru: 2 },
+    { id: 'ayairini', ad: 'Aya İrini', yil: '548', r: 12,
+      metin: 'Topkapı Sarayı\'nın ilk avlusunda, Ayasofya\'nın hemen kuzeyinde duran Bizans kilisesi. Justinianus 548\'de yeniden yaptırdı. Fetihten sonra camiye çevrilmedi; uzun süre cephanelik, sonra müze oldu. Bugün içi gezilebilir ve konserlere ev sahipliği yapar. İçeri batıdaki kapılardan girebilirsin.',
+      benzetme: 'Ayasofya\'nın sade giyinmiş küçük kardeşi gibi: aynı dönemde, aynı imparatorun emriyle yapıldı ama içinde altın mozaik yerine düz sıva var.',
+      soru: 'Aya İrini hangi sarayın avlusunda kalır?', siklar: ['Topkapı Sarayı', 'Dolmabahçe Sarayı', 'Çırağan Sarayı'], dogru: 0 },
     { id: 'topkapi', ad: 'Topkapı Sarayı', yil: '1460\'lar–1478', r: 55,
       metin: 'Fatih Sultan Mehmed yaptırdı. Yaklaşık 400 yıl Osmanlı padişahlarının evi ve devletin yönetim merkezi oldu. 1924\'ten beri müze.',
       benzetme: 'Saray tek bir bina değil, iç içe avlulardan oluşan küçük bir şehir: her kapıdan geçtikçe daha özel bir avluya girilir.',
@@ -745,7 +879,7 @@
       benzetme: 'Adı "çırağ" yani meşale, kandil sözcüğünden: burada eskiden geceleri kandillerle şenlikler yapılırdı.',
       soru: '"Çırağ" ne demek?', siklar: ['Meşale, kandil', 'Çırak', 'Bahçe'], dogru: 0 },
     { id: 'ortakoy', ad: 'Ortaköy Camii', yil: '1854–1856', r: 35,
-      metin: 'Sultan Abdülmecid yaptırdı; mimarı Nigoğos Balyan. Asıl adı Büyük Mecidiye Camii. Denizin kıyısında, köprünün hemen yanında.',
+      metin: 'Sultan Abdülmecid yaptırdı; mimarı Nigoğos Balyan. Asıl adı Büyük Mecidiye Camii. Barok ve rokoko süslemeli neo-barok bir yapı: cephelerde duvara gömülü yivli sütunlar, iki sıra büyük kemerli pencere, önde iki katlı hünkâr kasrı, ince gövdeli iki minare.',
       benzetme: 'Tek kubbeli ve yüksek pencereli: içi bir fener gibi aydınlıktır, deniz ışığı duvarlarda oynar.',
       soru: 'Ortaköy Camii\'nin asıl adı?', siklar: ['Büyük Mecidiye', 'Yeni Cami', 'Nusretiye'], dogru: 0 },
     { id: 'kopru1', ad: '15 Temmuz Şehitler Köprüsü', yil: '1973', r: 70,
@@ -821,6 +955,22 @@
       metin: 'Kanuni Sultan Süleyman, babası Yavuz Sultan Selim adına tamamlattı. Haliç\'e bakan tepede, tek ve büyük kubbesiyle sade bir cami.',
       benzetme: 'Tek kubbe, tek bir büyük şemsiye gibi bütün harimi örter.',
       soru: 'Camiyi kim tamamlattı?', siklar: ['Kanuni', 'Fatih', 'II. Mahmud'], dogru: 0 },
+    { id: 'sehzade', ad: 'Şehzade Mehmed Camii', yil: '1548', r: 38,
+      metin: 'Kanuni Sultan Süleyman, genç yaşta ölen oğlu Şehzade Mehmed için Mimar Sinan\'a yaptırdı. Sinan\'ın ilk büyük selâtin camisi; kendisi "çıraklık eserim" der. Avlusu harimi kadar geniştir, iki minaresi çift şerefelidir.',
+      benzetme: 'Çıraklık eseri, bir ustanın ilk büyük sınavı gibi: Sinan burada öğrendiklerini sonra Süleymaniye ve Selimiye\'de büyüttü.',
+      soru: 'Şehzade Camii kimin anısına yapıldı?', siklar: ['Şehzade Mehmed', 'Fatih Sultan Mehmed', 'Yavuz Sultan Selim'], dogru: 0 },
+    { id: 'beyazitcami', ad: 'Beyazıt Camii', yil: '1506', r: 38,
+      metin: 'Sultan II. Bayezid yaptırdı; İstanbul\'da ayakta duran en eski sultan camisidir. Beyazıt Meydanı\'na bakar; minareleri iki yandaki kanatların uçlarında, birbirinden çok uzakta durur. Avlusundaki güvercinler yüzünden "Güvercinli Cami" diye de bilinir.',
+      benzetme: 'İki uzak minare, meydana açılmış iki kol gibi: aradaki cami de meydanı kucaklar.',
+      soru: 'Beyazıt Camii\'nin halk arasındaki adlarından biri nedir?', siklar: ['Güvercinli Cami', 'Mavi Cami', 'İskele Camii'], dogru: 0 },
+    { id: 'nuruosmaniye', ad: 'Nuruosmaniye Camii', yil: '1755', r: 32,
+      metin: 'Kapalıçarşı\'nın hemen yanında, İstanbul\'un ilk barok camisi. I. Mahmud başlattı, III. Osman bitirdi. Avlusu at nalı biçimindedir, tek büyük kubbesi şehrin en büyüklerindendir.',
+      benzetme: 'Çarşıdan çıkıp avluya girmek, kalabalık bir sokaktan sessiz bir bahçeye adım atmak gibi.',
+      soru: 'Nuruosmaniye Camii hangi çarşının yanındadır?', siklar: ['Kapalıçarşı', 'Mısır Çarşısı', 'Arasta Çarşısı'], dogru: 0 },
+    { id: 'laleli', ad: 'Laleli Camii', yil: '1763', r: 26,
+      metin: 'Sultan III. Mustafa\'nın yaptırdığı barok cami, Ordu Caddesi\'nin kıyısında yüksek bir sekinin üstündedir. Sekinin altındaki dükkânlar ve çarşı caminin giderlerini karşılamak için yapıldı.',
+      benzetme: 'Alt katı dükkân, üst katı ibadet yeri: bina kendi masrafını kendi çıkarır.',
+      soru: 'Laleli Camii\'ni hangi padişah yaptırmıştır?', siklar: ['III. Mustafa', 'II. Bayezid', 'IV. Murad'], dogru: 0 },
     { id: 'mihrimah', ad: 'Mihrimah Sultan Camii (Üsküdar)', yil: '1548', r: 30,
       metin: 'Kanuni\'nin kızı Mihrimah Sultan için Mimar Sinan yaptı. Üsküdar iskelesinin hemen önünde olduğu için İskele Camii de denir. Önündeki geniş son cemaat yeri yolculara gölge olurdu.',
       benzetme: 'İskeledeki bekleme salonu gibi: vapur bekleyenler revakın altında dinlenirdi.',
@@ -829,14 +979,38 @@
       metin: 'Mimar Sinan\'ın Üsküdar kıyısındaki küçük ve zarif eseri; deniz kenarında, medresesiyle birlikte. Kubbesine kuşların konmadığı rivayet edilir; bunun kıyıdaki rüzgârla ilgili olduğu düşünülür.',
       benzetme: 'Büyük usta küçük işi de özenle yapar: Sinan\'ın cep boyu bir şaheseri.',
       soru: 'Şemsi Paşa Camii nerede?', siklar: ['Üsküdar kıyısında', 'Sarıyer\'de', 'Eminönü\'nde'], dogru: 0 },
+    { id: 'yenivalide', ad: 'Yeni Valide Camii (Üsküdar)', yil: '1710', r: 28,
+      metin: 'Sultan III. Ahmed, annesi Gülnuş Emetullah Sultan için yaptırdı. Ağaçlı avlusunda sekizgen bir şadırvan, avlunun köşesinde mermer bir çeşme ve Gülnuş Sultan\'ın üstü açık, tunç kafesli türbesi vardır.',
+      benzetme: 'Avlusu bir bahçe gibi: çınarların gölgesinde şadırvan, köşede çeşme, cami bahçenin ortasında.',
+      soru: 'Bu camiyi kim yaptırdı?', siklar: ['III. Ahmed', 'Kanuni', 'Fatih'], dogru: 0 },
+    { id: 'atikvalide', ad: 'Atik Valide Camii', yil: '1571–1586', r: 32,
+      metin: 'Mimar Sinan\'ın Üsküdar\'daki büyük külliyesi; Nurbanu Sultan için yapıldı, 1571\'de başlanıp 1586\'da bitti. Geniş, revaklı bir avlusu ve iki minaresi vardır.',
+      benzetme: 'Bir külliye küçük bir mahalle gibidir: cami ortada, okulu ve öbür binaları çevresinde.',
+      soru: 'Atik Valide Camii\'ni kim yaptı?', siklar: ['Mimar Sinan', 'Balyan ailesi', 'Mimar Kemaleddin'], dogru: 0 },
+    { id: 'cinili', ad: 'Çinili Camii', yil: '1640', r: 22,
+      metin: 'Kösem Sultan yaptırdı. Duvarla çevrili avlusunda üstü örtülü bir şadırvan vardır; çevresinde medrese, sıbyan mektebi ve hamam bulunur. Adını içindeki çinilerden alır.',
+      benzetme: 'Küçük bir mücevher kutusu gibi: dışı sade, içi mavi çinilerle parlar.',
+      soru: 'Camiye adını veren nedir?', siklar: ['Çinileri', 'Minaresi', 'Saati'], dogru: 0 },
     { id: 'nusretiye', ad: 'Nusretiye Camii', yil: '1826', r: 28,
       metin: 'Sultan II. Mahmud yaptırdı; mimarı Krikor Balyan. Adı "zafer" anlamına gelen nusret sözcüğünden. Batı etkili barok süslemeleri ve çok ince minareleriyle tanınır.',
       benzetme: 'Minareleri o kadar ince ki iki kalem gibi göğe uzanır.',
       soru: '"Nusret" ne demek?', siklar: ['Zafer', 'Deniz', 'Işık'], dogru: 0 },
-    { id: 'kilicalipasa', ad: 'Kılıç Ali Paşa Camii', yil: '1580', r: 28,
+    { id: 'kilicalipasa', ad: 'Kılıç Ali Paşa Camii', yil: '1580', r: 30,
       metin: 'Osmanlı donanmasının komutanı (Kaptan-ı Derya) Kılıç Ali Paşa için Mimar Sinan yaptı. Tophane kıyısında, külliyesinde hamam ve çeşme de var. Planı küçük bir Ayasofya\'yı andırır.',
       benzetme: 'Bir denizcinin camisi: denize bakan kıyıda, donanmanın tersanesine yakın.',
       soru: 'Kılıç Ali Paşa\'nın görevi neydi?', siklar: ['Donanma komutanı', 'Mimar', 'Tüccar'], dogru: 0 },
+    { id: 'kucukayasofya', ad: 'Küçük Ayasofya Camii', yil: '536', r: 30,
+      metin: 'Sultanahmet\'in güneyinde, denize inen yokuşta. Justinianus döneminde kilise olarak yapıldı, 1500\'lerin başında camiye çevrildi. Avlusunu medrese odaları çevreler.',
+      benzetme: 'Mahallenin en yaşlısı ama en sessizi: büyük komşularının gölgesinde kalmış bir dede gibi.',
+      soru: 'Küçük Ayasofya, Ayasofya\'dan önce mi sonra mı yapıldı?', siklar: ['Önce', 'Sonra', 'Aynı gün'], dogru: 0 },
+    { id: 'mihrimahedirnekapi', ad: 'Mihrimah Sultan Camii (Edirnekapı)', yil: '1560\'lar', r: 30,
+      metin: 'Surların Edirnekapı\'sının hemen içinde, İstanbul\'un en yüksek tepesinde. Mimar Sinan, Kanuni\'nin kızı Mihrimah Sultan için yaptı. Üsküdar\'da da Mihrimah Sultan adına yapılmış bir Sinan camisi vardır.',
+      benzetme: 'Şehrin çatı katı: yarımadanın en yüksek yerinde, uzaktan bile kubbesi seçilir.',
+      soru: 'Cami hangi surun kapısının yanındadır?', siklar: ['Edirnekapı', 'Yedikule', 'Ayvansaray'], dogru: 0 },
+    { id: 'rustempasa', ad: 'Rüstem Paşa Camii', yil: '1563', r: 26,
+      metin: 'Eminönü\'nde, Mısır Çarşısı\'nın birkaç sokak batısında, Hasırcılar Çarşısı\'nda. Mimar Sinan, Kanuni\'nin sadrazamı ve damadı Rüstem Paşa için yaptı. Cami, altında dükkânlar olan yüksek bir sekinin üstündedir; dükkânların kirası caminin giderini karşılardı.',
+      benzetme: 'Çarşının ortasında saklı bir çini kutusu: dışarısı kalabalık, içerisi çiçek bahçesi.',
+      soru: 'Rüstem Paşa kimin damadıydı?', siklar: ['Kanuni Sultan Süleyman', 'Fatih Sultan Mehmed', 'II. Abdülhamid'], dogru: 0 },
     { id: 'selimiye', ad: 'Selimiye Kışlası', yil: '1800 / 1828', r: 35,
       metin: 'III. Selim önce ahşap olarak yaptırdı, II. Mahmud taştan yeniden kurdurdu. Dört köşesinde kuleleri olan kocaman bir kare. Kırım Savaşı yıllarında hastane olarak kullanıldı; hemşireliğin öncüsü Florence Nightingale burada çalıştı.',
       benzetme: 'İçinde avlusu olan dev bir kare kutu: köşelerindeki dört kule kutunun köşe bentleri gibi.',
@@ -884,7 +1058,7 @@
 #kasifKart .kk-sik button.yanlis{background:#8f2f2f;border-color:#ff6b6b}
 #kasifKart .kk-kapat{position:absolute;right:6px;top:4px;background:none;border:0;color:#9fb0b8;font-size:20px;cursor:pointer;padding:4px 8px}
 #kasifKart .kk-alt{margin-top:6px;font-size:12px;color:#9fb0b8}
-@media (max-width:760px){#kasifKart{top:auto;bottom:200px;font-size:13px}#kasifKart .kk-benz{display:none}}
+@media (max-width:760px){#kasifKart{top:auto;bottom:200px;font-size:13px;max-height:calc(100% - 270px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:0;overflow:auto;overscroll-behavior:contain}#kasifKart .kk-benz{display:none}}
 #kasifKart .kk-ac{display:none}
 #kasifKart.kucuk{width:auto;max-width:min(300px,calc(100% - 24px));padding:6px 10px;font-size:13px;opacity:.94}
 #kasifKart.kucuk>p,#kasifKart.kucuk .kk-sik{display:none}
@@ -945,6 +1119,9 @@
     const Y = window.IST_YAPILAR;
     if (Y) Y.yerAyir(I);            // yapıların yerleri: düzlük ve boş alan
     if (window.IST_IC) IST_IC.yerAyir(I);   // içine girilebilen yapılar: yer altı sarnıcının ağzı
+    if (window.TAKIYUDDIN && TAKIYUDDIN.yerAyir) TAKIYUDDIN.yerAyir(I);   // 1577: rasathanenin düzlüğü ve boş alanı
+    if (window.LEONARDO && LEONARDO.yerAyir) LEONARDO.yerAyir(I);   // 1502: Leonardo köprüsünün iki ucu ve çarpışma kutuları
+    if (window.IFTAR && IFTAR.yerAyir) IFTAR.yerAyir(I);   // 1870: Tophane'deki iftar topunun düzlüğü
     pedlerKur(sahne);               // ped düzlüklerini de arazi kurulmadan önce kaydet
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
@@ -952,16 +1129,21 @@
     // şarj pedleri 16 cm yüksek: üstüne inen dron pedin içine gömülmesin (artı biçimli iki kutu daireyi kaplar)
     for (const q of I.PEDLER) if (q.ad !== 'Sarayburnu') for (const [hx, hz] of [[2.25, 1.0], [1.0, 2.25], [1.75, 1.75]]) KUTULAR.push({ x0: q.x - hx, x1: q.x + hx, z0: q.z - hz, z1: q.z + hz, y0: q.y - 0.6, ust: q.y, ad: 'ped' });
     I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };
-    if (window.IST_TRAFIK) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
+    const BUGUN = !I.DONEM;   // dönem perdesinde (1632) araba, tramvay, otoyol, vapur yok
+    if (window.IST_TRAFIK && BUGUN) IST_TRAFIK.yolKur(I, sahne);   // sahil yolları: binalar yolun üstüne dikilmesin
+    if (window.IST_OTOYOL && BUGUN && IST_OTOYOL.hazirla) IST_OTOYOL.hazirla(I);   // otoyol uzatmaları: önce yer ayrılır, sonra şehir
     kentKur(sahne);
     I.KUTULAR = KUTULAR;
     if (I.BOLGELER.length) IST_OSM.kur(I, sahne, EVLER, AGACLAR);   // gerçek binalar, camiler, ağaçlar, cadde trafiği
-    if (window.IST_OTOYOL) IST_OTOYOL.kur(I, sahne, KUTULAR);   // otoyollar: köprüleri haritanın kenarına bağlar
-    if (window.IST_TRAFIK) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
-    if (window.IST_TRAMVAY) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar
+    if (window.IST_OSM && IST_OSM.tunelAgizKur && BUGUN) I.TUNEL_AGZI = IST_OSM.tunelAgizKur(I, sahne);   // Beylerbeyi tüneli: taş kemerli ağızlar
+    if (window.IST_OTOYOL && BUGUN) IST_OTOYOL.kur(I, sahne, KUTULAR);   // otoyollar: köprüleri haritanın kenarına bağlar
+    if (window.IST_TRAFIK && BUGUN) IST_TRAFIK.kur(I, sahne);      // arabalar, otobüsler, taksiler
+    if (window.IST_TRAMVAY && BUGUN) IST_TRAMVAY.kur(I, sahne, KUTULAR);   // T1 tramvayı: raylar, duraklar, araçlar
     if (window.IST_DENIZ) IST_DENIZ.kur(I, sahne);   // vapurlar, gemiler, tekneler, martılar
     if (window.IST_SURPRIZ) IST_SURPRIZ.kur(I, sahne);   // gizli keşifler
     if (window.IST_IC) IST_IC.kur(I, sahne, KUTULAR);    // içine girilebilen camiler ve sarnıç
+    if (window.IST_CARSI) try { IST_CARSI.kur(I, sahne, KUTULAR); } catch (e) { console.warn('Kapalıçarşı içi', e); }   // içinde dolaşılan çarşı
+    if (window.IST_IBADET && BUGUN) IST_IBADET.kur(I, sahne, KUTULAR);   // Ayasofya ve Yeni Cami: ibadete açık düzen (güvenlik, cemaat, vakitler)
     if (window.IST_SEYIR) IST_SEYIR.kur(I, sahne, KUTULAR);   // gizli seyir noktaları (yalnız kilidi açık cihazda)
     // isim etiketleri ve kart konumları
     for (const k of I.KARTLAR) {
@@ -1056,13 +1238,18 @@
     I.parcaAdim(dt, p);
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
     if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
-    if (window.IST_TRAFIK) IST_TRAFIK.adim(dt, p, KUTULAR);
-    if (window.IST_TRAMVAY) IST_TRAMVAY.adim(dt, p, KUTULAR);
+    if (window.IST_TRAFIK && !I.DONEM) IST_TRAFIK.adim(dt, p, KUTULAR);
+    if (window.IST_TRAMVAY && !I.DONEM) IST_TRAMVAY.adim(dt, p, KUTULAR);
+    if (window.IST_TASIT && !I.DONEM) IST_TASIT.adim(dt, p);   // içine girilen tramvay, vapur, gemi (taşıtlar yürüdükten sonra)
+    if (window.IST_DENETIM && !I.DONEM) IST_DENETIM.adim(dt, p);   // denetim filosu: hava, kara, deniz araçları şehri tarar
+    if (window.IST_HALIC) IST_HALIC.adim(dt);   // Haliç Metro Köprüsü'nden geçen M2 trenleri
     if (window.IST_INSAN) IST_INSAN.adim(dt, p, KUTULAR);
     if (window.IST_YAPILAR && IST_YAPILAR.isikAdim) IST_YAPILAR.isikAdim(performance.now() / 1000);   // köprü ışık gösterisi
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     if (window.IST_IC) IST_IC.adim(dt, p);
+    if (window.IST_CARSI) IST_CARSI.adim(dt, p);
+    if (window.IST_IBADET) IST_IBADET.adim(dt, p);
     if (window.IST_SEYIR) IST_SEYIR.adim(dt, p);
     yakT -= dt;
     if (yakT <= 0) {

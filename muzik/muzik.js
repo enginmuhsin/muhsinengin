@@ -34,6 +34,8 @@
    parçanın (uzay, muhendislik, odak) ayrı ayrı kaldığı yer sessionStorage'a yazılır. Yeni sayfada parça bu sekmede
    daha önce çaldıysa kendi kaldığı yerden, ilk kez çalıyorsa baştan başlar; ikisi de 2,5 sn'lik yavaş yükselişle.
    Süreler dosyanın başındaki SURE sabitinde.
+   Arada site müziği olmayan bir sayfa varsa (ör. dron hangarından Uçuş Simülatörü'ne gidip dönmek), site içi bir bağlantıyla
+   dönüldüğünde "çalıyordu" bilgisi 15 dakikaya kadar geçerlidir (SITE_ICI_MS): müzik yine kaldığı yerden sürer.
    Chrome bunu dokunmadan yapar; Safari ilk dokunuşu bekler ("Müziği sürdürmek için dokun").
    Ziyaretçi düğmeyle kapattıysa (localStorage 'site-muzik' = '0') hiçbir sayfada kendiliğinden açılmaz.
    ===================================================================== */
@@ -63,6 +65,9 @@
   // sessionStorage: "çalıyordu" bilgisi + her parçanın ayrı ayrı kaldığı yer (uzay, muhendislik, odak)
   var OTURUM = 'site-muzik-oturum';
   var TAZE_MS = 30000;                                             // 30 sn'den eski "çalıyordu" bilgisi "önceki sayfa" sayılmaz
+  // Site içinden bir bağlantıyla gelindiyse (ör. hangardan Uçuş Simülatörü'ne gidip dönmek: simülatörde site müziği yok)
+  // "çalıyordu" bilgisi 15 dakikaya kadar geçerli; müzik o sayfada beklediği yerden sürer, baştan başlamaz.
+  var SITE_ICI_MS = 15 * 60000;
   var GERI_MS = 1500;                                              // gezinme gerçekleşmezse ses bu kadar sonra geri gelir
 
   var ac = null, out = null, rev = null, dlyL = null, timer = null, running = false, yukleniyor = false, nbuf = null;
@@ -133,7 +138,12 @@
   function kaydet(v) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) { /* sessizce geç */ } }
   // Oturum kaydı: { caliyor, zaman, konumlar: { uzay: sn, muhendislik: sn, odak: sn } }
   function oturumHam() { try { return JSON.parse(sessionStorage.getItem(OTURUM)) || {}; } catch (e) { return {}; } }
-  function oncekiCaliyordu() { var o = oturumHam(); return !!o.caliyor && Date.now() - (o.zaman || 0) < TAZE_MS; }
+  function siteIcindenGelindi() { try { return !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { return false; } }
+  function oncekiCaliyordu() {
+    var o = oturumHam(); if (!o.caliyor) return false;
+    var gecen = Date.now() - (o.zaman || 0);
+    return gecen < TAZE_MS || (gecen < SITE_ICI_MS && siteIcindenGelindi());
+  }
   // bu parçanın bu sekmede en son kaldığı yer (yoksa null: ilk kez çalınıyor, baştan başlar)
   function kayitliKonum() { var k = (oturumHam().konumlar || {})[TEMA]; return typeof k === 'number' ? k : null; }
   function oturumYaz() {

@@ -29,6 +29,27 @@
     return d;
   }
   const basic = (o) => new THREE.MeshBasicMaterial(Object.assign({ side: THREE.DoubleSide }, o));
+  // Arapça yazılar için sistem yazı tipleri: Windows (Sakkal Majalla, Traditional Arabic), Android (Noto Naskh), Apple (Geeza Pro)
+  const ARAP_YAZI = '"Sakkal Majalla", "Traditional Arabic", "Arabic Typesetting", Amiri, "Noto Naskh Arabic", "Geeza Pro", "Al Nile", "Times New Roman", serif';
+  // hat levhalarının yazısı: isim ve altındaki dua (gerçek levhalardaki gibi)
+  const LEVHA_YAZI = [['الله', 'جل جلاله'], ['محمد', 'صلى الله عليه وسلم'], ['أبو بكر', 'رضي الله عنه'], ['عمر', 'رضي الله عنه'],
+    ['عثمان', 'رضي الله عنه'], ['علي', 'رضي الله عنه'], ['حسن', 'رضي الله عنه'], ['حسين', 'رضي الله عنه']];
+  const LEVHA_M = [];
+  function levhaMalz(i) {
+    if (LEVHA_M[i]) return LEVHA_M[i];
+    const [ad, dua] = LEVHA_YAZI[i];
+    const d = tuval(256, 256, (gc) => {
+      gc.fillStyle = '#c9a548'; gc.beginPath(); gc.arc(128, 128, 127, 0, PI * 2); gc.fill();
+      gc.fillStyle = '#1f4d32'; gc.beginPath(); gc.arc(128, 128, 112, 0, PI * 2); gc.fill();
+      gc.strokeStyle = '#e1c36a'; gc.lineWidth = 3; gc.beginPath(); gc.arc(128, 128, 104, 0, PI * 2); gc.stroke();
+      gc.fillStyle = '#e1c36a';
+      for (let k = 0; k < 24; k++) { const a = k / 24 * PI * 2; gc.beginPath(); gc.arc(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118, 3, 0, PI * 2); gc.fill(); }
+      gc.textAlign = 'center'; gc.textBaseline = 'middle'; if ('direction' in gc) gc.direction = 'rtl';
+      gc.font = '700 ' + (ad.length > 4 ? 64 : 84) + 'px ' + ARAP_YAZI; gc.fillText(ad, 128, 112, 168);
+      gc.font = '600 24px ' + ARAP_YAZI; gc.fillText(dua, 128, 182, 140);
+    }, false);
+    return (LEVHA_M[i] = basic({ map: d, transparent: true, alphaTest: 0.4 }));
+  }
 
   // İznik çinisi: beyaz zemin, kobalt mavisi ve firuze rozet, ortada mercan kırmızısı
   function cini(g, x, y, s, alt) {
@@ -116,6 +137,39 @@
         pencere(g, X(B * 0.58), Yp(H - 1.5), X(B * 0.3), Hp(H - 1.5 - 13.5), true, false);
         return;
       }
+      if (stil === 'pembe') {   // Ortaköy: kırmızı ve beyaz damarlı pembe taş taklidi sıva; bölme başına iki sıra büyük yuvarlak kemerli pencere (TDV)
+        g.fillStyle = '#e6c3b8'; g.fillRect(0, 0, cw, ch);
+        for (let k = 0; k < cw * ch / 900; k++) {
+          const beyaz = rnd() < 0.45; g.strokeStyle = beyaz ? `rgba(255,248,240,${0.35 + rnd() * 0.3})` : `rgba(160,52,52,${0.18 + rnd() * 0.22})`; g.lineWidth = 0.5 + rnd() * 1.4;
+          let px = rnd() * cw, py = rnd() * ch; g.beginPath(); g.moveTo(px, py);
+          for (let q = 0; q < 3; q++) { const nx = px + (rnd() - 0.3) * cw * 0.25, ny = py + (rnd() - 0.5) * cw * 0.2; g.quadraticCurveTo((px + nx) / 2 + (rnd() - 0.5) * 10, (py + ny) / 2, nx, ny); px = nx; py = ny; }
+          g.stroke();
+        }
+        g.fillStyle = '#f4ede2';
+        g.fillRect(0, 0, X(0.35), ch); g.fillRect(cw - X(0.35), 0, X(0.35), ch);   // bölmeler arası beyaz pilastr
+        g.fillRect(0, Yp(H * 0.47), cw, Hp(0.5)); g.fillRect(0, Yp(H - 0.2), cw, Hp(0.8)); g.fillRect(0, Yp(1.1), cw, Hp(1.1));   // kat silmesi, saçak, süpürgelik
+        g.fillStyle = '#c9a548'; g.fillRect(0, Yp(H * 0.47 + 0.55), cw, Hp(0.08)); g.fillRect(0, Yp(H - 1.05), cw, Hp(0.08));
+        pencere(g, X(B * 0.26), Yp(H * 0.44), X(B * 0.48), Hp(H * 0.44 - 1.8), true, false);
+        pencere(g, X(B * 0.27), Yp(H - 1.4), X(B * 0.46), Hp(H - 1.4 - H * 0.53), true, false);
+        return;
+      }
+      if (stil === 'irini') {   // Aya İrini: badanasız, sade sıva; altta taş kaide, ince tuğla izleri, sıra sıra yuvarlak kemerli pencere
+        g.fillStyle = '#dccbb0'; g.fillRect(0, 0, cw, ch);
+        for (let i = 0; i < cw * ch / 40; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(255,246,228,${0.25 * rnd()})` : `rgba(120,84,52,${0.16 * rnd()})`; g.fillRect(rnd() * cw, rnd() * ch, 2 + rnd() * 3, 2); }
+        g.strokeStyle = 'rgba(150,80,52,.13)'; g.lineWidth = 1;
+        for (let m = 0.35; m < H; m += 0.35) { g.beginPath(); g.moveTo(0, Yp(m)); g.lineTo(cw, Yp(m)); g.stroke(); }   // sıvanın altından seçilen tuğla sıraları
+        g.fillStyle = '#b8a88c'; g.fillRect(0, Yp(1.2), cw, Hp(1.2)); g.fillStyle = 'rgba(70,55,40,.35)'; g.fillRect(0, Yp(1.25), cw, Hp(0.08));
+        g.fillStyle = '#c9b796'; g.fillRect(0, 0, X(0.3), ch); g.fillRect(cw - X(0.3), 0, X(0.3), ch);   // bölmeler arası düz pilastr
+        const sira = H >= 20 ? [[3, 7], [11.4, 15.8], [17.6, 20.6]] : [[H * 0.2, H * 0.45], [H * 0.58, H * 0.84]];
+        for (const [y0, y1] of sira) {
+          const w = y1 - y0 > 3.5 ? 0.34 : 0.28;
+          g.fillStyle = 'rgba(120,90,60,.25)'; g.fillRect(X(B * (0.5 - w / 2) - 0.25), Yp(y1 + 0.3), X(B * w + 0.5), Hp(y1 - y0 + 0.3));
+          pencere(g, X(B * (0.5 - w / 2)), Yp(y1), X(B * w), Hp(y1 - y0), true, false);
+        }
+        if (H >= 20) { g.fillStyle = '#a89878'; g.fillRect(0, Yp(9.6), cw, Hp(0.6)); }   // galeri katı silmesi
+        g.fillStyle = '#a89878'; g.fillRect(0, Yp(H - 0.1), cw, Hp(0.6));
+        return;
+      }
       if (stil === 'saray') {   // pembe-krem mermer, altın yaldızlı pilastrlar, perdeli yüksek pencereler
         g.fillStyle = '#f0e2d2'; g.fillRect(0, 0, cw, ch);
         mermer(g, X(0.2), Yp(H * 0.42), X(B - 0.4), Hp(H * 0.42 - 1.2), '#ead3c4');
@@ -175,6 +229,37 @@
       g.fillStyle = 'rgba(0,0,0,.25)'; for (let j = 1; j <= 4; j++) g.fillRect(0, j * s - 2, n, 2);
     });
   }
+  // taş döşeme: düzensiz boyda kireçtaşı ve mermer levhalar (8 m × 8 m)
+  function tasZemin() {
+    const n = tam() ? 256 : 128;
+    return tuval(n, n, (g) => {
+      g.fillStyle = '#9d9280'; g.fillRect(0, 0, n, n);
+      const s = n / 8;
+      for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+        const t = 214 - rnd() * 34 | 0; g.fillStyle = `rgb(${t},${t - 8},${t - 22})`; g.fillRect(i * s + 1, j * s + 1, s - 2, s - 2);
+        for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(90,80,60,${0.12 * rnd()})`; g.fillRect(i * s + rnd() * s, j * s + rnd() * s, 3, 2); }
+      }
+    });
+  }
+  // apsisin yarım kubbesi: altın zemin üstünde siyah çizgili büyük haç (8. yüzyıl, ikonakırıcılık dönemi; figür yok)
+  function apsisDoku() {
+    const w = tam() ? 512 : 256, h = w / 2;
+    return tuval(w, h, (g) => {
+      g.fillStyle = '#c9a659'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < w * h / 20; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(255,236,160,${0.3 * rnd()})` : `rgba(110,80,25,${0.25 * rnd()})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+      const cx = w / 2, u = h / 20;
+      g.lineWidth = Math.max(2, u * 0.45); g.strokeStyle = '#1b1712'; g.lineJoin = 'round';
+      // uçları genişleyen haç ve üç basamaklı kaide
+      g.beginPath();
+      g.moveTo(cx - u * 0.6, u * 2.2); g.lineTo(cx - u * 1.1, u * 1.2); g.lineTo(cx + u * 1.1, u * 1.2); g.lineTo(cx + u * 0.6, u * 2.2);   // üst kol
+      g.lineTo(cx + u * 0.6, u * 5.4); g.lineTo(cx + u * 3.6, u * 4.9); g.lineTo(cx + u * 3.6, u * 7.1); g.lineTo(cx + u * 0.6, u * 6.6);   // sağ kol
+      g.lineTo(cx + u * 0.6, u * 13); g.lineTo(cx + u * 1.3, u * 14.2); g.lineTo(cx - u * 1.3, u * 14.2); g.lineTo(cx - u * 0.6, u * 13);   // gövde
+      g.lineTo(cx - u * 0.6, u * 6.6); g.lineTo(cx - u * 3.6, u * 7.1); g.lineTo(cx - u * 3.6, u * 4.9); g.lineTo(cx - u * 0.6, u * 5.4); g.closePath();
+      g.fillStyle = 'rgba(40,30,20,.12)'; g.fill(); g.stroke();
+      for (let k = 0; k < 3; k++) { const yw = u * (1.6 + k * 1.1), y = u * (14.2 + k * 1.2); g.strokeRect(cx - yw, y, yw * 2, u * 1.2); }
+      g.fillStyle = '#7d1f24'; g.fillRect(0, h - u * 0.7, w, u * 0.7);   // eteğinde kırmızı kuşak
+    }, false);
+  }
   function haliSaray() {
     const n = tam() ? 512 : 256;
     return tuval(n, n, (g) => {
@@ -197,6 +282,20 @@
     const n = tam() ? 512 : 256, W = oda.x1 - oda.x0, D = oda.z1 - oda.z0;
     return tuval(n, n, (g) => {
       const aya = stil === 'ayasofya', saray = stil === 'saray';
+      if (stil === 'irini') {   // tonozların düz sıvası: kenar kuşağı ve kubbe ağzının taş halkası
+        g.fillStyle = '#d9c8ab'; g.fillRect(0, 0, n, n);
+        for (let i = 0; i < n * n / 60; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(255,246,228,${0.25 * rnd()})` : `rgba(120,84,52,${0.15 * rnd()})`; g.fillRect(rnd() * n, rnd() * n, 3, 2); }
+        const gr = g.createRadialGradient(n / 2, n / 2, n * 0.2, n / 2, n / 2, n * 0.75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,40,20,.3)');
+        g.fillStyle = gr; g.fillRect(0, 0, n, n);
+        g.fillStyle = '#a89878'; const kb = n * 0.015; g.fillRect(0, 0, n, kb); g.fillRect(0, n - kb, n, kb); g.fillRect(0, 0, kb, n); g.fillRect(n - kb, 0, kb, n);
+        if (oda.R) {
+          const cx = ((oda.merkezX || 0) - oda.x0) / W * n, cy = (1 - ((oda.merkezZ || 0) - oda.z0) / D) * n, rx = oda.R / W * n, ry = oda.R / D * n;
+          g.strokeStyle = '#a89878'; g.lineWidth = n * 0.02; g.beginPath(); g.ellipse(cx, cy, rx * 1.04, ry * 1.04, 0, 0, PI * 2); g.stroke();
+          g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(cx, cy, rx * 0.995, ry * 0.995, 0, 0, PI * 2); g.fill();
+          g.globalCompositeOperation = 'source-over';
+        }
+        return;
+      }
       g.fillStyle = aya ? '#c4a356' : saray ? '#f1e6d4' : '#efe6d2'; g.fillRect(0, 0, n, n);
       if (aya) for (let i = 0; i < n * n / 25; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(255,236,160,${0.3 * rnd()})` : `rgba(110,80,25,${0.25 * rnd()})`; g.fillRect(rnd() * n, rnd() * n, 2, 2); }
       const k = n / 12;
@@ -212,7 +311,7 @@
       g.fillStyle = gr; g.fillRect(0, 0, n, n);
       g.fillStyle = aya ? '#7d1f24' : '#1f4f8f'; const kb = n * 0.012; g.fillRect(0, 0, n, kb); g.fillRect(0, n - kb, n, kb); g.fillRect(0, 0, kb, n); g.fillRect(n - kb, 0, kb, n);
       if (oda.R) {
-        const cx = ((oda.merkezX || 0) - oda.x0) / W * n, cy = (1 - (0 - oda.z0) / D) * n, rx = oda.R / W * n, ry = oda.R / D * n;
+        const cx = ((oda.merkezX || 0) - oda.x0) / W * n, cy = (1 - ((oda.merkezZ || 0) - oda.z0) / D) * n, rx = oda.R / W * n, ry = oda.R / D * n;
         g.strokeStyle = '#c9a548'; g.lineWidth = n * 0.025; g.beginPath(); g.ellipse(cx, cy, rx * 1.04, ry * 1.04, 0, 0, PI * 2); g.stroke();
         g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(cx, cy, rx * 0.995, ry * 0.995, 0, 0, PI * 2); g.fill();
         g.globalCompositeOperation = 'source-over';
@@ -225,6 +324,12 @@
     return tuval(cw, ch, (g) => {
       g.fillStyle = t.zemin; g.fillRect(0, 0, cw, ch);
       const ust = ch * (1 - pandantif);   // pencere bandı yüksekliği (px)
+      if (t.sade) {   // süssüz kasnak: sıva, kemerli pencere, altta taş silme
+        for (let i = 0; i < cw * ch / 40; i++) { g.fillStyle = `rgba(120,84,52,${0.14 * rnd()})`; g.fillRect(rnd() * cw, rnd() * ch, 2, 2); }
+        pencere(g, cw * 0.24, ust * 0.14, cw * 0.52, ust * 0.76, true, false);
+        g.fillStyle = t.koyu; g.fillRect(0, ch - ch * 0.05, cw, ch * 0.05);
+        return;
+      }
       if (pandantif > 0) { kalem(g, 0, ust, cw, ch * 0.05, t.zemin, t.rib, t.merkez); g.fillStyle = t.koyu; g.fillRect(0, ch - ch * 0.04, cw, ch * 0.04); }
       pencere(g, cw * 0.22, ust * 0.12, cw * 0.56, ust * 0.8, true, false);
       g.fillStyle = t.rib; g.fillRect(0, 0, cw * 0.06, ust); g.fillRect(cw * 0.94, 0, cw * 0.06, ust);
@@ -235,6 +340,14 @@
     const cw = tam() ? 256 : 128, ch = cw * 2;
     return tuval(cw, ch, (g) => {
       g.fillStyle = t.zemin; g.fillRect(0, 0, cw, ch);
+      if (t.sade) {   // Aya İrini: kubbenin içi düz sıva; tepede küçük bir halka, eteğinde taş silme
+        for (let i = 0; i < cw * ch / 30; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(255,246,228,${0.25 * rnd()})` : `rgba(120,84,52,${0.15 * rnd()})`; g.fillRect(rnd() * cw, rnd() * ch, 3, 2); }
+        const gr = g.createLinearGradient(0, 0, 0, ch); gr.addColorStop(0, 'rgba(255,250,235,.25)'); gr.addColorStop(1, 'rgba(70,50,30,.25)');
+        g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+        g.fillStyle = t.rib; g.fillRect(0, ch * 0.06, cw, ch * 0.015);
+        g.fillStyle = t.koyu; g.fillRect(0, ch * 0.95, cw, ch * 0.05);
+        return;
+      }
       if (t.mozaik) for (let i = 0; i < cw * ch / 25; i++) { g.fillStyle = rnd() < 0.5 ? `rgba(255,236,160,${0.3 * rnd()})` : `rgba(110,80,25,${0.25 * rnd()})`; g.fillRect(rnd() * cw, rnd() * ch, 2, 2); }
       // dilimin ortasında rumi motif zinciri
       for (let y = ch * 0.2; y < ch * 0.86; y += cw * 0.3) {
@@ -305,6 +418,25 @@
     return new THREE.Mesh(g, m);
   }
 
+  /* klasikCami (avluAc) camilerinin iç tarifi: W harimin dış ölçüsü, h duvar yüksekliği, R dış kubbe yarıçapı (istanbul-yapilar.js ile aynı).
+     Duvar 0,9 kalın; ana kapı avludan (+z), yan kapılar ±x duvarında W·0,22'de (dış yüzdeki haremlik kapısıyla aynı yer).
+     Arka mahfilin boyu 12'nin katı: sütunları ana kapının iki yanına (x = ±3) düşer. Yeni camiler bu kalıpla eklenir. */
+  function klasikTarif(o) {
+    const W = o.W, ic = W / 2 - 0.9, kz = W * 0.22, [kw, kh] = o.kapi, [yw, yh] = o.yan;
+    const kb = o.h + (o.yarim ? o.R * 0.35 : 0) + o.R * 0.35, L = 12 * Math.floor((2 * ic - 6) / 12);
+    return Object.assign({
+      ad: o.ad, kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
+      odalar: [{ x0: -ic, x1: ic, z0: -ic, z1: ic, H: o.h, R: Math.min(o.R * 0.97, ic - 0.6), kasnak: kb - o.h - 0.4, pandantif: 0.55, oran: 1.0, pencere: o.pencere || 24, kubbe: o.kubbe,
+        kapilar: [{ duvar: '+z', t: 0, w: kw, h: kh }, { duvar: '+x', t: kz, w: yw, h: yh }, { duvar: '-x', t: kz, w: yw, h: yh }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: ic, n1: W / 2 + 2.6, w: kw, h: kh, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: kz, n0: ic, n1: W / 2 + 2.6, w: yw, h: yh, dis: 0 }, { eksen: 'x', t: kz, n0: -(W / 2 + 0.7), n1: -ic, w: yw, h: yh, dis: -1 }],
+      avlu: true,
+      fil: o.yarim ? [-1, 1].flatMap((sx) => [-1, 1].map((sz) => [sx * o.R * 1.1, sz * o.R * 1.1, o.filR || 2.2])) : undefined,
+      galeri: [[-L / 2, L / 2, ic - 3.7, ic, o.galH || 6]],
+      mihrap: { x: 0, a: 0 }, minber: { x: o.minber || 5, a: 0 }, mahfil: o.mahfil || [-ic * 0.6, -2], avize: o.avize || [ic * 0.55, 4.5],
+    }, o.ek);
+  }
+
   /* ---------------- cami tarifleri (yerel metre; −z kıble) ---------------- */
   const TARIF = {
     camlica: {
@@ -320,8 +452,13 @@
     sultanahmet: {
       ad: 'Sultanahmet Camii', kaldir: [0, 2], stil: 'cini', B: 8, kible: 'cini',
       odalar: [{ x0: -30.8, x1: 30.8, z0: -30.8, z1: 30.8, H: 24, R: 11.2, kasnak: 7, oran: 1.0, pencere: 28, kubbe: { zemin: '#eef1f2', rib: '#1f4f8f', merkez: '#1d3f7a', altin: '#c9a548', koyu: '#a33a2c' },
-        kapilar: [{ duvar: '+x', t: 16, w: 9, h: 12 }, { duvar: '-x', t: 16, w: 9, h: 12 }] }],
-      gecitler: [{ eksen: 'x', t: 16, n0: 30.8, n1: 32.3, w: 9, h: 12, dis: 1 }, { eksen: 'x', t: 16, n0: -32.3, n1: -30.8, w: 9, h: 12, dis: -1 }],
+        kapilar: [{ duvar: '+x', t: 14.1, w: 3.4, h: 5 }, { duvar: '-x', t: 16, w: 9, h: 12 }, { duvar: '+z', t: 0, w: 5, h: 7 }] }],
+      gecitler: [{ eksen: 'x', t: 14.1, n0: 30.8, n1: 33.4, w: 3.4, h: 5, dis: 0 }, { eksen: 'x', t: 16, n0: -32.3, n1: -30.8, w: 9, h: 12, dis: -1 },   // +x: kadınlar kapısı (dışta taçkapısı var)
+        { eksen: 'z', t: 0, n0: 30.8, n1: 34.1, w: 5, h: 7, dis: 0 }],   // avludan harime ana kapı (son cemaat yerinin ortasındaki taçkapı)
+      avlu: true,
+      // yan revakların çatısı ve sütunları (yan kapılar bu sundurmalara açılır)
+      ekKutu: [[32, 37, -26, 26, 12.2, 13.3], [-37, -32, -26, 26, 12.2, 13.3]],
+      ekSutun: () => Y.SULTANAHMET_REVAK.flatMap((z) => [[36.6, z, 0.6, 12.4], [-36.6, z, 0.6, 12.4]]),
       fil: [[-13, -13, 2.6], [13, -13, 2.6], [-13, 13, 2.6], [13, 13, 2.6]],
       galeri: [[25, 30.8, -26, 6, 10], [-30.8, -25, -26, 6, 10], [-24, 24, 25, 30.8, 10]],
       hali: ['#8e1f27', '#a3262f', '#d7b25a'],
@@ -330,14 +467,97 @@
     suleymaniye: {
       ad: 'Süleymaniye Camii', kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
       odalar: [{ x0: -27.8, x1: 27.8, z0: -27.8, z1: 27.8, H: 25, R: 12.8, kasnak: 14.5, pandantif: 0.55, oran: 1.0, pencere: 32, kubbe: { zemin: '#f1e9d8', rib: '#8e2b22', merkez: '#2a3550', altin: '#c9a548', koyu: '#3a2a22' },
-        kapilar: [{ duvar: '+x', t: 14, w: 9, h: 12 }, { duvar: '-x', t: 14, w: 9, h: 12 }] }],
-      gecitler: [{ eksen: 'x', t: 14, n0: 27.8, n1: 29.3, w: 9, h: 12, dis: 1 }, { eksen: 'x', t: 14, n0: -29.3, n1: -27.8, w: 9, h: 12, dis: -1 }],
+        kapilar: [{ duvar: '+z', t: 0, w: 6, h: 8 }, { duvar: '+x', t: 14, w: 9, h: 12 }, { duvar: '-x', t: 14, w: 9, h: 12 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 27.8, n1: 31.6, w: 6, h: 8, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 14, n0: 27.8, n1: 29.3, w: 9, h: 12, dis: 1 }, { eksen: 'x', t: 14, n0: -29.3, n1: -27.8, w: 9, h: 12, dis: -1 }],
+      avlu: true,
       fil: [[-14, -14, 2.3], [14, -14, 2.3], [-14, 14, 2.3], [14, 14, 2.3]],
       sutun: [[-14, -4.7, 0.75, '#8a4a44'], [-14, 4.7, 0.75, '#8a4a44'], [14, -4.7, 0.75, '#8a4a44'], [14, 4.7, 0.75, '#8a4a44']],
-      galeri: [[22, 27.8, -22, 5, 9], [-27.8, -22, -22, 5, 9]],
+      galeri: [[22, 27.8, -22, 5, 9], [-27.8, -22, -22, 5, 9], [-18, 18, 23, 27.8, 9]],   // arka mahfil: altı kadınlar bölümü, sütunları ana kapının iki yanında kalır
       hali: ['#9b2a2a', '#b13a33', '#e0c070'],
       mihrap: { x: 0, a: 0 }, minber: { x: 6.5, a: 0 }, mahfil: [-15, 2], avize: [10.5, 5],
     },
+    yenicami: {
+      ad: 'Yeni Cami', kaldir: [0, 1], stil: 'cini', B: 7, kible: 'cini',
+      odalar: [{ x0: -19.6, x1: 19.6, z0: -19.6, z1: 19.6, H: 20, R: 8.4, kasnak: 7, pandantif: 0.55, oran: 1.0, pencere: 24, kubbe: { zemin: '#f2efe6', rib: '#2a5f8a', merkez: '#1d3f6a', altin: '#c9a548', koyu: '#8a2f2a' },
+        kapilar: [{ duvar: '+z', t: 0, w: 5, h: 7 }, { duvar: '+x', t: 9, w: 3.4, h: 5 }, { duvar: '-x', t: 9, w: 3.4, h: 5 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 19.6, n1: 22.3, w: 5, h: 7, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 9, n0: 19.6, n1: 22.3, w: 3.4, h: 5, dis: 0 }, { eksen: 'x', t: 9, n0: -21.2, n1: -19.6, w: 3.4, h: 5, dis: -1 }],
+      avlu: true,
+      fil: [[-9.6, -9.6, 1.8], [9.6, -9.6, 1.8], [-9.6, 9.6, 1.8], [9.6, 9.6, 1.8]],
+      galeri: [[15.8, 19.6, -15, 4, 7], [-19.6, -15.8, -15, 4, 7], [-18, 18, 15.8, 19.6, 7]],   // arka mahfilin sütunları ana kapının iki yanında kalır
+      hali: ['#962a2c', '#a8352f', '#e2c46a'],
+      mihrap: { x: 0, a: 0 }, minber: { x: 5, a: 0 }, mahfil: [-11, -1], avize: [7.5, 4.5],
+    },
+    fatih: {
+      ad: 'Fatih Camii', kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
+      odalar: [{ x0: -29.1, x1: 29.1, z0: -29.1, z1: 29.1, H: 24, R: 12.6, kasnak: 9, pandantif: 0.55, oran: 1.0, pencere: 28, kubbe: { zemin: '#f3ecdc', rib: '#8e2b22', merkez: '#2a3550', altin: '#c9a548', koyu: '#3a2a22' },
+        kapilar: [{ duvar: '+z', t: 0, w: 6, h: 8 }, { duvar: '+x', t: 13.2, w: 3.6, h: 5.4 }, { duvar: '-x', t: 13.2, w: 3.6, h: 5.4 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 29.1, n1: 32.6, w: 6, h: 8, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 13.2, n0: 29.1, n1: 32.6, w: 3.6, h: 5.4, dis: 0 }, { eksen: 'x', t: 13.2, n0: -30.7, n1: -29.1, w: 3.6, h: 5.4, dis: -1 }],
+      avlu: true,
+      fil: [[-14.3, -14.3, 2.4], [14.3, -14.3, 2.4], [-14.3, 14.3, 2.4], [14.3, 14.3, 2.4]],
+      galeri: [[24.5, 29.1, -24, 6, 9], [-29.1, -24.5, -24, 6, 9], [-24, 24, 24.5, 29.1, 9]],   // arka mahfilin sütunları ana kapının iki yanında kalır
+      hali: ['#a12a2e', '#b53a35', '#dcbc62'],
+      mihrap: { x: 0, a: 0 }, minber: { x: 7, a: 0 }, mahfil: [-16, -3], avize: [10, 5.5],
+    },
+    yavuzselim: {
+      ad: 'Yavuz Sultan Selim Camii', kaldir: [0, 1], stil: 'sinan', B: 8, kible: 'kible',
+      odalar: [{ x0: -16.1, x1: 16.1, z0: -16.1, z1: 16.1, H: 20, R: 15, kasnak: 5, pandantif: 0.55, oran: 1.0, pencere: 30, kubbe: { zemin: '#f2ede2', rib: '#7a2a24', merkez: '#24405e', altin: '#c9a548', koyu: '#3a2a22' },
+        kapilar: [{ duvar: '+z', t: 0, w: 4.4, h: 6 }, { duvar: '+x', t: 7.48, w: 3, h: 4.2 }, { duvar: '-x', t: 7.48, w: 3, h: 4.2 }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: 16.1, n1: 19.6, w: 4.4, h: 6, dis: 0 },   // son cemaat yerinden harime ana kapı (dış ucu taçkapının ahşap kanadını da açar)
+        { eksen: 'x', t: 7.48, n0: 16.1, n1: 19.4, w: 3, h: 4.2, dis: 0 }, { eksen: 'x', t: 7.48, n0: -17.7, n1: -16.1, w: 3, h: 4.2, dis: -1 }],
+      avlu: true,
+      galeri: [[-12, 12, 12.4, 16.1, 6]],   // tek kubbeli harim: fil ayağı yok; arka mahfilin sütunları ana kapının iki yanında kalır
+      hali: ['#9c2a2c', '#b0382f', '#dcbc62'],
+      mihrap: { x: 0, a: 0 }, minber: { x: 4.5, a: 0 }, mahfil: [-10, -2], avize: [9, 4.5],
+    },
+    // Şehzade: dört yarım kubbe, dört sekizgen fil ayağı; içi kırmızı-beyaz kalem işi
+    sehzade: klasikTarif({ ad: 'Şehzade Camii', W: 38, h: 20, R: 9.5, yarim: 4, filR: 2.2, kapi: [5, 7], yan: [3.2, 4.6], pencere: 24, minber: 5.5, mahfil: [-13, -2], avize: [9.5, 4.5],
+      kubbe: { zemin: '#f3ebdb', rib: '#9a2c24', merkez: '#26405f', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#9e2b2d', '#b23a34', '#ddbd63'] } }),
+    // Beyazıt: kıble ekseninde iki yarım kubbe; yan nefleri ayıran ikişer granit sütun (fil ayaklarının arasında)
+    beyazitcami: klasikTarif({ ad: 'Beyazıt Camii', W: 38, h: 20, R: 8.4, yarim: 2, filR: 2, kapi: [5, 7], yan: [3.2, 4.6], pencere: 20, minber: 5.5, mahfil: [-13, -2], avize: [9, 4.5],
+      kubbe: { zemin: '#f1eadb', rib: '#7c3326', merkez: '#2a3a52', altin: '#c9a548', koyu: '#3a2a22' },
+      ek: { hali: ['#8f2a30', '#a7383a', '#d9b862'], sutun: [[-9.24, 0, 0.7, '#7b7670'], [9.24, 0, 0.7, '#7b7670']] } }),
+    // Nuruosmaniye: tek büyük kubbe dört büyük kemere oturur, ayak yok; barok kalem işi, altın yaldızlı silmeler
+    nuruosmaniye: klasikTarif({ ad: 'Nuruosmaniye Camii', W: 32, h: 18, R: 12.9, kapi: [4.6, 6.6], yan: [3, 4.4], pencere: 28, minber: 5, mahfil: [-11, -2], avize: [8.5, 4.5],
+      kubbe: { zemin: '#f4efe4', rib: '#b08a3a', merkez: '#33506b', altin: '#d0ab4e', koyu: '#4a3a2a' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Kılıç Ali Paşa: kubbe kıble ekseninde iki yarım kubbeyle uzar (küçük bir Ayasofya); iki yanda galeriler
+    kilicalipasa: klasikTarif({ ad: 'Kılıç Ali Paşa Camii', W: 30, h: 18, R: 6.4, yarim: 2, kapi: [4.4, 6.4], yan: [3, 4.4], pencere: 24, minber: 4.6, mahfil: [-10, -2], avize: [6, 4.2],
+      kubbe: { zemin: '#f2ebdd', rib: '#2c5a8a', merkez: '#1f3f6a', altin: '#c9a548', koyu: '#8e2b22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Küçük Ayasofya: kare gövde içinde sekiz ayağa oturan sekizgen kubbe, iki katlı galeri
+    kucukayasofya: klasikTarif({ ad: 'Küçük Ayasofya Camii', W: 30, h: 14, R: 8.5, kapi: [4.2, 6], yan: [3, 4.2], pencere: 16, minber: 4.6, mahfil: [-10, -2], avize: [6.5, 4],
+      kubbe: { zemin: '#f1ebe0', rib: '#7a5a3a', merkez: '#2a4a5a', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Mihrimah Sultan (Edirnekapı): tek kubbe dört büyük kemere oturur; kemerlerin altı pencerelerle dolu, içerisi çok aydınlık
+    mihrimahedirnekapi: klasikTarif({ ad: 'Mihrimah Sultan Camii (Edirnekapı)', W: 28, h: 22, R: 10, kapi: [4.4, 6.4], yan: [3, 4.4], pencere: 32, minber: 4.6, mahfil: [-9, -2], avize: [7.5, 4.4],
+      kubbe: { zemin: '#f4f1ea', rib: '#a03a2e', merkez: '#2a3a5a', altin: '#c9a548', koyu: '#5a2a22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Rüstem Paşa: kubbe sekiz ayağa oturur; duvarlar, ayaklar ve mihrap İznik çinileriyle kaplı (lale, karanfil, sümbül desenleri)
+    rustempasa: klasikTarif({ ad: 'Rüstem Paşa Camii', W: 24, h: 14, R: 7.6, kapi: [4, 6], yan: [2.8, 4.2], pencere: 18, minber: 4.2, mahfil: [-8, -2], avize: [6, 4],
+      kubbe: { zemin: '#eef2f2', rib: '#1f6a8a', merkez: '#1a4a6a', altin: '#c9a548', koyu: '#2a7a78' }, ek: { stil: 'cini', kible: 'cini', hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Laleli: kubbe yan duvarlara gömülü sekiz ayağa oturur; renkli mermer kaplamalı barok iç
+    laleli: klasikTarif({ ad: 'Laleli Camii', W: 26, h: 16, R: 7.2, kapi: [4, 6], yan: [2.8, 4.2], pencere: 20, minber: 4, mahfil: [-8, -2], avize: [6.5, 4],
+      kubbe: { zemin: '#f2ece0', rib: '#8a4a3a', merkez: '#2c4a5e', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Nusretiye: dört büyük kemere oturan kubbe; barok kalem işi, altın yaldızlı silmeler; mihrap beş kenarlı bir çıkıntıda
+    nusretiye: klasikTarif({ ad: 'Nusretiye Camii', W: 26, h: 22, R: 10, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 28, minber: 4.2, mahfil: [-8, -2], avize: [7, 4.4],
+      kubbe: { zemin: '#f4efe4', rib: '#b08a3a', merkez: '#3a5670', altin: '#d0ab4e', koyu: '#4a3a2a' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Ortaköy: kare harim tek kubbe; geniş ve yüksek pencereler, içerisi deniz ışığıyla aydınlık
+    ortakoy: klasikTarif({ ad: 'Ortaköy Camii', W: 20, h: 16, R: 9, kapi: [4, 6], yan: [2.6, 4.2], pencere: 20, minber: 3.6, mahfil: [-6.8, -5.6], avize: [5, 4],
+      kubbe: { zemin: '#f2eee6', rib: '#b08a3a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a' }, ek: { stil: 'pembe', kible: 'pembe', B: 6.07, hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Mihrimah Sultan, Üsküdar: kubbe kıble ve iki yanda yarım kubbelerle genişler; dört ayak
+    mihrimah: klasikTarif({ ad: 'Mihrimah Sultan Camii (Üsküdar)', W: 24, h: 15, R: 6, yarim: 3, filR: 1.6, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 20, minber: 4.2, mahfil: [-8, -2], avize: [5.5, 4],
+      kubbe: { zemin: '#f2ebdd', rib: '#9a2c24', merkez: '#26405f', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Şemsi Paşa: küçük tek kubbe, kıyıya bakan pencereler
+    semsipasa: klasikTarif({ ad: 'Şemsi Paşa Camii', W: 14, h: 9, R: 4.3, kapi: [3.2, 4.4], yan: [2.2, 3.4], pencere: 12, minber: 2.8, mahfil: [-3.6, -3.4], avize: [3, 3.4],
+      kubbe: { zemin: '#f2ece0', rib: '#7a5a3a', merkez: '#2a4a5a', altin: '#c9a548', koyu: '#3a2a22' }, ek: { minber: { x: 2.8, a: 0, f: 0.42 }, galeri: [], hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    // Yeni Valide, Üsküdar: sekiz ayağa oturan tek kubbe; kubbe içinde sülüs hat
+    yenivalide: klasikTarif({ ad: 'Yeni Valide Camii (Üsküdar)', W: 24, h: 15, R: 7.4, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 20, minber: 4.2, mahfil: [-8, -2], avize: [6, 4],
+      kubbe: { zemin: '#f3ede0', rib: '#8a4a3a', merkez: '#2c4a5e', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
+    // Atik Valide: kubbe yarım kubbelerle genişler; kıble duvarı ve mihrap İznik çinisi, üç yanda galeri
+    atikvalide: klasikTarif({ ad: 'Atik Valide Camii', W: 30, h: 16, R: 6.6, yarim: 3, filR: 1.8, kapi: [4.6, 6.6], yan: [3, 4.4], pencere: 24, minber: 4.6, mahfil: [-10, -2], avize: [6, 4.2],
+      kubbe: { zemin: '#f2ebdd', rib: '#1f6a8a', merkez: '#1a4a6a', altin: '#c9a548', koyu: '#8e2b22' }, ek: { kible: 'cini', hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
+    // Çinili Camii: kare harim tek kubbe; duvarlar Kütahya çinisiyle kaplı (mavi, turkuaz, gri)
+    cinili: klasikTarif({ ad: 'Çinili Camii', W: 14, h: 10, R: 5, kapi: [3.2, 4.6], yan: [2.2, 3.6], pencere: 12, minber: 2.8, mahfil: [-3.6, -3.4], avize: [3.4, 3.6],
+      kubbe: { zemin: '#eef2f2', rib: '#1f6a8a', merkez: '#1a4a6a', altin: '#c9a548', koyu: '#2a7a78' }, ek: { minber: { x: 2.8, a: 0, f: 0.42 }, stil: 'cini', kible: 'cini', galeri: [], hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
     dolmabahce: {
       ad: 'Dolmabahçe Sarayı Muayede Salonu', kaldir: [1], stil: 'saray', B: 7.2, kible: 'saray',
       odalar: [{ x0: -120.8, x1: -66.2, z0: -28.8, z1: 28.8, H: 26, R: 13.4, kasnak: 6, oran: 0.75, pencere: 24, merkezX: -95, kubbe: { zemin: '#efe3c8', rib: '#c9a548', merkez: '#9fbdd0', altin: '#d8b04c', koyu: '#7a5a3a' },
@@ -346,10 +566,11 @@
       sutun: [], sutunH: 11, galeri: [[-120.8, -114, -28.8, 28.8, 11.5], [-73, -66.2, -28.8, 28.8, 11.5]],
       hali: 'saray', kristal: [5.5, 9], mihrap: null, minber: null, mahfil: null, avize: null,
     },
+    // oran 0,85 iken iç kubbenin tepesi dış kubbeden 1,9 birim yukarı taşıyordu (dışarıdan iç kabuk görünüyordu); dış kubbe yayvan (0,72)
     ayasofya: {
       ad: 'Ayasofya', kaldir: [0, 1, 2, 3], stil: 'ayasofya', B: 9.6, kible: 'ayasofya',
       odalar: [
-        { x0: -34.8, x1: 34.8, z0: -37.8, z1: 37.8, H: 26, R: 15.3, kasnak: 15, pandantif: 0.6, oran: 0.85, pencere: 40, kubbe: { zemin: '#c9a659', rib: '#7d5a22', merkez: '#c9a659', altin: '#efd27a', koyu: '#5a1c1c', mozaik: true },
+        { x0: -34.8, x1: 34.8, z0: -37.8, z1: 37.8, H: 26, R: 15.3, kasnak: 15, pandantif: 0.6, oran: 0.7, pencere: 40, kubbe: { zemin: '#c9a659', rib: '#7d5a22', merkez: '#c9a659', altin: '#efd27a', koyu: '#5a1c1c', mozaik: true },
           kapilar: [{ duvar: '+z', t: 0, w: 8, h: 13 }] },
         { x0: -29.8, x1: 29.8, z0: 40.2, z1: 49.8, H: 22, kapilar: [{ duvar: '-z', t: 0, w: 8, h: 13 }, { duvar: '+z', t: 0, w: 9, h: 11 }] },
       ],
@@ -358,9 +579,32 @@
         [-34.8, -25.5, -23, -9], [25.5, 34.8, -23, -9], [-34.8, -25.5, -0.6, 13.4], [25.5, 34.8, -0.6, 13.4]],   // dış payandaların içe taşan kısmı
       sutun: [[-17, -9, 0.6, '#4f6b55'], [-17, -3, 0.6, '#4f6b55'], [-17, 3, 0.6, '#4f6b55'], [-17, 9, 0.6, '#4f6b55'], [17, -9, 0.6, '#4f6b55'], [17, -3, 0.6, '#4f6b55'], [17, 3, 0.6, '#4f6b55'], [17, 9, 0.6, '#4f6b55']],
       galeri: [[17.6, 34.8, -30, 37.8, 12], [-34.8, -17.6, -30, 37.8, 12]],
-      levha: [[-13.5, -12.5], [13.5, -12.5], [-13.5, 12.5], [13.5, 12.5], [-11, -36.9], [11, -36.9], [-11, 36.9], [11, 36.9]],
+      levha: [[11, -36.9], [-11, -36.9], [13.5, -12.5], [13.5, 12.5], [-13.5, -12.5], [-13.5, 12.5], [11, 36.9], [-11, 36.9]],   // sıra: LEVHA_YAZI
       hali: ['#2f8f9a', '#3aa1ab', '#e6d38a'], haliAci: 39,
       mihrap: { x: 6, a: -39 }, minber: { x: 15, a: -39 }, mahfil: [-10, 8], avize: [12.5, 6],
+    },
+    // Aya İrini: bazilika. Nef ve iki yan nef, üstlerinde galeriler; ana kubbe (15 m, 20 pencere) doğuda, batıda basık ikinci kubbe;
+    // doğu ucunda apsis ve altı kademeli synthronon (şehirde ayakta kalan tek Bizans örneği). İçi süssüz: duvarlar sade sıva,
+    // apsisin yarım kubbesinde altın zemin üstünde büyük haç. Yerel −z doğu; kapılar narteksten (+z) girer.
+    ayairini: {
+      ad: 'Aya İrini', kaldir: [0, 1, 2, 3, 4], stil: 'irini', B: 8.8, kible: 'irini', kilise: true, hali: 'tas', payandaStil: 'irini',
+      odalar: [
+        { x0: -16, x1: 16, z0: -16, z1: 16, H: 22, R: 7.5, kasnak: 5, pandantif: 0, oran: 0.93, pencere: 20,
+          kubbe: { zemin: '#d9c8ab', rib: '#a89878', merkez: '#a89878', altin: '#a89878', koyu: '#8f826a', sade: true },
+          kapilar: [{ duvar: '-z', t: 0, w: 14.4, h: 15 }, { duvar: '+z', t: 0, w: 30, h: 20 }] },
+        { x0: -16, x1: 16, z0: 16, z1: 32, H: 22, R: 6.5, kasnak: 0.8, pandantif: 0, oran: 0.5, pencere: 16, merkezZ: 24, atla: ['-z'],
+          kubbe: { zemin: '#d9c8ab', rib: '#a89878', merkez: '#a89878', altin: '#a89878', koyu: '#8f826a', sade: true },
+          kapilar: [{ duvar: '+z', t: 0, w: 7, h: 9 }, { duvar: '+z', t: -11, w: 6, h: 8 }, { duvar: '+z', t: 11, w: 6, h: 8 }] },
+        { x0: -16, x1: 16, z0: 32, z1: 39, H: 11, atla: ['-z'],
+          kapilar: [{ duvar: '+z', t: 0, w: 7, h: 9 }, { duvar: '+z', t: -11, w: 6, h: 8 }, { duvar: '+z', t: 11, w: 6, h: 8 }] },
+      ],
+      gecitler: [{ eksen: 'z', t: 0, n0: 31.6, n1: 32.4, w: 7, h: 9, dis: 0 }, { eksen: 'z', t: -11, n0: 31.6, n1: 32.4, w: 6, h: 8, dis: 0 }, { eksen: 'z', t: 11, n0: 31.6, n1: 32.4, w: 6, h: 8, dis: 0 },
+        { eksen: 'z', t: 0, n0: 39, n1: 40.1, w: 7, h: 9, dis: 0 }, { eksen: 'z', t: -11, n0: 39, n1: 40.1, w: 6, h: 8, dis: 0 }, { eksen: 'z', t: 11, n0: 39, n1: 40.1, w: 6, h: 8, dis: 0 }],
+      payanda: [[7.5, 10.5, 7.5, 10.5], [-10.5, -7.5, 7.5, 10.5], [7.5, 10.5, -10.5, -7.5], [-10.5, -7.5, -10.5, -7.5]],   // kubbeyi taşıyan dört ayak
+      galeri: [[10.5, 16, -16, 28, 9], [-16, -10.5, -16, 28, 9],
+        [-16, 16, 28, 32, 9, { kenar: [[-10.5, 28, 10.5, 28]], sutun: [5.25, 15.75] }]],   // batı galerisi: sütunlar orta kapının iki yanında
+      apsis: { r: 7.2, H: 15, z: -16, yassi: 0.55 },
+      mihrap: null, minber: null, mahfil: null, avize: null,
     },
   };
 
@@ -369,7 +613,9 @@
     const y = Y.YER[id]; if (!y || y.x == null) return;
     const b = { id, t, x: y.x, z: y.z, taban: y.taban, o: y.olcek, c: Math.cos(y.aci), s: Math.sin(y.aci), kut: [], ekli: false };
     let w = 0; for (const od of t.odalar) w = Math.max(w, Math.abs(od.x0), Math.abs(od.x1), Math.abs(od.z0), Math.abs(od.z1));
-    b.r = w * b.o * 1.45;
+    const av = t.avlu && Y.AVLU && Y.AVLU[id] ? Y.avluPlan(...Y.AVLU[id]) : null;
+    if (av) for (const [a0, a1, b0, b1] of av.duvar) w = Math.max(w, Math.abs(a0), Math.abs(a1), Math.abs(b0), Math.abs(b1));
+    b.r = w * b.o * (av ? 1.1 : 1.45);
     if (t.odalar[0].merkezX) {   // sarayda salon, yapının merkezinde değil: yakınlık salona göre
       const od = t.odalar[0]; b.r = Math.max(od.x1 - od.x0, od.z1 - od.z0) * 0.75 * b.o;
     }
@@ -395,6 +641,7 @@
       ];
       const Tk = Toplayici(), Td = Toplayici();
       for (const d of D) {
+        if (od.atla && od.atla.includes(d.ad)) continue;   // komşu odayla ortak duvar: öbür oda çizer
         const L = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]), ux = (d.b[0] - d.a[0]) / L, uz = (d.b[1] - d.a[1]) / L;
         const P = (s) => [d.a[0] + ux * s, d.a[1] + uz * s];
         // kapının duvar üstündeki konumu: '+x'/'-x' duvarında t = z, '±z' duvarında t = x
@@ -421,31 +668,39 @@
       g.add(agYap(Td, mOdaDuvar));
       // zemin: halı
       const W = od.x1 - od.x0, Dd = od.z1 - od.z0;
-      const hd = t.hali === 'saray' ? haliSaray() : haliDoku(...t.hali);
-      if (t.hali !== 'saray') hd.repeat.set(W / 4, Dd / 4.8);
+      const hd = t.hali === 'saray' ? haliSaray() : t.hali === 'tas' ? tasZemin() : haliDoku(...t.hali);
+      if (t.hali === 'tas') hd.repeat.set(W / 8, Dd / 8); else if (t.hali !== 'saray') hd.repeat.set(W / 4, Dd / 4.8);
       if (t.haliAci) { hd.center.set(0.5, 0.5); hd.rotation = -t.haliAci * PI / 180; }
-      const hali = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), basic({ map: hd, side: THREE.FrontSide }));
-      hali.rotation.x = -PI / 2; hali.position.set((od.x0 + od.x1) / 2, 0.22, (od.z0 + od.z1) / 2); g.add(hali);
+      // Halı toprağın yalnız 4–6 cm üstündeydi; uzaktaki zemine yatık bakınca toprak halının içinden yanıp sönüyordu
+      // (kullanıcı, 17 Ara 2026: "iç detaylar eklediğin bir çok cami zemini uzaktan bakınca yanıp sönüyor gibi duruyor").
+      // Halı, altındaki en yüksek toprağın üstüne oturur ve derinlikte öne çekilir (polygonOffset).
+      let ust = 0;
+      if (I && I.zemin) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const [wx, wz] = donus(b, od.x0 + W * i / 8, od.z0 + Dd * j / 8); ust = Math.max(ust, (I.zemin(wx, wz).y - b.taban) / b.o); }
+      const hy = Math.max(0.22, ust + 0.12);
+      const hm = basic({ map: hd, side: THREE.FrontSide }); hm.polygonOffset = true; hm.polygonOffsetFactor = -4; hm.polygonOffsetUnits = -8;
+      const hali = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), hm);
+      hali.rotation.x = -PI / 2; hali.position.set((od.x0 + od.x1) / 2, hy, (od.z0 + od.z1) / 2); g.add(hali);
       // tavan (kubbe deliği saydam)
       const tv = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), basic({ map: tavanDoku(od, t.stil), alphaTest: 0.5, side: THREE.FrontSide }));   // yalnız aşağıdan görünür: dış çatıyla çakışmasın
       tv.rotation.x = PI / 2; tv.position.set((od.x0 + od.x1) / 2, H - 0.08, (od.z0 + od.z1) / 2); g.add(tv);
       // tavan çarpışması: kubbe ağzı açık
-      const Rg = od.R ? od.R * 0.8 : 0, mx = od.merkezX || 0;
-      alan(b, od.x0, od.x1, od.z0, od.z1, H - 1.5, H + 0.3, 'cami', Rg ? (lx, lz) => Math.hypot(lx - mx, lz) < Rg : null);
+      const Rg = od.R ? od.R * 0.8 : 0, mx = od.merkezX || 0, mz = od.merkezZ || 0;
+      alan(b, od.x0, od.x1, od.z0, od.z1, H - 1.5, H + 0.3, 'cami', Rg ? (lx, lz) => Math.hypot(lx - mx, lz - mz) < Rg : null);
       tepe = Math.max(tepe, H + 1);
       if (od.R) {
         // kasnak (pencere halkası) ve kubbe
         const kd = kasnakDoku(od.kubbe, od.pandantif || 0); kd.repeat.set(od.pencere, 1);
         const ks = new THREE.Mesh(new THREE.CylinderGeometry(od.R, od.R, od.kasnak, 64, 1, true), basic({ map: kd, side: THREE.BackSide }));
-        ks.position.set(mx, H + od.kasnak / 2, 0); g.add(ks);
+        ks.position.set(mx, H + od.kasnak / 2, mz); g.add(ks);
         const ud = kubbeDoku(od.kubbe); ud.repeat.set(od.pencere / 2, 1);
         const kb = new THREE.Mesh(new THREE.SphereGeometry(od.R, 64, 20, 0, PI * 2, 0, PI / 2), basic({ map: ud, side: THREE.BackSide }));
-        kb.scale.y = od.oran; kb.position.set(mx, H + od.kasnak, 0); g.add(kb);
+        kb.scale.y = od.oran; kb.position.set(mx, H + od.kasnak, mz); g.add(kb);
         // kubbe içi çarpışma: daralan halkalar, tepede kapak
         const y0 = H + od.kasnak, Rh = od.R * od.oran;
-        halka(b, mx, 0, od.R * 0.8, H, y0 + Rh * 0.45, 'kubbe');
-        halka(b, mx, 0, od.R * 0.56, y0 + Rh * 0.4, y0 + Rh * 0.74, 'kubbe');
-        alan(b, mx - od.R * 0.6, mx + od.R * 0.6, -od.R * 0.6, od.R * 0.6, y0 + Rh * 0.72, y0 + Rh + 2, 'kubbe', (lx, lz) => Math.hypot(lx - mx, lz) > od.R * 0.64);
+        halka(b, mx, mz, od.R * 0.96, H, y0 + Rh * 0.22, 'kubbe');   // dış etek: kubbenin kenarına konan dron gömülmesin
+        halka(b, mx, mz, od.R * 0.8, H, y0 + Rh * 0.45, 'kubbe');
+        halka(b, mx, mz, od.R * 0.56, y0 + Rh * 0.4, y0 + Rh * 0.74, 'kubbe');
+        alan(b, mx - od.R * 0.6, mx + od.R * 0.6, mz - od.R * 0.6, mz + od.R * 0.6, y0 + Rh * 0.72, y0 + Rh + 2, 'kubbe', (lx, lz) => Math.hypot(lx - mx, lz - mz) > od.R * 0.64);
         tepe = Math.max(tepe, y0 + Rh);
         b.kubbeTepe = y0 + Rh;
       }
@@ -485,6 +740,18 @@
         g.children.slice(-4).forEach((m) => { m.castShadow = true; });
       }
     }
+    // avlu: duvarlar (kapı boşlukları açık, üstünde lento), revak çatıları ve sütunları
+    if (av) {
+      const H = av.h;
+      for (const [a0, a1, b0, b1, Hd] of av.duvar) alan(b, a0, a1, b0, b1, 0, Hd + 0.5, 'cami');
+      for (const [a0, a1, b0, b1, y0, Hd] of av.lento) alan(b, a0, a1, b0, b1, y0, Hd + 0.5, 'cami');
+      for (const [a0, a1, b0, b1, Hr] of av.revak) alan(b, a0, a1, b0, b1, Hr - 0.9, Hr + 0.2, 'cami');
+      for (const [x, z, sr, Hs] of av.sutun) kutu(b, x, z, sr, sr, 0, Hs, 'cami');
+      b.avluH = H;
+    }
+    for (const [x0, x1, z0, z1, y0, y1] of t.ekKutu || []) alan(b, x0, x1, z0, z1, y0, y1, 'cami');
+    const ekSutun = typeof t.ekSutun === 'function' ? t.ekSutun() : t.ekSutun || [];
+    for (const [x, z, r, h] of ekSutun) kutu(b, x, z, r, r, 0, h, 'cami');
     // fil ayakları
     if (t.fil) {
       const fd = tuval(128, 256, (gc, w, h) => {
@@ -510,33 +777,67 @@
     }
     // Ayasofya: ana ayaklar ve içe taşan payandalar
     if (t.payanda) for (const [x0, x1, z0, z1] of t.payanda) {
-      const H = t.odalar[0].H, m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, H, z1 - z0), basic({ map: duvarDoku('ayasofya', H, 9.6), side: THREE.FrontSide }));
+      const H = t.odalar[0].H, m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, H, z1 - z0), basic({ map: duvarDoku(t.payandaStil || 'ayasofya', H, t.payandaStil ? t.B : 9.6), side: THREE.FrontSide }));
       m.position.set((x0 + x1) / 2, H / 2, (z0 + z1) / 2); g.add(m);
       alan(b, x0, x1, z0, z1, 0, H + 1, 'cami');
+    }
+    // apsis (kiliselerde doğu ucu): yarım silindir duvar, yarım kubbe, basamaklı din adamı oturma sırası (synthronon)
+    if (t.apsis) {
+      const { r, H: Ha, z: az, yassi } = t.apsis, mSu = basic({ color: '#cfc5b1', side: THREE.DoubleSide });
+      const ad = duvarDoku(t.stil, Ha, t.B); ad.repeat.set(Math.max(1, Math.round(PI * r / t.B)), 1);
+      const du = new THREE.Mesh(new THREE.CylinderGeometry(r, r, Ha, 32, 1, true, PI / 2, PI), basic({ map: ad, side: THREE.BackSide }));
+      du.position.set(0, Ha / 2, az); g.add(du);
+      const yk = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 12, PI, PI, 0, PI / 2), basic({ map: apsisDoku(), side: THREE.BackSide }));
+      yk.scale.y = yassi; yk.position.set(0, Ha, az); g.add(yk);
+      const zm = new THREE.Mesh(new THREE.CircleGeometry(r, 32, 0, PI), basic({ color: '#bdb29e', side: THREE.FrontSide })); zm.rotation.x = -PI / 2; zm.position.set(0, 0.2, az); g.add(zm);
+      // synthronon: altı kademe, en yükseği duvarın dibinde
+      const n = 6, bas = 0.55, yuk = 0.45, pr = [[r, 0], [r, n * yuk]];
+      for (let i = 0; i < n; i++) { const ri = r - (i + 1) * bas, hi = (n - i) * yuk; pr.push([ri, hi]); if (i < n - 1) pr.push([ri, hi - yuk]); }
+      pr.push([r - n * bas, 0]);
+      const st = new THREE.Mesh(new THREE.LatheGeometry(pr.map(([x, y]) => new THREE.Vector2(x, y)), 32, PI / 2, PI), mSu); st.position.set(0, 0.2, az); g.add(st);
+      const sh = new THREE.Shape(); pr.forEach(([x, y], i) => sh[i ? 'lineTo' : 'moveTo'](x, y)); sh.closePath();
+      for (const sg of [1, -1]) { const k = new THREE.Mesh(new THREE.ShapeGeometry(sh), mSu); k.scale.x = sg; k.position.set(0, 0.2, az + 0.01); g.add(k); }
+      // çarpışma: yarım daire duvar, yarım kubbe kapağı, basamaklar
+      const h = 0.15 / b.o, nn = Math.ceil(PI * r * b.o / 0.26);
+      for (let i = 0; i <= nn; i++) { const a = i / nn * PI; kutu(b, Math.cos(a) * (r + h), az - Math.sin(a) * (r + h), h, h, 0, Ha + r * yassi + 0.5, 'cami'); }
+      alan(b, -r, r, az - r, az, Ha + r * yassi * 0.75, Ha + r * yassi + 1, 'kubbe', (lx, lz) => Math.hypot(lx, lz - az) > r);
+      for (let q = 0; q < 3; q++) {
+        const r0 = r - (q + 1) * 2 * bas, hq = (n - 2 * q) * yuk + 0.2;
+        alan(b, -r, r, az - r, az, 0, hq, 'mobilya', (lx, lz) => { const d = Math.hypot(lx, lz - az); return lz > az || d < r0 || d > r; });
+      }
+      // gövdenin doğu duvarı apsisin ağzında delinir (apsisin içinden salona bakınca görünmesin)
+      const [wx, wz] = donus(b, 0, az);
+      KAPI_A.push(new THREE.Vector4(wx, b.taban + Ha / 2 * b.o, wz, Math.atan2(b.s, b.c)));
+      KAPI_B.push(new THREE.Vector4(r * b.o, Ha / 2 * b.o, 0.6 * b.o, 0));
+      b.apsis = t.apsis;
     }
     // mahfiller / galeriler: taş döşeme, korkuluk, altında sütunlar (üstüne konulabilir)
     if (t.galeri) {
       const kd = tuval(256, 64, (gc, w, h) => {
-        gc.fillStyle = t.stil === 'ayasofya' ? '#d8d2c4' : '#efe8da'; gc.fillRect(0, 0, w, h);
-        gc.strokeStyle = t.stil === 'ayasofya' ? '#6d6455' : '#8e2b22'; gc.lineWidth = 3;
+        const sade = t.stil === 'ayasofya' || t.stil === 'irini';
+        gc.fillStyle = sade ? '#d8d2c4' : '#efe8da'; gc.fillRect(0, 0, w, h);
+        gc.strokeStyle = sade ? '#6d6455' : '#8e2b22'; gc.lineWidth = 3;
         for (let i = 0; i < 4; i++) { const x = i * w / 4; gc.strokeRect(x + 6, 10, w / 4 - 12, h - 20); gc.beginPath(); gc.moveTo(x + 6, 10); gc.lineTo(x + w / 4 - 6, h - 10); gc.moveTo(x + w / 4 - 6, 10); gc.lineTo(x + 6, h - 10); gc.stroke(); }
         gc.fillStyle = '#c9a548'; gc.fillRect(0, 0, w, 5); gc.fillRect(0, h - 5, w, 5);
       });
-      for (const [x0, x1, z0, z1, gy] of t.galeri) {
+      for (const [x0, x1, z0, z1, gy, ozel] of t.galeri) {
         const dm = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.8, z1 - z0), mTas); dm.position.set((x0 + x1) / 2, gy - 0.4, (z0 + z1) / 2); g.add(dm);
         alan(b, x0, x1, z0, z1, gy - 2.6, gy, 'mahfil');
         // açık kenarlar (salona bakan): korkuluk + sütunlar
         const W = t.odalar[0];
-        const kenarlar = [];
+        const kenarlar = ozel ? ozel.kenar : [];
+        if (!ozel) {
         if (x0 > W.x0 + 0.5) kenarlar.push([x0, z0, x0, z1]); if (x1 < W.x1 - 0.5) kenarlar.push([x1, z0, x1, z1]);
         if (z0 > W.z0 + 0.5) kenarlar.push([x0, z0, x1, z0]); if (z1 < W.z1 - 0.5 && z1 < 37) kenarlar.push([x0, z1, x1, z1]);
+        }
         for (const [ax, az, bx, bz] of kenarlar) {
           const L = Math.hypot(bx - ax, bz - az);
           const kd2 = kd.clone(); kd2.needsUpdate = true; kd2.repeat.set(L / 6, 1);
           const kk = new THREE.Mesh(new THREE.PlaneGeometry(L, 1.1), basic({ map: kd2 }));
           kk.position.set((ax + bx) / 2, gy + 0.55, (az + bz) / 2); kk.rotation.y = ax === bx ? PI / 2 : 0; g.add(kk);
           hat(b, ax, az, bx, bz, gy, gy + 1.1, 'mahfil');
-          if (!t.sutun || t.stil !== 'ayasofya') for (let s = 3; s < L - 1; s += 6) {
+          const adimlar = ozel && ozel.sutun ? ozel.sutun : []; if (!ozel || !ozel.sutun) for (let s = 3; s < L - 1; s += 6) adimlar.push(s);
+          if (!t.sutun || t.stil !== 'ayasofya') for (const s of adimlar) {
             const cx = ax + (bx - ax) * s / L, cz = az + (bz - az) * s / L;
             const sm = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, gy - 0.8, 10), mBeyaz); sm.position.set(cx, (gy - 0.8) / 2, cz); g.add(sm);
             kutu(b, cx, cz, 0.5, 0.5, 0, gy, 'cami');
@@ -544,35 +845,36 @@
         }
       }
     }
-    // Ayasofya: sekiz büyük yuvarlak levha (yeşil zemin, altın çerçeve)
-    if (t.levha) {
-      const ld = tuval(256, 256, (gc) => {
-        gc.fillStyle = '#c9a548'; gc.beginPath(); gc.arc(128, 128, 127, 0, PI * 2); gc.fill();
-        gc.fillStyle = '#1f4d32'; gc.beginPath(); gc.arc(128, 128, 112, 0, PI * 2); gc.fill();
-        gc.strokeStyle = '#e1c36a'; gc.lineWidth = 3; gc.beginPath(); gc.arc(128, 128, 104, 0, PI * 2); gc.stroke();
-        gc.fillStyle = '#e1c36a';
-        for (let k = 0; k < 24; k++) { const a = k / 24 * PI * 2; gc.beginPath(); gc.arc(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118, 3, 0, PI * 2); gc.fill(); }
-        gc.strokeStyle = 'rgba(225,195,106,.85)'; gc.lineWidth = 2;
-        for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; gc.beginPath(); gc.arc(128 + Math.cos(a) * 26, 128 + Math.sin(a) * 26, 22, 0, PI * 2); gc.stroke(); }
-      }, false);
-      const mL = basic({ map: ld, transparent: true, alphaTest: 0.4 });
-      for (const [lx, lz] of t.levha) {
-        const m = new THREE.Mesh(new THREE.CircleGeometry(3.75, 40), mL);
-        m.position.set(lx, 17, lz); const tz = Math.abs(lz) > 30 ? lz * 0.5 : 0; m.rotation.y = Math.atan2(0 - lx, tz - lz);
-        g.add(m);
+    // hat levhaları: yeşil zemin, altın çerçeve, altın yazı. Osmanlı camilerinde en çok görülen takım: Allah, Muhammed ve
+    // dört halife (Ebubekir, Ömer, Osman, Ali); Ayasofya'da bunlara Hasan ve Hüseyin eklenir (sekiz büyük levha).
+    // Bir okulun koridorundaki "Atatürk köşesi" gibi: hangi okula girersen gir, aynı köşeyi tanırsın.
+    if (t.kible && t.stil !== 'saray' && !t.kilise) {
+      const od = t.odalar[0], xs = od.x1 - od.x0, zs = od.z1 - od.z0;
+      const r = Math.max(1.6, Math.min(3.2, xs * 0.055)), y = od.H * 0.6, xk = xs * 0.3;
+      // [x, z, y, yarıçap, dönüş, levha sırası]; kıbleye bakınca sağ taraf +x (Arapça sağdan okunur: Allah sağda)
+      const yerler = t.levha ? t.levha.map(([lx, lz], i) => [lx, lz, 17, 3.75, Math.atan2(0 - lx, (Math.abs(lz) > 30 ? lz * 0.5 : 0) - lz), i]) : [
+        [xk, od.z0 + 0.3, y, r, 0, 0], [-xk, od.z0 + 0.3, y, r, 0, 1],
+        [od.x1 - 0.3, -zs * 0.28, y, r, -PI / 2, 2], [od.x1 - 0.3, zs * 0.02, y, r, -PI / 2, 3],
+        [od.x0 + 0.3, -zs * 0.28, y, r, PI / 2, 4], [od.x0 + 0.3, zs * 0.02, y, r, PI / 2, 5]];
+      for (const [lx, lz, ly, lr, ry, i] of yerler) {
+        const m = new THREE.Mesh(new THREE.CircleGeometry(lr, 40), levhaMalz(i));
+        m.position.set(lx, ly, lz); m.rotation.y = ry; g.add(m);
       }
     }
     // mihrap: kıble duvarında mermer çerçeveli niş (Ayasofya'da kıbleye doğru döndürülmüş)
     if (t.mihrap) {
       const od = t.odalar[0], mh = t.mihrap, a = mh.a * PI / 180;
       const grp = new THREE.Group(); grp.position.set(mh.x, 0.2, od.z0 + 0.45); grp.rotation.y = a; g.add(grp);
-      const nd = tuval(128, 256, (gc, w, h) => {
+      const nd = tuval(256, 512, (gc, w, h) => {
         gc.fillStyle = '#f2ede2'; gc.fillRect(0, 0, w, h);
-        gc.fillStyle = '#c9a548'; gc.fillRect(0, 0, w, 6); gc.fillRect(0, 0, 6, h); gc.fillRect(w - 6, 0, 6, h);
+        gc.fillStyle = '#c9a548'; gc.fillRect(0, 0, w, 12); gc.fillRect(0, 0, 12, h); gc.fillRect(w - 12, 0, 12, h);
         gc.fillStyle = '#d9cfba'; gc.beginPath(); gc.moveTo(w * 0.18, h); gc.lineTo(w * 0.18, h * 0.42); gc.quadraticCurveTo(w * 0.18, h * 0.2, w / 2, h * 0.12); gc.quadraticCurveTo(w * 0.82, h * 0.2, w * 0.82, h * 0.42); gc.lineTo(w * 0.82, h); gc.fill();
-        gc.strokeStyle = '#a3874a'; gc.lineWidth = 2;
+        gc.strokeStyle = '#a3874a'; gc.lineWidth = 4;
         for (let r = 0; r < 5; r++) for (let i = 0; i < 5 - (r > 2 ? 1 : 0); i++) { const y = h * (0.2 + r * 0.05), x = w * (0.26 + i * 0.12); gc.beginPath(); gc.arc(x, y, w * 0.05, PI, 0); gc.stroke(); }   // mukarnas
-        gc.fillStyle = '#1f56a8'; gc.fillRect(w * 0.05, h * 0.03, w * 0.9, h * 0.05);
+        // niş üstündeki ayet kuşağı: Âl-i İmrân 37 "Zekeriyya mihraba her girişinde…" (Osmanlı mihraplarında en çok yazılan ayet)
+        gc.fillStyle = '#1f56a8'; gc.fillRect(w * 0.05, h * 0.025, w * 0.9, h * 0.07);
+        gc.fillStyle = '#f1d98a'; gc.textAlign = 'center'; gc.textBaseline = 'middle'; if ('direction' in gc) gc.direction = 'rtl';
+        gc.font = '700 24px ' + ARAP_YAZI; gc.fillText('كلما دخل عليها زكريا المحراب', w / 2, h * 0.06, w * 0.84);
       }, false);
       const cer = new THREE.Mesh(new THREE.BoxGeometry(6, 10, 0.8), mBeyaz); cer.position.set(0, 5, 0); grp.add(cer);
       const ns = new THREE.Mesh(new THREE.PlaneGeometry(5, 9), basic({ map: nd, side: THREE.FrontSide })); ns.position.set(0, 4.6, 0.42); grp.add(ns);
@@ -585,6 +887,7 @@
     if (t.minber) {
       const od = t.odalar[0], mn = t.minber, a = mn.a * PI / 180;
       const grp = new THREE.Group(); grp.position.set(mn.x, 0.2, od.z0 + 1); grp.rotation.y = a; g.add(grp);
+      const f = mn.f || 1; grp.scale.setScalar(f);   // f: küçük camilerde minber orantılı küçülür (Şemsi Paşa, Çinili)
       const n = 11, L = 12, Hm = 7;
       for (let i = 0; i < n; i++) {   // basamaklar: köşk duvara yakın, kapı salona bakar
         const zz = L - (i + 0.5) * L / n, hh = (i + 1) * Hm / n;
@@ -599,11 +902,11 @@
       const kapi = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4.4, 0.5), mTas); kapi.position.set(0, 2.2, L + 0.2); grp.add(kapi);
       // çarpışma: merdivenin üç kademesi ve köşk
       for (let q = 0; q < 3; q++) {
-        const z0 = L - (q + 1) * L / 3, z1 = L - q * L / 3, hq = (q + 1) * Hm / 3;
+        const z0 = (L - (q + 1) * L / 3) * f, z1 = (L - q * L / 3) * f, hq = (q + 1) * Hm / 3 * f;
         const cz = (z0 + z1) / 2, [wx, wz] = [mn.x + Math.sin(a) * cz, od.z0 + 1 + Math.cos(a) * cz];
-        kutu(b, wx, wz, 1.0, (z1 - z0) / 2 + 0.3, 0, hq + 0.2, 'minber');
+        kutu(b, wx, wz, 1.0 * f, (z1 - z0) / 2 + 0.3 * f, 0, hq + 0.2, 'minber');
       }
-      kutu(b, mn.x + Math.sin(a) * 0.8, od.z0 + 1 + Math.cos(a) * 0.8, 1.2, 1.2, 0, Hm + 7.8, 'minber');
+      kutu(b, mn.x + Math.sin(a) * 0.8 * f, od.z0 + 1 + Math.cos(a) * 0.8 * f, 1.2 * f, 1.2 * f, 0, (Hm + 7.8) * f, 'minber');
     }
     // müezzin mahfili: sütunlar üstünde korkuluklu yükselti
     if (t.mahfil) {
@@ -655,6 +958,7 @@
       const [lx, lz] = yerel(b, p.x, p.z);
       if (p.y < b.taban - 0.3 || p.y > b.taban + b.tepe * b.o) return false;
       for (const od of t.odalar) if (lx > od.x0 && lx < od.x1 && lz > od.z0 && lz < od.z1) return true;
+      if (t.apsis && lz < t.apsis.z && Math.hypot(lx, lz - t.apsis.z) < t.apsis.r) return true;
       return false;
     };
     BINALAR.push(b);
@@ -1087,6 +1391,82 @@
       metin: 'Ana kubbe yerden 55 metre kadar yüksekte, çapı 31 metreyi aşar. Kubbenin eteğindeki 40 pencere ışığı öyle alır ki kubbe havada duruyormuş gibi görünür; Bizans tarihçisi Prokopios onu "gökten altın bir zincirle asılı" diye anlatmış. Duvarlardaki 8 büyük yuvarlak levhayı 19. yüzyılda hattat Kazasker Mustafa İzzet Efendi yazdı: Allah, Hz. Muhammed, dört halife ile Hz. Hasan ve Hz. Hüseyin\'in adları. Halının sıraları binaya değil kıbleye dönüktür; bu yüzden çapraz durur.',
       benzetme: 'Pencere halkası, kubbenin altına konmuş ışıktan bir yüzük gibi: taşın ağırlığı görünmez olur.',
       soru: 'Ayasofya kubbesinin eteğinde kaç pencere vardır?', siklar: ['40', '4', '400'], dogru: 0 },
+    yenicami: { ad: 'Yeni Cami (iç)', yil: '1665',
+      metin: 'Eminönü\'nde, Haliç\'in ağzında duran Yeni Cami\'nin yapımı 1597\'de Safiye Sultan\'ın emriyle başladı, Turhan Hatice Sultan döneminde 1665\'te bitti; bu yüzden aradan geçen 68 yıl boyunca halk ona hep "yeni" dedi. İçi İznik çinileriyle süslü; ana kubbeyi dört yarım kubbe ve dört fil ayağı taşır. Avlusunun ortasında şadırvan, yanında Mısır Çarşısı vardır.',
+      benzetme: 'Yarım kubbeler ana kubbenin omuzları gibi: ağırlığı dört yana dağıtır, ortadaki büyük kubbe de rahatça havada durur.',
+      soru: 'Yeni Cami\'nin yapımı yaklaşık kaç yıl sürmüştür?', siklar: ['68 yıl', '6 yıl', '600 yıl'], dogru: 0 },
+    fatih: { ad: 'Fatih Camii (iç)', yil: '1771',
+      metin: 'İstanbul\'un fethinden sonra Fatih Sultan Mehmet\'in yaptırdığı ilk büyük külliyenin camisi; ilk yapı 1463–1470 arasında Atik Sinan tarafından inşa edildi. 1766 depreminde yıkıldı, Sultan III. Mustafa döneminde 1771\'de bugünkü haliyle, ana kubbe ve dört yarım kubbeyle yeniden yapıldı. Çevresinde medreseler, şifahane ve aşevinden oluşan büyük bir külliye vardı.',
+      benzetme: 'Külliye bir mahallenin kalbi gibi: ortada cami, çevresinde okul, hastane ve aşevi; insanlar ibadet ederken öğrenir, tedavi olur ve doyardı.',
+      soru: 'Fatih Camii\'nin bugünkü yapısı hangi yıl tamamlandı?', siklar: ['1771', '1453', '1923'], dogru: 0 },
+    yavuzselim: { ad: 'Yavuz Sultan Selim Camii (iç)', yil: '1522',
+      metin: 'Kanuni Sultan Süleyman\'ın babası Yavuz Sultan Selim adına yaptırdığı cami, Haliç\'e bakan beşinci tepededir ve 1522\'de tamamlandı. Ana mekânı tek bir büyük kubbe örter; kubbe fil ayaklarına değil, doğrudan dört duvara oturur. İki yanında misafirlerin kaldığı tabhane odaları, bahçesinde de Yavuz Sultan Selim\'in türbesi vardır.',
+      benzetme: 'Kubbe kare bir kutunun üstüne kapatılmış dev bir kâse gibi: arada direk olmadığı için içerisi tek, ferah bir salon olur.',
+      soru: 'Yavuz Sultan Selim Camii\'ni kim yaptırmıştır?', siklar: ['Kanuni Sultan Süleyman', 'Fatih Sultan Mehmet', 'II. Abdülhamid'], dogru: 0 },
+    sehzade: { ad: 'Şehzade Camii (iç)', yil: '1548',
+      metin: 'Kanuni Sultan Süleyman, 22 yaşında ölen oğlu Şehzade Mehmed için yaptırdı; 1543\'te başlanan cami 1548\'de bitti. Mimar Sinan bu camiye "çıraklık eserim" der. Ana kubbeyi dört yarım kubbe ve dört fil ayağı taşır: plan iki eksende de aynıdır, yukarıdan bakınca bir yonca yaprağını andırır. Çift şerefeli iki minaresi kabartma süslemeleriyle ünlüdür.',
+      benzetme: 'Dört yarım kubbe, ortadaki kubbeyi dört yandan omuzlayan dört kardeş gibi: yük her yöne eşit dağılır, salon da her yönden aynı genişlikte olur.',
+      soru: 'Mimar Sinan hangi camiye "çıraklık eserim" demiştir?', siklar: ['Şehzade Camii', 'Selimiye Camii', 'Süleymaniye Camii'], dogru: 0 },
+    beyazitcami: { ad: 'Beyazıt Camii (iç)', yil: '1506',
+      metin: 'Sultan II. Bayezid\'in yaptırdığı cami 1506\'da tamamlandı; İstanbul\'da bugün ayakta duran en eski sultan camisidir. Ana kubbeyi kıble yönünde ve arkada birer yarım kubbe taşır; iki yanında misafirlerin kaldığı tabhane kanatları vardır, minareler bu kanatların uçlarında, birbirinden 80 metre kadar uzaktadır. Halk ona "Güvercinli Cami" de der: avlusu yüzyıllardır güvercinlerle doludur.',
+      benzetme: 'Uzak duran iki minare, caminin iki yana açılmış kolları gibi: aradaki kanatlarla birlikte meydanı kucaklar.',
+      soru: 'Beyazıt Camii\'ni hangi padişah yaptırmıştır?', siklar: ['II. Bayezid', 'Kanuni Sultan Süleyman', 'Fatih Sultan Mehmet'], dogru: 0 },
+    nuruosmaniye: { ad: 'Nuruosmaniye Camii (iç)', yil: '1755',
+      metin: 'Sultan I. Mahmud başlattı, kardeşi III. Osman 1755\'te bitirdi; caminin adı ondan gelir: "Osman\'ın nuru". İstanbul\'un ilk barok camisidir. 25 metreyi aşan tek kubbe dört büyük kemere oturur, salonda tek bir ayak bile yoktur. Yüzlerce pencereden giren ışık içeriyi aydınlatır; Kapalıçarşı\'nın kapılarından biri caminin avlusuna açılır.',
+      benzetme: 'Kubbe dört kemerin üstünde, dört ayaklı bir masanın tablası gibi durur: masanın ortasında ayak olmadığı için altı bomboştur.',
+      soru: 'Nuruosmaniye Camii hangi mimari üslubun İstanbul\'daki ilk camisidir?', siklar: ['Barok', 'Selçuklu', 'Gotik'], dogru: 0 },
+    laleli: { ad: 'Laleli Camii (iç)', yil: '1763',
+      metin: 'Sultan III. Mustafa yaptırdı, 1763\'te tamamlandı; mimarı Mehmed Tahir Ağa\'dır. Cami, altında dükkânlar ve büyük bir çarşı bulunan yüksek bir sekinin üstündedir: dükkânların kirası caminin giderlerini karşılardı. Kubbe yan duvarlara gömülü sekiz ayağa oturur, duvarlar renkli mermerlerle kaplıdır.',
+      benzetme: 'Cami, alt katı dükkân üst katı ev olan bir bina gibi: alttaki çarşı, üstteki caminin masraflarını öder.',
+      soru: 'Laleli Camii\'nin altında ne vardır?', siklar: ['Dükkânlar ve çarşı', 'Bir sarnıç', 'Tren istasyonu'], dogru: 0 },
+    kilicalipasa: { ad: 'Kılıç Ali Paşa Camii (iç)', yil: '1580',
+      metin: 'Mimar Sinan, donanma komutanı (Kaptan-ı Derya) Kılıç Ali Paşa için yaptı. Ortadaki kubbe, kıble yönünde ve kapı yönünde birer yarım kubbeyle uzar; bu plan Ayasofya\'yı küçültülmüş gibi andırır. Mihrabın çevresi İznik çinileriyle kaplıdır.',
+      benzetme: 'Büyük bir binanın maketini yapmak gibi: Sinan, Ayasofya\'nın planını alıp daha küçük ölçüde yeniden kurdu.',
+      soru: 'Kılıç Ali Paşa Camii\'nin planı hangi yapıyı andırır?', siklar: ['Ayasofya', 'Galata Kulesi', 'Topkapı Sarayı'], dogru: 0 },
+    ayairini: { ad: 'Aya İrini (iç)', yil: '548',
+      metin: 'İstanbul\'un ilk kiliselerinden biri; adı "İlahi Barış" demektir. Konstantin döneminde yapıldı, 532\'deki Nika ayaklanmasında yandı, İmparator Justinianus 548\'de bugünkü haliyle yeniden yaptırdı. 15 metrelik ana kubbede 20 pencere var. Doğudaki apsiste basamak basamak yükselen din adamı sıraları (synthronon) şehirde ayakta kalan tek örnektir; yarım kubbedeki büyük haç 8. yüzyıldan kalma. Fetihten sonra camiye çevrilmedi: yeniçerilerin cephaneliği, sonra müze oldu. Bugün müze ve konser salonu.',
+      benzetme: 'Ayasofya\'nın küçük kız kardeşi gibi: aynı imparator, aynı yüzyıl, ama süs yerine sadelik; içerisi sesin çok güzel yankılandığı bir salon olduğu için bugün konserler burada verilir.',
+      soru: 'Aya İrini fetihten sonra uzun süre ne olarak kullanıldı?', siklar: ['Cephanelik ve müze', 'Cami', 'Hamam'], dogru: 0 },
+    kucukayasofya: { ad: 'Küçük Ayasofya Camii (iç)', yil: '536',
+      metin: 'İmparator Justinianus döneminde, Ayasofya\'dan kısa süre önce kilise olarak yapıldı. 1500\'lerin başında, II. Bayezid döneminde Kapıağası Hüseyin Ağa camiye çevirdi. Kubbe sekiz ayağa oturur, iki katlı galeriler salonu çevreler.',
+      benzetme: 'Ablası değil küçük kardeşi gibi anılır ama aslında Ayasofya\'dan önce yapılmıştır: adı boyundan gelir, yaşından değil.',
+      soru: 'Küçük Ayasofya ilk yapıldığında neydi?', siklar: ['Kilise', 'Saray', 'Hamam'], dogru: 0 },
+    mihrimahedirnekapi: { ad: 'Mihrimah Sultan Camii, Edirnekapı (iç)', yil: '1560\'lar',
+      metin: 'Mimar Sinan, Kanuni Sultan Süleyman\'ın kızı Mihrimah Sultan için yaptı. Tek büyük kubbe dört kemere oturur, kemerlerin altındaki duvarlar sıra sıra pencerelerle doludur; bu yüzden içerisi gün boyu ışıkla dolar.',
+      benzetme: 'Duvarları camdan bir fener gibi: taş bir kubbenin altında güneş her yönden içeri girer.',
+      soru: 'Bu camiyi kimin için Mimar Sinan yaptı?', siklar: ['Mihrimah Sultan', 'Hürrem Sultan', 'Kösem Sultan'], dogru: 0 },
+    rustempasa: { ad: 'Rüstem Paşa Camii (iç)', yil: '1563',
+      metin: 'Mimar Sinan, sadrazam Rüstem Paşa için yaptı. İç duvarlar, ayaklar ve mihrap İznik çinileriyle kaplıdır: lale, karanfil, sümbül ve gül desenleri. İstanbul\'da bu kadar çok çini kullanılan cami azdır.',
+      benzetme: 'Bir çiçek bahçesinin içinde namaz kılmak gibi: çiçekler toprakta değil, duvarlardaki çinilerde açar.',
+      soru: 'Rüstem Paşa Camii en çok neyiyle ünlüdür?', siklar: ['İznik çinileri', 'Altı minaresi', 'Saat kulesi'], dogru: 0 },
+    nusretiye: { ad: 'Nusretiye Camii (iç)', yil: '1826',
+      metin: 'Sultan II. Mahmud yaptırdı, mimarı Krikor Balyan. Kubbe dört büyük kemere oturur. Duvarları beş sıra pencere deler, mihrap ise yarım kubbeli bir çıkıntının içindedir. Hatları Mustafa Râkım, Mehmed Hâşim ve Recâi Şâkir yazmıştır.',
+      benzetme: 'Osmanlı mimarisi burada Avrupa\'nın barok süslemesiyle buluşur: eski bir dilin yeni kelimeler öğrenmesi gibi.',
+      soru: 'Nusretiye Camii\'nin mimarı kim?', siklar: ['Krikor Balyan', 'Mimar Sinan', 'Sedefkâr Mehmed Ağa'], dogru: 0 },
+    ortakoy: { ad: 'Ortaköy Camii (iç)', yil: '1854–1856',
+      metin: 'Sultan Abdülmecid yaptırdı, mimarı Nigoğos Balyan. Kare harimi tek kubbe örter. Duvarlar kırmızı ve beyaz damarlı pembe taş taklidi sıvayla kaplı. Mermer mihrap Empire üslubunda, mermer minber pembe taşlarla süslü. Duvardaki dört halife (çehâryâr) levhalarını ve minberin üstündeki kelime-i tevhidi Sultan Abdülmecid, diğer levhaları Ali Haydar Bey yazdı.',
+      benzetme: 'Geniş ve yüksek pencereleri yüzünden içerisi bir fener gibidir: Boğaz\'ın ışığı duvarlarda dolaşır.',
+      soru: 'Ortaköy Camii\'ndeki bazı hat levhalarını kim yazdı?', siklar: ['Sultan Abdülmecid', 'Mimar Sinan', 'Fatih Sultan Mehmed'], dogru: 0 },
+    mihrimah: { ad: 'Mihrimah Sultan Camii, Üsküdar (iç)', yil: '1548',
+      metin: 'Mimar Sinan\'ın ilk büyük işlerinden. Ortadaki kubbe kıble yönünde ve iki yanda yarım kubbelerle genişler. Caminin önünde iskeleye bakan geniş bir son cemaat yeri ve büyük bir şadırvan vardır.',
+      benzetme: 'Yarım kubbeler bir çadırın yan kanatları gibi: ortadaki büyük kubbenin altını üç yöne doğru açar.',
+      soru: 'Üsküdar\'daki bu camiye halk arasında ne denir?', siklar: ['İskele Camii', 'Çinili Camii', 'Mavi Cami'], dogru: 0 },
+    semsipasa: { ad: 'Şemsi Paşa Camii (iç)', yil: '1580',
+      metin: 'Mimar Sinan, Şemsi Paşa için yaptı. Tek kubbeli küçük bir camidir. Medresesiyle aynı avluyu paylaşır ve deniz kıyısına yaslanır.',
+      benzetme: 'Küçük ama özenli: büyük bir ustanın cep defterine çizdiği bir eskiz gibi.',
+      soru: 'Şemsi Paşa Camii\'nin mimarı kim?', siklar: ['Mimar Sinan', 'Krikor Balyan', 'Sedefkâr Mehmed Ağa'], dogru: 0 },
+    yenivalide: { ad: 'Yeni Valide Camii, Üsküdar (iç)', yil: '1710',
+      metin: 'Sultan III. Ahmed, annesi Gülnuş Emetullah Sultan için yaptırdı. Tek kubbe sekiz ayağa oturur. Kubbenin içindeki sülüs hattı Hezarfen Mehmed Efendi yazmıştır.',
+      benzetme: 'Kubbedeki yazı kuşağı bir taç gibi: yukarı bakan herkes onu görür.',
+      soru: 'Bu camiyi III. Ahmed kimin için yaptırdı?', siklar: ['Annesi Gülnuş Sultan', 'Kızı', 'Veziri'], dogru: 0 },
+    atikvalide: { ad: 'Atik Valide Camii (iç)', yil: '1586',
+      metin: 'Mimar Sinan, Sultan III. Murad\'ın annesi Nurbanu Sultan için yaptı. Kubbe yarım kubbelere oturur, üç yanda galeriler vardır. Kıble duvarı ve mihrap İznik çinileriyle kaplıdır.',
+      benzetme: '"Atik" eski demektir: Üsküdar\'da daha sonra Yeni Valide yapılınca bu camiye eski valide camisi dendi.',
+      soru: '"Atik" ne demek?', siklar: ['Eski', 'Büyük', 'Çinili'], dogru: 0 },
+    cinili: { ad: 'Çinili Camii (iç)', yil: '1640',
+      metin: 'Sultan IV. Murad ile Sultan İbrahim\'in annesi Kösem Sultan yaptırdı. Kare harimi tek kubbe örter. İç duvarlar mavi, turkuaz ve gri tonlarda Kütahya çinileriyle kaplıdır.',
+      benzetme: 'Adını süsünden alır: içeri girince duvarlar çiçek desenli mavi bir kumaşla kaplanmış gibi görünür.',
+      soru: 'Çinili Camii\'nin çinileri nereden gelir?', siklar: ['Kütahya', 'Venedik', 'Çin'], dogru: 0 },
     dolmabahce: { ad: 'Dolmabahçe Sarayı Muayede Salonu', yil: '4,5 ton avize',
       metin: 'Sarayın bayramlaşma ve tören salonu. Kubbenin ortasından sarkan kristal avize 4,5 ton ağırlığında ve 750 ışıklıdır; İngiltere Kraliçesi Victoria\'nın hediyesi olduğu anlatılır. Yerdeki Hereke halısı 124 metrekareyle dünyanın en büyük el dokuması halılarından biridir. Saray 1843–1856 arasında Sultan Abdülmecid için Balyan ailesinden mimarlarca yapıldı.',
       benzetme: 'Avize bir gökyüzü gibi: 750 ışığı bir arada yanınca salona gün ışığı doluyor. Ağırlığı ise üç otomobilin toplamı kadar.',
@@ -1105,7 +1485,7 @@
   IC.yerAyir = function (I_) { I = I_; try { sarnicYer(); } catch (e) { console.warn('sarnıç yeri', e); S = null; I.DELIKLER = null; } };
   IC.kur = function (I_, sahne, KUTULAR) {
     I = I_; KUT = KUTULAR; Y = window.IST_YAPILAR; if (!Y) return;
-    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'dolmabahce', 'camlica']) {
+    for (const id of ['sultanahmet', 'ayasofya', 'suleymaniye', 'yenicami', 'fatih', 'yavuzselim', 'sehzade', 'beyazitcami', 'nuruosmaniye', 'laleli', 'kilicalipasa', 'kucukayasofya', 'ayairini', 'mihrimahedirnekapi', 'rustempasa', 'nusretiye', 'ortakoy', 'mihrimah', 'semsipasa', 'yenivalide', 'atikvalide', 'cinili', 'dolmabahce', 'camlica']) {
       const b = camiKur(id, TARIF[id], sahne); if (!b) continue;
       const k = KART[id];
       I.YER['ic_' + id] = { x: b.mx, z: b.mz, yuk: b.taban + 4 };
@@ -1117,13 +1497,21 @@
     }
     // dış kabukta kapı delikleri
     while (KAPI_A.length < 24 && KAPI_A.length) { KAPI_A.push(new THREE.Vector4(0, -1e5, 0, 0)); KAPI_B.push(new THREE.Vector4(0, 0, 0, 0)); }
-    if (Y.M) for (const k of ['camiDuvar', 'ayasofya', 'ayasofyaCephe', 'ayasofyaKasnak', 'kasnak', 'mermer', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);
+    if (Y.M) for (const k of ['camiDuvar', 'nis', 'ahsap', 'ayasofya', 'ayasofyaCephe', 'ayasofyaKasnak', 'kasnak', 'mermer', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);
     if (S) sarnicKur(sahne);
   };
   IC.icMekan = function (p) {
+    if (window.IST_CARSI && IST_CARSI.icinde(p)) return true;   // Kapalıçarşı sokakları
     if (S && S.icinde && S.icinde(p)) return true;
     for (const b of BINALAR) if (b.icinde(p)) return true;
     return false;
+  };
+  // "Dışarı çık" için: dron hangi mekânın içindeyse onun merkezi, yarıçapı ve taban yüksekliği (index.html güvenli yeri arar)
+  IC.cikisBilgi = function (p) {
+    const kc = window.IST_CARSI && IST_CARSI.cikisBilgi(p); if (kc) return kc;
+    if (S && S.icinde && (S.icinde(p) || IC.yerAltinda(p))) return { x: (S.hx0 + S.hx1) / 2, z: (S.hz0 + S.hz1) / 2, r: 2, taban: S.gd, ad: 'Yerebatan Sarnıcı' };
+    for (const b of BINALAR) if (b.icinde(p)) return { x: b.mx, z: b.mz, r: Math.max(3, b.r * 0.55), taban: b.taban, ad: KART[b.id] && KART[b.id].ad };
+    return null;
   };
   IC.yerAltinda = (p) => !!(S && S.icinde && (S.icinde(p) || (p.x > S.hx0 && p.x < S.hx1 && p.z > S.hz0 && p.z < S.hz1 && p.y < S.gd)));
   function ekleCikar(o, yakin) {
@@ -1160,6 +1548,7 @@
       }
     }
   };
-  IC.BINALAR = BINALAR; IC.sarnic = () => S;
+  IC.BINALAR = BINALAR; IC.sarnic = () => S; IC.TARIF = TARIF;
+  IC.yardim = { donus, yerel, kutu, alan, tuval, basic, tam };   // ibadet düzeni (istanbul-ibadet.js) aynı ölçü ve çarpışma araçlarını kullanır
   window.IST_IC = IC;
 })();
