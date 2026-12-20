@@ -390,6 +390,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
       </div>
       <div class="secim" role="group" aria-label="Zaman"><span>Zaman</span>
         <button class="cip" data-zaman="gunduz" aria-pressed="true">Gündüz</button>
+        <button class="cip" data-zaman="gunbatimi" aria-pressed="false">Gün batımı · altın saat</button>
         <button class="cip" data-zaman="aksam" aria-pressed="false">Akşam · ışıklar yanar</button>
       </div>
       <p class="pid-bilgi" id="pidBilgi"></p>
@@ -745,20 +746,29 @@ function geceKur() {
 let geceAcik = false;
 function zamanUygula(zorla) {
   const gece = !!zorla || ayar.zaman === 'aksam'; geceAcik = gece;
+  const altin = !gece && ayar.zaman === 'gunbatimi';   // gün batımı: alçak, sıcak güneş; uzun gölgeler; ufukta turuncu pus
+  GUNES_OFS.set(altin ? -80 : 30, altin ? 21 : 60, altin ? 55 : 20);
   if (gokMat) {
-    gokMat.uniforms.ust.value.set(gece ? '#071026' : '#3f7fc8');
-    gokMat.uniforms.alt.value.set(gece ? (IST ? '#1f2848' : '#3b4568') : '#cfe0ee');
-    if (gokMat.userData.dokuHazir) gokMat.uniforms.dokuVar.value = gece ? 0 : 1;
+    const U = gokMat.uniforms;
+    U.ust.value.set(gece ? '#071026' : altin ? '#4f72aa' : '#3f7fc8');
+    U.alt.value.set(gece ? (IST ? '#1f2848' : '#3b4568') : altin ? '#f0b27a' : '#cfe0ee');
+    if (gokMat.userData.dokuHazir) U.dokuVar.value = gece ? 0 : altin ? 0.6 : 1;
+    U.gunesYon.value.copy(GUNES_OFS).normalize();
+    U.gunesRenk.value.set(gece ? '#000000' : altin ? '#ffc27a' : '#fff4d6'); U.parla.value = gece ? 0 : altin ? 1 : 0.6;
+    U.ton.value.set(altin ? '#ffcf9e' : '#ffffff');
+    U.ufukRenk.value.set(altin ? '#ffcf9a' : '#e9eef0'); U.pus.value = gece ? 0 : altin ? 0.55 : 0.12;
   }
-  sahne.fog.color.set(gece ? (IST ? '#121a30' : '#1b2440') : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
-  if (IST) { sahne.fog.near = gece ? 120 : 250; sahne.fog.far = gece ? 1100 : 1900; }   // Boğaz: uzaklar puslu ama görünür
-  if (hemiIsik) { hemiIsik.intensity = gece ? (IST ? 0.08 : 0.2) : 0.75; hemiIsik.color.set(gece ? '#6d7fb0' : '#dcecff'); hemiIsik.groundColor.set(gece ? '#141a10' : '#4a5d2e'); }
-  gunes.color.set(gece ? '#a9bbff' : '#fff3df'); gunes.intensity = gece ? (IST ? 0.13 : 0.32) : 1.15;   // gece: ay ışığı
+  sahne.fog.color.set(gece ? (IST ? '#121a30' : '#1b2440') : altin ? '#e8bb92' : '#cfe0ee'); sahne.fog.near = gece ? 40 : 60; sahne.fog.far = gece ? 300 : 420;
+  if (IST) { sahne.fog.near = gece ? 120 : altin ? 200 : 250; sahne.fog.far = gece ? 1100 : altin ? 1500 : 1900; }   // Boğaz: uzaklar puslu ama görünür
+  if (hemiIsik) { hemiIsik.intensity = gece ? (IST ? 0.08 : 0.2) : altin ? 0.6 : 0.75; hemiIsik.color.set(gece ? '#6d7fb0' : altin ? '#ffd9b4' : '#dcecff'); hemiIsik.groundColor.set(gece ? '#141a10' : altin ? '#5c4632' : '#4a5d2e'); }
+  gunes.color.set(gece ? '#a9bbff' : altin ? '#ffb36b' : '#fff3df'); gunes.intensity = gece ? (IST ? 0.13 : 0.32) : altin ? 1.3 : 1.15;   // gece: ay ışığı
   GECE.nesne.forEach((o) => { o.visible = gece; });
-  GECE.malz.forEach(([m, k]) => { m.emissiveIntensity = gece ? k : (m.userData.gunduz || 0); });
+  GECE.malz.forEach(([m, k]) => { m.emissiveIntensity = gece ? k : altin ? k * 0.3 : (m.userData.gunduz || 0); });   // gün batımında pencereler yanmaya başlar
   GECE.isik.forEach(([l, k]) => { l.intensity = gece ? k : 0; l.visible = gece; });   // gündüz ışık hesaplamaya hiç girmesin
   GECE.pedIsik.forEach((p) => { p.m.visible = gece; });
   if (dronFar) { dronFar.intensity = gece ? 2.2 : 0; dronFar.visible = gece; }
+  const DU = window.ISTANBUL && ISTANBUL.denizU;   // deniz: güneş yansıması ve gökyüzü rengi zamana uyar
+  if (DU) { DU.dzGunes.value.copy(GUNES_OFS).normalize(); DU.dzGunesRenk.value.set(gece ? '#5a6a90' : altin ? '#ffb871' : '#fff4d6'); DU.dzGok.value.set(gece ? '#1a2440' : altin ? '#e9b88e' : '#c9dced'); }
 }
 
 // her kare: ped ışıkları sırayla yanıp söner (pist ışığı gibi), iniş farı dronu izler
@@ -979,11 +989,15 @@ function kasabaYap() {
   const geo = new THREE.SphereGeometry(900, 32, 16);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { ust: { value: new THREE.Color('#3f7fc8') }, alt: { value: UFUK }, gokDoku: { value: null }, dokuVar: { value: 0 } },
+    uniforms: { ust: { value: new THREE.Color('#3f7fc8') }, alt: { value: UFUK }, gokDoku: { value: null }, dokuVar: { value: 0 },
+      gunesYon: { value: new THREE.Vector3(30, 60, 20).normalize() }, gunesRenk: { value: new THREE.Color('#fff4d6') }, parla: { value: 0.6 }, ton: { value: new THREE.Color('#ffffff') }, ufukRenk: { value: new THREE.Color('#e9eef0') }, pus: { value: 0.12 } },
     // maket İstanbul: gündüz gerçek bulutlu gökyüzü (Poly Haven, CC0; eşdikdörtgen, yalnız üst yarı)
     vertexShader: 'varying vec3 yon; void main(){ yon = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 ust; uniform vec3 alt; uniform sampler2D gokDoku; uniform float dokuVar; varying vec3 yon; void main(){ vec3 d = normalize(yon); float h = d.y; float k = pow(clamp(h,0.0,1.0),0.55); vec3 c = mix(alt,ust,k);'
-      + ' if (dokuVar > 0.0) { float u = atan(d.z, d.x) / 6.2831853 + 0.5; float v = 1.0 - (1.5707963 - asin(clamp(h,-1.0,1.0))) / 1.626; vec3 g = texture2D(gokDoku, vec2(u, clamp(v, 0.002, 0.998))).rgb; c = mix(c, g, dokuVar * smoothstep(-0.03, 0.06, h)); }'
+    fragmentShader: 'uniform vec3 ust; uniform vec3 alt; uniform sampler2D gokDoku; uniform float dokuVar; uniform vec3 gunesYon; uniform vec3 gunesRenk; uniform float parla; uniform vec3 ton; uniform vec3 ufukRenk; uniform float pus; varying vec3 yon; void main(){ vec3 d = normalize(yon); float h = d.y; float k = pow(clamp(h,0.0,1.0),0.55); vec3 c = mix(alt,ust,k);'
+      + ' if (dokuVar > 0.0) { float u = atan(d.z, d.x) / 6.2831853 + 0.5; float v = 1.0 - (1.5707963 - asin(clamp(h,-1.0,1.0))) / 1.626; vec3 g = texture2D(gokDoku, vec2(u, clamp(v, 0.002, 0.998))).rgb * ton; c = mix(c, g, dokuVar * smoothstep(-0.03, 0.06, h)); }'
+      // güneş: parlak teker, etrafında hale ve geniş ışıma; ufukta güneşe doğru ısınan pus (videodaki altın saat havası)
+      + ' float s = max(dot(d, normalize(gunesYon)), 0.0); c = mix(c, ufukRenk, pus * (1.0 - smoothstep(0.0, 0.22, abs(h))) * (0.45 + 0.55 * pow(s, 3.0)));'
+      + ' c += gunesRenk * (smoothstep(0.9994, 0.9997, s) * 1.4 + pow(s, 60.0) * 0.5 * parla + pow(s, 8.0) * 0.16 * parla);'
       + ' gl_FragColor = vec4(c,1.0); }',
   });
   if (IST) new THREE.TextureLoader().load('istanbul-gok.jpg', (t) => { t.wrapS = THREE.RepeatWrapping; mat.uniforms.gokDoku.value = t; mat.uniforms.dokuVar.value = geceAcik ? 0 : 1; mat.userData.dokuHazir = true; });
@@ -991,7 +1005,8 @@ function kasabaYap() {
 }
 hemiIsik = new THREE.HemisphereLight('#dcecff', '#4a5d2e', 0.75); sahne.add(hemiIsik);
 const gunes = new THREE.DirectionalLight('#fff3df', 1.15);
-gunes.position.set(30, 60, 20);
+const GUNES_OFS = new THREE.Vector3(30, 60, 20);   // güneşin dron/sahne merkezine göre yeri (gün batımında alçalır)
+gunes.position.copy(GUNES_OFS);
 gunes.castShadow = true;
 gunes.shadow.mapSize.set(1024, 1024);
 Object.assign(gunes.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 140 });
@@ -3214,7 +3229,7 @@ function dongu(simdi) {
     if (innerWidth > 900) kamera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); else kamera.clearViewOffset();
     kamera.updateProjectionMatrix();
     if (dron) pervaneler.forEach((p) => { p.rotation.y += dt * 2 * p.userData.yon; });
-    gunes.position.set(30, 60, 20); gunes.target.position.set(0, 0, 0);
+    gunes.position.copy(GUNES_OFS); gunes.target.position.set(0, 0, 0);
   }
   // rüzgâr tulumu
   if (uc && gorevD) {
@@ -3250,6 +3265,7 @@ function dongu(simdi) {
   if (window.BIRLIKTE) BIRLIKTE.adim(dt);   // birlikte uçuş (sınıf odası): diğer dronlar, işaretler
   if (window.CEMAAT) CEMAAT.adim(dt, kamera);
   if (gokKure) gokKure.position.copy(kamera.position);       // gökyüzü kubbesi kamerayla gelir: ufkun ötesinde boşluk görünmez
+  if (IST && ISTANBUL.denizU) ISTANBUL.denizU.dzZaman.value = performance.now() / 1000;   // denizdeki dalga parıltısı akar
   if (yildizlar) yildizlar.position.copy(kamera.position);
   // menüde arka plan sahnesi yarım hızda çizilir (göz fark etmez; menü kaydırma ve dokunma akıcı kalır, eski bilgisayar rahatlar)
   menuKare = durum === 'menu' ? menuKare + 1 : 0;
@@ -3273,6 +3289,7 @@ function kaliteUygula(k, sessiz) {
   // gölgeyi kapatırken gölgelendiricileri yeniden derlemiyoruz (bütün şehirde uçuş ortasında saniyelerce takılma yapıyordu):
   // gölge kamerası noktaya küçülür, gölge geçişinde hiçbir şey çizilmez ve her yer aydınlık görünür.
   { const sc = gunes.shadow.camera, e = q.golge ? 12 : 0.001; if (sc.right !== e) { Object.assign(sc, { left: -e, right: e, top: e, bottom: -e }); sc.updateProjectionMatrix(); } }
+  if (window.ISTANBUL && ISTANBUL.denizU) ISTANBUL.denizU.dzParla.value = k >= 3 ? 0 : 1;   // en düşük kalitede deniz parıltısı kapanır
   if (!sessiz && !IST) bildir(`Akıcılık için görüntü kalitesi: ${q.ad}`, 1800);
 }
 function kaliteSifirla() { kOlcT = 0; kOlcN = 0; kBekle = 3; }
@@ -3319,7 +3336,7 @@ function dronCiz(dt) {
   const zy = zeminY(u.poz.x, u.poz.z, u.poz.y), h = Math.max(0, u.poz.y - zy);
   const s = fz.kol * 1.3 * (1 + h * 0.08);
   leke.scale.set(s, s, s); leke.position.set(u.poz.x, zy + 0.012, u.poz.z); leke.material.opacity = 0.32 / (1 + h * 0.25);
-  gunes.position.set(u.poz.x + 30, 60, u.poz.z + 20); gunes.target.position.copy(u.poz);
+  gunes.position.set(u.poz.x + GUNES_OFS.x, GUNES_OFS.y, u.poz.z + GUNES_OFS.z); gunes.target.position.copy(u.poz);
 }
 
 /* =====================================================================
