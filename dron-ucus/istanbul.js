@@ -450,12 +450,18 @@
     // deniz: hafif dalgalı doku, yarı mat
     const dc = document.createElement('canvas'); dc.width = dc.height = 256; const x = dc.getContext('2d');
     x.fillStyle = '#3f7f96'; x.fillRect(0, 0, 256, 256);
+    { const r = ((t) => () => (t = (t * 16807) % 2147483647) / 2147483647)(91);   // kendi tohumu: şehrin yerleşimi değişmesin
+      for (let i = 0; i < 70; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); const k = r() < 0.5; g.addColorStop(0, k ? 'rgba(20,60,85,0.16)' : 'rgba(120,190,205,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.save(); x.translate(r() * 256, r() * 256); x.scale(18 + r() * 40, 6 + r() * 14); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, PI * 2); x.fill(); x.restore(); }   // akıntı lekeleri: düz mavi yerine canlı su
+      for (let i = 0; i < 260; i++) { const y = r() * 256, x0 = r() * 256, L = 8 + r() * 22; x.strokeStyle = `rgba(16,48,66,${0.08 + r() * 0.1})`; x.lineWidth = 1.2; x.beginPath(); x.moveTo(x0, y + 1.4); x.quadraticCurveTo(x0 + L / 2, y + 2.6, x0 + L, y + 1.4); x.stroke(); }   // dalga gölgeleri
+    }
     for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${200 + rnd() * 55},${230 + rnd() * 25},255,${0.05 + rnd() * 0.1})`; x.fillRect(rnd() * 256, rnd() * 256, 6 + rnd() * 14, 1.5); }
     const dd = new THREE.CanvasTexture(dc); dd.wrapS = dd.wrapT = THREE.RepeatWrapping; dd.repeat.set(160, 220); dd.encoding = THREE.sRGBEncoding;
     // deniz opak: yarı saydamken alttaki harita dokusunun çizgileri (vapur hatları, sınırlar) suyun içinde beliren çizgiler gibi görünüyordu
     const deniz = new THREE.Mesh(new THREE.PlaneGeometry(b[0] - a[0] + 4000, b[1] - a[1] + 4000), new THREE.MeshStandardMaterial({ map: dd, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: false }));
     deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
     I.denizDoku = dd;
+    denizParlat(deniz.material);
     // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
     I.HARITA_KUTU = { x0: a[0], x1: b[0], z0: a[1], z1: b[1], ufuk: SEHIR };   // otoyollar haritanın kenarından ufka uzar
     if (SEHIR) { IST_OSM.ufukKur(I, sahne, { x0: a[0], x1: b[0], z0: a[1], z1: b[1] }); return; }   // ufukta dağ değil metropol
@@ -464,6 +470,52 @@
       const t = i / 18, yan = i % 2 ? b[0] + 500 : a[0] - 500, z = a[1] + (b[1] - a[1]) * t;
       const m = new THREE.Mesh(new THREE.ConeGeometry(500 + (i % 3) * 120, 50 + (i % 4) * 18, 5), ufukM); m.position.set(yan, 10, z); sahne.add(m);
     }
+  }
+
+  /* deniz: kıyıda sığ turkuaz, açıkta lacivert; güneş yansıması (dalgalı parıltı) ve yatık bakışta gökyüzü yansıması.
+     Kıyı rengi bir kez hesaplanan küçük bir dokudan gelir; parıltı tek düzlemde birkaç sinüs: telefonda hafif. */
+  function denizParlat(m) {
+    let kd = null;
+    if (H.d && H.nx > 1) {
+      const sx = Math.max(1, Math.ceil(H.nx / 512)), W = Math.ceil(H.nx / sx), Hh = Math.ceil(H.nz / sx);
+      const c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'), im = x.createImageData(W, Hh);
+      for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) {
+        const k = Math.min(H.nz - 1, j * sx) * H.nx + Math.min(H.nx - 1, i * sx), o = (j * W + i) * 4, d = H.d[k];
+        const t = Math.min(1, Math.max(0, d / 28));   // 0…280 m: sığdan derine
+        // sığ: turkuaz, derin: lacivert; alfa = karışım gücü
+        im.data[o] = 70 + (24 - 70) * t; im.data[o + 1] = 168 + (70 - 168) * t; im.data[o + 2] = 168 + (110 - 168) * t;
+        im.data[o + 3] = H.su[k] ? 255 * (0.6 * (1 - t) + 0.14 * t) : 150;
+      }
+      x.putImageData(im, 0, 0);
+      kd = new THREE.CanvasTexture(c); kd.encoding = THREE.sRGBEncoding; kd.wrapS = kd.wrapT = THREE.ClampToEdgeWrapping;
+    }
+    const U = I.denizU = {
+      dzZaman: { value: 0 }, dzGunes: { value: new THREE.Vector3(0.45, 0.8, 0.3).normalize() },
+      dzGunesRenk: { value: new THREE.Color('#fff4d6') }, dzGok: { value: new THREE.Color('#c9dced') }, dzParla: { value: 1 },
+      dzKiyi: { value: kd }, dzKiyiVar: { value: kd ? 1 : 0 },
+      dzKutu: { value: new THREE.Vector4(H.x0, H.z0, (H.nx - 1) * H.adim, (H.nz - 1) * H.adim) },
+    };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'varying vec3 dzDP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  dzDP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 dzDP; uniform float dzZaman; uniform vec3 dzGunes; uniform vec3 dzGunesRenk; uniform vec3 dzGok; uniform float dzParla; uniform sampler2D dzKiyi; uniform float dzKiyiVar; uniform vec4 dzKutu;\n'
+        + sh.fragmentShader
+          .replace('#include <map_fragment>', '#include <map_fragment>\n  if (dzKiyiVar > 0.5) { vec4 kr = texture2D(dzKiyi, clamp((dzDP.xz - dzKutu.xy) / dzKutu.zw, 0.0, 1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, kr.rgb, kr.a); }')
+          .replace('#include <fog_fragment>', [
+            'if (dzParla > 0.0) {',
+            '  vec3 V = normalize(cameraPosition - dzDP); float uz = length(cameraPosition - dzDP); vec2 p = dzDP.xz; float t = dzZaman;',
+            '  float g = 1.0 / (1.0 + uz * 0.012);',   // uzakta dalga söner: titreşim olmasın
+            '  vec2 e = vec2(sin(p.x * 6.0 + t * 1.6) + sin(p.x * 2.3 - p.y * 3.1 + t * 1.1) * 1.4 + sin((p.x + p.y) * 13.0 + t * 2.7) * 0.5,',
+            '                cos(p.y * 5.3 - t * 1.3) + sin(p.y * 2.7 + p.x * 1.9 + t * 0.9) * 1.4 + cos((p.x - p.y) * 11.0 - t * 2.3) * 0.5);',
+            '  vec3 N = normalize(vec3(e.x * 0.045 * g, 1.0, e.y * 0.045 * g));',
+            '  float fr = pow(1.0 - max(dot(N, V), 0.0), 4.0);',
+            '  gl_FragColor.rgb = mix(gl_FragColor.rgb, dzGok, fr * 0.6);',
+            '  float s = max(dot(reflect(-V, N), dzGunes), 0.0);',
+            '  gl_FragColor.rgb += dzGunesRenk * (pow(s, 220.0) * 1.8 + pow(s, 20.0) * 0.16 + pow(s, 4.0) * 0.05);',
+            '}',
+            '#include <fog_fragment>'].join('\n'));
+    };
+    m.customProgramCacheKey = () => 'denizParilti';
   }
 
   // kentin yoğunluğu (0…1): güney yoğun, kuzey seyrek; Boğaz köyleri kıyıda
