@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'haftanin-sorulari-2026-H52', tarih: '2026-12-21',
+      baslik: 'Haftanın Soruları: Karekökün tam kısmı ve Dik kesişen açıortay ve kenarortay',
+      metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Karekökün tam kısmı", geometride "Dik kesişen açıortay ve kenarortay" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 27 Aralık Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',
+      adres: 'https://masterclass.muhsinengin.com/hafta/', sayfalar: []
+    },
+    {
       id: 'haftanin-sorulari-2026-H51', tarih: '2026-12-14',
       baslik: 'Haftanın Soruları: Bölenlerin çarpımı ve Karede 135° gören nokta',
       metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Bölenlerin çarpımı", geometride "Karede 135° gören nokta" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 20 Aralık Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',
