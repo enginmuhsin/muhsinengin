@@ -404,8 +404,9 @@
     const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.wrapS = THREE.RepeatWrapping; d.anisotropy = 4; return d;
   }
   const DUK_U = 0.85;   // bir dükkânın genişliği (maket m)
+  let EVLER_SON = null;   // trafik şeritleri binalardan kaçınsın diye (trafikYollari)
   O.kur = function (I_, sahne, EVLER, AGACLAR) {
-    I = I_; const V = coz(), tam = I.KADEME === 'tam';
+    I = I_; const V = coz(), tam = I.KADEME === 'tam'; EVLER_SON = EVLER;
     const kova = new Map();   // parça anahtarı → dizi
     const kovaAl = (x, z) => {
       const k = Math.floor(x / PARCA) * 1000 + Math.floor(z / PARCA);
@@ -533,6 +534,17 @@
         let tri; try { tri = THREE.ShapeUtils.triangulateShape(v2, []); } catch (e) { tri = []; }
         for (const t of tri) ucgen(B, [p[t[0]][0], ust, p[t[0]][1]], [p[t[1]][0], ust, p[t[1]][1]], [p[t[2]][0], ust, p[t[2]][1]], 0, 1, 0, BOS_UV, BOS_UV, BOS_UV, rc);
         if (bn.tur === 7) for (const t of tri) ucgen(B, [p[t[0]][0], y0, p[t[0]][1]], [p[t[1]][0], y0, p[t[1]][1]], [p[t[2]][0], y0, p[t[2]][1]], 0, -1, 0, BOS_UV, BOS_UV, BOS_UV, rc);
+        // sundurma (yalnız çatı: benzinlik, pazar yeri, peron saçağı): 21 Ara 2026 denetimi 78'ini "evin altı boş" saydı; gerçekte
+        // direkler üstünde durur. Köşelerine yerden çatıya ince direk dikilir; denetim onu ev saymaz ('sundurma').
+        if (bn.tur === 7) for (const q0 of p.length <= 8 ? p : dikdortgenKose(dikdortgen(p))) {
+          const q = [q0[0] + (cx - q0[0]) * 0.08, q0[1] + (cz - q0[1]) * 0.08];
+          const g = I.zemin(q[0], q[1]), gy = g.su ? 0 : g.y, e = 0.05, cr = renk('#8e8a84').clone();
+          for (const [ax, az, bx, bz] of [[-e, -e, e, -e], [e, -e, e, e], [e, e, -e, e], [-e, e, -e, -e]]) {
+            const nx = Math.sign(az + bz) === 0 ? Math.sign(ax) : 0, nz = Math.sign(ax + bx) === 0 ? Math.sign(az) : 0;
+            ucgen(B, [q[0] + ax, gy, q[1] + az], [q[0] + bx, gy, q[1] + bz], [q[0] + bx, y0, q[1] + bz], nx, 0, nz, BOS_UV, BOS_UV, BOS_UV, cr);
+            ucgen(B, [q[0] + ax, gy, q[1] + az], [q[0] + bx, y0, q[1] + bz], [q[0] + ax, y0, q[1] + az], nx, 0, nz, BOS_UV, BOS_UV, BOS_UV, cr);
+          }
+        }
       }
       // cami: kubbe ve (büyükse) minare
       let tavan = ust;
@@ -548,7 +560,7 @@
       }
       // çarpışma: dönük dikdörtgen (en küçük alanlı) parçalara bölünür
       const ob = dikdortgen(p);
-      I.donukKutu(EVLER, ob.x, ob.z, ob.w * 0.92, ob.d * 0.92, ob.aci, y0, tavan, bn.tur === 2 ? 'cami' : 'ev');
+      I.donukKutu(EVLER, ob.x, ob.z, ob.w * 0.92, ob.d * 0.92, ob.aci, y0, tavan, bn.tur === 2 ? 'cami' : bn.tur === 7 ? 'sundurma' : 'ev');
       if (kiremit) I.catiKutu(EVLER, ob.x, ob.z, ob.w * 0.92, ob.d * 0.92, ob.aci, ust, Math.min(0.7, 0.3 * Math.sqrt(A)), 'cati');
       sayi++;
     });
@@ -584,6 +596,7 @@
   };
 
   // en küçük alanlı döndürülmüş dikdörtgen (kenar yönlerini dener)
+  function dikdortgenKose(o) { const c = Math.cos(o.aci), s = Math.sin(o.aci); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [o.x + u * o.w / 2 * c + v * o.d / 2 * s, o.z - u * o.w / 2 * s + v * o.d / 2 * c]); }
   function dikdortgen(p) {
     let en = null;
     for (let i = 0; i < p.length; i++) {
@@ -743,6 +756,11 @@
   /* ---------- cadde trafiği: ana caddelerin şeritleri (istanbul-trafik.js araçları) ---------- */
   function trafikYollari(V) {
     I.YOLLAR = I.YOLLAR || [];
+    // binaların çarpışma kutuları (denetimin baktığı biçimde: kutunun içindeki eşkenar dörtgen, duvardan 1,5 m içeri)
+    const BH = 3, BI = new Map();
+    for (const c of EVLER_SON || []) { if (c.ad !== 'ev' && c.ad !== 'cami') continue; for (let i = Math.floor(c.x0 / BH); i <= Math.floor(c.x1 / BH); i++) for (let j = Math.floor(c.z0 / BH); j <= Math.floor(c.z1 / BH); j++) { const k = i * 100003 + j; let l = BI.get(k); if (!l) BI.set(k, l = []); l.push(c); } }
+    const binaya = (L) => { let n = 0; for (const q of L) { const l = BI.get(Math.floor(q[0] / BH) * 100003 + Math.floor(q[2] / BH)); if (!l) continue;
+      for (const c of l) { const hx = (c.x1 - c.x0) / 2 - 0.1, hz = (c.z1 - c.z0) / 2 - 0.1; if (hx <= 0 || hz <= 0) continue; if (Math.abs(q[0] - (c.x0 + c.x1) / 2) / hx + Math.abs(q[2] - (c.z0 + c.z1) / 2) / hz <= 1 && c.y0 < q[1] + 0.25 && c.ust > q[1] + 0.08) { n++; break; } } } return n; };
     if (I.DONEM) return;   // zaman yolculuğu: sokak lambası ve araç yok
     // gece: bütün cadde ve sokaklarda lamba direkleri (iki yanda, sınıfa göre aralık)
     if (GN) for (const y of V.yol) {
@@ -762,11 +780,11 @@
     let toplam = 0;
     for (const y of V.yol) {
       if (y.sinif > 2) continue;
-      // 2 m aralıkla örnekle; simge yapı alanına girince kes
-      const runs = [[]];
+      // 10 m aralıkla örnekle (21 Ara 2026: 20 m'lik aralıkta iki nokta arası dar sokakta binanın köşesinden geçebiliyordu); simge yapı alanına girince kes
+      const ADIM = 1, runs = [[]];
       for (let i = 0; i + 1 < y.p.length; i++) {
         const a = y.p[i], b = y.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        for (let s = 0; s < L; s += 2) {
+        for (let s = 0; s < L; s += ADIM) {
           const x = a[0] + (b[0] - a[0]) * s / L, z = a[1] + (b[1] - a[1]) * s / L;
           if (!I.bolgede(x, z) || I.zemin(x, z).su) { if (runs[runs.length - 1].length) runs.push([]); continue; }
           if (I.bosMu(x, z)) { if (I.tunelde && I.tunelde(x, z)) { runs[runs.length - 1].push([x, z, 1]); continue; } if (runs[runs.length - 1].length) runs.push([]); continue; }
@@ -776,14 +794,20 @@
       const w = YOL[y.sinif][0], yog = (y.sinif === 1 ? 1.1 : 0.6) * (I.KADEME === 'tam' ? 1 : 0.4);   // tablette daha az araç
       for (const r of runs) {
         if (r.length < 2) continue;   // kısa bağlantı yolları da kalsın: yol ağı kopmasın (araç yalnız 20 m+ şeritte doğar)
-        const derin = tunelDerin(r, 2);
+        const derin = tunelDerin(r, ADIM);
         const pts = (o) => kaydir(r.map((q) => [q[0], q[1]]), o).map(([x, z], i) => [x, I.zemin(x, z).y + 0.04 - derin[i], z]);
         tunelAgzi(r, derin, w);
         // şerit, kıyıda yolun ortasından yana kayınca suya düşebilir (denetim, 17 Ara 2026: "Araba suda"): orada bölünür
         const ekle = (l, yg) => { for (const q of kuruBol(l)) I.YOLLAR.push({ pts: q, yog: yg }); };
-        if (y.tek) { ekle(pts(-w / 4), yog * 0.7); ekle(pts(w / 4), yog * 0.7); }
-        else { ekle(pts(w / 4), yog); ekle(pts(-w / 4).reverse(), yog); }
-        toplam += r.length * 2;
+        // 21 Ara 2026 denetimi ("yolun üstünde bina", 127 şerit): şerit orta çizgiden w/4 yana kayıyordu; eski şehrin dar
+        // caddelerinde bu, binanın içi demek. Şerit, iki yönde de binaya değmeyen en geniş aralıkla çizilir (dar sokakta ortaya yaklaşır).
+        let o = w / 4, enaz = Infinity;
+        for (const k of [4, 5, 6.5, 9, 14, 30]) { const h = binaya(pts(w / k)) + binaya(pts(-w / k)); if (h < enaz) { enaz = h; o = w / k; } if (!h) break; }
+        // en dar aralık da binaya değiyorsa şerit orada bölünür: araç binanın içinden geçmez, o noktada döner
+        const bol = (L) => { if (!enaz) return [L]; const R = [[]]; for (const q of L) { if (binaya([q])) { if (R[R.length - 1].length) R.push([]); continue; } R[R.length - 1].push(q); } return R.filter((r) => r.length >= 2); };
+        if (y.tek) { for (const l of bol(pts(-o))) ekle(l, yog * 0.7); for (const l of bol(pts(o))) ekle(l, yog * 0.7); }
+        else { for (const l of bol(pts(o))) ekle(l, yog); for (const l of bol(pts(-o).reverse())) ekle(l, yog); }
+        toplam += r.length * ADIM;
       }
     }
     O.caddeUzunluk = toplam;
@@ -897,14 +921,22 @@
   };
   function kuruBol(l) {
     const o = []; let c = [];
-    for (const q of l) { const z = I.zemin(q[0], q[2]); if (z.su || z.y < 0.1) { if (c.length > 1) o.push(c); c = []; } else c.push(q); }
+    // iki nokta arası da sınanır (21 Ara denetimi, Çengelköy: noktalar karada ama aradaki kıvrımda araba suya giriyordu)
+    const kuru = (x, z) => { const r = I.zemin(x, z); return !(r.su || r.y < 0.1); };
+    for (let i = 0; i < l.length; i++) {
+      const q = l[i], p = l[i - 1];
+      let ok = kuru(q[0], q[2]);
+      if (ok && p) for (let k = 1; k < 4 && ok; k++) ok = kuru(p[0] + (q[0] - p[0]) * k / 4, p[2] + (q[2] - p[2]) * k / 4);
+      if (!ok) { if (c.length > 1) o.push(c); c = kuru(q[0], q[2]) ? [q] : []; } else c.push(q);
+    }
     if (c.length > 1) o.push(c); return o;
   }
   function yolIzi(S) {
     const H = 4, iz = new Map();
     // ayrıntılı bölgede araçlar OSM caddelerinde (sınıf 1–2) gider; dolgu kutuları onların da üstüne dikilmesin
     const V = O.hazir() ? coz() : null, ic = V ? V.yol.filter((y) => y.sinif <= 2).map((y) => ({ hw: YOL[y.sinif][0] / 2, p: y.p })) : [];
-    for (const y of [...S.yollar.map((y) => ({ hw: y.sinif === 1 ? 1.4 : 1.0, p: y.p })), ...ic, ...(I.EK_YOL || []).map((p) => ({ hw: 1.6, p }))]) {
+    const oto = window.IST_OTOYOL && IST_OTOYOL.UZUN ? IST_OTOYOL.UZUN.flatMap((h) => { const R = [[]]; for (const q of h) { if (q[2]) { if (R[R.length - 1].length) R.push([]); continue; } R[R.length - 1].push([q[0], q[1]]); } return R.filter((r) => r.length > 1).map((p) => ({ hw: 1.6, p })); }) : [];   // otoyollar: üstüne ev dikilmesin (21 Ara denetimi)
+    for (const y of [...S.yollar.map((y) => ({ hw: y.sinif === 1 ? 1.4 : 1.0, p: y.p })), ...ic, ...(I.EK_YOL || []).map((p) => ({ hw: 1.6, p })), ...oto]) {
       const hw = y.hw;   // yolun yarım genişliği; trafik şeridi orta çizgiden hw/2 açıkta
       for (let i = 0; i + 1 < y.p.length; i++) {
         const a = y.p[i], b = y.p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.ceil(L / 0.5));
@@ -919,7 +951,7 @@
       for (let i = Math.floor((x - R) / H); i <= Math.floor((x + R) / H); i++) for (let j = Math.floor((z - R) / H); j <= Math.floor((z + R) / H); j++) {
         const l = iz.get(i * 100003 + j); if (!l) continue;
         for (let q = 0; q < l.length; q += 3) {
-          const dx = l[q] - x, dz = l[q + 1] - z, u = dx * ca + dz * sa, v = -dx * sa + dz * ca, e = l[q + 2] * 0.5 - 0.35;
+          const dx = l[q] - x, dz = l[q + 1] - z, u = dx * ca + dz * sa, v = -dx * sa + dz * ca, e = l[q + 2] * 0.5 - 0.05;   // 21 Ara: pay 3,5 m'den 0,5 m'ye (denetim: "yolun üstünde bina", şerit duvarın içinden geçiyordu)
           if (Math.abs(u) < w / 2 + e && Math.abs(v) < d / 2 + e) return true;
         }
       }
@@ -944,6 +976,8 @@
         if (!ufuk) {   // simge yapının kutusuna ya da cami bahçesine giren kutu dikilmez (Selimiye Kışlası'nın içinde bir blok duruyordu)
           const ca = Math.cos(aci), sa = Math.sin(aci), kose = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [x + u * w / 2 * ca - v * d / 2 * sa, z + u * w / 2 * sa + v * d / 2 * ca]);
           if (binaYok(kose)) continue;
+          // 21 Ara 2026 denetimi (Haydarpaşa: sahil yolunun üstünde blok): merkezi yoldan uzak, köşesi yolun içinde kalan kutu da dikilmez
+          if (kose.some(([qx, qz]) => I.bosMu(qx, qz, 0.6))) continue;
           if (yoldaMi && yoldaMi(x, z, w, d, aci)) { O.yolaGirenBina++; continue; }
         }
         let y, yb;
@@ -952,7 +986,7 @@
           const g = I.zemin(x, z); if (g.su) continue; y = g.y;
           // yamaçta bina: taban en alçak köşeye iner, altı boş kalmaz (denetim: "Evin altı boş")
           const ca = Math.cos(aci), sa = Math.sin(aci); let gm = y;
-          for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const r = I.zemin(x + u * w * 0.45 * ca - v * d * 0.45 * sa, z + u * w * 0.45 * sa + v * d * 0.45 * ca); const gy = r.su ? 0 : r.y; if (gy < gm) gm = gy; }
+          for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]]) { const r = I.zemin(x + u * w * 0.6 * ca - v * d * 0.6 * sa, z + u * w * 0.6 * sa + v * d * 0.6 * ca); const gy = r.su ? 0 : r.y; if (gy < gm) gm = gy; }   // 0,6: çarpışma kutusunun köşeleri de (21 Ara denetimi)
           yb = Math.max(gm, y - 8) - 0.3;
         }
         tohum = 50000 + k * 13 + (ufuk ? 7 : 0);
@@ -1024,7 +1058,7 @@
           const x = a[0] + (bq[0] - a[0]) * s / L, z = a[1] + (bq[1] - a[1]) * s / L;
           const g = I.zemin(x, z);
           if (g.su) { if (runs[runs.length - 1].length) runs.push([]); continue; }
-          if (I.bosMu(x, z, 0.6)) { if (I.tunelde && I.tunelde(x, z)) { runs[runs.length - 1].push([x, z, g.y, 1]); continue; } if (runs[runs.length - 1].length) runs.push([]); continue; }
+          if (I.bosMu(x, z, 0.6) || yapiyaGirer([[x, z]])) { if (I.tunelde && I.tunelde(x, z)) { runs[runs.length - 1].push([x, z, g.y, 1]); continue; } if (runs[runs.length - 1].length) runs.push([]); continue; }   // simge yapının kutusuna giren şerit kesilir (21 Ara: Çamlıca Camii)
           runs[runs.length - 1].push([x, z, g.y]);
         }
       }

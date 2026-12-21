@@ -18,59 +18,111 @@
     ayasofya:     { lat: 41.0086, lon: 28.9800, olcek: 0.25, r: 16, yon: 112, bolge: 0.18 },   // bolge: ayrıntılı bölgedeki ölçek (tramvaya 16 m pay kalır)
     sultanahmet:  { lat: 41.0052, lon: 28.9768, olcek: 0.25, r: 25, yon: 152, bolge: 0.22, buyut: 1.2 },
     topkapi:      { lat: 41.0113, lon: 28.9832, olcek: 0.15, r: 34, yon: 35, bolge: 0.15, buyut: 1.1 },
-    suleymaniye:  { lat: 41.01665, lon: 28.9640, olcek: 0.25, r: 22, yon: 148, bolge: 0.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık. Büyüyünce doğudaki yol harimin köşesine giriyordu: 35 m kuzeye alındı (gerçek: 41.0163)
-    yenicami:     { lat: 41.0168, lon: 28.9711, olcek: 0.25, r: 13, yon: 148, bolge: 0.22, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
+    suleymaniye:  { lat: 41.01611, lon: 28.96389, olcek: 0.25, r: 22, yon: 148, bolge: 0.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık. Büyüyünce doğudaki yol harimin köşesine giriyordu: 35 m kuzeye alındı (gerçek: 41.0163)
+    yenicami:     { lat: 41.01701, lon: 28.97147, olcek: 0.25, r: 13, yon: 148, bolge: 0.22, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     galata:       { lat: 41.0256, lon: 28.9742, olcek: 0.25, r: 6 },
     kizkulesi:    { lat: 41.0211, lon: 29.0041, olcek: 0.26, r: 0, su: true },
     dolmabahce:   { lat: 41.0390, lon: 29.0000, olcek: 0.12, r: 40, kiyi: 7, bolge: 0.12, buyut: 1.5 },
-    ciragan:      { lat: 41.0437, lon: 29.0162, olcek: 0.15, r: 22, kiyi: 7, bolge: 0.15, buyut: 1.2 },
-    ortakoy:      { lat: 41.0472, lon: 29.0268, olcek: 0.25, r: 10, kiyi: 5.6, bolge: 0.2 },   // içi gezilir; −z denize (kıble yönüne yakın)
-    beylerbeyi:   { lat: 41.0426, lon: 29.0393, olcek: 0.22, r: 21, kiyi: 7, bolge: 0.22 },   // 17 Ara: bahçe setleri ve köşklerle büyüdü
-    kuleli:       { lat: 41.0569, lon: 29.0523, olcek: 0.2, r: 15, kiyi: 6 },
+    ciragan:      { lat: 41.04427, lon: 29.01515, olcek: 0.15, r: 22, kiyi: 7, bolge: 0.15, buyut: 1.2 },
+    ortakoy:      { lat: 41.04694, lon: 29.02694, olcek: 0.25, r: 10, kiyi: 4.4, bolge: 0.2 },   // içi gezilir; −z denize (kıble yönüne yakın)
+    beylerbeyi:   { lat: 41.04272, lon: 29.04004, olcek: 0.22, r: 21, kiyi: 7, bolge: 0.22 },   // 17 Ara: bahçe setleri ve köşklerle büyüdü
+    kuleli:       { lat: 41.05857, lon: 29.05424, olcek: 0.2, r: 15, kiyi: 6 },
     rumelihisari: { lat: 41.0848, lon: 29.0560, olcek: 0.2, r: 24, kiyi: 4.5 },
-    anadoluhisari:{ lat: 41.0823, lon: 29.0668, olcek: 0.25, r: 9, kiyi: 5.5 },
-    haydarpasa:   { lat: 40.9968, lon: 29.0170, olcek: 0.25, r: 16, kiyi: 10.5 },
+    anadoluhisari:{ lat: 41.08194, lon: 29.06694, olcek: 0.25, r: 9, kiyi: 5.5 },
+    haydarpasa:   { lat: 40.9962, lon: 29.0187, olcek: 0.25, r: 16, kiyi: 9.5 },
     // 2. aşama
-    hipodrom:     { lat: 41.0057, lon: 28.9737, olcek: 0.3, r: 10, yon: 0 },
+    hipodrom:     { lat: 41.00523, lon: 28.9754, olcek: 0.3, r: 10, yon: 0 },
     kapalicarsi:  { lat: 41.0107, lon: 28.9681, olcek: 0.15, r: 20, yon: 0 },
-    beyazit:      { lat: 41.0118, lon: 28.9638, olcek: 0.25, r: 10, yon: 0 },
+    beyazit:      { lat: 41.0128, lon: 28.9649, olcek: 0.25, r: 10, yon: 0 },
     fatih:        { lat: 41.0195, lon: 28.9497, olcek: 0.25, r: 16, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
-    yavuzselim:   { lat: 41.0272, lon: 28.9493, olcek: 0.25, r: 12, yon: 150, bolge: 0.22, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
+    yavuzselim:   { lat: 41.02656, lon: 28.95133, olcek: 0.25, r: 12, yon: 150, bolge: 0.22, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     sehzade:      { lat: 41.0140, lon: 28.95722, olcek: 0.25, r: 14, yon: 150, bolge: 0.2, buyut: 1.05 },   // içi gezilir (15 Ara 2026: "camilerde sayıyı arttır"). Büyüyünce avlusu Şehzadebaşı yollarına taşıyordu: 80 m güneye alındı (gerçek: 41.0147)
-    beyazitcami:  { lat: 41.01006, lon: 28.96466, olcek: 0.25, r: 16, yon: 150, bolge: 0.2, buyut: 1.05 },   // içi gezilir; Beyazıt Kulesi ayrı yapı (beyazit). Büyüyünce avlusu kulenin kapısına uzanıyordu, önünde meydan kalsın diye güneydoğuya alındı (gerçek: 41.01056, 28.96417); doğu kanadı T1 tramvayına değmesin diye tramvaydan 5 m pay bırakıldı
-    nuruosmaniye: { lat: 41.01045, lon: 28.97143, olcek: 0.25, r: 14, yon: 150, bolge: 0.2, buyut: 1.2 },
-    laleli:       { lat: 41.00872, lon: 28.95517, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },
+    beyazitcami:  { lat: 41.01028, lon: 28.96528, olcek: 0.25, r: 16, yon: 150, bolge: 0.2, buyut: 1.05 },   // içi gezilir; Beyazıt Kulesi ayrı yapı (beyazit). Büyüyünce avlusu kulenin kapısına uzanıyordu, önünde meydan kalsın diye güneydoğuya alındı (gerçek: 41.01056, 28.96417); doğu kanadı T1 tramvayına değmesin diye tramvaydan 5 m pay bırakıldı
+    nuruosmaniye: { lat: 41.01023, lon: 28.97054, olcek: 0.25, r: 14, yon: 150, bolge: 0.2, buyut: 1.2 },
+    laleli:       { lat: 41.01, lon: 28.95667, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },
     mihrimah:     { lat: 41.02667, lon: 29.01611, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // Üsküdar İskele Camii; içi gezilir
     semsipasa:    { lat: 41.02564, lon: 29.01153, olcek: 0.25, r: 8, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir. Gerçek: 41.02583, 29.01139; avlu denize taşmasın diye 12 m kıbleye kaydırıldı
     yenivalide:   { lat: 41.024787, lon: 29.015107, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // Üsküdar Yeni Valide (1710); içi gezilir
     atikvalide:   { lat: 41.018797, lon: 29.023862, olcek: 0.25, r: 14, yon: 150, bolge: 0.2, buyut: 1.2 },   // Atik Valide (Sinan, 1571–1586); içi gezilir
     cinili:       { lat: 41.019861, lon: 29.029194, olcek: 0.25, r: 8, yon: 150, bolge: 0.2, buyut: 1.2 },   // Çinili Camii (Kösem Sultan, 1640); içi gezilir
-    nusretiye:    { lat: 41.02702, lon: 28.98340, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.1 },   // içi gezilir (Krikor Balyan, 1826). Gerçek: 41.02733, 28.98316; tramvay ön bahçenin önünden geçsin diye 20 m kıbleye kaydırıldı
-    kilicalipasa: { lat: 41.0259, lon: 28.9820, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Tophane, Sinan 1580; Ayasofya'nın küçük kardeşi)
+    nusretiye:    { lat: 41.02733, lon: 28.98316, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.1 },   // içi gezilir (Krikor Balyan, 1826). Gerçek: 41.02733, 28.98316; tramvay ön bahçenin önünden geçsin diye 20 m kıbleye kaydırıldı
+    kilicalipasa: { lat: 41.02637, lon: 28.98093, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Tophane, Sinan 1580; Ayasofya'nın küçük kardeşi)
     // Aya İrini (Hagia Eirene, 548): içi gezilir kilise. Gerçek yeri 41.00972, 28.98111; maketteki Topkapı 1. avlusu gerçeğinden dar
     // olduğu için avlunun içinde, orta yoldan ve dış surdan uzak kalacak yere (≈90 m kuzeye) kaydırıldı. Ölçek sarayla aynı boyda kalsın
     // diye camilerden küçük (0,13): dron kapılardan ve kemerlerden geçer. Kullanıcı (16 Ara 2026): "O da ziyarete açık olsun."
-    ayairini:     { lat: 41.010525, lon: 28.981751, olcek: 0.13, r: 4, yon: 90 },
+    ayairini:     { lat: 41.00972, lon: 28.98111, olcek: 0.13, r: 4, yon: 90 },
     kucukayasofya: { lat: 41.00268, lon: 28.97219, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (536'da kilise, 1500'de cami)
-    mihrimahedirnekapi: { lat: 41.0293, lon: 28.9369, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Sinan, 1560'lar; altıncı tepe)
+    mihrimahedirnekapi: { lat: 41.0293, lon: 28.93573, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Sinan, 1560'lar; altıncı tepe)
     rustempasa:   { lat: 41.0177, lon: 28.9686, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir (Sinan, 1563; çinileriyle ünlü)
-    selimiye:     { lat: 41.0058, lon: 29.0180, olcek: 0.12, r: 18, yon: 0, bolge: 0.12, buyut: 1.3333 },
-    kucuksu:      { lat: 41.0795, lon: 29.0650, olcek: 0.3, r: 7, kiyi: 3.5 },
-    hidiv:        { lat: 41.1035, lon: 29.0745, olcek: 0.25, r: 9, yon: 270 },
-    yoros:        { lat: 41.1795, lon: 29.0975, olcek: 0.2, r: 18, yon: 20 },
-    rumelifeneri: { lat: 41.2335, lon: 29.1105, olcek: 0.3, r: 6, kiyi: 4 },
-    anadolufeneri:{ lat: 41.2175, lon: 29.1495, olcek: 0.3, r: 6, kiyi: 4 },
+    selimiye:     { lat: 41.00806, lon: 29.01583, olcek: 0.12, r: 18, yon: 0, bolge: 0.12, buyut: 1.3333 },
+    kucuksu:      { lat: 41.07837, lon: 29.06494, olcek: 0.3, r: 7, kiyi: 3.5 },
+    hidiv:        { lat: 41.10512, lon: 29.07385, olcek: 0.25, r: 9, yon: 270 },
+    yoros:        { lat: 41.17865, lon: 29.09483, olcek: 0.2, r: 18, yon: 20 },
+    rumelifeneri: { lat: 41.23425, lon: 29.11208, olcek: 0.3, r: 6, kiyi: 4 },
+    anadolufeneri:{ lat: 41.21747, lon: 29.15214, olcek: 0.3, r: 6, kiyi: 4 },
     camlica:      { lat: 41.03414, lon: 29.07052, olcek: 0.2, r: 20, yon: 151 },   // Büyük Çamlıca Camii (OSM minare konumlarından)
     camlicakule:  { lat: 41.01638, lon: 29.06554, olcek: 0.2, r: 9 },             // Çamlıca Kulesi (OSM; zemin kotu 218 m)
   };
+  // 21 Ara 2026 (öğretmen: "tarihi yerlerin navigasyon konumu ile Google Earth'teki konumu ile bizimkinin birebir örtüşmesini sağla"):
+  // simge yapıların gerçek koordinatları (yapının kendisi; kaynak belirtildi). Konum denetimi maketteki yeri bununla karşılaştırır, sapmayı metre olarak yazar.
+  // Kaynağı yazılmayanlar İngilizce Vikipedi bilgi kutusundan. yerel: gerçek noktanın modeldeki yeri (Hipodrom: Dikilitaş, merkezin 25 birim kuzeyi).
+  Y.GERCEK = {
+    ayasofya: { lat: 41.00833, lon: 28.98, kaynak: 'Vikipedi' },
+    sultanahmet: { lat: 41.00539, lon: 28.97682, kaynak: 'Vikipedi ve Kültür Envanteri' },
+    topkapi: { lat: 41.01157, lon: 28.98327, kaynak: 'LatLong' },
+    suleymaniye: { lat: 41.01611, lon: 28.96389, kaynak: 'Vikipedi' },
+    yenicami: { lat: 41.01701, lon: 28.97147, kaynak: 'Vikipedi' },
+    galata: { lat: 41.02566, lon: 28.97416, kaynak: 'Vikipedi' },
+    kizkulesi: { lat: 41.02117, lon: 29.00425, kaynak: 'Vikipedi' },
+    dolmabahce: { lat: 41.03905, lon: 29.0005, kaynak: 'Kültür Envanteri' },
+    ciragan: { lat: 41.04427, lon: 29.01515, kaynak: 'Tripomatic' },
+    ortakoy: { lat: 41.04694, lon: 29.02694, kaynak: 'Vikipedi ve LatLong' },
+    beylerbeyi: { lat: 41.04272, lon: 29.04004, kaynak: 'Tripomatic ve Vikipedi' },
+    kuleli: { lat: 41.05857, lon: 29.05424, kaynak: 'Kültür Envanteri' },
+    rumelihisari: { lat: 41.08472, lon: 29.05611, kaynak: 'Vikipedi' },
+    anadoluhisari: { lat: 41.08194, lon: 29.06694, kaynak: 'Vikipedi' },
+    haydarpasa: { lat: 40.9962, lon: 29.0187, kaynak: 'Vikipedi' },
+    kapalicarsi: { lat: 41.01058, lon: 28.96793, kaynak: 'Vikipedi' },
+    fatih: { lat: 41.01972, lon: 28.94972, kaynak: 'Vikipedi' },
+    yavuzselim: { lat: 41.02656, lon: 28.95133, kaynak: 'Vikipedi' },
+    sehzade: { lat: 41.01381, lon: 28.95717, kaynak: 'Vikipedi' },
+    beyazitcami: { lat: 41.01028, lon: 28.96528, kaynak: 'Vikipedi' },
+    nuruosmaniye: { lat: 41.01023, lon: 28.97054, kaynak: 'Vikipedi' },
+    laleli: { lat: 41.01, lon: 28.95667, kaynak: 'Vikipedi' },
+    mihrimah: { lat: 41.02667, lon: 29.01611, kaynak: 'Vikipedi' },
+    semsipasa: { lat: 41.02583, lon: 29.01139, kaynak: 'Vikipedi' },
+    yenivalide: { lat: 41.02479, lon: 29.01511, kaynak: 'Vikipedi' },
+    atikvalide: { lat: 41.0188, lon: 29.02386, kaynak: 'Vikipedi' },
+    cinili: { lat: 41.01986, lon: 29.02919, kaynak: 'Vikipedi' },
+    nusretiye: { lat: 41.02733, lon: 28.98316, kaynak: 'Vikipedi' },
+    kilicalipasa: { lat: 41.02637, lon: 28.98093, kaynak: 'Vikipedi' },
+    ayairini: { lat: 41.00972, lon: 28.98111, kaynak: 'Vikipedi' },
+    kucukayasofya: { lat: 41.00278, lon: 28.97194, kaynak: 'Vikipedi' },
+    mihrimahedirnekapi: { lat: 41.0293, lon: 28.93573, kaynak: 'Kültür Envanteri' },
+    rustempasa: { lat: 41.0175, lon: 28.96861, kaynak: 'Vikipedi' },
+    selimiye: { lat: 41.00806, lon: 29.01583, kaynak: 'Vikipedi' },
+    kucuksu: { lat: 41.07837, lon: 29.06494, kaynak: 'Kültür Envanteri' },
+    hidiv: { lat: 41.10512, lon: 29.07385, kaynak: 'Kültür Envanteri' },
+    yoros: { lat: 41.17865, lon: 29.09483, kaynak: 'Kültür Envanteri ve Structurae' },
+    rumelifeneri: { lat: 41.23425, lon: 29.11208, kaynak: 'Vikipedi' },
+    anadolufeneri: { lat: 41.21747, lon: 29.15214, kaynak: 'Vikipedi' },
+    camlica: { lat: 41.03429, lon: 29.07086, kaynak: 'LatLong' },
+    camlicakule: { lat: 41.0164, lon: 29.0653, kaynak: 'Trek Zone' },
+    beyazit: { lat: 41.0128, lon: 28.9649, kaynak: 'Vikipedi' },
+    hipodrom: { lat: 41.0059, lon: 28.9754, kaynak: 'Vikipedi', yerel: [0, -25] },
+  };
   // köprüler: kule konumları (enlem, boylam) ve ölçüler (gerçek m)
   const KOPRU = {
-    kopru1: { a: [41.0481, 29.0322], b: [41.0423, 29.0427], kule: 165, tabla: 64, gen: 33, yan: 240, tip: 'asma' },
+    // 21 Ara 2026 (öğretmen: "Yavuz Sultan Selim Köprüsü yarım kalmış, yanında arabalar havadaymış gibi gidiyor; Beylerbeyi Sarayı köprünün
+    // sağ ayağının altında olmalı"): kule konumları elle girilmişti, köprüler gerçek yerinden kaymış ve dönmüştü (YSS 700 m kuzeyde, ters açıda).
+    // Şimdi her köprü, otoyolların OpenStreetMap güzergâhındaki tabla boşluğuna oturur: kuleler gerçek açıklık oranında
+    // (15 Temmuz: 231 + 1074 + 255 m; FSM: 1090 m; YSS: 1408 m ana açıklık, ortada). Arabalar artık tablanın üstünden geçer.
+    kopru1: { a: [41.04932, 29.03030], b: [41.04175, 29.03819], kule: 165, tabla: 64, gen: 33, yan: 240, tip: 'asma' },
     // FSM (kullanıcı, 17 Ara 2026: "çok minyatür gibi duruyor"): gerçek oranla 15 Temmuz'un üçte ikisi kalıyor, iki yanındaki
     // 1,5 kat abartılı tepelerin ve 2 kat binaların arasında oyuncak gibi görünüyordu. Kule ve tabla kendi katsayısıyla
     // büyütüldü (kule 36 birim: 15 Temmuz'dan yine kısa, gerçekteki sıra korunur); tabla 39 m genişliğiyle en geniş köprü.
-    kopru2: { a: [41.0896, 29.0573], b: [41.0937, 29.0677], kule: 110, tabla: 64, gen: 39, yan: 210, tip: 'asma', dikey: 3.3, tablaDikey: 2.4, genK: 2.5, kalin: 1.35 },
-    kopru3: { a: [41.2005, 29.1080], b: [41.2048, 29.1245], kule: 322, tabla: 70, gen: 59, yan: 378, tip: 'karma' },
+    kopru2: { a: [41.09093, 29.05469], b: [41.09153, 29.06767], kule: 110, tabla: 64, gen: 39, yan: 210, tip: 'asma', dikey: 3.3, tablaDikey: 2.4, genK: 2.5, kalin: 1.35 },
+    kopru3: { a: [41.20624, 29.10448], b: [41.19970, 29.11887], kule: 322, tabla: 70, gen: 59, yan: 378, tip: 'karma' },
   };
 
   Y.yerAyir = function (I_) {
@@ -89,8 +141,11 @@
       const tavan = y.bolge || 0.15;
       if (I.bolgede && I.bolgede(x, z) && y.olcek > tavan) { const k = tavan / y.olcek; y.olcek = tavan; y.r *= k; if (y.kiyi != null) y.kiyi *= k; }
       if (y.kiyi != null) {
-        const k = I.kiyiNokta(x, z);
-        x = k.x - k.nx * y.kiyi; z = k.z - k.nz * y.kiyi;
+        // kıyı yapısı: cephesi denize döner. Eskiden merkez en yakın kıyı noktasına göre yeniden konuyordu; kıyı çizgisi yaklaşık
+        // olduğundan saray ve hisarlar gerçek yerlerinden 60-130 m kayıyordu (21 Ara: Beylerbeyi). Şimdi gerçek konum korunur;
+        // yalnızca denize fazla yakın düşerse kıyıya dik doğrultuda içeri itilir, kıyı boyunca yeri değişmez.
+        const k = I.kiyiNokta(x, z), ic = (k.x - x) * k.nx + (k.z - z) * k.nz, enaz = y.kiyi * 0.85;
+        if (ic < enaz) { x -= k.nx * (enaz - ic); z -= k.nz * (enaz - ic); }
         aci = Math.atan2(-k.nx, -k.nz);   // yerel −z denize bakar
         y.taban = 0.4;
       } else if (y.su) y.taban = 0;

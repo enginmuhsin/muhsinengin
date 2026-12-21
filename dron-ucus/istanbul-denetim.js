@@ -26,7 +26,9 @@
   const ESIK_YAPI = 0.3;      // yapı köşesinin altındaki boşluk (birim; harita 1:10, yani 3 m)
   const ESIK_EV = 0.4;        // ev köşesinin altındaki boşluk
   const ESIK_HAVA = 0.5;      // tamamen havada asılı parça
-  const DIK = 0.45;           // yol eğimi sınırı (yükselme / yatay)
+  // yol eğimi sınırı (yükselme / yatay). Maketin tepeleri dikeyde 1,5 kat abartılı (I.DIKEY): gerçekte %36'lık yokuş
+  // (İstanbul'un en dik sokakları %30-35) maketin üstünde %54 görünür. Eskiden sınır 0,45'ti: gerçekte %30'luk yokuşu da bulgu sayıyordu.
+  const DIK_GERCEK = 0.36; let DIK = 0.54;
   const HUCRE = 8;
   const DERIN = 0.15;          // şerit noktası binanın duvarından en az bu kadar içerideyse (araba duvara gömülür)
   let KENAR = { x0: -1e9, x1: 1e9, z0: -1e9, z1: 1e9 };            // arama ızgarası
@@ -38,7 +40,9 @@
     yolSuda: 'Yol suya giriyor', yolDik: 'Yol çok dik', yolBina: 'Yolun üstünde bina', yolKopuk: 'Köprü yolu boşlukta bitiyor',
     rotaKara: 'Tekne rotası karadan geçiyor', tekneKarada: 'Tekne karada', arabaSuda: 'Araba suda', suYapi: 'Denizdeki yapı sudan kopuk',
     // 17 Ara 2026 geri bildirimi (öğretmen: "karaköyde arabalar havadan uçuyor", "gemiler birbirinin içinden geçiyor")
-    yolHavada: 'Yol havada asılı', arabaHavada: 'Araba havada gidiyor', tekneCakisma: 'Tekneler iç içe geçiyor'
+    yolHavada: 'Yol havada asılı', arabaHavada: 'Araba havada gidiyor', tekneCakisma: 'Tekneler iç içe geçiyor',
+    // 21 Ara 2026 (öğretmen: "herhangi bir binanın navigasyondaki gerçek yeri neyse maketteki yeri de tam olarak doğru olsun")
+    konum: 'Gerçek konumundan kaymış'
   };
   DN.TUR = TUR;
 
@@ -69,6 +73,7 @@
   const YER_GIZLI = /^(ic_|bogaz$|vapurlar$|tramvay$|gemiler1453$|halic$)/;
   const YER_AD = { kopru1: '15 Temmuz Köprüsü', kopru2: 'FSM Köprüsü', kopru3: 'Yavuz Sultan Selim Köprüsü', hidiv: 'Hidiv Kasrı', camlica: 'Çamlıca Camii', camlicakule: 'Çamlıca Kulesi', sehzade: 'Şehzade', mihrimahedirnekapi: 'Edirnekapı Mihrimah', mihrimah: 'Mihrimah Sultan', fatih: 'Fatih', yavuzselim: 'Yavuz Selim', beyazitcami: 'Beyazıt Camii', nuruosmaniye: 'Nuruosmaniye', laleli: 'Laleli', yenivalide: 'Yeni Valide', atikvalide: 'Atik Valide', cinili: 'Çinili Camii', nusretiye: 'Nusretiye', kilicalipasa: 'Kılıç Ali Paşa', ayairini: 'Aya İrini', kucukayasofya: 'Küçük Ayasofya', rustempasa: 'Rüstem Paşa', hipodrom: 'Hipodrom', bozdogan: 'Bozdoğan Kemeri', ayasofya: 'Ayasofya', sultanahmet: 'Sultanahmet', topkapi: 'Topkapı Sarayı', suleymaniye: 'Süleymaniye', yenicami: 'Yeni Cami', galata: 'Galata Kulesi', dolmabahce: 'Dolmabahçe', ciragan: 'Çırağan', beylerbeyi: 'Beylerbeyi', kizkulesi: 'Kız Kulesi', rumelihisari: 'Rumeli Hisarı', anadoluhisari: 'Anadolu Hisarı', haydarpasa: 'Haydarpaşa', sirkeci: 'Sirkeci', kapalicarsi: 'Kapalıçarşı', semsipasa: 'Şemsi Paşa', selimiye: 'Selimiye', kuleli: 'Kuleli', ortakoy: 'Ortaköy', beyazit: 'Beyazıt', yoros: 'Yoros', kucuksu: 'Küçüksu', rumelifeneri: 'Rumeli Feneri', anadolufeneri: 'Anadolu Feneri' };
   const yerAdi = (k) => YER_AD[k] || (k.charAt(0).toUpperCase() + k.slice(1));
+  const kartAd = (k) => { const c = I && (I.KARTLAR || []).find((o) => o.id === k); return c ? c.ad : yerAdi(k); };
 
   // eksen hizalı kutular için sayım sıralı ızgara (yüz binlerce ev için Map yerine düz diziler)
   function Izgara(L, sec) {
@@ -249,7 +254,8 @@
     // köprü şeridi bir yere bağlanmadan bitiyorsa (devamı yok, ucu suyun ya da boşluğun üstünde)
     if (s.kopru && (!s.devam || !s.devam.length)) {
       const [x, y, z] = p[p.length - 1], g = zem(x, z);
-      if (y - g > 0.6) {
+      const HK = I.HARITA_KUTU, kenarda = HK && (x < HK.x0 + 2 || x > HK.x1 - 2 || z < HK.z0 + 2 || z > HK.z1 - 2);   // haritanın kenarı: yol ufuk arazisinde devam eder
+      if (y - g > 0.6 && !kenarda) {
         let bagli = false;
         for (const t of KOPRU_SERIT) { if (t === s) continue; const q = t.p[0]; if (Math.abs(q[0] - x) < 3 && Math.abs(q[2] - z) < 3 && Math.abs(q[1] - y) < 1.5) { bagli = true; break; } }
         if (!bagli) ekle({ tur: 'yolKopuk', x, y, z, ad: 'köprü', olcu: y - g });
@@ -299,6 +305,25 @@
     }
   }
 
+  /* ---------------- konum denetimi ----------------
+     Simge yapının maketteki yeri, gerçek koordinatıyla (IST_YAPILAR.GERCEK: Vikipedi, Kültür Envanteri...) karşılaştırılır.
+     Sapma metre olarak yazılır. Pay: 40 m ya da büyük yapılarda yarıçapın beşte biri (saray bahçesinin neresi "saray" sayılır). */
+  const KONUM_PAY = 4;   // birim (40 m)
+  function konumOlc(id) {
+    const Y = window.IST_YAPILAR, g = Y && Y.GERCEK && Y.GERCEK[id], y = Y && Y.YER[id];
+    if (!g || !y || y.x == null) return null;
+    const [gx, gz] = I.P(g.lat, g.lon);
+    let mx = y.x, mz = y.z;
+    if (g.yerel) { const c = Math.cos(y.aci || 0), s = Math.sin(y.aci || 0), lx = g.yerel[0] * y.olcek, lz = g.yerel[1] * y.olcek; mx += lx * c + lz * s; mz += -lx * s + lz * c; }
+    return { id, gx, gz, mx, mz, d: Math.hypot(gx - mx, gz - mz), pay: Math.max(KONUM_PAY, (y.r || 0) * 0.2), kaynak: g.kaynak };
+  }
+  function konumDenetle(id) {
+    const k = konumOlc(id);
+    if (!k || k.d <= k.pay) return null;
+    return { tur: 'konum', x: k.gx, y: 1, z: k.gz, ad: id, olcu: k.d, kaynak: k.kaynak };
+  }
+  DN.konumlar = () => Object.keys((window.IST_YAPILAR && IST_YAPILAR.GERCEK) || {}).map(konumOlc).filter(Boolean);
+
   /* ---------------- bulgu defteri ---------------- */
   const BULGU = [], ANAHTAR = new Map();
   DN.BULGU = BULGU;
@@ -315,6 +340,7 @@
     const yer = o.yer ? yerAdi(o.yer) + ' yakını' : o.bolge;
     const olcu = o.tur === 'yolDik' ? ' (eğim %' + Math.round(o.olcu * 100) + ')' : o.olcu > 0.05 ? ' (' + (o.olcu * 10).toFixed(1).replace('.', ',') + ' m)' : '';
     const ad = AD[o.ad] ? ' [' + AD[o.ad] + ']' : '';
+    if (o.tur === 'konum') return TUR.konum + ': ' + kartAd(o.ad) + ' (' + Math.round(o.olcu * 10) + ' m, kaynak: ' + (o.kaynak || 'Vikipedi') + ')';
     return TUR[o.tur] + ad + ': ' + yer + olcu;
   }
   DN.bulguYazi = bulguYazi;
@@ -362,7 +388,7 @@
 
   /* ---------------- tam tarama (başsız deneme, rapor) ---------------- */
   DN.hazirla = function (I_) {
-    I = I_ || window.ISTANBUL; K = I.KUTULAR || (I.ctx && I.ctx.KUTULAR) || []; EV = I.EVLER || [];
+    I = I_ || window.ISTANBUL; DIK = DIK_GERCEK * (I.DIKEY || 1); K = I.KUTULAR || (I.ctx && I.ctx.KUTULAR) || []; EV = I.EVLER || [];
     YERLER = Object.entries(I.YER || {}).filter(([ad]) => !YER_GIZLI.test(ad)).map(([ad, y]) => ({ ad, x: y.x, z: y.z }));
     KI = Izgara(K, (b) => !(b.x1 - b.x0 > 200 || b.z1 - b.z0 > 200));
     EI = Izgara(EV, (b) => b.ad === 'ev' || b.ad === 'cami');
@@ -380,6 +406,7 @@
     const T = window.IST_TRAFIK, D = window.IST_DENIZ;
     if (T) for (let i = 0; i < T.SERIT.length; i++) for (const o of seritDenetle(i)) ekle(o);
     if (D) for (let i = 0; i < D.TEKNE.length; i++) for (const o of rotaDenetle(i)) ekle(o);
+    for (const id of Object.keys((window.IST_YAPILAR && IST_YAPILAR.GERCEK) || {})) ekle(konumDenetle(id));
     const c = []; canliAraba(0, 0, 1e9, c); canliTekne(0, 0, 1e9, c); tekneCakisma(0, 0, 1e9, c); c.forEach(ekle);
     return B;
   };
@@ -399,6 +426,7 @@
       L.push('Taranan: %' + Math.round(100 * bak / Math.max(1, top)) + ', araç: ' + FILO.length);
     }
     L.push('Bulgu: ' + BULGU.length);
+    { const K = DN.konumlar(); if (K.length) { const m = K.reduce((a, b) => (b.d > a.d ? b : a)); L.push('Konum denetimi: ' + K.length + ' simge yapı gerçek koordinatıyla karşılaştırıldı; en büyük sapma ' + kartAd(m.id) + ' ' + Math.round(m.d * 10) + ' m'); } }
     for (const t in TUR) if (say[t]) L.push('  ' + TUR[t] + ': ' + say[t]);
     L.push('');
     const sirali = BULGU.slice().sort((a, b) => (a.tur < b.tur ? -1 : a.tur > b.tur ? 1 : b.olcu - a.olcu));
@@ -461,6 +489,16 @@
         for (const S of bol(sira, n)) FILO.push(aracYap('kara', B, S, ++no.kara));
       }
     }
+    // konum denetimi: her simge yapı, bulunduğu bölgenin hava dronunun (kıyı yapısıysa deniz aracının da) en yakın durağına iş olarak eklenir
+    for (const id of Object.keys((window.IST_YAPILAR && IST_YAPILAR.GERCEK) || {})) {
+      const y = IST_YAPILAR.YER[id]; if (!y || y.x == null) continue;
+      const B = bolgeBul(y.x, y.z); if (!B) continue;
+      for (const tip of (y.kiyi != null || y.su) ? ['hava', 'deniz'] : ['hava']) {
+        let en = null, d = Infinity;
+        for (const v of FILO) if (v.bolge === B && v.tip === tip) for (const w of v.W) { const e = Math.hypot(w.x - y.x, w.z - y.z); if (e < d) { d = e; en = [v, w]; } }
+        if (en) { en[1].is.push(['k', id]); en[0].toplam++; }
+      }
+    }
     // kalkış pedinin bölgesindeki araçlar işe pedin yanından başlar: uçuşa çıkan ilk anda çalıştıkları görülür
     const PB = bolgeBul(0, 0);
     for (const v of FILO) {
@@ -495,6 +533,7 @@
     if (w[0] === 'y') B = yapiDenetle(w[1]);
     else if (w[0] === 'e') B = evDenetle(w[1]);
     else if (w[0] === 't') { const L = rotaDenetle(w[1]); B = L[0] || null; }
+    else if (w[0] === 'k') B = konumDenetle(w[1]);   // simge yapının gerçek konumu
     v.bakilan++;
     if (B) { const e = bulguEkle(B, v); if (e) v.bulgu++; }
   }
