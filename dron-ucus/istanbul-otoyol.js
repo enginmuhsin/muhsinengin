@@ -74,7 +74,12 @@
       for (let i = 1; i < P.length - 1; i++) {
         if (!P[i].su || P[i - 1].su) continue;
         let j = i; while (j < P.length && P[j].su) j++;
-        if (j >= P.length || j - i < 3) { i = j; continue; }
+        if (j >= P.length) { i = j; continue; }
+        if (j - i < 3) {   // 21 Ara 2026 denetimi ("köprü yolu boşlukta bitiyor", Riva): dere ya da dar koy, iki yakanın arasından ayaklı kısa viyadük
+          const A = P[i - 1], B = P[j], ust = Math.max(A.zem, B.zem) + 0.07;
+          for (let k = i; k < j; k++) { P[k].sabit = ust; P[k].viyaduk = true; }
+          i = j; continue;
+        }
         const A = P[i - 1], B = P[j], dx = B.x - A.x, dz = B.z - A.z;
         let en = null;
         for (const y of kopruSerit) {
@@ -106,6 +111,16 @@
       // köprü başları: tabladan zemine eğimle in (iki yönde de)
       for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); if (P[i].tabla < 0 && !P[i].su) P[i].y = Math.max(P[i].y, P[i - 1].y - EGIM * d); }
       for (let i = P.length - 2; i >= 0; i--) { const d = Math.hypot(P[i].x - P[i + 1].x, P[i].z - P[i + 1].z); if (P[i].tabla < 0 && !P[i].su) P[i].y = Math.max(P[i].y, P[i + 1].y - EGIM * d); }
+      // 21 Ara 2026 (öğretmen: YSS'nin yanında "arabalar sanki havadaymış gibi"): köprü başında arazi tabladan yüksekse yol
+      // tabladan bir anda tepeye sıçrıyordu (denetim: %92-118 eğim). Köprü başından sonraki 80 birimde yol yokuşu da EGIM ile
+      // sınırlı: tepeye yarma açılır, yol yerin altında kalan kısımda tüneldeki gibi görünmez.
+      { const N = P.length, uz = new Array(N).fill(1e9);
+        for (let i = 0, s = 1e9; i < N; i++) { if (i) s += Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); if (P[i].tabla > 0) s = 0; uz[i] = Math.min(uz[i], s); }
+        for (let i = N - 1, s = 1e9; i >= 0; i--) { if (i < N - 1) s += Math.hypot(P[i].x - P[i + 1].x, P[i].z - P[i + 1].z); if (P[i].tabla > 0) s = 0; uz[i] = Math.min(uz[i], s); }
+        for (let i = 1; i < N; i++) { const d = Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z); if (P[i].tabla < 0 && !P[i].su && (uz[i] < 80 || P[i - 1].y < P[i - 1].zem - 0.05)) P[i].y = Math.min(P[i].y, P[i - 1].y + EGIM * d); }
+        for (let i = N - 2; i >= 0; i--) { const d = Math.hypot(P[i].x - P[i + 1].x, P[i].z - P[i + 1].z); if (P[i].tabla < 0 && !P[i].su && (uz[i] < 80 || P[i + 1].y < P[i + 1].zem - 0.05)) P[i].y = Math.min(P[i].y, P[i + 1].y + EGIM * d); }
+        for (const q of P) if (q.tabla < 0 && !q.su && q.y < q.zem - 0.35) q.yarma = true;
+      }
       // tünel: yerin 3 m altı (araçlar görünmez)
       for (const q of P) if (q.t && q.tabla < 0) q.y = q.zem - 3;
       // denizde tabla yoksa yol kesilir
@@ -123,7 +138,7 @@
         // 17 Ara 2026 (öğretmen: "köprülerden geçen yollar iki yakada da uzanabildiği kadar uzansın hemen kesilmesin"): ayrıntılı
         // bölgede otoyol zemin dokusunda yoktu; köprü başından sonra asfalt bitiyor, araçlar çimenin üstünden gidiyordu.
         // Artık asfalt bölge içinde de çizilir: köprü başından haritanın kenarına kadar kesintisiz. Kenarlar yerin altında kalmasın.
-        const yuksek = q.y - q.zem > 0.35, ciz = !q.t && (q.tabla < 0 || q.viyaduk);
+        const yuksek = q.y - q.zem > 0.35, ciz = !q.t && !q.yarma && (q.tabla < 0 || q.viyaduk);
         if (!ciz) { bas = -1; continue; }
         const nx = -tz, nz = tx, n0 = pos.length / 3;
         const ky = (x, z) => yuksek || q.viyaduk ? q.y - 0.03 : Math.max(q.y - 0.03, I.zemin(x, z).y + 0.05);

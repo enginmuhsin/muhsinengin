@@ -85,6 +85,9 @@
         poz.push(px + nx * GEN / 2, h, pz + nz * GEN / 2, px - nx * GEN / 2, h, pz - nz * GEN / 2); uv.push(1, v, 0, v);
         if (i) { const k = b + i * 2; ind.push(k - 2, k - 1, k, k - 1, k + 1, k); }
         I.bosBirak(px, pz, 4.6);
+        // 21 Ara 2026 denetimi (Haydarpaşa'da yolun üstünde ev): noktalar seyrek olunca daireler arasında boşluk kalıyor,
+        // oraya OSM evi dikiliyordu. İki nokta arası da 3 birimde bir boş bırakılır.
+        if (i) { const q = y.p[i - 1], uz = Math.hypot(px - q[0], pz - q[1]), m = Math.ceil(uz / 3); for (let k = 1; k < m; k++) I.bosBirak(q[0] + (px - q[0]) * k / m, q[1] + (pz - q[1]) * k / m, 4.6); }
       }
       // şeritler: sağdan akış (gidiş yönünün sağı = (−tz, tx))
       const serit = (o) => y.p.map(([px, pz], i) => {
@@ -168,7 +171,7 @@
     const Y = (x, z) => { const r = I.zemin(x, z); return Math.max(r.su ? 0.4 : r.y, 0.4) + 0.1; };
     const o = [p[0]];
     for (let i = 1; i < p.length; i++) {
-      const a = p[i - 1], b = p[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.ceil(L / 2.5);
+      const a = p[i - 1], b = p[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.ceil(L / 1.25);   // 21 Ara: 2,5'ten 1,25'e (dar vadide yol havada kalıyordu)
       for (let k = 1; k < n; k++) {
         const u = k / n, x = a[0] + (b[0] - a[0]) * u, z = a[2] + (b[2] - a[2]) * u, dz = a[1] + (b[1] - a[1]) * u;
         o.push([x, Math.min(dz, Math.max(Y(x, z), dz - 3)), z]);   // yalnız aşağı çekilir (tepede yola gömülmez); en çok 30 m
@@ -177,10 +180,39 @@
     }
     return o;
   }
+  // 21 Ara 2026 denetimi ("yol çok dik", 26 bulgu): arazi ızgarası 50 m'lik; yamaçta iki ızgara noktası arasında yol
+  // basamak gibi kırılıyor, araç bir anda %60-100 eğimle tırmanıyordu. Şeridin yükseklik dizisi yumuşatılır: art arda iki
+  // nokta arasındaki eğim maketteki sınırı (gerçekte %34, dikey abartıyla %51) aşmasın. Yol yerden en çok 2,5 m kalkar, en çok 7,5 m gömülür (araç havada görünmesin).
+  function egimSinirla(p) {
+    const S = 0.34 * (I.DIKEY || 1), PAY = 0.25, n = p.length; if (n < 3) return p;
+    const y0 = p.map((q) => q[1]), y = y0.slice(), d = [];
+    for (let i = 1; i < n; i++) d.push(Math.max(0.05, Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2])));
+    for (let it = 0; it < 60; it++) {
+      let fazla = false;
+      for (let i = 1; i < n; i++) {
+        const lim = S * d[i - 1], f = y[i] - y[i - 1];
+        if (Math.abs(f) > lim) { const e = (Math.abs(f) - lim) / 2 * Math.sign(f); y[i] -= e; y[i - 1] += e; fazla = true; }
+      }
+      for (let i = 0; i < n; i++) y[i] = Math.min(y0[i] + PAY, Math.max(y0[i] - PAY * 3, y[i]));   // yarma (yola gömülme) dolgudan üç kat serbest: araç havada görünmesin
+      if (!fazla) break;
+    }
+    return p.map((q, i) => [q[0], y[i], q[2], ...q.slice(3)]);
+  }
   function serit(p) { const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2])); return { p, kum, L: kum[kum.length - 1], v: 5 }; }
   // bağlantı şeridi suyun üstünden geçmesin (Haliç bulgusu, 16 Ara 2026): kıyıda kopan iki yol ucunu dümdüz birleştiren
   // kısa şerit, aracı koyun içinden geçiriyordu. Köprü tablası üstündeki iki şerit arasındaki bağlantı serbest.
-  const suGecer = (A, B, kopru) => { if (kopru) return false; const d = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.ceil(d / 0.8); for (let k = 1; k < n; k++) if (I.suMu(A[0] + (B[0] - A[0]) * k / n, A[2] + (B[2] - A[2]) * k / n)) return true; return false; };
+  // 21 Ara 2026: deniz çokgeni (suMu) dereleri ve kıyının ince girintilerini görmüyordu; zeminin kendi su bilgisine bakılır
+  const suGecer = (A, B, kopru) => { if (kopru) return false; const d = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.ceil(d / 0.8); for (let k = 1; k < n; k++) if (I.zemin(A[0] + (B[0] - A[0]) * k / n, A[2] + (B[2] - A[2]) * k / n).su) return true; return false; };
+  // 21 Ara 2026 denetimi ("araba havada", Kandilli): otoyol viyadüğü yerden 15-20 m yüksekte geçerken altındaki caddenin
+  // ucu ona görünmez bir bağlantıyla bağlanıyordu; araba havaya tırmanıp viyadüğe çıkıyordu. Köprü/viyadük şeridi ile
+  // zemin şeridi arasında bağlantı, ancak ikisi aynı yükseklikte (5 m içinde) buluşuyorsa kurulur.
+  const sicrar = (A, B, ak, bk) => { if (!!ak === !!bk) return false; const K = ak ? A : B; return Math.abs(B[1] - A[1]) > 0.5 || K[1] - I.zemin(K[0], K[2]).y > 0.6; };   // viyadüğün ortasına (yerden 6 m+) cadde bağlanmaz
+  // uzun düz bağlantı (köprü/otoyol ucu, 60 m'ye kadar) yolu yerden 6 m+ yüksekten geçiyorsa kurulmaz (Galata Köprüsü
+  // başında 370 m'lik bağlantı Eminönü'nün üstünden havada gidiyordu)
+  const havadan = (A, B) => { const d = Math.hypot(B[0] - A[0], B[2] - A[2]), n = Math.ceil(d / 1.5);
+    for (let k = 1; k < n; k++) { const u = k / n, x = A[0] + (B[0] - A[0]) * u, z = A[2] + (B[2] - A[2]) * u, r = I.zemin(x, z), kb = I.kopruYuzey ? I.kopruYuzey(x, z) : null;
+      if (A[1] + (B[1] - A[1]) * u - Math.max(r.su ? 0.4 : r.y, kb == null ? -1e9 : kb) > 0.6) return true; }
+    return false; };
   function agKur() {
     const C = 6, G = new Map(), an = (x, z) => Math.floor(x / C) * 100003 + Math.floor(z / C);
     const yon = (A, B) => { const dx = B[0] - A[0], dz = B[2] - A[2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
@@ -201,7 +233,7 @@
           const b = l[k], i = l[k + 1]; if (b === a || b === a.es) continue;
           if (i >= b.p.length - 2 && b.L > 3) continue;   // b'nin son noktası: oraya girersek hemen biter
           const q = b.p[i], d = Math.hypot(q[0] - E[0], q[2] - E[2]); if (d > 5) continue;
-          if (Math.abs(q[1] - E[1]) > Math.max(0.6, d * 0.25)) continue;   // üst üste iki yol (köprü altı): araç yukarı aşağı sıçramasın
+          if (Math.abs(q[1] - E[1]) > Math.max(0.6, d * 0.25) || sicrar(E, q, a.kopru, b.kopru)) continue;   // üst üste iki yol (köprü altı): araç yukarı aşağı sıçramasın
           const dB = yon(b.p[i], b.p[Math.min(b.p.length - 1, i + 1)]); if (dA[0] * dB[0] + dA[1] * dB[1] < -0.3) continue;   // geri dönüş değil
           // kısır döngü düzeltmesi (14 Ara 2026): yanımızdaki paralel şeride geri atlamasın. Eskiden iki şeritli tek yönlü
           // yolun şeritleri birbirinin sonuna bağlanıyordu: araç şeridin sonunda yan şeride 4 m geri atlıyor, onun sonunda
@@ -232,8 +264,8 @@
           const q = b.p[i], dx = q[0] - E[0], dz = q[2] - E[2], d = Math.hypot(dx, dz); if (d > R || d < 0.01) continue;
           if ((dx * dA[0] + dz * dA[1]) / d < 0.2) continue;   // önümüzde olsun
           const dB = yon(b.p[i], b.p[i + 1]); if (dA[0] * dB[0] + dA[1] * dB[1] < -0.2) continue;
-          if (Math.abs(q[1] - E[1]) > Math.max(1.5, d * 0.08)) continue;   // köprü altından üstüne atlamasın
-          if (suGecer(E, q, a.kopru && b.kopru)) continue;
+          if (Math.abs(q[1] - E[1]) > Math.max(1.5, d * 0.08) || sicrar(E, q, a.kopru, b.kopru)) continue;   // köprü altından üstüne atlamasın
+          if (suGecer(E, q, a.kopru && b.kopru) || (!(a.kopru && b.kopru) && havadan(E, q))) continue;
           if (!en || d < en.d) en = { b, i, d };
         }
       }
@@ -250,7 +282,7 @@
         const l = G.get(an(S[0] + u * C, S[2] + w * C)); if (!l) continue;
         for (let k = 0; k < l.length; k += 2) {
           const a = l[k], j = l[k + 1]; if (a === b || a === b.es || j < 2 || j > a.p.length - 3 || a.kum[j] < 4) continue;
-          const q = a.p[j], d = Math.hypot(q[0] - S[0], q[2] - S[2]); if (d > 3.5 || Math.abs(q[1] - S[1]) > 1.5) continue;
+          const q = a.p[j], d = Math.hypot(q[0] - S[0], q[2] - S[2]); if (d > 3.5 || Math.abs(q[1] - S[1]) > 1.5 || sicrar(q, S, a.kopru, b.kopru) || suGecer(q, S, a.kopru && b.kopru)) continue;   // sapak da kıyıda suya, viyadükte havaya girmesin
           const dA = yon(a.p[j], a.p[j + 1]), duz = dA[0] * dS[0] + dA[1] * dS[1]; if (duz < -0.3) continue;
           const e = en.get(a); if (!e || d < e.dd) en.set(a, { j, dd: d, duz });
         }
@@ -269,7 +301,7 @@
         const l = G.get(an(E[0] + u * C, E[2] + w * C)); if (!l) continue;
         for (let k = 0; k < l.length; k += 2) {
           const b = l[k], i = l[k + 1]; if (b === a || i >= b.p.length - 2) continue;
-          const q = b.p[i], d = Math.hypot(q[0] - E[0], q[2] - E[2]); if (d > 4.5 || Math.abs(q[1] - E[1]) > 1.5) continue;
+          const q = b.p[i], d = Math.hypot(q[0] - E[0], q[2] - E[2]); if (d > 4.5 || Math.abs(q[1] - E[1]) > 1.5 || sicrar(E, q, a.kopru, b.kopru) || suGecer(E, q, a.kopru && b.kopru)) continue;
           const dB = yon(b.p[i], b.p[i + 1]); if (dA[0] * dB[0] + dA[1] * dB[1] > -0.6) continue;
           if (!en || d < en.d) en = { b, i, d };
         }
@@ -398,7 +430,7 @@
     if (window.IST_OTOYOL) I.YOLLAR = IST_OTOYOL.ayikla(I.YOLLAR || []);
     I.YOLLAR = tramvayAyikla(I.YOLLAR || []);
     for (const y of I.YOLLAR || []) {
-      const p = y.kopru ? y.pts : yereYatir(y.pts); if (p.length < 2) continue;
+      const p = y.kopru ? y.pts : egimSinirla(yereYatir(y.pts)); if (p.length < 2) continue;
       const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
       const L = kum[kum.length - 1]; if (L < 1.5) continue;
       const v = y.kopru ? 5 + rnd() * 3 : 4 + rnd() * 3;

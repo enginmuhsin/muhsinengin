@@ -398,12 +398,12 @@
     if (!S.acik()) return;   // kilit kapalı: hiçbir şey kurulmaz
     try { ufoKur(sahne); } catch (e) { console.warn('seyir ufo', e); }
     try {   // 15 Temmuz Şehitler Köprüsü: Avrupa kulesi tepesine cam seki
-      const [x, hK, z, A, B] = kopruKule([41.0481, 29.0322], [41.0423, 29.0427], 165, false, true);
+      const [x, hK, z, A, B] = kopruKule([41.04932, 29.03030], [41.04175, 29.03819], 165, false, true);
       const aci = Math.atan2(-(B[1] - A[1]), B[0] - A[0]);
       halkaKur(sahne, 'seyir_kopru1', [x, hK + INIS_K + 1.7, z], 1.0, [hK + INIS_K + 0.12, 1.3, 33 / I.OLCEK + 0.6, aci]);
     } catch (e) { console.warn('seyir köprü1', e); }
     try {   // Yavuz Sultan Selim Köprüsü: Avrupa (Garipçe) kulesinin birleşik tepesi
-      const [x, hK, z, A, B] = kopruKule([41.2005, 29.1080], [41.2048, 29.1245], 322, true, true);
+      const [x, hK, z, A, B] = kopruKule([41.20624, 29.10448], [41.19970, 29.11887], 322, true, true);
       const aci = Math.atan2(-(B[1] - A[1]), B[0] - A[0]);
       halkaKur(sahne, 'seyir_kopru3', [x, hK + INIS_K + 1.8, z], 1.1, [hK + INIS_K + 0.12, 1.8, 2.2, aci]);
     } catch (e) { console.warn('seyir köprü3', e); }
