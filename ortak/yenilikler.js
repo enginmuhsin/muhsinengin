@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'maket-istanbul-iha', tarih: '2026-12-22',
+      baslik: 'Maket İstanbul: TCG Anadolu ve Türk İHA\'ları',
+      metin: 'Boğaz\'dan artık TCG Anadolu geçiyor. Görevleri ve zaman yolculuklarını başardıkça İHA pilot belgen dolar ve Bayraktar TB2, TB3, Akıncı ve Kızılelma\'yı uçurma yetkisi kazanırsın. İstanbul\'da Sarıyer\'in kuzeyindeki, Kazan haritasında okulun kuzeyindeki İHA meydanının altın halkasına in, hangardan aracını seç. Pistte hızlan, kalkış hızında burnu kaldır; inerken yavaş ve düz gel. TB3 ile Kızılelma TCG Anadolu\'nun rampasından kalkıp güvertesine de inebilir.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'haftanin-sorulari-2026-H52', tarih: '2026-12-21',
       baslik: 'Haftanın Soruları: Karekökün tam kısmı ve Dik kesişen açıortay ve kenarortay',
       metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Karekökün tam kısmı", geometride "Dik kesişen açıortay ve kenarortay" (★★, ortaokul 7–8 ve lise 9). İpuçlarına bakarak çözmeyi dene; çözümler 27 Aralık Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',

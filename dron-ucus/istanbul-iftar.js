@@ -283,6 +283,7 @@
   const KAYNAK = 'Kaynak: Küre Ansiklopedisi, "Ramazan Topu" (ikincil kaynak). Ses hızı formülü: fizik ders kitaplarındaki yaklaşık değer.';
   const NOT = 'Maket: 1870 yılı örnek olarak seçildi; o yılın Ramazanı tablo hesabıyla 25 Kasım - 24 Aralık arasıydı. Topun Tophane sahilindeki yeri yaklaşıktır; top, siper ve bayrak uzaktan görünsün diye 3 kat büyük çizildi. Akşamın sıcaklığı oyunda rastgele seçilir. Atış yerlerinin ve geleneğin ayrıntısını yalnız ikincil bir kaynaktan okuduk.';
   function sonucGoster(s) {
+    if (window.IHA) IHA.basari('zaman:iftar', 'İftar topu (1870)');   // İHA pilot belgesi: zaman yolculuğu tamamlandı
     const d = uzaklik(), c = sesHizi(sicaklik), olcum = s * 343, fark = (olcum - d) / d * 100, dz = d / c;
     $('ifSonMetin').innerHTML = `
 <p>Top atıldı, oruçlar açıldı! ${gozcu.ad} gözcü yerinden topun uzaklığını sesle ölçtün.</p>

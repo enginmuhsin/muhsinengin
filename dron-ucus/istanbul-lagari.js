@@ -486,6 +486,7 @@
     $('lgSonuc').classList.toggle('iyi', ok); $('lgSonuc').hidden = false;
     if (tur === 'deniz' && typeof bildir === 'function') bildir(ok ? 'Şap! Sonra kıyıya yüzdün.' : 'Şap!', 1600);
     L._son = { tur, kanatli, dusus, kalan, ok };
+    if (ok && window.IHA) IHA.basari('zaman:lagari', 'Lagari roketi (1633)');   // İHA pilot belgesi
   }
   L.sonuc = () => (faz === 'bitti' ? $('lgSonBas').textContent : null);
   L._durum = () => ({ s, faz, sure, RX, RZ, RY, HX, HZ, KX, KZ, enYuksek });

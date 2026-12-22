@@ -315,6 +315,7 @@
     $('hzSonMetin').textContent = metin;
     $('hzSonKaynak').textContent = ok ? KAYNAK : '';
     $('hzSonuc').classList.toggle('iyi', ok);
+    if (ok && window.IHA) IHA.basari('zaman:hazerfen', 'Hazerfen uçuşu (1632)');   // İHA pilot belgesi
     $('hzSonuc').hidden = false;
     if (tur === 'deniz' && typeof bildir === 'function') bildir('Şap! Kanatlar ıslandı.', 1600);
   }

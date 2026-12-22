@@ -337,6 +337,7 @@
   const NOT = 'Maket: 1845 yılı örnek olarak seçildi. Kafilenin yolu, iskelelerin yeri ve kafiledeki atlı, yaya ve deve sayısı yaklaşıktır; kafile uzaktan görünsün diye 3 kat büyük çizildi ve oyunda zaman hızlandırıldı. Kafilenin Üsküdar\'a nasıl geçtiği sadeleştirildi. Kutsal emanetlerin ve hediyelerin içi gösterilmez; mahmil uzaktan, sade bir biçimde çizildi. Mekke yolunun uzunluğu ve günlük yol bir varsayımdır.';
   function sonucGoster() {
     const puan = toplam > 0 ? Math.round(icinde / toplam * 100) : 0, d = kayikKm(), dak = d / KAYIK_HIZ * 60, gun = YOL_KM / GUNLUK;
+    if (puan >= 60 && window.IHA) IHA.basari('zaman:surre', 'Surre alayı (1845)');   // İHA pilot belgesi
     const yorum = puan >= 85 ? 'Kafileyi baştan sona gözetledin.' : puan >= 60 ? 'Kafileyi çoğu zaman gözetledin.' : 'Kafile birkaç kez gözünden kaçtı; bir daha denersen yüksekliği ve uzaklığı koru.';
     $('srSonMetin').innerHTML = `
 <p>Surre kafilesi Üsküdar'a ulaştı. ${yorum}</p>

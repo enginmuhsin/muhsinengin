@@ -317,6 +317,7 @@
   const NOT = 'Maket: hangi sepet sayısının hangi semti gösterdiği kaynaklarda yazmıyor; buradaki sayılar örnek. Sepetler, fenerler ve bayrak uzaktan görünsün diye büyük çizildi. Yangın bu oyunun parçası. Kulenin bugünkü görünüşü 1849\'daki eklerle oluştu; 1850\'de tepedeki bayrak direği yoktu (1889\'da kondu).';
   const v = (x, n = 0) => x.toFixed(n).replace('.', ',');
   function sonucGoster() {
+    if (window.IHA) IHA.basari('zaman:yangin', 'Yangın kulesi nöbeti');   // İHA pilot belgesi: zaman yolculuğu tamamlandı
     const d = Math.hypot(semt.x - BX, semt.z - BZ) * (I().OLCEK || 10), a = aci(semt.x - BX, semt.z - BZ), k = YAKA[semt.yaka], gc = gece();
     $('ykSonMetin').innerHTML = `
 <p>Yangın söndü! ${semt.ad} yangınını ilk sen gördün, işareti sen verdin, Galata da tekrarladı.</p>
