@@ -476,7 +476,7 @@
      dron tavanın ortasına çekilir ve araba onu taşır. Taksi ve otobüs korna çalar. Benzetme: durakta otobüse binmek gibi;
      sen yerinde bekle, araç gelip seni alsın. Kalkmak için yükselmek yeter. */
   const tur = (a) => (a.tip === 'otobus' ? 'otobus' : a.renk === '#f2c21b' ? 'taksi' : 'otomobil');
-  T.tur = tur; T.ARAC = ARAC; T.TIP = TIP;
+  T.tur = tur; T.ARAC = ARAC; T.TIP = TIP; T.AK = AK;
   T.binilen = null;
   const SOZ = {
     taksi: 'Taksinin tepesine kondun! Sürücü korna çaldı: bip bip. Kalkmak için yüksel.',
@@ -518,15 +518,64 @@
       }
     }
   }
+  const DOLU = [], ARA = 0.3;   // dolu şeritler (bu karede) ve iki araç arasındaki en az boşluk (birim)
+  const boy = (a) => TIP[a.tip].L * AK;
+  const HG = new Map(), YAKIN2 = 200 * 200;
+  function onde(a, b) {   // b, a'nın burnunun hemen önünde mi (gövdeleri birazdan çakışacak mı)
+    const fx = Math.cos(a.yaw), fz = -Math.sin(a.yaw), dx = b.x - a.x, dz = b.z - a.z, ileri = dx * fx + dz * fz;
+    return ileri > 0 && ileri < (boy(a) + boy(b)) / 2 + 0.6 && Math.abs(dx * fz - dz * fx) < (TIP[a.tip].W + TIP[b.tip].W) / 2 * AK + 0.25;
+  }
+  function kesisen(a) {
+    const i0 = Math.floor(a.x / 2), j0 = Math.floor(a.z / 2);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const h = HG.get((i0 + di) * 100003 + j0 + dj); if (!h) continue;
+      for (const b of h) {
+        if (b === a || b.s === a.s || Math.abs(b.y - a.y) > 0.5 || !onde(a, b)) continue;
+        if (onde(b, a) && (a.tip > b.tip || (a.tip === b.tip && a.k < b.k)) && !(b.kv >= 4)) continue;   // karşılıklı: sırası önce gelen geçer
+        return true;
+      }
+    }
+    return false;
+  }
+  function bosMu(s, d, a) {   // şeridin d noktasında araç sığacak yer var mı (önceki karenin dizilişine göre)
+    const L = s._a; if (!L) return true;
+    for (const b of L) if (b !== a && b.s === s && Math.abs(b.d - d) < (boy(a) + boy(b)) / 2 + ARA + 0.2) return false;
+    return true;
+  }
   T.adim = function (dt, p, KUTULAR) {
     if (!ARAC.length) return;
     const once = T.binilen ? [T.binilen.x, T.binilen.y, T.binilen.z, T.binilen.yaw] : null;
     const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
     for (const M of Object.values(T.MESH)) M.n = 0;
+    /* Takip mesafesi (sahip, 22 Ara 2026: "kara ve deniz taşıtları mantıklı hareket etsin, birbirlerinin içinden geçmesinler").
+       Benzetme ölçtü: her şeritte bütün araçlar aynı hızla gittiği için kavşakta ya da sapakta dolu bir şeride giren araç öndekinin
+       içinde kalıyor, ikisi şerit bitene dek iç içe gidiyordu (9.617 araçta her an ~230 çift). Artık her araç öndekine bakar:
+       aradaki boşluk daralınca yavaşlar, gerekirse durur; dolu şeride sapmaz, şerit sonunda boş bir yol seçer ya da bekler. */
+    for (const s of DOLU) s._a.length = 0; DOLU.length = 0;
+    for (const a of ARAC) { const s = a.s; if (!s._a) s._a = []; if (!s._a.length) DOLU.push(s); s._a.push(a); }
+    for (const s of DOLU) { if (s._a.length > 1) s._a.sort((u, v) => u.d - v.d); s._a.forEach((a, k) => { a._k = k; }); }
+    // kavşakta yol verme: dronun çevresindeki (200 birim) araç, önünden başka şeritteki bir araç geçerken bekler; ikisi birbirinin
+    // önündeyse sırası önce gelen geçer. 4 saniyeden uzun bekleyen yoluna devam eder (kilitlenme olmasın).
+    HG.clear();
+    for (const a of ARAC) { if (a.x == null || (a.x - kx) ** 2 + (a.z - kz) ** 2 > YAKIN2) continue; const k = Math.floor(a.x / 2) * 100003 + Math.floor(a.z / 2); let h = HG.get(k); if (!h) HG.set(k, h = []); h.push(a); }
     for (const a of ARAC) {
-      let s = a.s; const d0 = a.d; a.d += s.v * dt;
-      if (s.sapak && a.d < s.L) for (const c of s.sapak) if (c.d > d0 && c.d <= a.d) { if (rnd() < Math.min(0.8, (0.15 + 0.15 * Math.max(0, c.duz)) * bosluk(c.s))) { gec(a, c.s); s = c.s; a.d -= c.d; a.i = 0; } break; }
-      for (let g = 0; g < 4 && a.d >= s.L; g++) { const fazla = Math.min(a.d - s.L, 1), c = sonrakiSerit(a, s, kx, kz); gec(a, c.s); s = c.s; a.d = c.d + fazla; a.i = 0; }
+      let s = a.s; const d0 = a.d, on = s._a && s._a[a._k + 1];
+      let hedef = s.v;
+      if (on && on.s === s) hedef = Math.min(s.v, Math.max(0, on.d - d0 - (boy(a) + boy(on)) / 2 - ARA) / 0.8);
+      if (hedef > 0 && a.x != null && (a.x - kx) ** 2 + (a.z - kz) ** 2 <= YAKIN2 && (a.kv || 0) < 4) {
+        if (kesisen(a)) { hedef = 0; a.kv = (a.kv || 0) + dt; } else a.kv = 0;
+      } else if (!(hedef > 0)) a.kv = 0;
+      if (a.v == null) a.v = s.v;
+      a.v += Math.max(-14 * dt, Math.min(4 * dt, hedef - a.v));
+      a.d += a.v * dt;
+      if (on && on.s === s) a.d = Math.min(a.d, Math.max(d0, on.d - (boy(a) + boy(on)) / 2 - ARA * 0.5));
+      if (s.sapak && a.d < s.L) for (const c of s.sapak) if (c.d > d0 && c.d <= a.d) { if (rnd() < Math.min(0.8, (0.15 + 0.15 * Math.max(0, c.duz)) * bosluk(c.s)) && bosMu(c.s, 0, a)) { gec(a, c.s); s = c.s; a.d -= c.d; a.i = 0; } break; }
+      for (let g = 0; g < 4 && a.d >= s.L; g++) {
+        let c = sonrakiSerit(a, s, kx, kz);
+        if (!bosMu(c.s, c.d, a)) { const c2 = sonrakiSerit(a, s, kx, kz); if (bosMu(c2.s, c2.d, a)) c = c2; else if ((a.bekle = (a.bekle || 0) + dt) < 5) { a.d = s.L - 0.01; a.v = 0; break; } }
+        a.bekle = 0;
+        const fazla = Math.min(a.d - s.L, 1); gec(a, c.s); s = c.s; a.d = c.d + fazla; a.i = 0;
+      }
       if (a.d >= s.L) a.d = s.L - 0.01;
       while (a.i < s.kum.length - 2 && s.kum[a.i + 1] < a.d) a.i++;
       const i = a.i, u = (a.d - s.kum[i]) / ((s.kum[i + 1] - s.kum[i]) || 1), A = s.p[i], B = s.p[i + 1];

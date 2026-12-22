@@ -65,7 +65,25 @@
     akinci: { yazi: 'TB3 ile 2 başarılı iniş yap (TCG Anadolu\'ya iniş 2 sayılır)', ilerle: () => [Math.min(2, inisSay('tb3')), 2] },
     kizilelma: { yazi: 'Akıncı ile 1 başarılı iniş yap ve 6 farklı görevi bitir', ilerle: () => [Math.min(1, BELGE.inis.akinci || 0) + Math.min(6, gorevSay()), 7] },
   };
-  function acikMi(id) { const [a, b] = KOSUL[id].ilerle(); return a >= b; }
+  /* Yönetici (sahip, 22 Ara 2026: "Sihayı üstüne kondum, kilitli görünüyor. En azından bana açık olsun, yöneticiye yani. Onları
+     denemek istiyorum. Öğrencilere kilitli olabilir."). Sayfa bir kez ?yonetici=<anahtar> ile açılınca bu cihazda bütün araçlar açılır
+     (localStorage); ?yonetici=kapat kapatır. Gizli seyir noktalarının anahtarıyla açılmış cihaz da yönetici sayılır. Anahtar sitede
+     yazmaz, burada yalnız özeti durur. Bu bir oyun kilidi: öğrencilerde görev basamakları aynen sürer, pilot belgesi değişmez. */
+  const YON_OZET = '10abefl.g616ga', YON_ANAHTAR = 'dron-ucus-yonetici', SEYIR_OZET = '11uttuk.rvx1rj';
+  function ozet(s) {   // iki katlı FNV (istanbul-seyir.js ile aynı)
+    let a = 0x811c9dc5, b = 0x9e3779b9;
+    for (const ch of s) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ c, 2246822519) >>> 0; b = (b ^ (b >>> 13)) >>> 0; }
+    return a.toString(36) + '.' + b.toString(36);
+  }
+  let yonDuyuru = null;
+  try {
+    const q = new URLSearchParams(location.search).get('yonetici');
+    if (q === 'kapat') { localStorage.removeItem(YON_ANAHTAR); yonDuyuru = 'Yönetici kilidi bu cihazda kapandı: İHA\'lar yine görevlerle açılır.'; }
+    else if (q && ozet(q.trim().toLowerCase()) === YON_OZET) { localStorage.setItem(YON_ANAHTAR, YON_OZET); yonDuyuru = 'Yönetici: bütün İHA ve SİHA\'lar bu cihazda açık. İHA meydanındaki hangardan ya da TCG Anadolu\'nun güvertesinden kalkabilirsin.'; }
+  } catch (e) { }
+  function yonetici() { try { return localStorage.getItem(YON_ANAHTAR) === YON_OZET || localStorage.getItem('dron-ucus-seyir') === SEYIR_OZET; } catch (e) { return false; } }
+  IHA.yonetici = yonetici;
+  function acikMi(id) { if (yonetici()) return true; const [a, b] = KOSUL[id].ilerle(); return a >= b; }
   IHA.acikMi = acikMi;
   // görev ya da zaman yolculuğu başarıldı: (anahtar, ad)
   IHA.basari = function (anahtar, ad) {
@@ -88,17 +106,50 @@
   let M = null;
   function malzKur() {
     if (M) return M;
-    M = { govde: malz('#c9cdd1'), koyu: malz('#3b4148'), cam: malz('#1d2731', { roughness: 0.2, metalness: 0.6 }), pervane: malz('#222', { transparent: true, opacity: 0.55 }),
+    M = { govde: malz('#cfd3d6', { side: THREE.DoubleSide }), gri: malz('#7d868e', { metalness: 0.35, roughness: 0.42, side: THREE.DoubleSide }), bayrak: malz('#e30a17', { roughness: 0.6 }),
+      bulanik: malz('#2a2d30', { transparent: true, opacity: 0.16, depthWrite: false }),
+      koyu: malz('#3b4148'), cam: malz('#1d2731', { roughness: 0.2, metalness: 0.6 }), pervane: malz('#222', { transparent: true, opacity: 0.55 }),
       lastik: malz('#1a1a1a', { roughness: 0.9 }), kirmizi: malz('#c8102e'), beyaz: malz('#f4f4f2'), alev: new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.7 }) };
     return M;
   }
   function kutu(g, w, h, d, x, y, z, m, rx = 0, ry = 0, rz = 0) { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); k.rotation.set(rx, ry, rz); g.add(k); return k; }
   function silindir(g, r1, r2, h, x, y, z, m, rx = 0, rz = 0, n = 14) { const k = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), m); k.position.set(x, y, z); k.rotation.set(rx, 0, rz); g.add(k); return k; }
   function kure(g, r, x, y, z, m, sx = 1, sy = 1, sz = 1) { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), m); k.position.set(x, y, z); k.scale.set(sx, sy, sz); g.add(k); return k; }
-  // kanat: incelen dikdörtgen (kök veter, uç veter, açıklık), yan: +1 sağ, −1 sol
-  function kanat(g, kok, uc, acik, x0, y, z0, yan, m, ok = 0, dihedral = 0) {
+  /* Modeller ikinci sürüm (22 Ara 2026, sahip: "üstündeki sihalar da öyle... gerçek görüntülerle birebir olsun"). Vikipedi
+     fotoğraflarına bakılarak yeniden çizildi:
+       • TB2 ve TB3: ince uzun gövde, düz yüksek kanat, kanattan arkaya uzanan iki kuyruk kirişi, kirişlerin ucunda tepede birleşen
+         ters V (Λ) kuyruk, gövdenin arkasında itici pervane, burnun altında kamera topu, kuyrukta Türk bayrağı. TB3'te
+         şişkin ön gövde (uydu anteni), katlanır kanat menteşesi, kırmızı uçlu pervane, güçlü iniş takımı.
+       • Akıncı: kalın gövde, kanat uçları yukarı kıvrık, kanatların altında iki turboprop motor (önde üç kanatlı çeken
+         pervane), kuyrukta dikey kanat ve aşağı eğik iki yatay kanat.
+       • Kızılelma: köşeli (radara az yakalanan) yassı gövde, sivri burun, iki yan hava alığı, önde kanard, kırık delta kanat,
+         dışa yatık iki dikey kuyruk, tek jet egzozu. */
+  // gövde: istasyonlar [z, yarım genişlik, üst yükseklik, alt yükseklik] boyunca kesitli pürüzsüz yüzey (burun −z)
+  function govdeYap(g, ist, m, koseli, n = 16) {
+    const pos = [], idx = [];
+    for (const [z, w, yu, ya] of ist) for (let k = 0; k < n; k++) {
+      const a = k / n * PI * 2, c = Math.cos(a), s = Math.sin(a);
+      const x = koseli ? w * Math.sign(c) * Math.pow(Math.abs(c), 0.45) : w * c, y = (s >= 0 ? yu : ya) * (koseli ? Math.sign(s) * Math.pow(Math.abs(s), 1.7) : s);
+      pos.push(x, y, z);
+    }
+    for (let i = 0; i + 1 < ist.length; i++) for (let k = 0; k < n; k++) { const a = i * n + k, b = i * n + (k + 1) % n, c = (i + 1) * n + (k + 1) % n, d = (i + 1) * n + k; idx.push(a, b, c, a, c, d); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const k = new THREE.Mesh(geo, m); g.add(k); return k;
+  }
+  // levha: dört köşeli ince yüzey (kuyruk, kanatçık); iki yüzü de görünür
+  function levha(g, P, t, m) {
+    const v = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u = v(P[0], P[1]), w = v(P[0], P[3]);
+    let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; const l = Math.hypot(...n) || 1; n = n.map((q) => q / l * t / 2);
+    const U = P.map((p) => [p[0] + n[0], p[1] + n[1], p[2] + n[2]]), A = P.map((p) => [p[0] - n[0], p[1] - n[1], p[2] - n[2]]);
+    const Y = [[U[0], U[1], U[2], U[3]], [A[3], A[2], A[1], A[0]], [U[0], A[0], A[1], U[1]], [U[1], A[1], A[2], U[2]], [U[2], A[2], A[3], U[3]], [U[3], A[3], A[0], U[0]]], pos = [];
+    for (const q of Y) pos.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+    const k = new THREE.Mesh(geo, m.cift || m); g.add(k); return k;
+  }
+  // kanat: incelen dikdörtgen (kök veter, uç veter, açıklık), yan: +1 sağ, −1 sol; ince, uçlara doğru incelir
+  function kanat(g, kok, uc, acik, x0, y, z0, yan, m, ok = 0, dihedral = 0, kal = 0.06) {
     const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(acik, ok); s.lineTo(acik, ok + uc); s.lineTo(0, kok); s.lineTo(0, 0);   // y → z: hücum kenarı önde (−z), ok geriye
-    const geo = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.05, kok * 0.1), bevelEnabled: false }); geo.rotateX(PI / 2);
+    const geo = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.03, kok * kal), bevelEnabled: false }); geo.rotateX(PI / 2);
     const k = new THREE.Mesh(geo, m); k.position.set(x0, y, z0); k.scale.x = yan; k.rotation.z = yan * dihedral; g.add(k); return k;
   }
   // tekerlekler: burun + iki ana (dikme ve teker)
@@ -107,74 +158,117 @@
     for (const [x, z] of [[0, zBurun], [-iz, zAna], [iz, zAna]]) { silindir(T, 0.04 * h, 0.04 * h, h, x, -h / 2, z, m.koyu); silindir(T, r, r, r * 0.8, x, -h, z, m.lastik, 0, PI / 2); }
     g.add(T); return T;
   }
+  // pervane: göbek, kanatlar ve dönerken bulanık disk; grup kendi y ekseninde döner (gövde ekseni)
+  function pervane(g, r, x, y, z, nb, m, ucRenk) {
+    const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.x = PI / 2; p.userData.pervane = 1;
+    kure(p, r * 0.13, 0, 0, 0, m.koyu, 1, 1.7, 1);
+    for (let k = 0; k < nb; k++) {
+      const a = k / nb * PI * 2, b = new THREE.Mesh(new THREE.BoxGeometry(r * 0.15, r * 0.035, r * 0.9), m.koyu);
+      b.position.set(Math.cos(a) * r * 0.5, 0, Math.sin(a) * r * 0.5); b.rotation.set(0, PI / 2 - a, 0.35); p.add(b);
+      if (ucRenk) { const u = new THREE.Mesh(new THREE.BoxGeometry(r * 0.155, r * 0.04, r * 0.14), ucRenk); u.position.set(Math.cos(a) * r * 0.9, 0, Math.sin(a) * r * 0.9); u.rotation.copy(b.rotation); p.add(u); }
+    }
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.01, 24), m.bulanik); p.add(d);
+    g.add(p); return p;
+  }
+  // Türk bayrağı (kanun oranları: boy 1,5 G, ay 0,5 G ve 0,4 G çaplı, yıldız 0,25 G çaplı çemberde); grup yerel xy düzleminde, +x gönderden uzağa
+  function bayrakYap(G) {
+    const m = malzKur(), b = new THREE.Group(), t = G * 0.02;
+    kutu(b, G * 1.5, G, t, G * 0.75, 0, 0, m.bayrak);
+    for (const [r, dx, mm, k] of [[0.25, 0.5, m.beyaz, 2], [0.2, 0.5625, m.bayrak, 3]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(G * r, G * r, t * k, 24), mm); c.rotation.x = PI / 2; c.position.set(G * dx, 0, 0); b.add(c); }
+    const S = new THREE.Shape(), R = G * 0.125, ri = R * 0.382;
+    for (let k = 0; k < 10; k++) { const a = PI + k * PI / 5, q = k % 2 ? ri : R; if (k) S.lineTo(Math.cos(a) * q, Math.sin(a) * q); else S.moveTo(Math.cos(a) * q, Math.sin(a) * q); }   // bir ucu gönder tarafına (−x)
+    const sg = new THREE.ExtrudeGeometry(S, { depth: t * 4, bevelEnabled: false }); sg.translate(0, 0, -t * 2);
+    const y = new THREE.Mesh(sg, m.beyaz); y.position.set(G * 0.8333, 0, 0); b.add(y);
+    return b;
+  }
+  // bayrağı bir yüzeye yapıştır: merkez, dışa bakan birim normal Z; uçuş yönü (gönderden uzağa) arkaya (+z)
+  function bayrakKoy(g, G, mer, Z, pay) {
+    const z = new THREE.Vector3(...Z).normalize(), x = new THREE.Vector3(0, 0, 1), y = new THREE.Vector3().crossVectors(z, x), f = bayrakYap(G);
+    f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    f.position.set(mer[0] + z.x * pay, mer[1] + z.y * pay, mer[2] + z.z * pay - G * 0.75); g.add(f); return f;
+  }
+  // iki kirişli Λ kuyruk (TB2, TB3): kirişler (±bx, by) kanattan z1'e uzanır, kuyruk yüzeyleri tepede (0, ty) birleşir
+  function kirisKuyruk(g, m, bx, by, zk0, zk1, kr, ty, zr0, zr1, zt0, zt1, bG) {
+    for (const s of [-1, 1]) {
+      silindir(g, kr, kr * 0.8, zk1 - zk0, s * bx, by, (zk0 + zk1) / 2, m.govde, PI / 2);
+      kure(g, kr, s * bx, by, zk0, m.govde, 1, 1, 2.5);
+      levha(g, [[s * bx, by, zr0], [s * bx, by, zr1], [0, ty, zt1], [0, ty, zt0]], 0.06, m.govde);
+      // bayrak: kuyruk yüzünün dışında, kirişle tepe arasının ortasında (gönder tarafı önde)
+      const l = Math.hypot(ty - by, bx);
+      bayrakKoy(g, bG, [s * bx / 2, (by + ty) / 2, ((zr0 + zr1) / 2 + (zt0 + zt1) / 2) / 2], [s * (ty - by) / l, bx / l, 0], 0.04);
+    }
+    kutu(g, 0.12, 0.06, zt1 - zt0, 0, ty, (zt0 + zt1) / 2, m.govde);   // tepe birleşimi
+  }
   const YAP = {
-    tb2() {
+    tb2() {   // 6,5 m boy, 12 m kanat, 2,2 m yükseklik
       const g = new THREE.Group(), m = malzKur();
-      silindir(g, 0.33, 0.33, 3.4, 0, 0, -0.2, m.govde, PI / 2);   // gövde
-      kure(g, 0.33, 0, 0, -1.9, m.govde, 1, 1, 2.0);                // yuvarlak burun
-      silindir(g, 0.3, 0.12, 1.6, 0, 0.02, 2.3, m.govde, PI / 2);  // kuyruk konisi
-      kure(g, 0.16, 0, -0.33, -2.0, m.koyu);                       // burun altı kamera topu
-      kanat(g, 0.95, 0.55, 6, 0.25, 0.28, -0.5, 1, m.govde, 0.15, 0.03); kanat(g, 0.95, 0.55, 6, -0.25, 0.28, -0.5, -1, m.govde, 0.15, 0.03);
-      for (const s of [-1, 1]) kanat(g, 0.75, 0.45, 1.5, s * 0.05, -0.05, 2.35, s, m.govde, 0.25, -0.62);   // ters V kuyruk
-      const p = silindir(g, 0.9, 0.9, 0.04, 0, 0.02, 3.25, m.pervane, PI / 2, 0, 20); p.userData.pervane = 1;   // itici pervane
-      g.userData.takim = takim(g, -1.6, 0.3, 0.9, 0.55, 0.16);
+      govdeYap(g, [[-3.25, 0.02, 0.02, 0.02], [-3.05, 0.17, 0.16, 0.17], [-2.7, 0.29, 0.29, 0.29], [-2.1, 0.36, 0.38, 0.35], [-1.0, 0.38, 0.41, 0.36], [0, 0.36, 0.39, 0.33], [0.8, 0.29, 0.31, 0.26], [1.4, 0.19, 0.21, 0.17], [1.78, 0.1, 0.11, 0.1], [1.86, 0.02, 0.02, 0.02]], m.govde);
+      kure(g, 0.17, 0, -0.37, -2.15, m.koyu); kure(g, 0.09, 0.07, -0.42, -2.25, m.cam);   // burun altı kamera topu
+      kure(g, 0.12, 0, 0.36, -2.3, m.govde, 1.4, 0.7, 2.4);                             // üstte anten çıkıntısı
+      kanat(g, 0.85, 0.45, 5.95, 0.08, 0.38, -0.75, 1, m.govde, 0.18, 0.035); kanat(g, 0.85, 0.45, 5.95, -0.08, 0.38, -0.75, -1, m.govde, 0.18, 0.035);
+      kirisKuyruk(g, m, 1.3, 0.32, -0.95, 3.15, 0.07, 1.25, 2.5, 3.2, 2.85, 3.25, 0.26);
+      pervane(g, 0.82, 0, 0.02, 1.95, 2, m);
+      g.userData.takim = takim(g, -2.2, 0.15, 0.75, 0.55, 0.16);
       return { g, kalinlik: 0.9, yer: 0.71 };
     },
-    tb3() {
+    tb3(kat) {   // 8,35 m boy, 14 m kanat (katlanır), 2,6 m yükseklik; kat: kanatlar güvertede katlı
       const g = new THREE.Group(), m = malzKur();
-      silindir(g, 0.42, 0.42, 4.6, 0, 0, -0.3, m.govde, PI / 2);
-      kure(g, 0.42, 0, 0, -2.6, m.govde, 1, 1, 2.1);
-      silindir(g, 0.38, 0.14, 2.0, 0, 0.02, 3.0, m.govde, PI / 2);
-      kure(g, 0.19, 0, -0.42, -2.6, m.koyu);
+      govdeYap(g, [[-4.2, 0.02, 0.02, 0.02], [-3.95, 0.24, 0.23, 0.25], [-3.45, 0.44, 0.47, 0.42], [-2.7, 0.55, 0.66, 0.5], [-1.7, 0.56, 0.64, 0.5], [-0.5, 0.51, 0.53, 0.45], [0.6, 0.42, 0.44, 0.37], [1.4, 0.29, 0.3, 0.25], [1.95, 0.15, 0.16, 0.13], [2.06, 0.02, 0.02, 0.02]], m.govde);
+      kure(g, 0.21, 0, -0.47, -2.95, m.koyu); kure(g, 0.11, 0.09, -0.54, -3.05, m.cam);
+      const yk = 0.5, kok = 1.05, ucv = 0.62;
       for (const s of [-1, 1]) {
-        kanat(g, 1.1, 0.75, 4.2, s * 0.35, 0.34, -0.6, s, m.govde, 0.12, 0.03);                         // iç kanat
-        kanat(g, 0.75, 0.5, 2.8, s * 4.55, 0.34 + 0.13, -0.72, s, m.govde, 0.12, 0.05);                  // katlanan dış kanat
-        kutu(g, 0.06, 0.06, 0.8, s * 4.55, 0.4, -1.1, m.koyu);                                           // katlanma menteşesi
+        kanat(g, kok, 0.82, 3.2, s * 0.12, yk, -0.85, s, m.govde, 0.08, 0.02);                                  // iç kanat
+        const p = new THREE.Group(); p.position.set(s * 3.32, yk + 0.07, 0); g.add(p);                         // katlanma menteşesi
+        kanat(p, 0.8, ucv, 3.55, 0, 0, -0.77, s, m.govde, 0.08, 0.02);
+        if (kat) p.rotation.z = s * PI * 0.47;
+        kutu(g, 0.08, 0.1, 0.85, s * 3.32, yk + 0.06, -0.45, m.koyu);
       }
-      for (const s of [-1, 1]) kanat(g, 0.9, 0.5, 1.8, s * 0.06, -0.05, 3.0, s, m.govde, 0.3, -0.62);
-      const p = silindir(g, 1.0, 1.0, 0.05, 0, 0.02, 4.0, m.pervane, PI / 2, 0, 20); p.userData.pervane = 1;
-      for (const s of [-1, 1]) kutu(g, 0.06, 0.14, 0.7, s * 0.43, 0.05, -1.5, m.kirmizi);   // kırmızı şerit (bayrak rengi)
-      g.userData.takim = takim(g, -2.1, 0.4, 1.1, 0.65, 0.2);
+      kirisKuyruk(g, m, 1.55, 0.45, -1.0, 4.05, 0.085, 1.65, 3.25, 4.0, 3.65, 4.1, 0.3);
+      pervane(g, 0.98, 0, 0.04, 2.16, 3, m, m.kirmizi);
+      kutu(g, 0.05, 0.06, 1.2, 0, -0.42, 2.5, m.koyu);                                                         // iniş kancası
+      g.userData.takim = takim(g, -2.85, 0.3, 0.95, 0.65, 0.2);
       return { g, kalinlik: 1.1, yer: 0.85 };
     },
-    akinci() {
+    akinci() {   // 12,2 m boy, 20 m kanat, 4,1 m yükseklik
       const g = new THREE.Group(), m = malzKur();
-      silindir(g, 0.62, 0.62, 7.2, 0, 0, -0.2, m.govde, PI / 2);
-      kure(g, 0.62, 0, 0.05, -3.8, m.govde, 1, 0.9, 1.9);
-      silindir(g, 0.56, 0.2, 2.8, 0, 0.05, 4.8, m.govde, PI / 2);
-      kure(g, 0.28, 0, -0.6, -3.6, m.koyu);
+      govdeYap(g, [[-6.1, 0.02, 0.02, 0.02], [-5.85, 0.33, 0.3, 0.36], [-5.25, 0.6, 0.58, 0.62], [-4.2, 0.72, 0.76, 0.7], [-2.5, 0.76, 0.82, 0.72], [0, 0.73, 0.78, 0.68], [2.5, 0.6, 0.62, 0.52], [4.5, 0.41, 0.42, 0.34], [5.8, 0.2, 0.2, 0.18], [6.1, 0.03, 0.03, 0.03]], m.govde);
+      kure(g, 0.33, 0, -0.74, -4.1, m.koyu); kure(g, 0.16, 0.13, -0.84, -4.25, m.cam);   // kamera topu
+      kure(g, 0.5, 0, 0.66, -2.6, m.govde, 1.1, 0.45, 2.3);                            // uydu anteni çıkıntısı
       for (const s of [-1, 1]) {
-        kanat(g, 1.8, 0.9, 9.6, s * 0.5, 0.1, -0.3, s, m.govde, 0.35, 0.05);
-        silindir(g, 0.34, 0.3, 2.2, s * 3.2, 0.1, -1.6, m.govde, PI / 2);                    // motor nasel
-        const p = silindir(g, 1.25, 1.25, 0.05, s * 3.2, 0.1, -2.75, m.pervane, PI / 2, 0, 20); p.userData.pervane = 1;   // çeken pervane
-        kanat(g, 1.4, 0.7, 2.7, s * 0.1, 0.35, 4.9, s, m.govde, 0.45, 0.55);                // V kuyruk
+        kanat(g, 2.0, 0.95, 9.2, s * 0.6, 0.42, -1.2, s, m.govde, 0.5, 0.06);
+        const ux = s * 9.75, uy = 0.42 + 9.15 * Math.tan(0.06);                         // yukarı kıvrık kanat ucu
+        levha(g, [[ux, uy, -0.7], [ux, uy, 0.25], [ux + s * 0.35, uy + 0.95, 0.35], [ux + s * 0.35, uy + 0.95, -0.15]], 0.05, m.govde);
+        govdeYap(g, [[-3.2, 0.02, 0.02, 0.02], [-3.0, 0.24, 0.24, 0.24], [-2.5, 0.36, 0.38, 0.36], [-0.6, 0.38, 0.4, 0.38], [0.5, 0.25, 0.2, 0.3], [0.9, 0.04, 0.04, 0.04]], m.govde, false, 12).position.set(s * 2.9, 0.0, 0);   // motor naseli
+        kutu(g, 0.18, 0.35, 1.6, s * 2.9, 0.28, -0.6, m.govde);                         // pilon
+        pervane(g, 1.3, s * 2.9, 0.0, -3.3, 3, m);
+        levha(g, [[s * 0.25, 0.1, 4.55], [s * 0.25, 0.1, 5.75], [s * 2.75, -0.85, 5.95], [s * 2.75, -0.85, 5.35]], 0.06, m.govde);   // aşağı eğik yatay kuyruk
       }
-      g.userData.takim = takim(g, -3.0, 0.6, 1.6, 0.9, 0.28);
-      return { g, kalinlik: 1.5, yer: 1.18 };
+      levha(g, [[0, 0.55, 3.9], [0, 0.4, 5.85], [0, 2.45, 6.15], [0, 2.45, 5.35]], 0.08, m.govde);   // dikey kuyruk
+      for (const s of [-1, 1]) bayrakKoy(g, 0.4, [0, 1.45, 5.25], [s, 0, 0], 0.06);
+      g.userData.takim = takim(g, -4.4, -0.45, 2.9, 0.95, 0.3);
+      return { g, kalinlik: 1.5, yer: 1.25 };
     },
-    kizilelma() {
-      const g = new THREE.Group(), m = malzKur(), gri = malz('#7d868e', { metalness: 0.35, roughness: 0.4 });
-      // gövde: yassı, sivri burun
-      const s = new THREE.Shape(); s.moveTo(0, -7.4); s.quadraticCurveTo(0.9, -4, 1.1, -1); s.lineTo(1.0, 6.6); s.lineTo(-1.0, 6.6); s.lineTo(-1.1, -1); s.quadraticCurveTo(-0.9, -4, 0, -7.4);
-      const govde = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 2 }), gri);
-      govde.geometry.rotateX(PI / 2); govde.position.y = 0.45; g.add(govde);
-      kure(g, 0.55, 0, 0.55, -3.2, m.cam, 0.8, 0.5, 1.6);                                   // sensör kubbesi (pilotsuz)
-      // delta kanat ve kanard
-      const d = new THREE.Shape(); d.moveTo(0, 0); d.lineTo(4.0, 4.6); d.lineTo(4.0, 5.6); d.lineTo(0, 5.6); d.lineTo(0, 0);
-      for (const y of [-1, 1]) { const k = new THREE.Mesh(new THREE.ExtrudeGeometry(d, { depth: 0.12, bevelEnabled: false }), gri); k.geometry.rotateX(PI / 2); k.position.set(y * 1.0, 0.1, 0.6); k.scale.x = y; g.add(k); }
-      const c = new THREE.Shape(); c.moveTo(0, 0); c.lineTo(1.9, 1.3); c.lineTo(1.9, 1.8); c.lineTo(0, 1.6); c.lineTo(0, 0);
-      for (const y of [-1, 1]) { const k = new THREE.Mesh(new THREE.ExtrudeGeometry(c, { depth: 0.08, bevelEnabled: false }), gri); k.geometry.rotateX(PI / 2); k.position.set(y * 0.95, 0.5, -3.6); k.scale.x = y; g.add(k); }
-      for (const y of [-1, 1]) kanat(g, 2.2, 1.0, 1.9, y * 0.75, 0.9, 4.6, y, gri, 1.1, 1.28);   // dışa eğik iki dikey kuyruk
-      for (const y of [-1, 1]) kutu(g, 0.7, 0.55, 2.0, y * 1.15, 0.05, -0.8, m.koyu);            // hava alığı
-      silindir(g, 0.55, 0.5, 0.6, 0, 0.45, 6.8, m.koyu, PI / 2);                                   // egzoz
-      const a = silindir(g, 0.45, 0.05, 2.4, 0, 0.45, 8.2, m.alev, -PI / 2); a.userData.alev = 1;
-      g.userData.takim = takim(g, -4.6, 1.5, 1.4, 0.9, 0.3);
+    kizilelma() {   // 14,7 m boy, 10 m kanat, 3,25 m yükseklik
+      const g = new THREE.Group(), m = malzKur(), gri = m.gri;
+      govdeYap(g, [[-7.35, 0.02, 0.02, 0.02], [-6.7, 0.34, 0.24, 0.16], [-5.5, 0.74, 0.44, 0.28], [-4.1, 1.05, 0.6, 0.36], [-2.5, 1.3, 0.7, 0.44], [0, 1.42, 0.72, 0.5], [3, 1.36, 0.64, 0.48], [5.4, 1.0, 0.5, 0.42], [6.9, 0.62, 0.44, 0.42], [7.0, 0.5, 0.36, 0.36]], gri, true, 20);
+      kure(g, 0.3, 0, 0.42, -4.6, m.cam, 0.9, 0.35, 1.8);                                   // burun üstü sensör penceresi (pilotsuz)
+      for (const s of [-1, 1]) {
+        levha(g, [[s * 1.1, -0.05, -3.4], [s * 1.25, -0.05, -0.4], [s * 1.25, -0.55, -0.4], [s * 1.05, -0.5, -3.1]], 0.5, gri);   // hava alığı yanakları
+        kutu(g, 0.42, 0.42, 0.05, s * 1.16, -0.28, -3.33, m.koyu);                           // alık ağzı (karanlık)
+        levha(g, [[s * 0.95, 0.12, -3.7], [s * 2.75, 0.12, -2.45], [s * 2.75, 0.12, -2.05], [s * 0.95, 0.12, -2.25]], 0.07, gri);   // kanard
+        levha(g, [[s * 1.3, 0.05, -1.3], [s * 5.0, 0.05, 3.4], [s * 5.0, 0.05, 4.45], [s * 1.3, 0.05, 4.9]], 0.12, gri);       // kırık delta kanat
+        levha(g, [[s * 0.85, 0.55, 3.6], [s * 0.85, 0.55, 6.25], [s * 1.7, 2.35, 6.75], [s * 1.7, 2.35, 5.55]], 0.08, gri);    // dışa yatık dikey kuyruk
+      }
+      for (const s of [-1, 1]) bayrakKoy(g, 0.42, [s * 1.27, 1.45, 5.55], [s * 1.8, -0.85, 0], 0.06);
+      silindir(g, 0.5, 0.56, 0.5, 0, 0.0, 7.15, m.koyu, PI / 2, 0, 16);                     // egzoz
+      const a = silindir(g, 0.42, 0.05, 2.4, 0, 0.0, 8.6, m.alev, -PI / 2); a.userData.alev = 1;
+      g.userData.takim = takim(g, -4.8, 1.6, 1.5, 0.9, 0.3);
       return { g, kalinlik: 1.6, yer: 1.2 };
     },
   };
-  // haritaya göre ölçeklenmiş model (dış grup: konum ve açılar; iç grup: model)
-  function modelYap(id, olc) {
-    const r = YAP[id](), d = new THREE.Group(); r.g.scale.setScalar(olc); d.add(r.g); d.userData = { ic: r.g, kalinlik: r.kalinlik * olc, takim: r.g.userData.takim, yer: r.yer * olc };
+  // haritaya göre ölçeklenmiş model (dış grup: konum ve açılar; iç grup: model); kat: TB3'ün kanatları katlı (güvertede park)
+  function modelYap(id, olc, kat) {
+    const r = YAP[id](kat), d = new THREE.Group(); r.g.scale.setScalar(olc); d.add(r.g); d.userData = { ic: r.g, kalinlik: r.kalinlik * olc, takim: r.g.userData.takim, yer: r.yer * olc };
     d.rotation.order = 'YXZ'; return d;
   }
   IHA.modelYap = modelYap;
@@ -254,6 +348,8 @@
   }
   let HALKA = null;
   IHA.kur = function (I, sahne, KUTULAR) {
+    IST_I = I;
+    if (yonDuyuru && typeof bildir === 'function') { const y = yonDuyuru; yonDuyuru = null; setTimeout(() => bildir(y, 6000), 1800); }
     if (I && I.DONEM) return;
     if (!MEYDANLAR.length) { const Md = meydanTanim(); Md.y = 0; MEYDANLAR.push(Md); }
     const Md = MEYDANLAR[0], s = Md.olc < 0.5 ? 1.5 : 7;   // s: meydan yapılarının ölçeği (İstanbul maketinde 1,5; Kazan'da gerçeğe yakın 7: 36 m hangar, 50 m kule)
@@ -544,8 +640,8 @@
     modelKoy(id); izgaraKur();
     s.V = 0; s.gam = 0; s.phi = 0; s.gaz = 0; s.yerde = true; s.rampa = 0; inisV = 0; sure = 0;
     if (nereden === 'gemi') {
-      const lx = -AN.L * 0.42, w = AN.dunya(lx, 0.2);   // kıçtan, park etmiş araçların yanından
-      s.x = w.x; s.z = w.z; s.psi = AN.baslik(); s.gemi = true; s.glVar = false; const d = AN.yuzey(lx, 0.2); s.y = (d ? d.h : AN.H) + model.userData.yer;
+      const lz = AN.serit != null ? AN.serit : 0.2, lx = -AN.L * 0.42, w = AN.dunya(lx, lz);   // kıçtan, iskele tarafındaki kalkış şeridinin başından
+      s.x = w.x; s.z = w.z; s.psi = AN.baslik(); s.gemi = true; s.glVar = false; const d = AN.yuzey(lx, lz); s.y = (d ? d.h : AN.H) + model.userData.yer;
       rotaYazi = 'Güverte kısa: tam gaz ver, rampadan uçarken burnu kaldır.';
     } else {
       const u0 = -MD.L / 2 + 4 * P.olc / 0.15, w = pistDunya(MD, u0, 0);
@@ -579,6 +675,7 @@
     $('ihKartBas').textContent = gemiden ? 'TCG Anadolu: uçuş güvertesi' : (MEYDANLAR[0] ? MEYDANLAR[0].ad : 'İHA meydanı');
     $('ihKartGiris').textContent = gemiden ? 'Türk donanmasının en büyük gemisindesin (232 m). Gemiden yalnız kısa güverte için yapılan araçlar kalkar.'
       : 'Görevleri başardıkça İHA pilot belgen genişler ve yeni araçlar açılır. Açık bir araçla pistten kalk, uç ve piste in.';
+    if (yonetici()) $('ihKartGiris').textContent += ' Yönetici: bu cihazda bütün araçlar açık; öğrencilerde görev kilidi sürüyor.';
     const L = $('ihListe'); L.innerHTML = '';
     for (const id of SIRA) {
       const a = ARAC[id], acik = acikMi(id), [n, t] = KOSUL[id].ilerle(), uygun = !gemiden || a.gemi;
@@ -586,7 +683,7 @@
       li.innerHTML = `<div class="ih-bas"><b>${a.ad}</b> <span>${a.sinif}</span></div>
 <div class="ih-olcu">Boy ${String(a.boy).replace('.', ',')} m · kanat ${a.kanat} m · seyir ${a.seyirKmh} km/s · en çok ${a.maksKmh.toLocaleString('tr-TR')} km/s</div>
 <div class="ih-bilgi">${a.bilgi}</div>
-<div class="ih-kosul">${acik ? 'Uçurma yetkin var.' : 'Yetki için: ' + KOSUL[id].yazi + ` (${n}/${t})`}</div>`;
+<div class="ih-kosul">${acik ? (yonetici() && n < t ? 'Yönetici: açık. Öğrenciler için: ' + KOSUL[id].yazi + '.' : 'Uçurma yetkin var.') : 'Yetki için: ' + KOSUL[id].yazi + ` (${n}/${t})`}</div>`;
       const b = document.createElement('button'); b.type = 'button';
       b.textContent = !acik ? 'Kilitli' : !uygun ? 'Gemiden kalkamaz' : gemiden ? 'Güverteden kalk' : 'Pistten kalk';
       b.disabled = !acik || !uygun; b.addEventListener('click', () => IHA.baslat(id, gemiden ? 'gemi' : 'pist'));
@@ -597,7 +694,23 @@
   IHA.kartAc = function (yer) { kartYer = yer || 'pist'; kartDoldur(); $('ihKart').hidden = false; $('ihSor').hidden = true; };
   IHA.kartKapat = function () { $('ihKart').hidden = true; };
   function dronYavas() { return typeof uc !== 'undefined' && uc && uc.hiz && uc.hiz.length() < 1.2; }
+  /* TCG Anadolu'nun güvertesinde park etmiş araçlar (kanatları katlı iki TB3 ve bir Kızılelma, sancakta adanın kıçında);
+     eskiden gemi modelinde birkaç kutuydu. Araç modellerinden kurulur, tek çizimde birleşir, gemiyle birlikte gider. */
+  let PARK = null, IST_I = null;
+  function parkGuncelle() {
+    const AN = anadolu(); if (!AN || typeof sahne === 'undefined' || !sahne) return;
+    if (!PARK) {
+      const g = new THREE.Group(), o = profil().olc;
+      for (const [id, kat, lx, lz, ry] of [['tb3', true, -14.6, 1.55, -PI / 2 + 0.6], ['tb3', true, -12.55, 1.55, -PI / 2 + 0.6], ['kizilelma', false, -8.7, 1.45, -PI / 2 + 0.35]]) {
+        const m = modelYap(id, o, kat); m.position.set(lx, AN.H + m.userData.yer, lz); m.rotation.y = ry; g.add(m);
+      }
+      const mz = malzKur(); g.traverse((k) => { if (k.isMesh && (k.material === mz.bulanik || k.material === mz.alev)) k.userData.ayri = true; });
+      PARK = IST_I && IST_I.birlestir ? IST_I.birlestir(g, false) : g; sahne.add(PARK);
+    }
+    const t = AN.t; PARK.position.set(t.x, t.py || 0.05, t.z); PARK.rotation.y = t.yaw;
+  }
   IHA.her = function (dt, p) {
+    if (IST()) parkGuncelle();
     if (IHA.aktif || !p || typeof durum === 'undefined' || durum !== 'ucus') return;
     if (HALKA) HALKA.material.opacity = 0.55 + 0.3 * Math.sin(performance.now() / 300);
     const Md = MEYDANLAR[0];
