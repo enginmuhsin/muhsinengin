@@ -824,6 +824,9 @@
         // en dar aralık da binaya değiyorsa şerit orada bölünür: araç binanın içinden geçmez, o noktada döner
         const bol = (L) => { if (!enaz) return [L]; const R = [[]]; for (const q of L) { if (binaya([q])) { if (R[R.length - 1].length) R.push([]); continue; } R[R.length - 1].push(q); } return R.filter((r) => r.length >= 2); };
         if (y.tek) { for (const l of bol(pts(-o))) ekle(l, yog * 0.7); for (const l of bol(pts(o))) ekle(l, yog * 0.7); }
+        // 22 Ara 2026 (sahip: "birbirlerinin içinden geçmesinler"): şerit binalar yüzünden ortaya 0,2 birimden (2 m) çok yaklaşıyorsa
+        // iki yönlü araçlar yan yana sığmaz, karşılıklı gelen arabalar iç içe geçerdi: bu dar sokak tek yön olur (yön sırayla değişir)
+        else if (o < 0.2) { const l0 = pts(0); for (const l of bol(toplam / ADIM % 2 < 1 ? l0 : l0.reverse())) ekle(l, yog * 0.7); }
         else { for (const l of bol(pts(o))) ekle(l, yog); for (const l of bol(pts(-o).reverse())) ekle(l, yog); }
         toplam += r.length * ADIM;
       }
