@@ -24,8 +24,10 @@
   const OLCEK = () => (I() && I().OLCEK) || 10;
 
   /* ---------------- güzergâh (yaklaşık) ---------------- */
-  // Bâb-ı Hümâyun önü → Ayasofya ile saray duvarı arasından kuzeye (Soğukçeşme) → Alay Köşkü → yokuş aşağı Sirkeci sahili
-  const KARA_LL = [[41.00904, 28.98096], [41.009, 28.98007], [41.00949, 28.97948], [41.01021, 28.97954], [41.01072, 28.98029], [41.01129, 28.98088], [41.01201, 28.98043], [41.0133, 28.9786], [41.0147, 28.9774], [41.0161, 28.9770], [41.0166, 28.97695]];   // Alay Köşkü'nden sonra Alemdar Caddesi
+  // Bâb-ı Hümâyun önü → Ayasofya'nın doğusundan güneye, Ayasofya Meydanı'ndan batıya, saray surunun dışından (Alemdar Caddesi) kuzeye
+  // → Alay Köşkü → yokuş aşağı Sirkeci sahili. 22 Ara 2026: kapı gerçek yerine taşındı; büyütülmüş Ayasofya modeliyle sur arasında
+  // (Soğukçeşme) kafileye yer kalmadığı için kafile Ayasofya'nın öbür yanından dolaşır.
+  const KARA_LL = [[41.00833, 28.98106], [41.00793, 28.98099], [41.00737, 28.98052], [41.00719, 28.97993], [41.00785, 28.97857], [41.00867, 28.97789], [41.00935, 28.97832], [41.00989, 28.97902], [41.01037, 28.97948], [41.01089, 28.97997], [41.01138, 28.98059], [41.01201, 28.98043], [41.0133, 28.9786], [41.0147, 28.9774], [41.0161, 28.9770], [41.0166, 28.97695]];   // Alay Köşkü'nden sonra Alemdar Caddesi
   const KAYIK_LL = [[41.0175, 28.9772], [41.0200, 28.9880], [41.0240, 29.0030], [41.02734, 29.01138], [41.02752, 29.01353]];   // Sirkeci açığı → Üsküdar İskelesi
   const USKUDAR_LL = [[41.02698, 29.01472], [41.02644, 29.01519], [41.02571, 29.01567], [41.02481, 29.01638], [41.02409, 29.0171]];   // iskeleden Mihrimah Sultan Camii'nin yanından içeri
   const MEKKE_LL = [21.4225, 39.8262];
