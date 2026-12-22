@@ -147,6 +147,50 @@
       G.kutu(1.2, 0.08, 1.15, -0.6, 0.3, 0, '#9a7a55'); G.kutu(0.6, 0.35, 1.0, 0.4, 0.3, 0, '#5a7690');
       return { geo: G.geo(), L: 3.5, B: 1.3, H: 0.3, olcek: 1 };
     },
+    /* TCG Anadolu (L-400), 22 Ara 2026, sahibin isteği: "Boğazdan Türk donanmasının göz bebeği TCG Anadolu geçsin".
+       Gerçeği 232 m boy, 32 m en (Vikipedi); burada 33 m (1:7, öbür gemilerle aynı ölçek). Düz uçuş güvertesi, başta
+       kayakla atlama rampası (iskele tarafında), sancak tarafında ada (köprü üstü ve direk), güvertede iniş noktaları,
+       başta ve bordada 400 numarası. Güverteye İHA iner (iha.js), dron da konabilir. Yerel +x baş, +z sancak. */
+    anadolu() {
+      const G = new Govde(), L = 33, B = 4.6, H = 2.85, gri = '#8d959b', koyuGri = '#5f676d', guverte = '#41464a', beyaz = '#eeeeea', sari = '#e8c547';
+      G.ekle(gemiKesit(L, B * 0.94, 1.5, 0.2), '#7a2a22', 0, -1.25, 0);        // su altı (kırmızı)
+      G.ekle(gemiKesit(L, B * 0.95, 0.25, 0.2), '#1e2124', 0, 0.2, 0);         // su hattı
+      G.ekle(gemiKesit(L, B, 2.3, 0.2), gri, 0, 0.42, 0);                      // borda
+      G.kutu(L * 0.99, 0.16, B * 1.02, 0, H - 0.16, 0, guverte);                // uçuş güvertesi
+      G.kutu(L * 0.99, 0.05, 0.06, 0, H, B * 0.51, '#2b2f32'); G.kutu(L * 0.99, 0.05, 0.06, 0, H, -B * 0.51, '#2b2f32');   // güverte kenarı
+      // kayakla atlama rampası: son 4,2 m'de 12° yükselir (iskele tarafı)
+      { const r = new THREE.Shape(), uz = 4.2, yuk = uz * Math.tan(12 * PI / 180); r.moveTo(0, 0); r.lineTo(uz, yuk); r.lineTo(uz, 0); r.lineTo(0, 0);
+        const g = new THREE.ExtrudeGeometry(r, { depth: B * 0.66, bevelEnabled: false }); G.ekle(g, guverte, L / 2 - uz - 0.2, H, -B * 0.51); }
+      // ada (sancak): alt blok, köprü üstü pencere bandı, baca, direk ve radarlar
+      G.kutu(10.4, 1.3, 0.95, -1, H, B * 0.42, gri); G.kutu(6.5, 0.9, 0.9, -0.2, H + 1.3, B * 0.42, gri);
+      G.kutu(6.6, 0.22, 0.92, -0.2, H + 1.75, B * 0.42, '#1f2a33'); G.kutu(10.5, 0.2, 0.97, -1, H + 0.85, B * 0.42, '#1f2a33');
+      G.kutu(1.4, 1.1, 0.8, -4.2, H + 1.3, B * 0.42, koyuGri);                   // baca
+      G.ekle(new THREE.CylinderGeometry(0.09, 0.14, 2.2, 6), koyuGri, 0.8, H + 3.3, B * 0.42);   // direk
+      G.kutu(0.7, 0.45, 0.7, 0.8, H + 2.5, B * 0.42, koyuGri); G.kutu(1.1, 0.08, 0.12, 0.8, H + 3.6, B * 0.42, beyaz);   // radar
+      G.kutu(0.05, 0.28, 0.42, 0.85, H + 4.0, B * 0.42 + 0.2, '#e30a17');        // sancak (bayrak)
+      // güverte çizgileri: iskele tarafında kesik orta çizgi, 6 iniş noktası, kıçta asansör
+      for (let x = -15.5; x < 11.5; x += 1.4) G.kutu(0.8, 0.012, 0.05, x, H, -B * 0.08, beyaz);
+      for (let k = 0; k < 6; k++) { const x = -13 + k * 4.4, z = -B * 0.08; G.kutu(1.1, 0.014, 0.06, x, H, z - 0.55, sari); G.kutu(1.1, 0.014, 0.06, x, H, z + 0.55, sari); G.kutu(0.06, 0.014, 1.1, x - 0.55, H, z, sari); G.kutu(0.06, 0.014, 1.1, x + 0.55, H, z, sari); }
+      G.kutu(2.6, 0.013, 2.6, -11.5, H, B * 0.2, '#4a4f53');                     // asansör
+      // 400 numarası: başta güvertede (kıça bakar) ve iki bordada (L 400)
+      const SEG = { 4: [0, 1, 2, 5, 6], 0: [0, 1, 2, 3, 4, 5], L: [1, 3, 4] };   // 0 üst, 1 sağ üst, 2 sağ alt, 3 alt, 4 sol alt, 5 sol üst, 6 orta
+      const rakamYatay = (ch, x, z, b) => {   // güverteye yatık, yukarısı +x (baş)
+        const k = b * 0.12, sg = { 0: [b, 0, k, b * 0.6], 3: [-b, 0, k, b * 0.6], 6: [0, 0, k, b * 0.6], 1: [b * 0.5, b * 0.3, b * 0.9, k], 2: [-b * 0.5, b * 0.3, b * 0.9, k], 5: [b * 0.5, -b * 0.3, b * 0.9, k], 4: [-b * 0.5, -b * 0.3, b * 0.9, k] };
+        for (const i of SEG[ch]) { const q = sg[i]; G.kutu(q[2], 0.015, q[3], x + q[0], H, z + q[1], beyaz); }
+      };
+      ['4', '0', '0'].forEach((c, i) => rakamYatay(c, 9.6, -B * 0.08 - 0.9 + i * 0.9, 0.7));
+      const rakamDikey = (ch, x, y, z, b, yan) => {   // bordada (yan: +1 sancak; rakamın sağı sancakta başa, iskelede kıça bakar)
+        const k = b * 0.12, sg = { 0: [0, b, b * 0.6, k], 3: [0, -b, b * 0.6, k], 6: [0, 0, b * 0.6, k], 1: [b * 0.3, b * 0.5, k, b * 0.9], 2: [b * 0.3, -b * 0.5, k, b * 0.9], 5: [-b * 0.3, b * 0.5, k, b * 0.9], 4: [-b * 0.3, -b * 0.5, k, b * 0.9] };
+        for (const i of SEG[ch]) { const q = sg[i]; G.kutu(q[2], q[3], 0.03, x + q[0] * yan, y + q[1] - q[3] / 2, z, beyaz); }
+      };
+      for (const yan of [-1, 1]) ['L', '4', '0', '0'].forEach((c, i) => rakamDikey(c, 9.2 + yan * (i - 1.5) * 0.85, 1.55, yan * (B / 2 + 0.01), 0.42, yan));   // dışarıdan bakana soldan sağa okunur
+      // kıç: tekne havuzu kapağı
+      G.kutu(0.05, 1.0, B * 0.6, -L / 2 - 0.01, 0.55, 0, '#3a3f43');
+      // güvertede park etmiş iki TB3 (kanatlar katlı) ve bir helikopter
+      for (const [x, z] of [[-14.2, -B * 0.32], [-12.4, -B * 0.32]]) { G.kutu(1.2, 0.12, 0.13, x, H + 0.1, z, '#c9cdd1'); G.kutu(0.17, 0.03, 1.25, x + 0.1, H + 0.2, z, '#c9cdd1'); G.kutu(0.13, 0.03, 0.3, x - 0.52, H + 0.18, z, '#c9cdd1'); }
+      G.kutu(1.4, 0.3, 0.32, -9.5, H + 0.05, -B * 0.32, '#4d5a3a'); G.kutu(0.04, 0.03, 1.9, -9.4, H + 0.42, -B * 0.32, '#2a2d30'); G.kutu(1.9, 0.03, 0.04, -9.4, H + 0.42, -B * 0.32, '#2a2d30');
+      return { geo: G.geo(), L, B, H, olcek: 1, rampa: { bas: L / 2 - 4.4, uz: 4.2, z0: -B * 0.51, z1: -B * 0.51 + B * 0.66, aci: 12 * PI / 180 }, ada: { x0: -6.2, x1: 4.2, z0: B * 0.42 - 0.5, z1: B * 0.42 + 0.5, ust: H + 2.25 } };
+    },
   };
 
   /* ---------- Boğaz'ın orta hattı (haritadan hesaplanır) ---------- */
@@ -366,6 +410,22 @@
   }
   function yolUzunluk(P) { let L = 0; const S = [0]; for (let i = 1; i <= P.length; i++) { const a = P[i - 1], b = P[i % P.length]; L += Math.hypot(b.x - a.x, b.z - a.z); S.push(L); } return { L, S }; }
 
+  // TCG Anadolu'nun güverte arayüzü (iha.js): yerel eksen, güverte yüksekliği ve rampa, ada
+  function anadoluKur(t) {
+    const T = TIPLER.anadolu;
+    D.anadolu = {
+      t, L: T.L, B: T.B, H: T.H,
+      yerel(x, z) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw), dx = x - t.x, dz = z - t.z; return { lx: dx * c - dz * s, lz: dx * s + dz * c }; },
+      dunya(lx, lz) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw); return { x: t.x + lx * c + lz * s, z: t.z - lx * s + lz * c }; },
+      baslik() { return t.yaw - PI / 2; },   // iha.js baş açısı (ileri = (−sin ψ, −cos ψ))
+      yuzey(lx, lz) {   // güverte üstünde mi; yükseklik ve rampa eğimi
+        if (Math.abs(lz) > T.B * 0.5 || lx < -T.L * 0.495 || lx > T.L * 0.49) return null;
+        const A = T.ada; if (lx > A.x0 && lx < A.x1 && lz > A.z0 && lz < A.z1) return { h: A.ust, ada: true };
+        const R = T.rampa; if (lx > R.bas && lz > R.z0 && lz < R.z1) { const e = Math.min(R.uz, lx - R.bas); return { h: T.H + Math.tan(R.aci) * e, egim: R.aci }; }
+        return { h: T.H, egim: 0 };
+      },
+    };
+  }
   D.kur = function (I_, sahne) {
     I = I_;
     ortaHat();
@@ -373,6 +433,7 @@
     if (I.DONEM) return donemKur(sahne);
     tipKur(sahne, 'vapur', 12); tipKur(sahne, 'tanker', 4); tipKur(sahne, 'konteyner', 4);
     tipKur(sahne, 'balikci', 18); tipKur(sahne, 'yelkenli', 12); tipKur(sahne, 'surat', 6);
+    tipKur(sahne, 'anadolu', 1);
     // vapurlar: her hatta 1–2 vapur, yol boyunca aralıklı
     HATLAR.forEach((h, hi) => {
       const P = hatYolu(h, hi), U = yolUzunluk(P), n = h.length > 3 ? 2 : (hi < 2 ? 2 : 1);
@@ -384,6 +445,9 @@
     const gemi = (tip, yon, s0) => tekneEkle(tip, { orta: true, yon, s: s0, v: 2.6 + Math.random() * 0.6 });
     gemi('tanker', 1, 0.05); gemi('konteyner', 1, 0.45); gemi('tanker', -1, 0.3); gemi('konteyner', -1, 0.75);
     gemi('tanker', 1, 0.8); gemi('konteyner', -1, 0.1); gemi('konteyner', 1, 0.25); gemi('tanker', -1, 0.6);
+    // TCG Anadolu: Boğaz'ın tam ortasından (iki şeridin arasından) ağır ağır kuzeye seyreder, uçlarda geri döner
+    D.anadoluT = tekneEkle('anadolu', { orta: true, yon: 1, s: 0.08, v: 1.4, donus: true, merkez: true });
+    anadoluKur(D.anadoluT);
     // küçük tekneler: kıyıya yakın, yavaşça dolaşır
     const kucuk = (tip, n, v) => {
       for (let i = 0; i < n; i++) {
@@ -477,8 +541,9 @@
       if (!ORTA_L) for (let i = 1; i < ORTA.length; i++) ORTA_L += Math.hypot(ORTA[i][0] - ORTA[i - 1][0], ORTA[i][1] - ORTA[i - 1][1]);
       const vy = t.v * (t.yolver == null ? 1 : t.yolver);
       t.s += t.yon * vy * dt / ORTA_L;
-      if (t.s > 1) t.s -= 1; if (t.s < 0) t.s += 1;   // uçlarda sisin içinde öbür uca döner
-      const o = ortaNokta(t.s), yan = Math.max(TIPLER[t.tip].B + 2.5, Math.min(o.w * 0.2, 45, o.w / 2 - TIPLER[t.tip].B - 8)) * t.yon;   // karşılıklı şeritler dar yerde de üst üste binmesin   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
+      if (t.donus) { if (t.s > 0.94 && t.yon > 0) t.yon = -1; else if (t.s < 0.05 && t.yon < 0) t.yon = 1; }   // TCG Anadolu: uçlarda kanalın ortasında geri döner (üstüne inen İHA'lar gemiyi kaybetmesin)
+      else { if (t.s > 1) t.s -= 1; if (t.s < 0) t.s += 1; }   // uçlarda sisin içinde öbür uca döner
+      const o = ortaNokta(t.s), yan = t.merkez ? 0 : Math.max(TIPLER[t.tip].B + 2.5, Math.min(o.w * 0.2, 45, o.w / 2 - TIPLER[t.tip].B - 8)) * t.yon;   // karşılıklı şeritler dar yerde de üst üste binmesin   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
       t.x = o.x - o.dz * yan; t.z = o.z + o.dx * yan;
       const o2 = ortaNokta(Math.min(1, Math.max(0, t.s + t.yon * 14 / (ORTA_L || 1)))), hx = o2.x - o2.dz * yan - t.x, hz = o2.z + o2.dx * yan - t.z;
       const hedef = Math.hypot(hx, hz) > 0.5 ? Math.atan2(-hz, hx) : Math.atan2(-o.dz * t.yon, o.dx * t.yon); let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.2);
@@ -547,7 +612,7 @@
      şeritte başka bir tekne görürse yavaşlar, iyice yaklaşınca durur; öndeki uzaklaşınca yeniden hızlanır. Aynı şeritteki
      hızlı gemi yavaşın arkasında kalır, vapur önünden geçen tankeri bekler. İki tekne birbirini önünde görürse (karşı
      karşıya) önceliği düşük olan bekler: tanker ve konteyner gemisi > vapur > sürat teknesi > balıkçı ve yelkenli. */
-  const ONCELIK = { tanker: 3, konteyner: 3, vapur: 2, surat: 1, balikci: 0, yelkenli: 0 };
+  const ONCELIK = { anadolu: 4, tanker: 3, konteyner: 3, vapur: 2, surat: 1, balikci: 0, yelkenli: 0 };
   function onunde(a, b, Ta, Tb) {   // b, a'nın burnunun önündeki şeritte mi? uzaklık (yoksa -1)
     const hx = Math.cos(a.yaw), hz = -Math.sin(a.yaw), dx = b.x - a.x, dz = b.z - a.z;
     const ileri = dx * hx + dz * hz, yan = Math.abs(dx * -hz + dz * hx);
@@ -590,7 +655,12 @@
       const T = TIPLER[t.tip];
       if (t.acik || Math.abs(t.x - p.x) > T.L + 10 || Math.abs(t.z - p.z) > T.L + 10) continue;
       const bas = KUTULAR.length;
-      I.donukKutu(KUTULAR, t.x, t.z, T.L * 0.92, T.B * 0.85, t.yaw, -1, T.H + 0.05, t.tip === 'vapur' ? 'vapur' : 'gemi');
+      I.donukKutu(KUTULAR, t.x, t.z, T.L * 0.92, T.B * 0.85, t.yaw, -1, T.H + 0.05, t.tip === 'vapur' ? 'vapur' : t.tip === 'anadolu' ? 'TCG Anadolu' : 'gemi');
+      if (T.ada) {   // TCG Anadolu: ada ve rampa basamakları
+        const c = Math.cos(t.yaw), sn = Math.sin(t.yaw), dk = (lx, lz, w, d, y0, ust) => I.donukKutu(KUTULAR, t.x + lx * c + lz * sn, t.z - lx * sn + lz * c, w, d, t.yaw, y0, ust, 'TCG Anadolu');
+        const A = T.ada; dk((A.x0 + A.x1) / 2, (A.z0 + A.z1) / 2, A.x1 - A.x0, A.z1 - A.z0, T.H, A.ust);
+        const R = T.rampa; for (let k = 0; k < 3; k++) { const x = R.bas + R.uz * (k + 0.5) / 3; dk(x, (R.z0 + R.z1) / 2, R.uz / 3, R.z1 - R.z0, T.H, T.H + Math.tan(R.aci) * (x - R.bas) + 0.04); }
+      }
       for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].gemi = true; KUTULAR[j].tekne = t; }
     }
     // güvertedeki dron tekneyle birlikte gider

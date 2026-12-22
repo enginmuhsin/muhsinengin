@@ -1123,10 +1123,12 @@
     if (window.LEONARDO && LEONARDO.yerAyir) LEONARDO.yerAyir(I);   // 1502: Leonardo köprüsünün iki ucu ve çarpışma kutuları
     if (window.IFTAR && IFTAR.yerAyir) IFTAR.yerAyir(I);   // 1870: Tophane'deki iftar topunun düzlüğü
     if (window.SURRE && SURRE.yerAyir) SURRE.yerAyir(I);   // 1845: surre kafilesinin yolu açık kalsın
+    if (window.IHA && IHA.yerAyir) IHA.yerAyir(I);   // İHA meydanı: pist düzlüğü, ev ve ağaç dikilmesin (iha.js)
     pedlerKur(sahne);               // ped düzlüklerini de arazi kurulmadan önce kaydet
     araziKur(sahne);
     I.sinir = { x0: H.x0 + 40, x1: H.x0 + (H.nx - 1) * H.adim - 40, z0: H.z0 + 40, z1: H.z0 + (H.nz - 1) * H.adim - 40 };
     if (Y) Y.kur(I, sahne, KUTULAR);
+    if (window.IHA && IHA.kur) IHA.kur(I, sahne, KUTULAR);   // İHA meydanı: pist, apron, hangarlar, kule
     // şarj pedleri 16 cm yüksek: üstüne inen dron pedin içine gömülmesin (artı biçimli iki kutu daireyi kaplar)
     for (const q of I.PEDLER) if (q.ad !== 'Sarayburnu') for (const [hx, hz] of [[2.25, 1.0], [1.0, 2.25], [1.75, 1.75]]) KUTULAR.push({ x0: q.x - hx, x1: q.x + hx, z0: q.z - hz, z1: q.z + hz, y0: q.y - 0.6, ust: q.y, ad: 'ped' });
     I.KIYI = { AVRUPA, ASYA, HALIC_G, HALIC_K };

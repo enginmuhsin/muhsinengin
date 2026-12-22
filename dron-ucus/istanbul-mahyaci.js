@@ -223,6 +223,7 @@
   const KAYNAK = 'Kaynak: TDV İslâm Ansiklopedisi, "Mahya" maddesi.';
   const NOT = 'Maket: Sultanahmet Camii maketi gerçeğinden büyük çizildi; dronun ölçtüğü uzaklık gerçek metreye çevrildi ve yaklaşıktır. 1617\'de mahyalar Arap harfleriyle yazılırdı; makette okunsun diye bugünkü harflerle. Sözler, öğretmenin Haftanın Mahyası listesinden.';
   function sonucGoster() {
+    if (window.IHA) IHA.basari('zaman:mahyaci', 'Mahya ustası (1617)');   // İHA pilot belgesi: zaman yolculuğu tamamlandı
     const S = say.sutun, h = SARKMA, ip = d + 8 * h * h / (3 * d);
     $('mySonMetin').innerHTML = `
 <p>Mahyan yandı! "${soz.metin}" iki minarenin arasında ${kandil} kandille parlıyor.</p>

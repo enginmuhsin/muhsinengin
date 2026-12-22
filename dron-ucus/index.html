@@ -509,6 +509,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="cemaat.js"></script>
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
+<script src="iha.js"></script>
 <script>
 /* Hikâye kartlarını sarar: arkasına yarı saydam bir perde, köşesine her zaman görünen bir ✕, altına sabit düğme satırı.
    Kart kendi hidden özelliğiyle açılıp kapanmayı sürdürür; perde onu izler. Esc ve perdeye dokunmak da kartı kapatır. */
@@ -1103,6 +1104,7 @@ if (IST) {
     if (x > -18 && x < 55 && z > -75 && z < 22) continue;   // parkur alanını boş bırak
     if (x > -146 && x < -16 && z > -84 && z < 30) continue;  // okul, kasaba ve spor sahaları
     if (SEHIR.icinde(x, z, 6)) continue;                       // şehir merkezi
+    if (window.IHA && !IHA.bosMu(x, z)) continue;              // İHA meydanı
     const s = 0.7 + rnd() * 0.9;
     o.position.set(x, 0.8 * s, z); o.scale.set(s, s, s); o.rotation.y = rnd() * 6; o.updateMatrix(); gov.setMatrixAt(k, o.matrix);
     o.position.y = (1.6 + 1.6) * s; o.updateMatrix(); tac.setMatrixAt(k, o.matrix); agaclar.push({ x, z, s }); k++;
@@ -1119,6 +1121,7 @@ if (IST) {
   geceKur();
   kasabaYap();
   SEHIR.kur();   // okulun kuzeyindeki şehir merkezi (sehir.js)
+  if (window.IHA) IHA.kur(null, sahne, KUTULAR);   // Kazan İHA meydanı: okulun kuzeyinde pist, hangarlar, kule (iha.js)
 }
 
 /* Okul binası: 3 katlı, pencereli cephe, giriş saçağı, isim tabelası, düz çatıda
@@ -1748,7 +1751,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyK') { const kk = document.getElementById('kasifKart'); if (kk && !kk.hidden) kk.classList.toggle('kucuk'); }
     if (e.code === 'KeyR') baslat();
     if (e.code === 'KeyO' && !e.repeat) disariCik();
-    if (e.code === 'KeyH' && !e.repeat) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA()) && !(window.SURRE && SURRE.dugmeA())) window.TAKIYUDDIN && TAKIYUDDIN.dugmeA(); }
+    if (e.code === 'KeyH' && !e.repeat) { if (!(window.IHA && IHA.dugmeA()) && !(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA()) && !(window.SURRE && SURRE.dugmeA())) window.TAKIYUDDIN && TAKIYUDDIN.dugmeA(); }
     if (e.code === 'KeyP' && !e.repeat) baslangicaDon();
     if (e.code === 'Escape') menuyeDon();
     if (e.code === 'KeyN' && !e.repeat) defterAc();   // yalnız serbest uçuşta açılır
@@ -1967,7 +1970,7 @@ function dronuKoy(x, y, z, yaw, mesaj) {
   bildir(mesaj, 2600);
 }
 // tarihî uçuş oyunlarından biri (Hazerfen, Lagari) sürüyorsa o; yoksa null
-function kanatOyunu() { return window.HAZERFEN && HAZERFEN.aktif ? HAZERFEN : window.LAGARI && LAGARI.aktif ? LAGARI : window.TAKIYUDDIN && TAKIYUDDIN.aktif ? TAKIYUDDIN : null; }
+function kanatOyunu() { return window.IHA && IHA.aktif ? IHA : window.HAZERFEN && HAZERFEN.aktif ? HAZERFEN : window.LAGARI && LAGARI.aktif ? LAGARI : window.TAKIYUDDIN && TAKIYUDDIN.aktif ? TAKIYUDDIN : null; }
 function disariCik() {
   if (kanatOyunu()) { kanatOyunu().bitir(); return; }   // kanattayken çıkış: dronuna (Galata balkonu ya da Sarayburnu rampası) dön
   if (durum !== 'ucus' || !uc || uc.dustu || (window.KUMRU && KUMRU.yuruyor())) return;
@@ -2747,6 +2750,7 @@ function dus(neden, v) {
 
 function bitir(basarili) {
   const g = gorevD, u = uc, f = fz; g.bitti = true;
+  if (basarili && window.IHA && GOREVLER[ayar.gorev] && ayar.gorev !== 'serbest') IHA.basari('gorev:' + ayar.gorev, GOREVLER[ayar.gorev].ad);   // İHA pilot belgesi
   const olcum = [['Süre', tr(g.sure, 1) + ' s'], ['İniş hızı', tr(u.inisHizi, 2) + ' m/s'], ['Kalan batarya', '%' + tr(Math.max(0, u.soc) * 100, 0)]];
   let baslik = 'Görev tamam', metin = '', formul = null;
   if (g.tip === 'ilk') {
@@ -3247,6 +3251,7 @@ function dongu(simdi) {
   }
   geceAdim(performance.now() / 1000);
   FENER.adim(dt);
+  if (window.IHA && durum === 'ucus' && uc) IHA.her(dt, uc.poz);   // İHA meydanının halkası ve TCG Anadolu güvertesi: hangar kartı (iha.js)
   if (IST) {
     const p = uc ? uc.poz : kamera.position;
     const gez = !!(window.GEZINTI && GEZINTI.aktif) || !!kanatOyunu();

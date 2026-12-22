@@ -352,6 +352,7 @@
   const NOT = 'Maket: köprünün boyu ve genişliği gerçek ölçekte, yüksekliği haritadaki tepeler gibi 1,5 kat abartılı. Köprünün tam yeri bilinmiyor; maketteki yer Haliç\'in dar bir yeri. Kilit taşı, iskele ve gemi bu oyunun parçası; Leonardo\'nun belgelerinde yok.';
   const v = (x, n = 0) => x.toFixed(n).replace('.', ',');
   function sonucGoster() {
+    if (window.IHA) IHA.basari('zaman:leonardo', 'Leonardo köprüsü (1502)');   // İHA pilot belgesi: zaman yolculuğu tamamlandı
     const m = (k) => v(k * KOL);
     $('leoSonMetin').innerHTML = `
 <p>Kemer ayakta! Kilit taşı oturunca taşlar birbirini sıkıştırdı, iskele söküldü ve gemi direğini indirmeden altından geçti.</p>

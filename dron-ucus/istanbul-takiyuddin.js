@@ -367,6 +367,7 @@
   };
   function km(m) { return m >= 1000 ? virgul(m / 1000, m >= 100000 ? 0 : 2) + ' km' : Math.round(m) + ' m'; }
   function sonucGoster() {
+    if (window.IHA) IHA.basari('zaman:takiyuddin', 'Takiyüddin rasathanesi (1577)');   // İHA pilot belgesi: zaman yolculuğu tamamlandı
     const A = OLCUM.rasathane, B = OLCUM.galata, h = T.hesap(); if (!h) return;
     const satir = (ad, x) => `<tr><td>${ad}</td><td>${virgul(x.az)}°</td><td>${virgul(x.alt)}°</td></tr>`;
     $('tkSonMetin').innerHTML = `
