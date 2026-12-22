@@ -16,10 +16,14 @@
   // yon: kıble (derece, kuzeyden saat yönünde) — caminin mihrap tarafı
   const YER = {
     ayasofya:     { lat: 41.0086, lon: 28.9800, olcek: 0.25, r: 16, yon: 112, bolge: 0.18 },   // bolge: ayrıntılı bölgedeki ölçek (tramvaya 16 m pay kalır)
-    sultanahmet:  { lat: 41.0052, lon: 28.9768, olcek: 0.25, r: 25, yon: 152, bolge: 0.22, buyut: 1.2 },
+    // Sultanahmet (22 Ara 2026): 2,64 kat büyük modelin dış avlu duvarı gerçek yerindeki Alman Çeşmesi'ni içine alıyor, Dikilitaş'ın
+    // kaidesine değiyordu. 2,3 kata indi, merkez Hipodrom'dan 12 m uzağa (gerçek koordinatına 18 m): anıtlar meydanda, avlunun dışında.
+    sultanahmet:  { lat: 41.00525, lon: 28.97693, olcek: 0.23, r: 26.4, yon: 152, bolge: 0.23 },   // r eskisi gibi: düzlük ve çevre aynı kalsın
     topkapi:      { lat: 41.0113, lon: 28.9832, olcek: 0.15, r: 34, yon: 35, bolge: 0.15, buyut: 1.1 },
     suleymaniye:  { lat: 41.01611, lon: 28.96389, olcek: 0.25, r: 22, yon: 148, bolge: 0.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık. Büyüyünce doğudaki yol harimin köşesine giriyordu: 35 m kuzeye alındı (gerçek: 41.0163)
-    yenicami:     { lat: 41.01701, lon: 28.97147, olcek: 0.25, r: 13, yon: 148, bolge: 0.22, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
+    // Yeni Cami (22 Ara 2026, öğretmen: "neredeyse sahilde"): gerçek izi (avlu dahil) kıyıdan 90 m geride. 2,6 kat büyük model avlusuyla
+    // kıyıya değiyordu. Ölçek 1,6 kata indi, merkez OSM izinin merkezinden 12 m içeride: kıyıya 45 m kalıyor.
+    yenicami:     { lat: 41.01692, lon: 28.97205, olcek: 0.16, r: 10, yon: 148, bolge: 0.16 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     galata:       { lat: 41.0256, lon: 28.9742, olcek: 0.25, r: 6 },
     kizkulesi:    { lat: 41.0211, lon: 29.0041, olcek: 0.26, r: 0, su: true },
     dolmabahce:   { lat: 41.0390, lon: 29.0000, olcek: 0.12, r: 40, kiyi: 7, bolge: 0.12, buyut: 1.5 },
@@ -31,14 +35,22 @@
     anadoluhisari:{ lat: 41.08194, lon: 29.06694, olcek: 0.25, r: 9, kiyi: 5.5 },
     haydarpasa:   { lat: 40.9962, lon: 29.0187, olcek: 0.25, r: 16, kiyi: 9.5 },
     // 2. aşama
-    hipodrom:     { lat: 41.00523, lon: 28.9754, olcek: 0.3, r: 10, yon: 0 },
-    kapalicarsi:  { lat: 41.0107, lon: 28.9681, olcek: 0.15, r: 20, yon: 0 },
+    // Hipodrom (22 Ara 2026): anıtlar 3 kat aralıklı ve kuzey-güney diziliydi; ortadaki Sultanahmet modelinin içine düşüyordu. Şimdi
+    // her biri gerçek yerinde (Dikilitaş: Vikipedi; Yılanlı Sütun, Örme Dikilitaş: vici.org; Alman Çeşmesi: tarihî işaret levhası),
+    // meydanın gerçek ekseninde (kuzeydoğu 40°). Merkez Yılanlı Sütun.
+    hipodrom:     { lat: 41.005646, lon: 28.975119, olcek: 0.2, r: 9, yon: 40 },
+    // Kapalıçarşı (22 Ara 2026, öğretmen: "Nuruosmaniye kapalı çarşının içine gömülmüş"): model 360 × 300 m'ydi; OSM'deki çarşı
+    // alanı yaklaşık 295 × 275 m. Merkez OSM alanının ortasına, ölçek 0,118'e indi (≈ 283 × 236 m): Beyazıt Camii ve Nuruosmaniye
+    // gerçek yerlerinde, çarşının dışında kalır.
+    kapalicarsi:  { lat: 41.01093, lon: 28.96811, olcek: 0.118, r: 16, yon: 0 },
     beyazit:      { lat: 41.0128, lon: 28.9649, olcek: 0.25, r: 10, yon: 0 },
     fatih:        { lat: 41.0195, lon: 28.9497, olcek: 0.25, r: 16, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     yavuzselim:   { lat: 41.02656, lon: 28.95133, olcek: 0.25, r: 12, yon: 150, bolge: 0.22, buyut: 1.2 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     sehzade:      { lat: 41.0140, lon: 28.95722, olcek: 0.25, r: 14, yon: 150, bolge: 0.2, buyut: 1.05 },   // içi gezilir (15 Ara 2026: "camilerde sayıyı arttır"). Büyüyünce avlusu Şehzadebaşı yollarına taşıyordu: 80 m güneye alındı (gerçek: 41.0147)
     beyazitcami:  { lat: 41.01028, lon: 28.96528, olcek: 0.25, r: 16, yon: 150, bolge: 0.2, buyut: 1.05 },   // içi gezilir; Beyazıt Kulesi ayrı yapı (beyazit). Büyüyünce avlusu kulenin kapısına uzanıyordu, önünde meydan kalsın diye güneydoğuya alındı (gerçek: 41.01056, 28.96417); doğu kanadı T1 tramvayına değmesin diye tramvaydan 5 m pay bırakıldı
-    nuruosmaniye: { lat: 41.01023, lon: 28.97054, olcek: 0.25, r: 14, yon: 150, bolge: 0.2, buyut: 1.2 },
+    // Nuruosmaniye (22 Ara 2026, öğretmen: "kapalı çarşının içine gömülmüş"): çarşı modeli küçülünce gerçek yerinde serbest kaldı, ama
+    // 2,4 kat büyük caminin avlu duvarı hâlâ çarşının çatısına biniyordu. Ölçek 1,8 kata indi, merkez 5 m doğuya: çarşıya değmiyor.
+    nuruosmaniye: { lat: 41.01023, lon: 28.9706, olcek: 0.18, r: 11, yon: 150, bolge: 0.18 },
     laleli:       { lat: 41.01, lon: 28.95667, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },
     mihrimah:     { lat: 41.02667, lon: 29.01611, olcek: 0.25, r: 12, yon: 150, bolge: 0.2, buyut: 1.2 },   // Üsküdar İskele Camii; içi gezilir
     semsipasa:    { lat: 41.02564, lon: 29.01153, olcek: 0.25, r: 8, yon: 150, bolge: 0.2, buyut: 1.2 },   // içi gezilir. Gerçek: 41.02583, 29.01139; avlu denize taşmasın diye 12 m kıbleye kaydırıldı
@@ -65,13 +77,13 @@
   };
   // 21 Ara 2026 (öğretmen: "tarihi yerlerin navigasyon konumu ile Google Earth'teki konumu ile bizimkinin birebir örtüşmesini sağla"):
   // simge yapıların gerçek koordinatları (yapının kendisi; kaynak belirtildi). Konum denetimi maketteki yeri bununla karşılaştırır, sapmayı metre olarak yazar.
-  // Kaynağı yazılmayanlar İngilizce Vikipedi bilgi kutusundan. yerel: gerçek noktanın modeldeki yeri (Hipodrom: Dikilitaş, merkezin 25 birim kuzeyi).
+  // Kaynağı yazılmayanlar İngilizce Vikipedi bilgi kutusundan. yerel: gerçek noktanın modeldeki yeri (Hipodrom: Dikilitaş, merkezden yerel 18,3 birim ileride).
   Y.GERCEK = {
     ayasofya: { lat: 41.00833, lon: 28.98, kaynak: 'Vikipedi' },
     sultanahmet: { lat: 41.00539, lon: 28.97682, kaynak: 'Vikipedi ve Kültür Envanteri' },
     topkapi: { lat: 41.01157, lon: 28.98327, kaynak: 'LatLong' },
     suleymaniye: { lat: 41.01611, lon: 28.96389, kaynak: 'Vikipedi' },
-    yenicami: { lat: 41.01701, lon: 28.97147, kaynak: 'Vikipedi' },
+    yenicami: { lat: 41.01703, lon: 28.97206, kaynak: 'OpenStreetMap bina izi (Vikipedi 41.01701, 28.97147)' },
     galata: { lat: 41.02566, lon: 28.97416, kaynak: 'Vikipedi' },
     kizkulesi: { lat: 41.02117, lon: 29.00425, kaynak: 'Vikipedi' },
     dolmabahce: { lat: 41.03905, lon: 29.0005, kaynak: 'Kültür Envanteri' },
@@ -82,7 +94,7 @@
     rumelihisari: { lat: 41.08472, lon: 29.05611, kaynak: 'Vikipedi' },
     anadoluhisari: { lat: 41.08194, lon: 29.06694, kaynak: 'Vikipedi' },
     haydarpasa: { lat: 40.9962, lon: 29.0187, kaynak: 'Vikipedi' },
-    kapalicarsi: { lat: 41.01058, lon: 28.96793, kaynak: 'Vikipedi' },
+    kapalicarsi: { lat: 41.01093, lon: 28.96811, kaynak: 'OpenStreetMap çarşı alanı (Vikipedi 41.01058, 28.96793)' },
     fatih: { lat: 41.01972, lon: 28.94972, kaynak: 'Vikipedi' },
     yavuzselim: { lat: 41.02656, lon: 28.95133, kaynak: 'Vikipedi' },
     sehzade: { lat: 41.01381, lon: 28.95717, kaynak: 'Vikipedi' },
@@ -109,7 +121,7 @@
     camlica: { lat: 41.03429, lon: 29.07086, kaynak: 'LatLong' },
     camlicakule: { lat: 41.0164, lon: 29.0653, kaynak: 'Trek Zone' },
     beyazit: { lat: 41.0128, lon: 28.9649, kaynak: 'Vikipedi' },
-    hipodrom: { lat: 41.0059, lon: 28.9754, kaynak: 'Vikipedi', yerel: [0, -25] },
+    hipodrom: { lat: 41.0059, lon: 28.975397, kaynak: 'Vikipedi (Dikilitaş)', yerel: [0, -18.3] },
   };
   // köprüler: kule konumları (enlem, boylam) ve ölçüler (gerçek m)
   const KOPRU = {
@@ -867,15 +879,21 @@
     };
 
     /* ---- Bâb-ı Hümâyûn (Saltanat Kapısı) ve 1. avlu (Alay Meydanı) ---- */
-    kutu(g, 32, 19, 15, 0, 0, 150, M.beyaz); kutu(g, 33.5, 1.4, 16.5, 0, 19, 150, M.tasKoyu);
-    kapi(0, 0, 157.5, 9, 11, 0); kapi(0, 0, 142.5, 9, 11, PI);
-    for (const sx of [-1, 1]) kapi(sx * 11.5, 2.5, 157.5, 3, 6, 0, M.beyaz);   // yan nişler
-    kutu(g, 12, 1.6, 0.4, 0, 16, 157.8, M.altin);   // kitabe ve tuğra kuşağı
-    for (const sx of [-1, 1]) {   // Sur-u Sultânî: kapının iki yanından dış sur
-      sur(g, sx * 16, 150, sx * 75, 150, 9, 3, 0, M.tas); sur(g, sx * 75, 150, sx * 75, 18, 9, 3, 0, M.tas);
-      mazgalliKule(g, 4.5, 12, sx * 75, 150, 0, M.tas, false);
-    }
-    yolT(0, 142, 0, 26, 7);
+    // 22 Ara 2026 (öğretmen: "Aya İrini'nin yeri kaymış"): 1. avlu gerçeğinden kısaydı; Bâb-ı Hümâyun gerçek yerinden ≈100 m
+    // içerideydi ve dış sur gerçek yerindeki Aya İrini'nin ortasından geçiyordu. Kapı OSM'deki yerine (Ayasofya'nın doğusu, III. Ahmed
+    // Çeşmesi'nin arkası) taşındı, avlu uzadı; batı suru Aya İrini'yi içine alacak kadar açıldı.
+    const BX = 25, BZ = 200;   // Bâb-ı Hümâyun (yerel)
+    kutu(g, 32, 19, 15, BX, 0, BZ, M.beyaz); kutu(g, 33.5, 1.4, 16.5, BX, 19, BZ, M.tasKoyu);
+    kapi(BX, 0, BZ + 7.5, 9, 11, 0); kapi(BX, 0, BZ - 7.5, 9, 11, PI);
+    for (const sx of [-1, 1]) kapi(BX + sx * 11.5, 2.5, BZ + 7.5, 3, 6, 0, M.beyaz);   // yan nişler
+    kutu(g, 12, 1.6, 0.4, BX, 16, BZ + 7.8, M.altin);   // kitabe ve tuğra kuşağı
+    // Sur-u Sultânî: kapının iki yanından dış sur
+    // batı suru: Ayasofya (2 kat büyük model) ile Aya İrini'nin arasından geçer, ikisine de değmez
+    const BS = [[BX - 16, BZ], [8, 183], [-45, 182], [-75, 195], [-100, 195], [-100, 100]];
+    for (let i = 1; i < BS.length; i++) sur(g, BS[i - 1][0], BS[i - 1][1], BS[i][0], BS[i][1], 9, 3, 0, M.tas); sur(g, -100, 100, -75, 80, 9, 3, 0, M.tas); sur(g, -75, 80, -75, 18, 9, 3, 0, M.tas);
+    sur(g, BX + 16, BZ, 75, BZ, 9, 3, 0, M.tas); sur(g, 75, BZ, 75, 18, 9, 3, 0, M.tas);
+    mazgalliKule(g, 4.5, 12, -100, 195, 0, M.tas, false); mazgalliKule(g, 4.5, 12, 75, BZ, 0, M.tas, false); mazgalliKule(g, 4, 11, -100, 100, 0, M.tas, false);
+    yolT(BX, BZ - 8, 0, 26, 7);
     // Aya İrini artık ayrı, içi gezilir bir yapı (ayairini): avlunun batı yarısında, kendi yerinde kurulur.
     // Darphane-i Âmire (batı köşe) ve avlunun çınarları
     kutu(g, 22, 9, 14, -58, 0, 48, M.krem); cati(23, 15, 4, -58, 9, 48);
@@ -1417,20 +1435,22 @@
   }
   function hipodrom() {   // Sultanahmet Meydanı: Alman Çeşmesi, Dikilitaş, Yılanlı Sütun, Örme Dikilitaş (yerel −z kuzey)
     const g = new THREE.Group();
-    kutu(g, 40, 0.6, 140, 0, 0, -10, M.tas);   // meydan zemini
+    // yerel konumlar gerçek aralıklardan (ölçek 0,2): Dikilitaş–Yılanlı Sütun 37 m, Yılanlı–Örme 36 m, Dikilitaş–Alman Çeşmesi 166 m
+    const DK = -18.3, OR = 18, AC = -101.3;
+    kutu(g, 40, 0.6, 150, 0, 0, -40, M.tas);   // meydan zemini
     // Alman Çeşmesi: sekizgen, kubbeli
-    silindir(g, 5, 5, 7, 0, 0.6, -75, M.krem, 8); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; silindir(g, 0.45, 0.45, 7, Math.cos(a) * 5.4, 0.6, -75 + Math.sin(a) * 5.4, M.yesil, 8); }
-    kubbe(g, 5.6, 0, 7.6, -75, M.kursun, 0.9, 12);
+    silindir(g, 5, 5, 7, 0, 0.6, AC, M.krem, 8); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; silindir(g, 0.45, 0.45, 7, Math.cos(a) * 5.4, 0.6, AC + Math.sin(a) * 5.4, M.yesil, 8); }
+    kubbe(g, 5.6, 0, 7.6, AC, M.kursun, 0.9, 12);
     // Dikilitaş: kaide + pembe granit obelisk (piramit uçlu)
-    kutu(g, 6, 6, 6, 0, 0.6, -25, M.tas); kutu(g, 2.6, 0.8, 2.6, 0, 6.6, -25, M.tasKoyu);
-    const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 19.6, 4), M.kizil); ob.rotation.y = PI / 4; ob.position.set(0, 7.4 + 9.8, -25); g.add(ob);
-    const uc = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.6, 4), M.kizil); uc.rotation.y = PI / 4; uc.position.set(0, 27.8, -25); g.add(uc);
+    kutu(g, 6, 6, 6, 0, 0.6, DK, M.tas); kutu(g, 2.6, 0.8, 2.6, 0, 6.6, DK, M.tasKoyu);
+    const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 19.6, 4), M.kizil); ob.rotation.y = PI / 4; ob.position.set(0, 7.4 + 9.8, DK); g.add(ob);
+    const uc = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.6, 4), M.kizil); uc.rotation.y = PI / 4; uc.position.set(0, 27.8, DK); g.add(uc);
     // Yılanlı Sütun: burgu tunç
     for (let i = 0; i < 12; i++) { const k = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.32, 6, 12), M.koyu); k.rotation.x = PI / 2; k.rotation.z = i; k.position.set(0, 0.6 + 0.5 + i * 0.55, 0); g.add(k); }
     // Örme Dikilitaş: taş örgü, yıpranmış
-    kutu(g, 5, 4, 5, 0, 0.6, 45, M.tas);
-    const orme = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.1, 28, 4), M.hisar); orme.rotation.y = PI / 4; orme.position.set(0, 4.6 + 14, 45); g.add(orme);
-    return { g, kati: [[6, 28, 6, 0, -25], [5, 33, 5, 0, 45], [11, 12, 11, 0, -75]] };
+    kutu(g, 5, 4, 5, 0, 0.6, OR, M.tas);
+    const orme = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.1, 28, 4), M.hisar); orme.rotation.y = PI / 4; orme.position.set(0, 4.6 + 14, OR); g.add(orme);
+    return { g, kati: [[6, 28, 6, 0, DK], [5, 33, 5, 0, OR], [11, 12, 11, 0, AC]] };
   }
   function kapalicarsi() {   // kubbeli çatılar denizi ve kapılar
     if (window.IST_CARSI) return IST_CARSI.dis(M, kutu, kubbe);   // içinde dolaşılan çarşı: sokaklar açık, tonozlu (istanbul-carsi.js)
@@ -1799,6 +1819,38 @@
     if (n) dis.updateMatrixWorld(true);
     return n;
   }
+  // 22 Ara 2026 (öğretmen: "Yeni Cami neredeyse sahilde, Nuruosmaniye Kapalıçarşı'nın içine gömülmüş"): yapının yere basan
+  // parçalarının izi, yapının kendi ekseninde dikdörtgenler olarak saklanır. Konum denetimi bununla bir yapının komşusunun
+  // gerçek bina izine ya da denize taşıp taşmadığını ölçer (yalnız merkez noktasını değil, kapladığı alanı).
+  const _iz = new THREE.Box3();
+  function izCikar(id, y, dis) {
+    if (!(Y.GERCEK && Y.GERCEK[id])) return;
+    dis.position.set(0, 0, 0); dis.rotation.y = 0; dis.updateMatrixWorld(true);
+    const L = [];
+    dis.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.userData.temel) return;
+      _iz.setFromObject(o);
+      if (_iz.min.y > 1.2 || _iz.max.y - _iz.min.y < 0.25) return;   // yere basmayan ya da yassı (döşeme, çimen) parça
+      if ((_iz.max.x - _iz.min.x) * (_iz.max.z - _iz.min.z) < 0.2) return;
+      L.push([_iz.min.x, _iz.max.x, _iz.min.z, _iz.max.z]);
+    });
+    dis.position.set(y.x, y.taban, y.z); dis.rotation.y = y.aci; dis.updateMatrixWorld(true);
+    (Y.IZ = Y.IZ || {})[id] = { x: y.x, z: y.z, c: Math.cos(y.aci), sn: Math.sin(y.aci), L };
+  }
+  // dünya noktası (x, z) yapının yere basan bir parçasının içinde mi (pay: birim)
+  Y.izde = function (id, x, z, pay = 0) {
+    const Z = Y.IZ && Y.IZ[id]; if (!Z) return false;
+    const dx = x - Z.x, dz = z - Z.z, lx = dx * Z.c - dz * Z.sn, lz = dx * Z.sn + dz * Z.c;
+    for (const r of Z.L) if (lx >= r[0] - pay && lx <= r[1] + pay && lz >= r[2] - pay && lz <= r[3] + pay) return true;
+    return false;
+  };
+  // izin dünya köşeleri (kıyı ölçümü için)
+  Y.izKoseleri = function (id) {
+    const Z = Y.IZ && Y.IZ[id]; if (!Z) return [];
+    const out = [];
+    for (const r of Z.L) for (const lx of [r[0], r[1]]) for (const lz of [r[2], r[3]]) out.push([Z.x + lx * Z.c + lz * Z.sn, Z.z - lx * Z.sn + lz * Z.c]);
+    return out;
+  };
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
     // gece: tarihi yapılar projektörle aydınlatılır (sıcak sarı); pencereler karanlık kalsın diye dokulu yüzlerde ışık dokusu = cephe dokusu
@@ -1815,6 +1867,7 @@
       if (kapilar) { const c = Math.cos(y.aci), sn = Math.sin(y.aci); I.CAMI_KAPI = I.CAMI_KAPI || []; for (const k of kapilar) I.CAMI_KAPI.push({ id, tur: k.tur, x: y.x + (k.lx * c + k.lz * sn) * s, z: y.z + (-k.lx * sn + k.lz * c) * s, y: y.taban, yaw: k.yaw + y.aci }); }
       dis.updateMatrixWorld(true);
       try { const n = temelle(g, dis, s, y.taban); if (n) (Y.TEMEL = Y.TEMEL || {})[id] = n; } catch (e) { console.warn('temel', id, e); }
+      try { izCikar(id, y, dis); } catch (e) { console.warn('iz', id, e); }
       if (window.IST_GECE) { const _v = new THREE.Vector3(); dis.traverse((o) => { if (o.userData.serefe) { const rr = o.userData.serefe * s; for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; _v.set(Math.cos(a) * o.userData.serefe, 0, Math.sin(a) * o.userData.serefe); o.localToWorld(_v); IST_GECE.ekle('serefe', _v.x, _v.y, _v.z, k % 2 ? '#fff6e0' : '#ffffff'); } } }); }
       if (!IC_LI.has(id) && AD[id] !== 'cami') try { otoKutu(dis, id, AD[id], KUTULAR); } catch (e) { console.warn('oto kutu', id, e); }
       const b = I.birlestir(dis); sahne.add(b);
