@@ -91,6 +91,12 @@
       benzetme: 'Fotoğraf albümünde 400 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
       not: 'Sinan Paşa (İncili) Köşkü 1872\'de demiryolu yapılırken yıkıldı; maketteki yeri yaklaşıktır. Sokakların yerleşimi bugünkü haritadan alındı.',
     },
+    1845: {
+      bas: '1845: Receb ayı, Surre alayı yola çıkıyor',
+      metin: 'Temmuz 1845, Sultan Abdülmecid devri. Mekke ve Medine\'ye gönderilecek surre kafilesi Topkapı Sarayı\'ndan çıkmak üzere; Sirkeci\'ye inen yol boyunca halk toplanmış. Kafile kayıklarla Üsküdar\'a geçecek. Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir. Evler çoğunlukla ahşap, sokaklar toprak ve taş.',
+      benzetme: 'Fotoğraf albümünde 180 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: '1845 yılı örnek olarak seçildi. Kafilenin yolu ve iskelelerin yeri yaklaşıktır. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
     1850: {
       bas: '1850: Abdülmecid devrinin İstanbul\'u',
       metin: 'Tanzimat dönemi. Beyazıt\'taki taş yangın kulesi 22 yıllık; geçen yıl tepesine üç taş kat eklendi. Evlerin çoğu hâlâ ahşap ve yangın şehrin en büyük korkusu: kulede gece gündüz nöbetçiler var. Dolmabahçe Sarayı yapılıyor (1856\'da bitecek); Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir.',
@@ -130,7 +136,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
-  N.donus = N.yil === 1617 ? 'sultanahmet' : N.yil === 1870 ? 'tophane' : N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
+  N.donus = N.yil === 1845 ? 'topkapi' : N.yil === 1617 ? 'sultanahmet' : N.yil === 1870 ? 'tophane' : N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -248,6 +254,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'sultanahmet') {
       if (basla() && window.MAHYACI && MAHYACI.halkayaKoy) MAHYACI.halkayaKoy(N.yil ? N.yil + ' İstanbul\'u: Sultanahmet Camii\'nin önündesin.' : 'Bugüne döndün: ilk mahyanın kurulduğu anlatılan Sultanahmet Camii\'nin önündesin.');
       if (N.yil) { N.donus = 'sultanahmet'; N.kartAc(); }
+    } else if (N.yil && amac === 'surre') {
+      N.donus = 'topkapi';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.SURRE && SURRE.kapiyaKoy) SURRE.kapiyaKoy(N.yil + ' İstanbul\'u: Topkapı Sarayı\'nın Bâb-ı Hümâyun kapısının önündesin.');
+      N.kartAc('Kafileye eşlik et', () => { if (window.SURRE) SURRE.basla(); });
+    } else if (amac === 'topkapi') {
+      if (basla() && window.SURRE && SURRE.kapiyaKoy) SURRE.kapiyaKoy(N.yil ? N.yil + ' İstanbul\'u: Bâb-ı Hümâyun kapısının önündesin.' : 'Bugüne döndün: surre kafilesinin yola çıktığı Bâb-ı Hümâyun kapısının önündesin.');
+      if (N.yil) { N.donus = 'topkapi'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 

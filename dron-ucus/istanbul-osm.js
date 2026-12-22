@@ -709,6 +709,7 @@
     const ekle = (x, z, s, tur, isaretle) => {
       const b = I.bolgede(x, z); if (!b) return false;
       const g = I.zemin(x, z); if (g.su) return false;
+      if (I.agacYok && I.agacYok(x, z)) return false;   // zaman yolculuğunda açık kalması gereken yol (ör. surre kafilesi, 1845)
       yer.push({ x, z, y: g.y, s, tur, bogaz: b && b.ad.startsWith('Boğaz') });
       if (isaretle) kutuDoldur(x - 0.5, z - 0.5, x + 0.5, z + 0.5);
       return true;
