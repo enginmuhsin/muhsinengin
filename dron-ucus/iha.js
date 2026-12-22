@@ -366,7 +366,7 @@
     const itki = A.ivme * hk * s.gaz, surt = (A.ivme * hk) * (s.V / vMaks) * (s.V / vMaks);   // tam gazda düz uçuşta V → vMaks
     if (s.yerde) {
       // yerde koşu: tekerlek sürtünmesi, gaz kısıkken fren; burun tekeriyle A/D ve ← → ile yön
-      const fren = s.gaz < 0.05 ? (s.gemi ? 10 : 4) * hk : 0;
+      const fren = s.gaz < 0.05 ? (s.gemi ? 10 + A.vStall * 0.6 : Math.max(4, A.vStall * 0.28)) * hk : 0;   // gemide kanca ve tutma kablosu; pistte ağır ve hızlı araçların frenleri güçlü (Kızılelma da durabilsin)
       s.V = Math.max(0, s.V + (itki - surt - 0.3 * hk - fren) * dt);
       const dir = sinir((g.yaw || 0) + (g.roll || 0) * 0.6, -1, 1);
       s.psi -= dir * dt * (0.6 + 0.4 * Math.min(1, s.V / 6)) * (s.V > 0.3 ? 1 : 0.4);
