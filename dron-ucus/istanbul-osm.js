@@ -352,6 +352,23 @@
     return false;
   }
   O.yapiyaGirer = (p) => yapiyaGirer(p);
+  // 22 Ara 2026: tarihi yapıların gerçek bina izleri (OSM: cami, kilise, tarihi yapı; 300 m² üstü). Konum denetimi, simge
+  // yapıların maketteki izini bunlarla karşılaştırır. Kıyı çizgisi de aynı kaynaktan geldiği için ikisi birbiriyle tutarlıdır.
+  let IZLER = null;
+  O.izler = function () {
+    if (IZLER) return IZLER;
+    if (!O.hazir()) return [];
+    IZLER = [];
+    for (const bn of coz().bina) {
+      if (bn.tur !== 2 && bn.tur !== 3 && bn.tur !== 9) continue;
+      const A = Math.abs(alanHesap(bn.p)); if (A < 3) continue;
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of bn.p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+      const [x, z] = merkez(bn.p);
+      IZLER.push({ tur: bn.tur, p: bn.p, A, x, z, x0, x1, z0, z1 });
+    }
+    return IZLER;
+  };
+  O.icinde = (p, x, z) => { let ic = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) ic = !ic; } return ic; };
   function binaYok(p) {
     const [cx, cz] = merkez(p); if (I.bosMu(cx, cz)) return true;
     if (I.binaEngel && I.binaEngel(p)) return true;   // ör. Haliç Metro viyadüğünün altı (istanbul-halic.js)

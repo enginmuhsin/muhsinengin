@@ -42,7 +42,10 @@
     // 17 Ara 2026 geri bildirimi (öğretmen: "karaköyde arabalar havadan uçuyor", "gemiler birbirinin içinden geçiyor")
     yolHavada: 'Yol havada asılı', arabaHavada: 'Araba havada gidiyor', tekneCakisma: 'Tekneler iç içe geçiyor',
     // 21 Ara 2026 (öğretmen: "herhangi bir binanın navigasyondaki gerçek yeri neyse maketteki yeri de tam olarak doğru olsun")
-    konum: 'Gerçek konumundan kaymış'
+    konum: 'Gerçek konumundan kaymış',
+    // 22 Ara 2026 (öğretmen: "Nur Osmaniye kapalı çarşının içine gömülmüş, Yeni Cami neredeyse sahilde. Denetim nerede?"):
+    // merkez doğru olsa da büyütülmüş model komşusunun gerçek yerine ya da denize taşabilir; bunlar da ölçülür.
+    izTasma: 'Başka bir yapının gerçek yerine taşıyor', kiyiYakin: 'Kıyıya gerçeğinden çok yakın'
   };
   DN.TUR = TUR;
 
@@ -323,6 +326,58 @@
     return { tur: 'konum', x: k.gx, y: 1, z: k.gz, ad: id, olcu: k.d, kaynak: k.kaynak };
   }
   DN.konumlar = () => Object.keys((window.IST_YAPILAR && IST_YAPILAR.GERCEK) || {}).map(konumOlc).filter(Boolean);
+  /* Yer ilişkisi denetimi (22 Ara 2026): yalnız merkez noktası yetmez. Her simge yapının gerçek bina izi OSM'den bulunur
+     (cami, kilise, tarihi yapı; gerçek koordinatı içinde kalan ya da 60 m içindeki iz). Sonra:
+     - izTasma: bir yapının maketteki yere basan parçaları başka bir simge yapının gerçek izinin %10'undan fazlasını kaplıyor mu
+       (ör. büyük Kapalıçarşı modelinin Nuruosmaniye'nin üstüne binmesi, Topkapı surunun Aya İrini'nin içinden geçmesi)
+     - kiyiYakin: kıyı yapısı olmayan bir yapının modeli kıyıya, gerçek izinin uzaklığının yarısından daha çok yaklaşmış mı
+       (iz yapının yalnız bir parçasıysa, ör. Topkapı'da bir köşk, ölçülmez) */
+  let IZ_ES = null;
+  function izEslestir() {
+    if (IZ_ES) return IZ_ES;
+    const Y = window.IST_YAPILAR, O = window.IST_OSM; IZ_ES = {};
+    if (!Y || !Y.GERCEK || !Y.IZ || !O || !O.izler) return IZ_ES;
+    const IZ = O.izler();
+    for (const [id, gr] of Object.entries(Y.GERCEK)) {
+      if (!Y.IZ[id]) continue;
+      const [gx, gz] = I.P(gr.lat, gr.lon);
+      let f = IZ.find((q) => gx >= q.x0 && gx <= q.x1 && gz >= q.z0 && gz <= q.z1 && O.icinde(q.p, gx, gz));
+      if (!f) { let d = 6; for (const q of IZ) { if (q.A < 4) continue; const e = Math.hypot(q.x - gx, q.z - gz); if (e < d) { d = e; f = q; } } }
+      const C = Y.izKoseleri(id); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (const [x, z] of C) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      let A = 0; for (const r of Y.IZ[id].L) A += (r[1] - r[0]) * (r[3] - r[2]);
+      // Saray, kale gibi büyük yapılarda koordinatın düştüğü iz yalnız bir köşkü gösterir: o yapının kıyı ölçüsü onunla yapılmaz
+      if (f && A > f.A * 8) f.parca = true;
+      IZ_ES[id] = { f, C, x0, x1, z0, z1, A };
+    }
+    return IZ_ES;
+  }
+  const kiyiUzak = (x, z) => { if (suMu(x, z)) return 0; const k = I.kiyiNokta && I.kiyiNokta(x, z); return k ? Math.hypot(k.x - x, k.z - z) : 1e9; };
+  function izDenetle(id) {
+    const E = izEslestir(), e = E[id], Y = window.IST_YAPILAR, O = window.IST_OSM, out = [];
+    if (!e) return out;
+    // bu yapının gerçek izine taşan başka yapılar
+    const F = e.f;
+    if (F) {
+      let n = 0; const kap = {};
+      const aday = Object.keys(E).filter((j) => j !== id && !(E[j].x1 < F.x0 || E[j].x0 > F.x1 || E[j].z1 < F.z0 || E[j].z0 > F.z1));
+      if (aday.length) for (let x = F.x0 + 0.2; x <= F.x1; x += 0.4) for (let z = F.z0 + 0.2; z <= F.z1; z += 0.4) {
+        if (!O.icinde(F.p, x, z)) continue; n++;
+        for (const j of aday) if (Y.izde(j, x, z)) kap[j] = (kap[j] || 0) + 1;
+      }
+      for (const [j, k] of Object.entries(kap)) if (k / n > 0.1) out.push({ tur: 'izTasma', x: F.x, y: 1, z: F.z, ad: j, hedef: id, olcu: k * 0.16, oran: k / n });
+      // kıyı: kıyı yapısı değilse
+      const y = Y.YER[id];
+      if (y && y.kiyi == null && !y.su && !F.parca) {
+        let r = 1e9; for (const [x, z] of F.p) r = Math.min(r, kiyiUzak(x, z));
+        let m = 1e9, mx = 0, mz = 0; for (const [x, z] of e.C) { const d = kiyiUzak(x, z); if (d < m) { m = d; mx = x; mz = z; } }
+        if (r >= 3 && m < r * 0.5) out.push({ tur: 'kiyiYakin', x: mx, y: 1, z: mz, ad: id, olcu: m, gercek: r });
+      }
+    }
+    return out;
+  }
+  function simgeDenetle(id) { const L = izDenetle(id); const k = konumDenetle(id); if (k) L.unshift(k); return L; }
+  DN.izler = () => { const L = []; for (const id of Object.keys(izEslestir())) L.push(...izDenetle(id)); return L; };
 
   /* ---------------- bulgu defteri ---------------- */
   const BULGU = [], ANAHTAR = new Map();
@@ -341,6 +396,8 @@
     const olcu = o.tur === 'yolDik' ? ' (eğim %' + Math.round(o.olcu * 100) + ')' : o.olcu > 0.05 ? ' (' + (o.olcu * 10).toFixed(1).replace('.', ',') + ' m)' : '';
     const ad = AD[o.ad] ? ' [' + AD[o.ad] + ']' : '';
     if (o.tur === 'konum') return TUR.konum + ': ' + kartAd(o.ad) + ' (' + Math.round(o.olcu * 10) + ' m, kaynak: ' + (o.kaynak || 'Vikipedi') + ')';
+    if (o.tur === 'izTasma') return kartAd(o.ad) + ' modeli ' + kartAd(o.hedef) + ' yapısının gerçek yerine taşıyor (izinin %' + Math.round(o.oran * 100) + ' kadarı, ' + Math.round(o.olcu * 100) + ' m²)';
+    if (o.tur === 'kiyiYakin') return TUR.kiyiYakin + ': ' + kartAd(o.ad) + ' (kıyıya ' + Math.round(o.olcu * 10) + ' m; gerçekte ' + Math.round(o.gercek * 10) + ' m)';
     return TUR[o.tur] + ad + ': ' + yer + olcu;
   }
   DN.bulguYazi = bulguYazi;
@@ -406,7 +463,7 @@
     const T = window.IST_TRAFIK, D = window.IST_DENIZ;
     if (T) for (let i = 0; i < T.SERIT.length; i++) for (const o of seritDenetle(i)) ekle(o);
     if (D) for (let i = 0; i < D.TEKNE.length; i++) for (const o of rotaDenetle(i)) ekle(o);
-    for (const id of Object.keys((window.IST_YAPILAR && IST_YAPILAR.GERCEK) || {})) ekle(konumDenetle(id));
+    for (const id of Object.keys((window.IST_YAPILAR && IST_YAPILAR.GERCEK) || {})) simgeDenetle(id).forEach(ekle);
     const c = []; canliAraba(0, 0, 1e9, c); canliTekne(0, 0, 1e9, c); tekneCakisma(0, 0, 1e9, c); c.forEach(ekle);
     return B;
   };
@@ -427,6 +484,7 @@
     }
     L.push('Bulgu: ' + BULGU.length);
     { const K = DN.konumlar(); if (K.length) { const m = K.reduce((a, b) => (b.d > a.d ? b : a)); L.push('Konum denetimi: ' + K.length + ' simge yapı gerçek koordinatıyla karşılaştırıldı; en büyük sapma ' + kartAd(m.id) + ' ' + Math.round(m.d * 10) + ' m'); } }
+    { const E = izEslestir(), n = Object.values(E).filter((e) => e.f).length; if (n) { const B2 = DN.izler(); L.push('Yer ilişkisi denetimi: ' + n + ' simge yapının gerçek bina izi (OSM) bulundu; başka yapının yerine taşma ' + B2.filter((o) => o.tur === 'izTasma').length + ', kıyıya fazla yaklaşma ' + B2.filter((o) => o.tur === 'kiyiYakin').length); } }
     for (const t in TUR) if (say[t]) L.push('  ' + TUR[t] + ': ' + say[t]);
     L.push('');
     const sirali = BULGU.slice().sort((a, b) => (a.tur < b.tur ? -1 : a.tur > b.tur ? 1 : b.olcu - a.olcu));
@@ -533,7 +591,7 @@
     if (w[0] === 'y') B = yapiDenetle(w[1]);
     else if (w[0] === 'e') B = evDenetle(w[1]);
     else if (w[0] === 't') { const L = rotaDenetle(w[1]); B = L[0] || null; }
-    else if (w[0] === 'k') B = konumDenetle(w[1]);   // simge yapının gerçek konumu
+    else if (w[0] === 'k') { const L = simgeDenetle(w[1]); B = L.shift() || null; for (const o of L) { const e = bulguEkle(o, v); if (e) v.bulgu++; } }   // simge yapının gerçek konumu, komşularına ve kıyıya göre yeri
     v.bakilan++;
     if (B) { const e = bulguEkle(B, v); if (e) v.bulgu++; }
   }
