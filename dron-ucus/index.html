@@ -544,7 +544,7 @@ window.OYKU = (function () {
 /* Maket İstanbul: harita betikleri sırayla yüklenir (toplam ~7 MB). Bu sırada ekranda bir örtü ve ilerleme çubuğu durur;
    her dosyadan sonra çubuk ilerler, ana betik ilk kareyi çizince örtü kalkar (yukleKapat). Boyutlar (KB) yalnız çubuk içindir. */
 if (/[?&]harita=istanbul\b/.test(location.search)) (function () {
-  var D = [['istanbul-donem.js', 8], ['istanbul-gece.js', 5], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 24], ['istanbul-insan.js', 49], ['istanbul-osm.js', 82], ['istanbul-surpriz.js', 10], ['istanbul-ic.js', 92], ['istanbul-carsi.js', 26], ['istanbul-ibadet.js', 34], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27], ['istanbul-hazerfen.js', 18], ['istanbul-lagari.js', 20], ['istanbul-takiyuddin.js', 22], ['istanbul-leonardo.js', 31], ['istanbul-yangin.js', 30], ['istanbul-iftar.js', 24], ['istanbul-mahyaci.js', 24], ['istanbul-halic.js', 20], ['istanbul-tasit.js', 30], ['istanbul-denetim.js', 63]];
+  var D = [['istanbul-donem.js', 8], ['istanbul-gece.js', 5], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 24], ['istanbul-insan.js', 49], ['istanbul-osm.js', 82], ['istanbul-surpriz.js', 10], ['istanbul-ic.js', 92], ['istanbul-carsi.js', 26], ['istanbul-ibadet.js', 34], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27], ['istanbul-hazerfen.js', 18], ['istanbul-lagari.js', 20], ['istanbul-takiyuddin.js', 22], ['istanbul-leonardo.js', 31], ['istanbul-yangin.js', 30], ['istanbul-iftar.js', 24], ['istanbul-mahyaci.js', 24], ['istanbul-surre.js', 33], ['istanbul-halic.js', 20], ['istanbul-tasit.js', 30], ['istanbul-denetim.js', 63]];
   var donem = (location.search.match(/[?&]donem=(\d{4})\b/) || [])[1];   // zaman yolculuğu (istanbul-donem.js)
   var toplam = 0, h = '<div id="yukleme" role="status" aria-live="polite"><div class="yk-ic"><b>' + (donem ? donem + ' İstanbul\'u kuruluyor' : 'Maket İstanbul yükleniyor') + '</b>' +
     '<span class="yk-not">Boğaz haritası büyük bir dosya (yaklaşık 7 MB). Bağlantına göre biraz sürebilir; sayfa donmadı, bekle.</span>' +
@@ -1748,7 +1748,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyK') { const kk = document.getElementById('kasifKart'); if (kk && !kk.hidden) kk.classList.toggle('kucuk'); }
     if (e.code === 'KeyR') baslat();
     if (e.code === 'KeyO' && !e.repeat) disariCik();
-    if (e.code === 'KeyH' && !e.repeat) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA())) window.TAKIYUDDIN && TAKIYUDDIN.dugmeA(); }
+    if (e.code === 'KeyH' && !e.repeat) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA()) && !(window.SURRE && SURRE.dugmeA())) window.TAKIYUDDIN && TAKIYUDDIN.dugmeA(); }
     if (e.code === 'KeyP' && !e.repeat) baslangicaDon();
     if (e.code === 'Escape') menuyeDon();
     if (e.code === 'KeyN' && !e.repeat) defterAc();   // yalnız serbest uçuşta açılır
@@ -3259,6 +3259,7 @@ function dongu(simdi) {
     if (window.YANGIN && durum === 'ucus') YANGIN.her(dt, p);
     if (window.IFTAR && durum === 'ucus') IFTAR.her(dt, p);
     if (window.MAHYACI && durum === 'ucus') MAHYACI.her(dt, p);
+    if (window.SURRE && durum === 'ucus') SURRE.her(dt, p);
     // iskele başındaki şarj pedinde batarya dolar (yaklaşık 12 saniyede tam)
     if (durum === 'ucus' && uc && uc.yerde && !uc.dustu && uc.soc < 1 && ISTANBUL.pedde(uc.poz)) { uc.soc = Math.min(1, uc.soc + dt / 12); uc.bataryaBitti = false; }
   } else SEHIR.adim(dt, performance.now() / 1000);
