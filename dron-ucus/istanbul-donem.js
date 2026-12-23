@@ -73,6 +73,12 @@
       benzetme: 'Fotoğraf albümünde 450 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
       not: 'Rasathanenin tam yeri ve görünüşü bilinmez; maketteki yaklaşıktır. Kuyruklu yıldızın gökteki yeri de yaklaşıktır. Sokakların yerleşimi bugünkü haritadan alındı.',
     },
+    1573: {
+      bas: '1573: Mart akşamı, Üsküdar',
+      metin: 'II. Selim devri, ilkbahar. Mimar Sinan\'ın Mihrimah Sultan için yaptığı iki cami de ayakta: biri Üsküdar İskelesi\'nin önünde (1548), biri Edirnekapı\'da şehrin en yüksek tepelerinden birinde (yaklaşık 1570). Mihrimah Sultan hayatta. Süleymaniye 16 yıllık; Sultanahmet ve Yeni Cami henüz yok. Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir. Güneş batıya doğru alçalıyor.',
+      benzetme: 'Fotoğraf albümünde 450 yıl geriye sayfa çevirmek gibi: tepeler ve deniz aynı, üstündeki şehir değişmiş.',
+      not: 'Tarihler bugünkü takvimle yazıldı. Güneşin ve ayın yeri 1573 yılı için gerçek gök hesabıyla bulundu. Sokakların yerleşimi bugünkü haritadan alındı.',
+    },
     1617: {
       bas: '1617: Ramazan, Sultanahmet Camii yeni bitti',
       metin: 'I. Ahmed devri. Sultanahmet Camii\'nin altı minaresi yeni tamamlandı; Ramazan ayı başlıyor ve minarelerin arasına bir mahya asılacak. Yeni Cami henüz yok, Boğaz\'da köprü yok, iki yaka arasında kayıklar gidip gelir. Evler çoğunlukla ahşap, sokaklar toprak ve taş.',
@@ -136,7 +142,7 @@
     requestAnimationFrame(adim);
   }
   // sayfa açılınca: bir geçişten gelindiyse ne yapılacağı (5 dakikadan eski bayrak sayılmaz)
-  N.donus = N.yil === 1845 ? 'topkapi' : N.yil === 1617 ? 'sultanahmet' : N.yil === 1870 ? 'tophane' : N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
+  N.donus = N.yil === 1573 ? 'uskudar' : N.yil === 1845 ? 'topkapi' : N.yil === 1617 ? 'sultanahmet' : N.yil === 1870 ? 'tophane' : N.yil === 1850 ? 'beyazit' : N.yil === 1633 ? 'sarayburnu' : N.yil === 1577 ? 'taksim' : N.yil === 1502 ? 'azapkapi' : 'galata';   // "Bugüne dön" nereye götürür: geçişin amacına göre (Lagari'den gelindiyse Sarayburnu)
   N.gecis = function () {
     let b = null;
     try { b = JSON.parse(localStorage.getItem(BAYRAK) || 'null'); localStorage.removeItem(BAYRAK); } catch (e) { }
@@ -262,6 +268,14 @@ body.hazerfen #donemRozet{display:none}`;
     } else if (amac === 'topkapi') {
       if (basla() && window.SURRE && SURRE.kapiyaKoy) SURRE.kapiyaKoy(N.yil ? N.yil + ' İstanbul\'u: Bâb-ı Hümâyun kapısının önündesin.' : 'Bugüne döndün: surre kafilesinin yola çıktığı Bâb-ı Hümâyun kapısının önündesin.');
       if (N.yil) { N.donus = 'topkapi'; N.kartAc(); }
+    } else if (N.yil && amac === 'mihrimah') {
+      N.donus = 'uskudar';
+      if (!basla()) { N.kartAc(); return; }
+      if (window.MIHRIMAH && MIHRIMAH.halkayaKoy) MIHRIMAH.halkayaKoy(N.yil + ' İstanbul\'u: Üsküdar İskelesi\'nde, Mihrimah Sultan Camii\'nin önündesin.');
+      N.kartAc('Ölçüme başla', () => { if (window.MIHRIMAH) MIHRIMAH.basla(); });
+    } else if (amac === 'uskudar') {
+      if (basla() && window.MIHRIMAH && MIHRIMAH.halkayaKoy) MIHRIMAH.halkayaKoy(N.yil ? N.yil + ' İstanbul\'u: Üsküdar İskelesi\'ndesin.' : 'Bugüne döndün: Üsküdar\'da, Mihrimah Sultan Camii\'nin önündesin.');
+      if (N.yil) { N.donus = 'uskudar'; N.kartAc(); }
     } else if (N.yil) N.kartAc();
   }, 300));
 

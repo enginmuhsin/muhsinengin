@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'maket-istanbul-mihrimah-hizasi', tarih: '2026-12-23',
+      baslik: 'Maket İstanbul: Mihrimah hizası zaman yolculuğu (1573)',
+      metin: 'Üsküdar İskelesi\'nde, Mihrimah Sultan Camii\'nin önündeki altın halkaya in ve 1573 baharına git. Anlatıya göre güneş Edirnekapı\'daki Mihrimah Sultan Camii\'nin minaresinin ardında batarken ay Üsküdar\'daki caminin üstünden doğar. Kadranla minarenin ve batan güneşin yönünü ölç, güneşin hangi gün minarenin ardından geçeceğini hesapla, o akşamı dürbünle izle. Güneşin ve ayın yeri 1573 için gerçek gök hesabıyla bulunuyor.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'maket-istanbul-kapisma', tarih: '2026-12-23',
       baslik: 'Maket İstanbul: Parkurlar ve kapışma',
       metin: 'Görev menüsünde yeni "Parkurlar ve kapışma" var. Boğaz köprüleri parkurunda Sarayburnu\'ndan kalkıp 15 Temmuz Şehitler ve Fatih Sultan Mehmet köprülerinin altından geçen 12 halkayı dronla geç. İHA hız koridorunda TB2, TB3, Akıncı ya da Kızılelma ile üç köprünün altından kuzeye uç. TCG Anadolu iniş sınavında dört basamak var: sakin deniz, yan rüzgâr, sert rüzgâr, kısa yaklaşma. Her parkurda 1-3 yıldız toplarsın; en iyi turun hayalet olarak seninle uçar. İki Xbox kolu takılıysa arkadaşınla kafa kafaya yarışabilirsin.',
