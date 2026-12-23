@@ -391,12 +391,14 @@
   function uzaktaDog(kx, kz) {
     const top = DKUM[DKUM.length - 1];
     let en = null, enD = Infinity;
-    for (let t = 0, b = 0; t < 12 && b < 4 && top; t++) {
+    // 23 Ara 2026 (sahip: "Boğaz'ın diğer başında yollar, köprüler bomboş"): otoyollar ve kuzey yolları zamanla araç kaybediyordu
+    // (6 dakikada %35). Taşınan araç, ilk dağılıma göre en çok araç kaybetmiş yola gider; daha çok aday denenir.
+    for (let t = 0, b = 0; t < 24 && b < 8 && top; t++) {
       let lo = 0, hi = DKUM.length - 1; const r = rnd() * top;
       while (lo < hi) { const m = (lo + hi) >> 1; if (DKUM[m] < r) lo = m + 1; else hi = m; }
       const q = DOGUM[lo], m = q.p[(q.p.length / 2) | 0];
       if ((m[0] - kx) ** 2 + (m[2] - kz) ** 2 <= 300 * 300) continue;
-      b++; const dl = (q.n || 0) / (q.L * q.yog);
+      b++; const dl = (q.n || 0) / ((q.n0 || 0) + 0.5);
       if (dl < enD) { en = q; enD = dl; }
     }
     return en && { s: en, d: rnd() * en.L * 0.8 };
@@ -488,7 +490,7 @@
         ARAC.push({ s, d, i: 0, tip: otobus ? 'otobus' : 'araba', renk: otobus ? (rnd() < 0.5 ? '#2f6db5' : '#d7402f') : taksi ? '#f2c21b' : RENK[(rnd() * RENK.length) | 0] });
       }
     }
-    let dk = 0; for (const s of uzun) if (s.iyi) { DOGUM.push(s); DKUM.push(dk += s.L * s.yog); }
+    let dk = 0; for (const s of uzun) if (s.iyi) { s.n0 = s.n || 0; DOGUM.push(s); DKUM.push(dk += s.L * s.yog); }   // n0: ilk dağılım (dengeleme buna döner)
     T.MESH = {};
     for (const [ad, t] of Object.entries(TIP)) {
       const liste = ARAC.filter((a) => a.tip === ad); if (!liste.length) continue;
@@ -579,10 +581,28 @@
     for (const L of [s._a, s._y]) if (L) for (const b of L) if (b !== a && b.s === s && Math.abs(b.d - d) < (boy(a) + boy(b)) / 2 + ARA + 0.2) return false;
     return true;
   }
+  // Dengeleme (23 Ara 2026, sahip: "Boğaz'ın diğer başında yollar, köprüler bomboş"): otoyollardan şehre inen araç geri
+  // dönmüyordu; benzetimde 6 dakikada otoyollar ve Boğaz'ın kuzeyi araçlarının üçte birini kaybediyordu. Yarım saniyede bir,
+  // gözden uzaktaki (3 km'den öte) ilk dağılımına göre kalabalık bir yoldaki birkaç araç, en çok araç kaybetmiş bir yola
+  // (1,2 km'den öte) taşınır. Araçlar birkaç pikselden küçük olduğu için fark edilmez; şehir ilk dağılımına döner.
+  let dengeT = 0;
+  function dengele(kx, kz) {
+    const UZ2 = 300 * 300, uzak = (x, z) => (x - kx) ** 2 + (z - kz) ** 2 > UZ2, hedefUzak = (x, z) => (x - kx) ** 2 + (z - kz) ** 2 > 120 * 120;   // 1,2 km ötede araç birkaç pikseldir: yeni gelinen bölge de dolar
+    for (let k = 0; k < 60; k++) {
+      const a = ARAC[(rnd() * ARAC.length) | 0], s = a.s;
+      if (!s || s.baglanti || a.x == null || !uzak(a.x, a.z) || !(s.n0 >= 0) || (s.n || 0) <= s.n0) continue;
+      let en = null, enA = 0;
+      for (let t = 0; t < 16; t++) { const q = DOGUM[(rnd() * DOGUM.length) | 0], m = q.p[(q.p.length / 2) | 0]; if (!hedefUzak(m[0], m[2])) continue; const ac = q.n0 - (q.n || 0); if (ac > enA) { enA = ac; en = q; } }
+      if (!en) continue;
+      const d = rnd() * en.L * 0.8; if (!bosMu(en, d, a)) continue;
+      gec(a, en); a.d = d; a.i = 0; a.v = 0; a.dur = 0; a.sec = null; a.bekle = 0; girdi(a, en);
+    }
+  }
   T.adim = function (dt, p, KUTULAR) {
     if (!ARAC.length) return;
     const once = T.binilen ? [T.binilen.x, T.binilen.y, T.binilen.z, T.binilen.yaw] : null;
     const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
+    dengeT -= dt; if (dengeT <= 0) { dengeT = 0.5; dengele(kx, kz); }
     for (const M of Object.values(T.MESH)) M.n = 0;
     /* Takip mesafesi (sahip, 22 Ara 2026: "kara ve deniz taşıtları mantıklı hareket etsin, birbirlerinin içinden geçmesinler").
        Benzetme ölçtü: her şeritte bütün araçlar aynı hızla gittiği için kavşakta ya da sapakta dolu bir şeride giren araç öndekinin
@@ -612,10 +632,25 @@
       if (hedef > 0 && a.x != null && (a.x - kx) ** 2 + (a.z - kz) ** 2 <= YAKIN2 && (a.kv || 0) < 4) {
         if (kesisen(a)) { hedef = 0; a.kv = (a.kv || 0) + dt; } else a.kv = 0;
       } else if (!(hedef > 0)) a.kv = 0;
+      // 23 Ara 2026 (sahip: "Boğaz'ın diğer başında yollar, köprüler bomboş"): kavşakta iki kuyruk birbirini beklerse
+      // (öndeki araç sonraki şeritte duruyor, o da bunun boşalmasını bekliyor) kilitlenme hiç çözülmüyordu; 10 dakikada
+      // duran araç 32'den 1.088'e çıkıyor, uzak yollar boşalıyordu. Kuyruğun başındaki araç 8 saniyeden uzun durursa:
+      // gözden uzaktaysa (250 m'den öte) başka bir boş yola taşınır, yakındaysa yavaşça yoluna devam eder.
+      // Kuyruk bir sokak çevresinde halka olmuşsa (her aracın önünde bir araç) baş araç yoktur: 20 saniyeden uzun duran her araç
+      // için aynı çözüm uygulanır; yakında olan 3 saniye öndekinin içinden geçebilir (halka çözülsün diye).
+      const bas = !(on && on.s === s && on.d - d0 < (boy(a) + boy(on)) / 2 + ARA + 0.3);
+      if (((a.dur || 0) > 8 && bas) || (a.dur || 0) > 20) {
+        if (a.x != null && (a.x - kx) ** 2 + (a.z - kz) ** 2 > 250 * 250) {
+          const y = uzaktaDog(kx, kz);
+          if (y && bosMu(y.s, y.d, a)) { gec(a, y.s); s = y.s; a.d = y.d; a.i = 0; a.v = 0; a.dur = 0; a.sec = null; a.bekle = 0; girdi(a, s); hedef = 0; }
+        } else { a.hay = 3; a.bekle = 5; a.kv = 4; a.dur = 0; }
+      }
+      if (a.hay > 0) { a.hay -= dt; hedef = Math.max(hedef, Math.min(s.v, 1.5)); }
       if (a.v == null) a.v = s.v;
       a.v += Math.max(-14 * dt, Math.min(4 * dt, hedef - a.v));
+      a.dur = a.v < 0.05 ? (a.dur || 0) + dt : 0;
       a.d += a.v * dt;
-      if (on && on.s === s) a.d = Math.min(a.d, Math.max(d0, on.d - (boy(a) + boy(on)) / 2 - ARA * 0.5));
+      if (on && on.s === s && !(a.hay > 0)) a.d = Math.min(a.d, Math.max(d0, on.d - (boy(a) + boy(on)) / 2 - ARA * 0.5));
       if (s.sapak && a.d < s.L) for (const c of s.sapak) if (c.d > d0 && c.d <= a.d) { if (rnd() < Math.min(0.8, (0.15 + 0.15 * Math.max(0, c.duz)) * bosluk(c.s)) && bosMu(c.s, 0, a)) { gec(a, c.s); s = c.s; a.d -= c.d; a.i = 0; girdi(a, s); } break; }
       for (let g = 0; g < 4 && a.d >= s.L; g++) {
         let c = g === 0 && a.sec && a.secS === s ? a.sec : sonrakiSerit(a, s, kx, kz); a.sec = null;

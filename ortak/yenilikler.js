@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'maket-istanbul-mihrimah-hizasi', tarih: '2026-12-23',
+      baslik: 'Maket İstanbul: Mihrimah hizası zaman yolculuğu (1573)',
+      metin: 'Üsküdar İskelesi\'nde, Mihrimah Sultan Camii\'nin önündeki altın halkaya in ve 1573 baharına git. Anlatıya göre güneş Edirnekapı\'daki Mihrimah Sultan Camii\'nin minaresinin ardında batarken ay Üsküdar\'daki caminin üstünden doğar. Kadranla minarenin ve batan güneşin yönünü ölç, güneşin hangi gün minarenin ardından geçeceğini hesapla, o akşamı dürbünle izle. Güneşin ve ayın yeri 1573 için gerçek gök hesabıyla bulunuyor.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'dron-karne-yol', tarih: '2026-12-23',
       baslik: 'Pilot Karnesi: SİHA\'ları açmanın yolu tek dokunuşta',
       metin: 'Menüdeki Pilot Karnesi kartı artık sıradaki adımı yazıyor: "Sıradaki adıma git" seni doğrudan o göreve götürür. Karnede hangi lisans için kaç yıldız kaldığı, yıldızların hangi görevden ve hangi haritadan geldiği bir listede; her satırda Git düğmesi var, başka haritadaysa sayfa o haritayla açılıp görevi başlatır. Kilitli bir İHA\'ya dokununca "Nasıl açılır?" iki yolu da gösterir. Oyun koluyla da kullanılır: menüde Y karneyi açar, yön tuşları seçer, A basar, B kapatır.',

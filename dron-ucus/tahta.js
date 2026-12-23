@@ -196,13 +196,17 @@ body.tahta #gorevP .hedef{font-size:17px}
       if (window.KARNE && KARNE.acik && KARNE.acik()) {
         // Pilot Karnesi açık: kolu karne.js okur (yön tuşları gezinir, A basar, B kapatır)
         for (const i of [1, 8, 10]) basiliT[i] = 0;
+      } else if (durum === 'ucus' && window.IHA && !IHA.aktif && IHA.kartAcik && IHA.kartAcik()) {
+        // İHA hangar kartı açık: yön tuşu ↑ ↓ araç seçer, A seçileni kaldırır
+        if (DU) IHA.kartSec(-1); if (DD) IHA.kartSec(1); if (A) IHA.dugmeA();
+        for (const i of [1, 8, 10]) basiliT[i] = 0;
       } else if (durum === 'ucus' && window.IHA && IHA.aktif) {
         // İHA uçarken kolun bütün tuşları iha.js'te (uçak kumandası)
         for (const i of [1, 8, 10]) basiliT[i] = 0;
       } else if (durum === 'ucus') {
         if (!listeGosterildi && !(typeof dokunmatik !== 'undefined' && dokunmatik)) { listeGosterildi = true; bildir('Oyun kolu: tuş listesi için Back\'e kısa bas', 2600); }
-        if (A) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA()) && !(window.TAKIYUDDIN && TAKIYUDDIN.dugmeA())) otoDugme(); }   // Galata balkonu: Hazerfen; Sarayburnu rampası: Lagari
-        if (Y) kameraDegis();
+        if (A) { if (!(window.IHA && IHA.dugmeA()) && !(window.MIHRIMAH && MIHRIMAH.dugmeA()) && !(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA()) && !(window.TAKIYUDDIN && TAKIYUDDIN.dugmeA())) otoDugme(); }   // Galata balkonu: Hazerfen; Sarayburnu rampası: Lagari
+        if (Y) { if (!(window.MIHRIMAH && MIHRIMAH.durbun())) kameraDegis(); }   // Mihrimah hizası bakışında Y: dürbün
         // B: kısa bas fren, 0,8 sn basılı tut dışarı çık
         const b = uzunBas(g, 1, 0.8, () => { if (typeof disariCik === 'function') disariCik(); });
         if (b === 'kisa') { if (liste) tusListesi(false); else if (uc && !uc.yerde) { uc.fren = 1.2; bildir('Fren', 600); } }

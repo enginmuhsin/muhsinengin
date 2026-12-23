@@ -1219,6 +1219,7 @@
     $('ihKartGiris').textContent = gemiden ? 'Türk donanmasının en büyük gemisindesin (232 m). Gemiden yalnız kısa güverte için yapılan araçlar kalkar.'
       : 'Görevleri başardıkça İHA pilot belgen genişler ve yeni araçlar açılır. Açık bir araçla pistten kalk, uç ve piste in.';
     if (yonetici()) $('ihKartGiris').textContent += ' Yönetici: bu cihazda bütün araçlar açık; öğrencilerde görev kilidi sürüyor.';
+    $('ihKartGiris').textContent += ' Seçmek için araç düğmesine dokun ya da tıkla; oyun kolunda yön tuşu ↑ ↓ ile seç, A ile kalk.';
     const L = $('ihListe'); L.innerHTML = '';
     for (const id of SIRA) {
       const a = ARAC[id], acik = acikMi(id), [n, t] = KOSUL[id].ilerle(), uygun = !gemiden || a.gemi;
@@ -1239,7 +1240,7 @@
     const e = $('ihKumandaYazi'); if (e) e.innerHTML = `<b>Kumanda:</b> W/S ya da RT/LT gaz · ${yukariTus()} burnu kaldır, ${asagiTus()} burnu indir · ← → yatış · A/D ya da LB/RB dümen · G (A) teker · X flap · C (Y) kamera · T oto pilot. Pistte hızlan, kalkış hızında burnu kaldır. İnişte yavaşla, kanatları düz tut, pist ekseninden gel; PAPI ışıkları 2 kırmızı 2 beyazsa süzülüşün doğru.`;
     if ($('ihTers')) $('ihTers').checked = AYAR.ters; if ($('ihYardim')) $('ihYardim').checked = AYAR.yardim;
   }
-  IHA.kartAc = function (yer) { kartYer = yer || 'pist'; kartDoldur(); $('ihKart').hidden = false; $('ihSor').hidden = true; };
+  IHA.kartAc = function (yer) { kartYer = yer || 'pist'; kartDoldur(); $('ihKart').hidden = false; $('ihSor').hidden = true; const b = kartDugmeleri(); if (b.length) setTimeout(() => b[0].focus(), 0); };
   IHA.kartKapat = function () { $('ihKart').hidden = true; };
   function dronYavas() { return typeof uc !== 'undefined' && uc && uc.hiz && uc.hiz.length() < 1.2; }
   /* TCG Anadolu'nun güvertesinde park etmiş araçlar (kanatları katlı iki TB3 ve bir Kızılelma, sancakta adanın kıçında);
@@ -1295,9 +1296,21 @@
     if (!yer && soruldu) { soruldu = false; $('ihSor').hidden = true; $('ihKart').hidden = true; }
   };
   IHA.sor = () => soruldu;
+  // hangar kartında kolla seçim: yön tuşu yukarı/aşağı açık araçlar arasında gezer, A seçileni kaldırır
+  function kartDugmeleri() { const L = $('ihListe'); return L ? [...L.querySelectorAll('button')].filter((b) => !b.disabled) : []; }
+  IHA.kartAcik = () => { const k = $('ihKart'); return !!(k && !k.hidden); };
+  IHA.kartSec = function (yon) {
+    const b = kartDugmeleri(); if (!b.length) return false;
+    const f = b.indexOf(document.activeElement), i = f < 0 ? 0 : (f + yon + b.length) % b.length;
+    b[i].focus(); if (b[i].scrollIntoView) b[i].scrollIntoView({ block: 'nearest' }); return true;
+  };
   IHA.dugmeA = function () {   // oyun kolu A / tuş H
     if (IHA.aktif) { if (faz === 'bitti') { IHA.baslat(A.id, kartYer); return true; } return true; }
-    if (!$('ihKart').hidden) return false;
+    if (!$('ihKart').hidden) {   // hangar kartı açık: kolda A seçili aracı (yoksa ilk açık aracı) kaldırır
+      const b = kartDugmeleri(), f = b.indexOf(document.activeElement);
+      if (b.length) { (f >= 0 ? b[f] : b[0]).click(); return true; }
+      return false;
+    }
     if (soruldu) { IHA.kartAc(kartYer); return true; }
     return false;
   };
@@ -1305,7 +1318,8 @@
   function arayuz() {
     const st = document.createElement('style');
     st.textContent = `
-#ihSor{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;background:rgba(10,18,28,.9);color:#fff;border-left:3px solid #c8102e;padding:10px 14px;font:600 15px/1.3 inherit;z-index:30}
+#ihSor{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px;background:rgba(10,18,28,.9);color:#fff;border-left:3px solid #c8102e;padding:10px 14px;font:600 15px/1.3 inherit;z-index:30;pointer-events:auto}
+#ihSorTus{font-weight:400;font-size:12px;opacity:.75}
 #ihSor button,#ihKart button,#ihSonuc button{padding:9px 14px;background:#f2c14e;color:#1b1406;border:0;font:700 14px/1.2 inherit;cursor:pointer;border-radius:3px}
 #ihKart button:disabled{background:#2a3644;color:#9aa6b2;cursor:default}
 #ihKart button.ikinci,#ihSonuc button.ikinci{background:#16222e;color:#fff;border:1px solid #2d3e50}
@@ -1348,7 +1362,7 @@ body.iha #gazG,body.iha #kasifKart,body.iha #gorevP,body.iha #fizikP,body.iha #t
     document.head.appendChild(st);
     const kok = $('hud') || document.body;
     const yap = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); const e = d.firstChild; kok.appendChild(e); return e; };
-    yap(`<div id="ihSor" hidden role="dialog" aria-label="İHA"><span id="ihSorYazi">İHA hangarına girmek ister misin?</span><button type="button" id="ihSorEvet">Evet (H)</button></div>`);
+    yap(`<div id="ihSor" hidden role="dialog" aria-label="İHA"><span id="ihSorYazi">İHA hangarına girmek ister misin?</span><button type="button" id="ihSorEvet">Evet</button><small id="ihSorTus">H tuşu · kolda A</small></div>`);
     yap(`<div id="ihKart" hidden role="dialog" aria-labelledby="ihKartBas"><h3 id="ihKartBas">İHA meydanı</h3><p id="ihKartGiris"></p>
 <ul id="ihListe"></ul>
 <p id="ihKumandaYazi"></p>

@@ -100,9 +100,17 @@
         for (let k = i - 1; k >= Math.max(0, i - 150); k--) { const d = Math.hypot(P[k].x - S[0], P[k].z - S[2]); if (d < ea) { ea = d; ia = k; } }
         for (let k = j; k < Math.min(P.length, j + 150); k++) { const d = Math.hypot(P[k].x - E[0], P[k].z - E[2]); if (d < eb) { eb = d; ib = k; } }
         const ara = lp.map((p) => ({ x: p[0], z: p[2], t: false, zem: I.zemin(p[0], p[2]).y, su: false, sabit: p[1] }));
-        P.splice(ia + 1, ib - ia - 1, ...ara);
+        // 23 Ara 2026 (sahip, akıllı tahtada TB3 ile: "havadaki arabaları gördüm"): köprü şeridinin ucu ile OSM yolunun en
+        // yakın noktası arasında 40-50 birimlik boşluk kalabiliyordu (15 Temmuz Köprüsü'nün Üsküdar başı). Araçlar bu boşluğu
+        // tablasız, havada dümdüz geçiyordu. Boşluk 3 birimde bir noktayla doldurulur; yol köprü başı gibi rampayla çizilir.
+        const dolgu = (A, B) => { const d = Math.hypot(B.x - A.x, B.z - A.z), n = Math.floor(d / 3), D = [];
+          for (let k = 1; k < n; k++) { const x = A.x + (B.x - A.x) * k / n, z = A.z + (B.z - A.z) * k / n, gz = I.zemin(x, z); D.push({ x, z, t: false, zem: gz.y, su: gz.su, uc: true }); }   // uc: köprünün kutusu içinde kalsa da yüzeyi çizilir
+          return D; };
+        const onD = dolgu(P[ia], ara[0]), sonD = ib < P.length ? dolgu(ara[ara.length - 1], P[ib]) : [];
+        if (onD.length) ara[0].uc = true; if (sonD.length) ara[ara.length - 1].uc = true;   // dolguyla köprü şeridinin birleştiği nokta da çizilir
+        P.splice(ia + 1, ib - ia - 1, ...onD, ...ara, ...sonD);
         en.y.bagli = true;
-        i = ia + ara.length;
+        i = ia + onD.length + ara.length + sonD.length;
       }
       for (const q of P) {
         q.tabla = q.sabit != null ? q.sabit : kopruUst(kopruKut, q.x, q.z);
@@ -138,7 +146,7 @@
         // 17 Ara 2026 (öğretmen: "köprülerden geçen yollar iki yakada da uzanabildiği kadar uzansın hemen kesilmesin"): ayrıntılı
         // bölgede otoyol zemin dokusunda yoktu; köprü başından sonra asfalt bitiyor, araçlar çimenin üstünden gidiyordu.
         // Artık asfalt bölge içinde de çizilir: köprü başından haritanın kenarına kadar kesintisiz. Kenarlar yerin altında kalmasın.
-        const yuksek = q.y - q.zem > 0.35, ciz = !q.t && !q.yarma && (q.tabla < 0 || q.viyaduk);
+        const yuksek = q.y - q.zem > 0.35, ciz = !q.t && !q.yarma && (q.tabla < 0 || q.viyaduk || q.uc);
         if (!ciz) { bas = -1; continue; }
         const nx = -tz, nz = tx, n0 = pos.length / 3;
         const ky = (x, z) => yuksek || q.viyaduk ? q.y - 0.03 : Math.max(q.y - 0.03, I.zemin(x, z).y + 0.05);
