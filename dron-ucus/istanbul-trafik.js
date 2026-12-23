@@ -425,10 +425,47 @@
     }
     return s.donus ? { s: s.donus, d: 0 } : { s, d: 0 };
   }
+  // 22 Ara 2026 (sahip: "birbirlerinin içerisinden geçmesinler"): bazı sokaklar haritada iki ayrı yol olarak üst üste çizilmiş;
+  // ters yönde giden iki şerit aynı çizgide olunca karşılıklı arabalar iç içe geçiyordu (86 yerde 3 m'den uzun). Böyle yerlerde iki
+  // şerit de kendi sağına kaydırılır: aralarında en az bir araba genişliği (0,34 birim) kalır. Köprü tablaları ayrı çizildiği için dokunulmaz.
+  function tersAyir(Y) {
+    const ARALIK = 0.34, H = 2, G = new Map(), hk = (i, j) => i + ',' + j;
+    Y.forEach((y, n) => { if (y.kopru) return; const p = y.pts; for (let j = 0; j < p.length - 1; j++) {
+      const a = p[j], b = p[j + 1], x0 = Math.floor(Math.min(a[0], b[0]) / H), x1 = Math.floor(Math.max(a[0], b[0]) / H), z0 = Math.floor(Math.min(a[2], b[2]) / H), z1 = Math.floor(Math.max(a[2], b[2]) / H);
+      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) continue;
+      for (let i = x0; i <= x1; i++) for (let k = z0; k <= z1; k++) { const K = hk(i, k); if (!G.has(K)) G.set(K, []); G.get(K).push(n, j); } } });
+    const yon = (p, j) => { const a = p[Math.max(0, j - 1)], b = p[Math.min(p.length - 1, j + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
+    Y.forEach((y, n) => { if (y.kopru) return; const p = y.pts, kay = new Float32Array(p.length);
+      for (let j = 0; j < p.length; j++) {
+        const [x, yy, z] = p[j], [ux, uz] = yon(p, j), L = G.get(hk(Math.floor(x / H), Math.floor(z / H))); if (!L) continue;
+        for (let m = 0; m < L.length; m += 2) { if (L[m] === n) continue; const q = Y[L[m]].pts, a = q[L[m + 1]], b = q[L[m + 1] + 1];
+          if (Math.abs(a[1] - yy) > 0.6) continue;
+          const dx = b[0] - a[0], dz = b[2] - a[2], l2 = dx * dx + dz * dz; if (l2 < 1e-6) continue;
+          const l = Math.sqrt(l2); if ((ux * dx + uz * dz) / l > -0.7) continue;   // yalnız ters yönde giden şerit
+          const u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / l2)), d = Math.hypot(a[0] + u * dx - x, a[2] + u * dz - z);
+          if (d < ARALIK) kay[j] = Math.max(kay[j], (ARALIK - d) / 2 + 0.01);
+        } }
+      let var_ = false; for (const k of kay) if (k) { var_ = true; break; } if (!var_) return;
+      const yum = kay.map((_, j) => Math.max(kay[j], kay[j - 1] || 0, kay[j + 1] || 0));   // komşu noktalar da kaysın: şerit kırılmasın
+      y.pts = p.map((q, j) => { if (!yum[j]) return q; const [ux, uz] = yon(p, j), n = [q[0] - uz * yum[j], q[1], q[2] + ux * yum[j]];
+        return binada(n) && !binada(q) ? q : n; });   // kayan nokta bir evin ya da yapının içine düşecekse o nokta yerinde kalır
+    });
+  }
+  let BG = null;
+  function binada(q) {   // denetimin "yolun üstünde bina" ölçüsüyle aynı: evlerde kutunun içindeki eşkenar dörtgen, yapılarda kutu
+    if (!BG) { BG = new Map(); const koy = (c, tur) => { if (c.x1 - c.x0 > 60 || c.z1 - c.z0 > 60) return; for (let i = Math.floor(c.x0 / 4); i <= Math.floor(c.x1 / 4); i++) for (let k = Math.floor(c.z0 / 4); k <= Math.floor(c.z1 / 4); k++) { const K = i * 100003 + k; if (!BG.has(K)) BG.set(K, []); BG.get(K).push([c, tur]); } };
+      for (const c of I.EVLER || []) if (c.ad === 'ev' || c.ad === 'cami') koy(c, 1); for (const c of I.KUTULAR || []) if (!c.gemi && !/iskele/i.test(c.ad || '')) koy(c, 0); }
+    const [x, y, z] = q, L = BG.get(Math.floor(x / 4) * 100003 + Math.floor(z / 4)); if (!L) return false;
+    for (const [c, ev] of L) { if (!(c.y0 < y + 0.25 && c.ust > y + 0.08)) continue;
+      if (ev) { const hx = (c.x1 - c.x0) / 2 - 0.15, hz = (c.z1 - c.z0) / 2 - 0.15; if (hx > 0 && hz > 0 && Math.abs(x - (c.x0 + c.x1) / 2) / hx + Math.abs(z - (c.z0 + c.z1) / 2) / hz <= 1) return true; }
+      else if (x > c.x0 + 0.04 && x < c.x1 - 0.04 && z > c.z0 + 0.04 && z < c.z1 - 0.04) return true; }
+    return false;
+  }
   T.kur = function (I_, sahne) {
     I = I_; T.SERIT = SERIT;
     if (window.IST_OTOYOL) I.YOLLAR = IST_OTOYOL.ayikla(I.YOLLAR || []);
     I.YOLLAR = tramvayAyikla(I.YOLLAR || []);
+    tersAyir(I.YOLLAR);
     for (const y of I.YOLLAR || []) {
       const p = y.kopru ? y.pts : egimSinirla(yereYatir(y.pts)); if (p.length < 2) continue;
       const kum = [0]; for (let i = 1; i < p.length; i++) kum.push(kum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][2] - p[i - 1][2]));
@@ -476,7 +513,7 @@
      dron tavanın ortasına çekilir ve araba onu taşır. Taksi ve otobüs korna çalar. Benzetme: durakta otobüse binmek gibi;
      sen yerinde bekle, araç gelip seni alsın. Kalkmak için yükselmek yeter. */
   const tur = (a) => (a.tip === 'otobus' ? 'otobus' : a.renk === '#f2c21b' ? 'taksi' : 'otomobil');
-  T.tur = tur; T.ARAC = ARAC; T.TIP = TIP;
+  T.tur = tur; T.ARAC = ARAC; T.TIP = TIP; T.AK = AK;
   T.binilen = null;
   const SOZ = {
     taksi: 'Taksinin tepesine kondun! Sürücü korna çaldı: bip bip. Kalkmak için yüksel.',
@@ -518,15 +555,74 @@
       }
     }
   }
+  const DOLU = [], YENI = [], ARA = 0.3;   // YENI: bu karede şeride yeni giren araçlar (aynı anda iki araç aynı noktaya girmesin)
+  function girdi(a, s) { if (!s._y) s._y = []; if (!s._y.length) YENI.push(s); s._y.push(a); }   // dolu şeritler (bu karede) ve iki araç arasındaki en az boşluk (birim)
+  const boy = (a) => TIP[a.tip].L * AK;
+  const HG = new Map(), YAKIN2 = 200 * 200;
+  function onde(a, b) {   // b, a'nın burnunun hemen önünde mi (gövdeleri birazdan çakışacak mı)
+    const fx = Math.cos(a.yaw), fz = -Math.sin(a.yaw), dx = b.x - a.x, dz = b.z - a.z, ileri = dx * fx + dz * fz;
+    return ileri > 0 && ileri < (boy(a) + boy(b)) / 2 + 1.2 && Math.abs(dx * fz - dz * fx) < (TIP[a.tip].W + TIP[b.tip].W) / 2 * AK + 0.3;
+  }
+  function kesisen(a) {
+    const i0 = Math.floor(a.x / 2), j0 = Math.floor(a.z / 2);
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      const h = HG.get((i0 + di) * 100003 + j0 + dj); if (!h) continue;
+      for (const b of h) {
+        if (b === a || b.s === a.s || Math.abs(b.y - a.y) > 0.5 || !onde(a, b)) continue;
+        if (onde(b, a) && (a.tip > b.tip || (a.tip === b.tip && a.k < b.k)) && !(b.kv >= 4)) continue;   // karşılıklı: sırası önce gelen geçer
+        return true;
+      }
+    }
+    return false;
+  }
+  function bosMu(s, d, a) {   // şeridin d noktasında araç sığacak yer var mı (önceki karenin dizilişine göre)
+    for (const L of [s._a, s._y]) if (L) for (const b of L) if (b !== a && b.s === s && Math.abs(b.d - d) < (boy(a) + boy(b)) / 2 + ARA + 0.2) return false;
+    return true;
+  }
   T.adim = function (dt, p, KUTULAR) {
     if (!ARAC.length) return;
     const once = T.binilen ? [T.binilen.x, T.binilen.y, T.binilen.z, T.binilen.yaw] : null;
     const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
     for (const M of Object.values(T.MESH)) M.n = 0;
+    /* Takip mesafesi (sahip, 22 Ara 2026: "kara ve deniz taşıtları mantıklı hareket etsin, birbirlerinin içinden geçmesinler").
+       Benzetme ölçtü: her şeritte bütün araçlar aynı hızla gittiği için kavşakta ya da sapakta dolu bir şeride giren araç öndekinin
+       içinde kalıyor, ikisi şerit bitene dek iç içe gidiyordu (9.617 araçta her an ~230 çift). Artık her araç öndekine bakar:
+       aradaki boşluk daralınca yavaşlar, gerekirse durur; dolu şeride sapmaz, şerit sonunda boş bir yol seçer ya da bekler. */
+    for (const s of DOLU) s._a.length = 0; DOLU.length = 0;
+    for (const s of YENI) s._y.length = 0; YENI.length = 0;
+    for (const a of ARAC) { const s = a.s; if (!s._a) s._a = []; if (!s._a.length) DOLU.push(s); s._a.push(a); }
+    for (const s of DOLU) { if (s._a.length > 1) s._a.sort((u, v) => u.d - v.d); s._a.forEach((a, k) => { a._k = k; }); }
+    // kavşakta yol verme: dronun çevresindeki (200 birim) araç, önünden başka şeritteki bir araç geçerken bekler; ikisi birbirinin
+    // önündeyse sırası önce gelen geçer. 4 saniyeden uzun bekleyen yoluna devam eder (kilitlenme olmasın).
+    HG.clear();
+    for (const a of ARAC) { if (a.x == null || (a.x - kx) ** 2 + (a.z - kz) ** 2 > YAKIN2) continue; const k = Math.floor(a.x / 2) * 100003 + Math.floor(a.z / 2); let h = HG.get(k); if (!h) HG.set(k, h = []); h.push(a); }
     for (const a of ARAC) {
-      let s = a.s; const d0 = a.d; a.d += s.v * dt;
-      if (s.sapak && a.d < s.L) for (const c of s.sapak) if (c.d > d0 && c.d <= a.d) { if (rnd() < Math.min(0.8, (0.15 + 0.15 * Math.max(0, c.duz)) * bosluk(c.s))) { gec(a, c.s); s = c.s; a.d -= c.d; a.i = 0; } break; }
-      for (let g = 0; g < 4 && a.d >= s.L; g++) { const fazla = Math.min(a.d - s.L, 1), c = sonrakiSerit(a, s, kx, kz); gec(a, c.s); s = c.s; a.d = c.d + fazla; a.i = 0; }
+      let s = a.s; const d0 = a.d, on = s._a && s._a[a._k + 1];
+      let hedef = s.v;
+      if (on && on.s === s) hedef = Math.min(s.v, Math.max(0, on.d - d0 - (boy(a) + boy(on)) / 2 - ARA) / 0.8);
+      // şeridin sonuna yaklaşınca gideceği yolu şimdiden seçer; o yolun başı doluysa kavşağa girmeden durur
+      if (s.L - d0 < 3 + boy(a)) {
+        if (!a.sec || a.secS !== s) { a.sec = sonrakiSerit(a, s, kx, kz); a.secS = s; }
+        if ((a.bekle || 0) < 5 && !bosMu(a.sec.s, a.sec.d, a)) { hedef = Math.min(hedef, Math.max(0, s.L - boy(a) / 2 - 0.35 - d0) / 0.8); if (hedef < 0.05) a.bekle = (a.bekle || 0) + dt; }
+        if (!(on && on.s === s)) {   // öndeki araç az önce sonraki şeride geçtiyse onu orada da izler (şerit sınırında arkadan bindirmesin)
+          let en = null; for (const L of [a.sec.s._a, a.sec.s._y]) if (L) for (const b of L) if (b !== a && b.s === a.sec.s && b.d >= a.sec.d - 0.01 && (!en || b.d < en.d)) en = b;
+          if (en) hedef = Math.min(hedef, Math.max(0, s.L - d0 + en.d - a.sec.d - (boy(a) + boy(en)) / 2 - ARA) / 0.8);
+        }
+      }
+      if (hedef > 0 && a.x != null && (a.x - kx) ** 2 + (a.z - kz) ** 2 <= YAKIN2 && (a.kv || 0) < 4) {
+        if (kesisen(a)) { hedef = 0; a.kv = (a.kv || 0) + dt; } else a.kv = 0;
+      } else if (!(hedef > 0)) a.kv = 0;
+      if (a.v == null) a.v = s.v;
+      a.v += Math.max(-14 * dt, Math.min(4 * dt, hedef - a.v));
+      a.d += a.v * dt;
+      if (on && on.s === s) a.d = Math.min(a.d, Math.max(d0, on.d - (boy(a) + boy(on)) / 2 - ARA * 0.5));
+      if (s.sapak && a.d < s.L) for (const c of s.sapak) if (c.d > d0 && c.d <= a.d) { if (rnd() < Math.min(0.8, (0.15 + 0.15 * Math.max(0, c.duz)) * bosluk(c.s)) && bosMu(c.s, 0, a)) { gec(a, c.s); s = c.s; a.d -= c.d; a.i = 0; girdi(a, s); } break; }
+      for (let g = 0; g < 4 && a.d >= s.L; g++) {
+        let c = g === 0 && a.sec && a.secS === s ? a.sec : sonrakiSerit(a, s, kx, kz); a.sec = null;
+        if (!bosMu(c.s, c.d, a)) { const c2 = sonrakiSerit(a, s, kx, kz); if (bosMu(c2.s, c2.d, a)) c = c2; else if ((a.bekle = (a.bekle || 0) + dt) < 5) { a.d = Math.max(d0, s.L - boy(a) / 2 - 0.35); a.v = 0; break; } }   // kavşağın girişinde bekler, kavşağın içinde değil
+        a.bekle = 0;
+        const fazla = Math.min(a.d - s.L, 1); gec(a, c.s); s = c.s; a.d = c.d + fazla; a.i = 0; girdi(a, s);
+      }
       if (a.d >= s.L) a.d = s.L - 0.01;
       while (a.i < s.kum.length - 2 && s.kum[a.i + 1] < a.d) a.i++;
       const i = a.i, u = (a.d - s.kum[i]) / ((s.kum[i + 1] - s.kum[i]) || 1), A = s.p[i], B = s.p[i + 1];

@@ -31,6 +31,48 @@
     return this;
   };
   Govde.prototype.kutu = function (w, h, d, x, y, z, renk) { return this.ekle(new THREE.BoxGeometry(w, h, d), renk, x, y + h / 2, z); };
+  // hazır normalli geometri (pürüzsüz gövde yüzeyi): köşe normalleri korunur
+  Govde.prototype.ham = function (geo, renk) {
+    const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(renk).convertSRGBToLinear(), P = g.attributes.position.array, N = g.attributes.normal.array;
+    for (let i = 0; i < P.length; i++) { this.p.push(P[i]); this.n.push(N[i]); }
+    for (let i = 0; i < P.length / 3; i++) this.c.push(c.r, c.g, c.b);
+    return this;
+  };
+  // üçgen listesi: her üçgen istenen yöne (yon) bakacak biçimde çevrilir
+  Govde.prototype.yuzey = function (T, renk, yon) {
+    const P = [];
+    for (const [a, b, c] of T) {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (nx * yon[0] + ny * yon[1] + nz * yon[2] >= 0) P.push(...a, ...b, ...c); else P.push(...a, ...c, ...b);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    return this.ekle(g, renk, 0, 0, 0);
+  };
+  // iki nokta arasında ince çubuk (direk ayağı, kafes, gaff)
+  Govde.prototype.cubuk = function (a, b, r, renk) {
+    const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = v.length(), g = new THREE.BoxGeometry(r, L, r);
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())));
+    g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    return this.ekle(g, renk, 0, 0, 0);
+  };
+  // eğik yüzlü blok: taban w × d, tepe t kadar küçülür (savaş gemisi üst yapısı)
+  Govde.prototype.prizma = function (w, d, h, x, y, z, t, renk) {
+    const g = new THREE.CylinderGeometry(Math.SQRT1_2 * t, Math.SQRT1_2, 1, 4, 1); g.rotateY(PI / 4);
+    return this.ekle(g, renk, x, y + h / 2, z, 0, w, h, d);
+  };
+  /* Türk bayrağı (Türk Bayrağı Kanunu oranları): boy 1,5 G; ay dış çemberi 0,5 G çaplı, merkezi gönderden 0,5 G; iç çember 0,4 G çaplı,
+     1/16 G daha açıkta; yıldız 0,25 G çaplı çembere çizilir, bir ucu gönder tarafına bakar. Bayrak −x yönünde dalgalanır. */
+  Govde.prototype.bayrak = function (xh, y, z, h) {
+    const w = h * 1.5, t = h * 0.04;
+    this.kutu(w, h, t, xh - w / 2, y - h / 2, z, '#e30a17');
+    const disk = (r, th, s, renk) => { const g = new THREE.CylinderGeometry(r, r, th, 28); g.rotateX(PI / 2); this.ekle(g, renk, xh - s, y, z); };
+    disk(h * 0.25, t * 2, h * 0.5, '#ffffff'); disk(h * 0.2, t * 2.6, h * 0.5625, '#e30a17');
+    const S = new THREE.Shape(), R = h * 0.125, r = R * 0.382;
+    for (let k = 0; k < 10; k++) { const a = k * PI / 5, q = k % 2 ? r : R; if (k) S.lineTo(Math.cos(a) * q, Math.sin(a) * q); else S.moveTo(Math.cos(a) * q, Math.sin(a) * q); }
+    const g = new THREE.ExtrudeGeometry(S, { depth: t * 3.2, bevelEnabled: false }); g.translate(0, 0, -t * 1.6);
+    return this.ekle(g, '#ffffff', xh - h * 0.8333, y, z);
+  };
   Govde.prototype.geo = function () {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
@@ -148,48 +190,132 @@
       return { geo: G.geo(), L: 3.5, B: 1.3, H: 0.3, olcek: 1 };
     },
     /* TCG Anadolu (L-400), 22 Ara 2026, sahibin isteği: "Boğazdan Türk donanmasının göz bebeği TCG Anadolu geçsin".
-       Gerçeği 232 m boy, 32 m en (Vikipedi); burada 33 m (1:7, öbür gemilerle aynı ölçek). Düz uçuş güvertesi, başta
-       kayakla atlama rampası (iskele tarafında), sancak tarafında ada (köprü üstü ve direk), güvertede iniş noktaları,
-       başta ve bordada 400 numarası. Güverteye İHA iner (iha.js), dron da konabilir. Yerel +x baş, +z sancak. */
+       Gerçeği 232 m boy, 32 m en, 6,8 m su çekimi, direk tepesi 58 m (Vikipedi); burada 33 m (1:7, öbür gemilerle aynı ölçek).
+       İkinci sürüm (22 Ara akşamı, sahip: "daha gerçekçi bir TCG Anadolu istiyorum, Türk bayrağı ekle, gerçek görüntülerle
+       birebir olsun"): gemi Vikipedi'deki fotoğraflara bakılarak yeniden çizildi.
+         • Gövde açık gri, su hattında siyah, altı kırmızı; bordalar yukarıya doğru açılır, uçuş güvertesi bordadan taşar.
+         • Baş incelir, güverte başta iskele tarafında 12° kayakla atlama rampasıyla biter; sancak başı pahlıdır.
+         • Ada sancakta, uzun ve çok katlı (eğik yüzlü bloklar), önde köprü üstü camları, arkada iki bacalı blok,
+           ortada SMART-S radarlı kafes direk, önde ikinci direk; direğin gaffında ve kıçtaki gönderde Türk bayrağı.
+         • Güverte koyu gri: iskele tarafında daha koyu kalkış şeridi (beyaz kenar, sarı kesik orta çizgi), beyaz enine
+           iniş noktası çizgileri, kıçta ortada ve adanın önünde asansörler, güverte kenarında kedi yolu ağları.
+         • Bordada beyaz, gölgeli "L 400"; başta ve kıçta Phalanx, kıçta RAM, güverte kenarında küçük toplar,
+           bordada bot yuvaları, kıçta tekne havuzu kapısı.
+       Güverteye İHA iner (iha.js), dron da konabilir. Yerel +x baş, +z sancak, y = 0 su hattı. */
     anadolu() {
-      const G = new Govde(), L = 33, B = 4.6, H = 2.85, gri = '#8d959b', koyuGri = '#5f676d', guverte = '#41464a', beyaz = '#eeeeea', sari = '#e8c547';
-      G.ekle(gemiKesit(L, B * 0.94, 1.5, 0.2), '#7a2a22', 0, -1.25, 0);        // su altı (kırmızı)
-      G.ekle(gemiKesit(L, B * 0.95, 0.25, 0.2), '#1e2124', 0, 0.2, 0);         // su hattı
-      G.ekle(gemiKesit(L, B, 2.3, 0.2), gri, 0, 0.42, 0);                      // borda
-      G.kutu(L * 0.99, 0.16, B * 1.02, 0, H - 0.16, 0, guverte);                // uçuş güvertesi
-      G.kutu(L * 0.99, 0.05, 0.06, 0, H, B * 0.51, '#2b2f32'); G.kutu(L * 0.99, 0.05, 0.06, 0, H, -B * 0.51, '#2b2f32');   // güverte kenarı
-      // kayakla atlama rampası: son 4,2 m'de 12° yükselir (iskele tarafı)
-      { const r = new THREE.Shape(), uz = 4.2, yuk = uz * Math.tan(12 * PI / 180); r.moveTo(0, 0); r.lineTo(uz, yuk); r.lineTo(uz, 0); r.lineTo(0, 0);
-        const g = new THREE.ExtrudeGeometry(r, { depth: B * 0.66, bevelEnabled: false }); G.ekle(g, guverte, L / 2 - uz - 0.2, H, -B * 0.51); }
-      // ada (sancak): alt blok, köprü üstü pencere bandı, baca, direk ve radarlar
-      G.kutu(10.4, 1.3, 0.95, -1, H, B * 0.42, gri); G.kutu(6.5, 0.9, 0.9, -0.2, H + 1.3, B * 0.42, gri);
-      G.kutu(6.6, 0.22, 0.92, -0.2, H + 1.75, B * 0.42, '#1f2a33'); G.kutu(10.5, 0.2, 0.97, -1, H + 0.85, B * 0.42, '#1f2a33');
-      G.kutu(1.4, 1.1, 0.8, -4.2, H + 1.3, B * 0.42, koyuGri);                   // baca
-      G.ekle(new THREE.CylinderGeometry(0.09, 0.14, 2.2, 6), koyuGri, 0.8, H + 3.3, B * 0.42);   // direk
-      G.kutu(0.7, 0.45, 0.7, 0.8, H + 2.5, B * 0.42, koyuGri); G.kutu(1.1, 0.08, 0.12, 0.8, H + 3.6, B * 0.42, beyaz);   // radar
-      G.kutu(0.05, 0.28, 0.42, 0.85, H + 4.0, B * 0.42 + 0.2, '#e30a17');        // sancak (bayrak)
-      // güverte çizgileri: iskele tarafında kesik orta çizgi, 6 iniş noktası, kıçta asansör
-      for (let x = -15.5; x < 11.5; x += 1.4) G.kutu(0.8, 0.012, 0.05, x, H, -B * 0.08, beyaz);
-      for (let k = 0; k < 6; k++) { const x = -13 + k * 4.4, z = -B * 0.08; G.kutu(1.1, 0.014, 0.06, x, H, z - 0.55, sari); G.kutu(1.1, 0.014, 0.06, x, H, z + 0.55, sari); G.kutu(0.06, 0.014, 1.1, x - 0.55, H, z, sari); G.kutu(0.06, 0.014, 1.1, x + 0.55, H, z, sari); }
-      G.kutu(2.6, 0.013, 2.6, -11.5, H, B * 0.2, '#4a4f53');                     // asansör
-      // 400 numarası: başta güvertede (kıça bakar) ve iki bordada (L 400)
-      const SEG = { 4: [0, 1, 2, 5, 6], 0: [0, 1, 2, 3, 4, 5], L: [1, 3, 4] };   // 0 üst, 1 sağ üst, 2 sağ alt, 3 alt, 4 sol alt, 5 sol üst, 6 orta
-      const rakamYatay = (ch, x, z, b) => {   // güverteye yatık, yukarısı +x (baş)
-        const k = b * 0.12, sg = { 0: [b, 0, k, b * 0.6], 3: [-b, 0, k, b * 0.6], 6: [0, 0, k, b * 0.6], 1: [b * 0.5, b * 0.3, b * 0.9, k], 2: [-b * 0.5, b * 0.3, b * 0.9, k], 5: [b * 0.5, -b * 0.3, b * 0.9, k], 4: [-b * 0.5, -b * 0.3, b * 0.9, k] };
-        for (const i of SEG[ch]) { const q = sg[i]; G.kutu(q[2], 0.015, q[3], x + q[0], H, z + q[1], beyaz); }
+      const G = new Govde(), L = 33, B = 4.6, H = 2.85;
+      const gri = '#aeb4b8', griA = '#bec3c6', griK = '#80878c', koyu = '#3a3f43', guverte = '#5e6367', serit = '#3a3e41', beyaz = '#f1f1ec', sari = '#e2bd3c', kirmizi = '#7c2b25', siyah = '#1b1d1f', cam = '#1c2731';
+      const YD = H - 0.27;   // gövdenin güvertenin altındaki üst kenarı
+      // ---- gövde: istasyonlar boyunca yarı en (su hattında wW, güverte altında wD), yukarı doğru açılan borda
+      const wW = (x) => (x > 3 ? Math.max(0.02, 1.95 * (1 - ((x - 3) / 13.2) ** 2)) : x < -15 ? 1.95 - (-15 - x) * 0.06 : 1.95);
+      const wD = (x) => (x > 10.5 ? Math.max(0.03, 2.14 * Math.sqrt(Math.max(0, 1 - ((x - 10.5) / 6.05) ** 2))) : 2.14);
+      const hw = (x, y) => {
+        if (y <= 0) return wW(x) * (y < -0.55 ? 0.74 + 0.21 * (y + 1) / 0.45 : 0.95 + 0.05 * (y + 0.55) / 0.55);
+        const t = Math.min(1, y / YD); return wW(x) + (wD(x) - wW(x)) * Math.pow(t, 2.2);
       };
-      ['4', '0', '0'].forEach((c, i) => rakamYatay(c, 9.6, -B * 0.08 - 0.9 + i * 0.9, 0.7));
-      const rakamDikey = (ch, x, y, z, b, yan) => {   // bordada (yan: +1 sancak; rakamın sağı sancakta başa, iskelede kıça bakar)
-        const k = b * 0.12, sg = { 0: [0, b, b * 0.6, k], 3: [0, -b, b * 0.6, k], 6: [0, 0, b * 0.6, k], 1: [b * 0.3, b * 0.5, k, b * 0.9], 2: [b * 0.3, -b * 0.5, k, b * 0.9], 5: [-b * 0.3, b * 0.5, k, b * 0.9], 4: [-b * 0.3, -b * 0.5, k, b * 0.9] };
-        for (const i of SEG[ch]) { const q = sg[i]; G.kutu(q[2], q[3], 0.03, x + q[0] * yan, y + q[1] - q[3] / 2, z, beyaz); }
+      const XS = [-16.5, -16, -15]; for (let x = -13.5; x < 9; x += 1.5) XS.push(x); for (let x = 9; x < 16.5; x += 0.5) XS.push(x); XS.push(16.5, 16.56);
+      const bant = (y0, y1, renk) => {   // iki yanda dörtgen şerit; köşe normalleri düz (pürüzsüz gövde)
+        const pos = [], idx = [];
+        for (const yan of [1, -1]) {
+          const b0 = pos.length / 3;
+          for (const x of XS) { pos.push(x, y0, yan * hw(x, y0), x, y1, yan * hw(x, y1)); }
+          for (let i = 0; i + 1 < XS.length; i++) { const a = b0 + i * 2, b = a + 2, c = b + 1, d = a + 1; if (yan > 0) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c); }
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); G.ham(g, renk);
       };
-      for (const yan of [-1, 1]) ['L', '4', '0', '0'].forEach((c, i) => rakamDikey(c, 9.2 + yan * (i - 1.5) * 0.85, 1.55, yan * (B / 2 + 0.01), 0.42, yan));   // dışarıdan bakana soldan sağa okunur
-      // kıç: tekne havuzu kapağı
-      G.kutu(0.05, 1.0, B * 0.6, -L / 2 - 0.01, 0.55, 0, '#3a3f43');
-      // güvertede park etmiş iki TB3 (kanatlar katlı) ve bir helikopter
-      for (const [x, z] of [[-14.2, -B * 0.32], [-12.4, -B * 0.32]]) { G.kutu(1.2, 0.12, 0.13, x, H + 0.1, z, '#c9cdd1'); G.kutu(0.17, 0.03, 1.25, x + 0.1, H + 0.2, z, '#c9cdd1'); G.kutu(0.13, 0.03, 0.3, x - 0.52, H + 0.18, z, '#c9cdd1'); }
-      G.kutu(1.4, 0.3, 0.32, -9.5, H + 0.05, -B * 0.32, '#4d5a3a'); G.kutu(0.04, 0.03, 1.9, -9.4, H + 0.42, -B * 0.32, '#2a2d30'); G.kutu(1.9, 0.03, 0.04, -9.4, H + 0.42, -B * 0.32, '#2a2d30');
-      return { geo: G.geo(), L, B, H, olcek: 1, rampa: { bas: L / 2 - 4.4, uz: 4.2, z0: -B * 0.51, z1: -B * 0.51 + B * 0.66, aci: 12 * PI / 180 }, ada: { x0: -6.2, x1: 4.2, z0: B * 0.42 - 0.5, z1: B * 0.42 + 0.5, ust: H + 2.25 } };
+      const YS = [-1, -0.55, 0, 0.24, 0.8, 1.35, 1.85, 2.2, YD];
+      for (let k = 0; k + 1 < YS.length; k++) bant(YS[k], YS[k + 1], YS[k] < 0 ? kirmizi : YS[k] < 0.2 ? siyah : gri);
+      for (const yan of [-1, 1]) for (const y of [1.1, 2.05]) { const T = []; for (let i = 3; i + 1 < XS.length - 2; i++) { const a = XS[i], b = XS[i + 1], za = yan * (hw(a, y) + 0.008), zb = yan * (hw(b, y) + 0.008); T.push([[a, y, za], [b, y, zb], [b, y + 0.035, zb]], [[a, y, za], [b, y + 0.035, zb], [a, y + 0.035, za]]); } G.yuzey(T, '#868c90', [0, 0, yan]); }   // borda kuşakları
+      // dip ve kıç aynası (dışa bakan üçgenler)
+      { const T = []; for (let i = 0; i + 1 < XS.length; i++) { const a = XS[i], b = XS[i + 1], wa = hw(a, -1), wb = hw(b, -1); T.push([[a, -1, -wa], [b, -1, -wb], [b, -1, wb]], [[a, -1, -wa], [b, -1, wb], [a, -1, wa]]); } G.yuzey(T, kirmizi, [0, -1, 0]); }
+      { const x = -16.5, T = [], c = [x, 0.9, 0]; for (let k = 0; k + 1 < YS.length; k++) for (const yan of [1, -1]) T.push([c, [x, YS[k], yan * hw(x, YS[k])], [x, YS[k + 1], yan * hw(x, YS[k + 1])]]);
+        T.push([c, [x, YD, hw(x, YD)], [x, YD, -hw(x, YD)]], [c, [x, -1, hw(x, -1)], [x, -1, -hw(x, -1)]]);
+        G.yuzey(T, gri, [-1, 0, 0]); }
+      // ---- uçuş güvertesi: bordadan taşan levha (kenarı gri, üstü koyu); başta iskele tarafı rampaya uzanır, sancak başı pahlı
+      const DP = [[-16.62, -2.3], [16.2, -2.3], [16.5, -1.75], [16.58, -0.5], [16.32, 0.69], [11.2, 2.3], [-16.62, 2.3]];
+      const levha = (kal, renk, y, ic = 0) => { const s = new THREE.Shape(); DP.forEach(([x, z], i) => { const zz = -(z - Math.sign(z) * ic); if (i) s.lineTo(x, zz); else s.moveTo(x, zz); }); const g = new THREE.ExtrudeGeometry(s, { depth: kal, bevelEnabled: false }); g.rotateX(-PI / 2); G.ekle(g, renk, 0, y, 0); };
+      levha(0.25, gri, H - 0.262); levha(0.012, guverte, H - 0.012);
+      // kedi yolu: güverte kenarının altında koyu ağ şeridi
+      for (const yan of [-1, 1]) G.kutu(27.5, 0.05, 0.16, -2.5, H - 0.2, yan * 2.36, '#2d3236');
+      // kayakla atlama rampası: son 4,2 m'de 12° yükselir (iskele tarafı); yanları gri, üstü koyu, ucunda beyaz çizgi
+      const RB = L / 2 - 4.4, RU = 4.2, RZ0 = -B * 0.51, RZ1 = -B * 0.51 + B * 0.66, ta = Math.tan(12 * PI / 180);
+      { const r = new THREE.Shape(); r.moveTo(0, 0); r.lineTo(RU, RU * ta); r.lineTo(RU, 0); r.lineTo(0, 0);
+        const g = new THREE.ExtrudeGeometry(r, { depth: RZ1 - RZ0, bevelEnabled: false }); G.ekle(g, gri, RB, H, RZ0);
+        const ust = (x0, x1, z0, z1, y, renk) => G.yuzey([[[x0, H + (x0 - RB) * ta + y, z0], [x1, H + (x1 - RB) * ta + y, z0], [x1, H + (x1 - RB) * ta + y, z1]], [[x0, H + (x0 - RB) * ta + y, z0], [x1, H + (x1 - RB) * ta + y, z1], [x0, H + (x0 - RB) * ta + y, z1]]], renk, [0, 1, 0]);
+        ust(RB, RB + RU, RZ0 + 0.04, RZ1 - 0.04, 0.008, guverte);
+        ust(RB, RB + RU, -0.55 - 0.42, -0.55 + 0.42, 0.014, serit);   // kalkış şeridi rampaya da çıkar
+        ust(RB, RB + RU, -0.55 - 0.44, -0.55 - 0.4, 0.018, beyaz); ust(RB, RB + RU, -0.55 + 0.4, -0.55 + 0.44, 0.018, beyaz);
+        ust(RB + RU - 0.08, RB + RU - 0.02, RZ0 + 0.05, RZ1 - 0.05, 0.02, beyaz); }
+      // ---- güverte çizgileri
+      const cz = -0.55, Y1 = H + 0.004, Y2 = H + 0.008;
+      G.kutu(RB + 16.1, 0.006, 0.84, (RB - 16.1) / 2, Y1, cz, serit);                                   // kalkış şeridi (koyu)
+      for (const k of [-1, 1]) G.kutu(RB + 16.1, 0.006, 0.04, (RB - 16.1) / 2, Y2, cz + k * 0.42, beyaz); // şerit kenarları
+      for (let x = -15.4; x < RB - 0.4; x += 1.25) G.kutu(0.6, 0.006, 0.05, x, Y2, cz, sari);          // sarı kesik orta çizgi
+      for (const yan of [-1, 1]) G.kutu(27, 0.006, 0.035, -2.9, Y1, yan * 2.24, beyaz);                // güverte kenar çizgileri
+      const NOKTA = [-12.6, -9.2, -5.8, -2.4, 1.0, 4.4];                                                // altı iniş noktası
+      NOKTA.forEach((x) => { G.kutu(0.05, 0.006, 3.55, x, Y2, -0.48 + 0.03, beyaz); G.kutu(0.4, 0.006, 0.05, x - 0.2, Y2, 1.28, beyaz); });
+      G.kutu(16.6, 0.006, 0.04, -6.5, Y2, 1.3, sari);                                                     // adanın önünde sarı güvenlik çizgisi
+      const asansor = (x, z, w, d) => { G.kutu(w, 0.004, d, x, Y1 - 0.001, z, '#575c60'); for (const k of [-1, 1]) { G.kutu(w, 0.008, 0.03, x, Y1, z + k * d / 2, '#2a2e31'); G.kutu(0.03, 0.008, d, x + k * w / 2, Y1, z, '#2a2e31'); } };
+      asansor(-15.1, 0.35, 2.1, 2.0); asansor(6.3, 1.55, 2.0, 1.4);                                      // kıçta ortada ve adanın önünde
+      // ---- ada (sancak): uzun, çok katlı, eğik yüzlü bloklar
+      const AZ = 1.87, AD = 0.98;   // adanın ortası (z) ve derinliği
+      G.prizma(10.0, AD, 1.3, -0.4, H, AZ, 0.94, griA);                                   // alt üç kat
+      for (const y of [0.45, 0.88]) G.kutu(10.05, 0.04, AD * (1 - 0.06 * y / 1.3) + 0.01, -0.4, H + y, AZ, griK);   // kat çizgileri
+      G.prizma(5.8, AD * 0.9, 0.85, 1.7, H + 1.3, AZ, 0.9, griA);                         // köprü üstü bloğu (önde)
+      G.kutu(5.45, 0.18, AD * 0.84, 1.7, H + 1.93, AZ, cam);                               // köprü camları (çevre bandı)
+      G.kutu(0.75, 0.06, 1.6, 4.1, H + 2.02, AZ - 0.3, griA);                              // köprü kanadı (güverteye bakar)
+      G.prizma(2.6, AD * 0.66, 0.36, 2.2, H + 2.15, AZ, 0.85, griA);                      // üst gözetleme katı
+      G.prizma(3.6, AD * 0.88, 0.75, -3.5, H + 1.3, AZ, 0.88, griA);                      // arka blok
+      G.prizma(2.4, AD * 0.62, 0.62, -3.7, H + 2.05, AZ + 0.05, 0.84, griK);              // baca örtüsü
+      for (const x of [-4.35, -3.2]) G.ekle(new THREE.CylinderGeometry(0.17, 0.19, 0.16, 10), siyah, x, H + 2.72, AZ + 0.05);   // iki baca ağzı
+      for (const k of [-1, 1]) for (let x = -5.0; x < 4.4; x += 0.62) G.kutu(0.28, 0.07, 0.02, x, H + 0.67, AZ + k * (AD / 2 * (1 - 0.06 * 0.67 / 1.3) + 0.005), cam);   // lomboz dizisi
+      G.cubuk([-5.3, H + 0.4, AZ - 0.2], [-6.4, H + 1.7, AZ - 0.2], 0.07, '#d2b23a'); G.kutu(0.3, 0.25, 0.3, -5.3, H + 0.15, AZ - 0.2, '#d2b23a');   // adanın kıçında vinç
+      // kafes ana direk (SMART-S Mk2 radarı) ve üstündeki bayrak gaffı
+      const MX = -0.9, MY0 = H + 1.3, MY1 = H + 4.1;
+      for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) G.cubuk([MX + sx * 0.42, MY0, AZ + sz * 0.36], [MX + sx * 0.14, MY1, AZ + sz * 0.12], 0.06, griK);
+      for (let k = 0; k < 6; k++) { const u0 = k / 6, u1 = (k + 1) / 6, y0 = MY0 + (MY1 - MY0) * u0, y1 = MY0 + (MY1 - MY0) * u1, a0 = 0.42 - 0.28 * u0, a1 = 0.42 - 0.28 * u1, b0 = 0.36 - 0.24 * u0, b1 = 0.36 - 0.24 * u1;
+        for (const sz of [-1, 1]) G.cubuk([MX - a0, y0, AZ + sz * b0], [MX + a1, y1, AZ + sz * b1], 0.025, griK);
+        for (const sx of [-1, 1]) G.cubuk([MX + sx * a0, y0, AZ - b0], [MX + sx * a1, y1, AZ + b1], 0.025, griK);
+        G.kutu(2 * a1 + 0.05, 0.03, 2 * b1 + 0.05, MX, y1 - 0.015, AZ, griK); }
+      G.kutu(0.7, 0.1, 0.7, MX, MY1, AZ, griK);                                              // radar platformu
+      G.ekle(new THREE.BoxGeometry(0.06, 0.42, 0.62), '#5a6166', MX + 0.05, MY1 + 0.36, AZ, 0.12);   // SMART-S anten yüzü
+      G.ekle(new THREE.CylinderGeometry(0.035, 0.05, 0.9, 6), griK, MX, MY1 + 0.9, AZ);   // üst direk
+      G.kutu(0.04, 0.04, 1.0, MX, MY1 + 1.05, AZ, griK);                                    // seren
+      G.ekle(new THREE.SphereGeometry(0.11, 10, 8), beyaz, MX + 0.3, MY1 + 0.2, AZ - 0.32);  // PİRİ kızılötesi arama
+      G.cubuk([MX, MY1 + 0.75, AZ], [MX - 0.95, MY1 + 0.55, AZ], 0.03, griK);              // gaff (kıça doğru)
+      G.bayrak(MX - 0.95, MY1 + 0.55, AZ, 0.6);                                            // Türk bayrağı
+      // ön direk: tripod, seyir radarları, SPN-720 kubbesi
+      const FX = 2.6, FY0 = H + 2.51, FY1 = H + 3.7;
+      for (const [sx, sz] of [[-1, -0.5], [-1, 0.5], [1, 0]]) G.cubuk([FX + sx * 0.32, FY0, AZ + sz * 0.5], [FX, FY1, AZ], 0.045, griK);
+      G.kutu(0.04, 0.04, 0.9, FX, FY1 - 0.35, AZ, griK); G.kutu(0.5, 0.05, 0.08, FX + 0.05, FY1 - 0.15, AZ, koyu); G.kutu(0.4, 0.04, 0.07, FX + 0.05, FY1 - 0.55, AZ, koyu);
+      G.ekle(new THREE.SphereGeometry(0.2, 12, 8), beyaz, FX + 1.6, H + 2.33, AZ);         // radar kubbesi
+      G.ekle(new THREE.CylinderGeometry(0.02, 0.02, 0.6, 5), griK, FX, FY1 + 0.3, AZ);
+      // ---- silahlar
+      const phalanx = (x, y, z) => { G.ekle(new THREE.CylinderGeometry(0.14, 0.16, 0.12, 10), griK, x, y + 0.06, z); G.kutu(0.24, 0.16, 0.2, x, y + 0.12, z, gri);
+        G.ekle(new THREE.CylinderGeometry(0.12, 0.12, 0.22, 12), beyaz, x - 0.02, y + 0.39, z); G.ekle(new THREE.SphereGeometry(0.12, 12, 8), beyaz, x - 0.02, y + 0.5, z); G.kutu(0.3, 0.05, 0.05, x + 0.18, y + 0.3, z, koyu); };
+      G.kutu(0.6, 0.3, 0.55, 14.0, H - 0.56, 1.75, gri); phalanx(14.0, H - 0.26, 1.75);                    // başta, sancak sponsonunda
+      G.kutu(0.55, 0.3, 0.6, -16.85, H - 0.56, -1.55, gri); phalanx(-16.85, H - 0.26, -1.55);              // kıçta, iskele köşesinde
+      G.kutu(0.6, 0.3, 0.55, -16.0, H - 0.56, 2.5, gri); G.ekle(new THREE.CylinderGeometry(0.1, 0.12, 0.14, 8), griK, -16.0, H - 0.19, 2.5); G.kutu(0.3, 0.2, 0.26, -16.0, H - 0.04, 2.5, '#d9dbd8');   // RAM
+      for (const [x, z] of [[8.5, -2.45], [-6.5, -2.45], [-12.5, 2.45], [9.5, 2.45]]) { G.kutu(0.4, 0.22, 0.32, x, H - 0.55, z, gri); G.kutu(0.18, 0.1, 0.14, x, H - 0.33, z, griK); G.kutu(0.2, 0.025, 0.025, x + 0.12, H - 0.27, z, koyu); }   // 25 mm toplar
+      // ---- bordada bot yuvaları (içleri koyu, içinde turuncu filika) ve kıçta tekne havuzu kapısı
+      for (const yan of [-1, 1]) for (const x of [-7.2, -3.0]) { const z = yan * (hw(x, 1.6) + 0.004); G.kutu(1.5, 0.48, 0.02, x, 1.36, z, koyu); G.kutu(1.05, 0.2, 0.03, x, 1.42, z, '#d9dad5'); G.kutu(1.05, 0.04, 0.035, x, 1.5, z, '#c8641f'); }
+      G.kutu(0.03, 1.5, 2.7, -16.52, 0.38, 0, '#4a5054'); G.kutu(0.035, 0.05, 2.75, -16.52, 1.86, 0, griK); G.kutu(0.035, 1.5, 0.05, -16.52, 0.38, 1.36, griK); G.kutu(0.035, 1.5, 0.05, -16.52, 0.38, -1.36, griK);
+      // kıç gönderinde Türk bayrağı (sancak)
+      G.cubuk([-16.4, H, -0.9], [-16.75, H + 0.95, -0.9], 0.03, '#d8d8d2'); G.bayrak(-16.75, H + 0.95, -0.9, 0.4);
+      // ---- bordada beyaz, gölgeli "L 400" (başta) ve kıçta küçük "L400"
+      const SEG = { 4: [1, 2, 5, 6], 0: [0, 1, 2, 3, 4, 5], L: [5, 4, 3] };   // 0 üst, 1 sağ üst, 2 sağ alt, 3 alt, 4 sol alt, 5 sol üst, 6 orta
+      const rakam = (ch, x, y, yan, b, renk, dz) => {   // bordada (yan: +1 sancak); dışarıdan bakana soldan sağa okunur
+        const k = b * 0.14, sg = { 0: [0, b, b * 0.62, k], 3: [0, -b, b * 0.62, k], 6: [0, 0, b * 0.62, k], 1: [b * 0.31, b * 0.5, k, b * 0.92], 2: [b * 0.31, -b * 0.5, k, b * 0.92], 5: [-b * 0.31, b * 0.5, k, b * 0.92], 4: [-b * 0.31, -b * 0.5, k, b * 0.92] };
+        const S = SEG[ch];
+        for (const i of S) { const q = sg[i], xx = x + q[0] * yan, yy = y + q[1]; G.kutu(q[2], q[3], 0.025, xx, yy - q[3] / 2, yan * (hw(xx, yy) + dz), renk); }
+      };
+      for (const yan of [-1, 1]) {
+        ['L', '4', '0', '0'].forEach((c, i) => { const x = 9.4 + yan * (i - 1.5) * 0.9 - (i === 0 ? yan * 0.25 : 0); rakam(c, x - 0.05, 1.5 - 0.05, yan, 0.44, '#2a2d30', 0.006); rakam(c, x, 1.5, yan, 0.44, beyaz, 0.016); });
+        ['L', '4', '0', '0'].forEach((c, i) => rakam(c, -13.6 + yan * (i - 1.5) * 0.36, 1.95, yan, 0.17, beyaz, 0.012));
+      }
+      // ---- çapa ve baş fenerleri
+      for (const yan of [-1, 1]) G.kutu(0.34, 0.22, 0.03, 13.6, 1.75, yan * (hw(13.6, 1.75) + 0.01), siyah);
+      return { geo: G.geo(), L, B, H, olcek: 1, rampa: { bas: RB, uz: RU, z0: RZ0, z1: RZ1, aci: 12 * PI / 180 }, ada: { x0: -5.4, x1: 4.6, z0: AZ - AD / 2 - 0.02, z1: AZ + AD / 2 + 0.06, ust: H + 2.15 }, serit: cz };
     },
   };
 
@@ -216,7 +342,9 @@
       onceki = [x, z, w]; ORTA.push(onceki);
     }
     // güneyde Marmara'ya açılış (Kadıköy önü) ve kuzeyde Karadeniz
-    const g = ORTA[0]; ORTA.unshift([g[0] - 40, g[1] + 180, 300], [g[0] - 20, g[1] + 90, 300]);
+    // güney ucu Marmara'nın açığında, haritanın kenarına yakın (22 Ara 2026: eskiden Kadıköy'ün önünde bitiyordu; öbür uca dönen gemi
+    // orada gözün önünde kayboluyordu)
+    const g = ORTA[0]; ORTA.unshift([g[0] - 70, Math.min(g[1] + 420, (I.HARITA_KUTU ? I.HARITA_KUTU.z1 : 1e9) - 25), 300], [g[0] - 40, g[1] + 180, 300], [g[0] - 20, g[1] + 90, 300]);
     const k = ORTA[ORTA.length - 1]; ORTA.push([k[0] + 60, k[1] - 120, 300], [k[0] + 120, k[1] - 260, 300]);
     // gemi yolu: uçlar arasında su ızgarasında en az 12 m açıklıklı rota; genişlik = kıyı uzaklığının iki katı
     const H = I.HIZ;
@@ -232,9 +360,81 @@
           for (let i = 1; i < Y.length; i++) { const a = Y[i - 1], b = Y[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 12 - art; t < L; t += 12) R.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]); art = (art + L) % 12; }
           R.push(Y[Y.length - 1]);
           ORTA = R.map((p) => [p[0], p[1], Math.min(400, 2 * Math.min(dAt(p[0], p[1]) + 2, I.kiyiUzak(p[0], p[1])))]);
+          hatAc();
         }
       }
     }
+  }
+  /* ---------- büyük gemi şeritleri ----------
+     Sahip (22 Ara 2026): "Büyük gemilerin Kız Kulesi'nin içinden geçtiğini gördüm... Birbirlerinin içerisinden veya başka imkânsız
+     bir yerden geçmesinler." Benzetme ölçtü: tanker ve konteyner gemileri orta hattan sağa (kuzeye gidenler Anadolu yakasına) 45 birime
+     kadar açılıyordu; güneyde bu şerit tam Kız Kulesi'nin üstünden geçiyordu. Artık her orta hat noktasında, gemi gövdesinin
+     (boyu, eni ve payıyla) karaya, adacıklara ve sudaki yapılara değmediği en geniş yan uzaklık seçilir; şerit bir gemi boyu
+     boyunca yumuşakça daralıp açılır. TCG Anadolu tam ortadan gider: şeritler ona en az 3 birim pay bırakır. */
+  // orta hattı engelden uzaklaştır (22 Ara 2026): köşe yumuşatması hattı Kız Kulesi'nin 10 birim yanına kadar sokuyordu; iki şerit ve
+  // ortadaki TCG Anadolu sığmıyordu. Hattın engele 16 birimden yakın noktaları yana kaydırılır, komşuları da azalarak onlarla gider.
+  function hatAc() {
+    const n = ORTA.length, kay = new Float32Array(n), YON = [];
+    for (let i = 0; i < n; i++) {
+      const a = ORTA[Math.max(0, i - 1)], b = ORTA[Math.min(n - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; YON.push([dx / l, dz / l]);
+      const o = ORTA[i]; if (uzak(o[0], o[1]) >= 16) continue;
+      let en = 0, eu = uzak(o[0], o[1]);
+      for (let k = 1; k <= 45 && eu < 16; k++) for (const sg of [1, -1]) { const u = uzak(o[0] - YON[i][1] * k * sg, o[1] + YON[i][0] * k * sg); if (u > eu + 0.01) { eu = u; en = k * sg; } }
+      kay[i] = en;
+    }
+    const K = Float32Array.from(kay);
+    for (let i = 0; i < n; i++) if (kay[i]) for (let j = Math.max(0, i - 12); j <= Math.min(n - 1, i + 12); j++) { const v = kay[i] * (0.5 + 0.5 * Math.cos(PI * Math.min(1, Math.abs(i - j) / 13))); if (Math.abs(v) > Math.abs(K[j])) K[j] = v; }   // ±150 birimde yumuşakça: uzun gemiler virajda yan şeride taşmasın
+    for (let i = 0; i < n; i++) if (K[i]) { const o = ORTA[i]; o[0] -= YON[i][1] * K[i]; o[1] += YON[i][0] * K[i]; o[2] = Math.min(400, 2 * Math.min(uzak(o[0], o[1]) + 2, I.kiyiUzak(o[0], o[1]))); }
+  }
+  let YAN = null;
+  const SERIT_L = 28, SERIT_B = 4.6;   // en büyük gemi (konteyner: 27,2 × 4,6)
+  function uzak(x, z) {   // en yakın kara ya da sudaki yapıya uzaklık (birim); ızgara yoksa kıyı uzaklığı
+    const H = I.HIZ; if (!H || !H.su || !UZ) return I.kiyiUzak(x, z);
+    const i = Math.round((x - H.x0) / H.adim), j = Math.round((z - H.z0) / H.adim);
+    return i < 0 || j < 0 || i >= H.nx || j >= H.nz ? 0 : H.su[j * H.nx + i] ? UZ[j * H.nx + i] : 0;
+  }
+  function govdeBos(cx, cz, dx, dz, L, B, pay) {   // yönü (dx, dz) olan L × B dikdörtgenin her yeri engelden en az pay uzakta mı
+    for (let u = -L / 2; u <= L / 2 + 0.01; u += 2.5) for (const v of [-B / 2, 0, B / 2]) {
+      const x = cx + dx * u - dz * v, z = cz + dz * u + dx * v;
+      if (uzak(x, z) < pay) return false;
+      for (const K of ISK_L) if ((x - K.x) ** 2 + (z - K.z) ** 2 < 15 * 15) return false;   // iskelenin önü: yanaşan ve ayrılan vapurların yeri
+    }
+    return true;
+  }
+  let ISK_L = [];
+  function seritKur() {
+    ISK_L = Object.values(ISK);
+    const n = ORTA.length, Y = { 1: new Float32Array(n), '-1': new Float32Array(n) }, enAz = SERIT_B / 2 + 2.3 + 4.5;
+    for (const yon of [1, -1]) for (let i = 0; i < n; i++) {
+      const a = ORTA[Math.max(0, i - 1)], b = ORTA[Math.min(n - 1, i + 1)], o = ORTA[i];
+      let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      const ist = Math.max(SERIT_B + 2.5, Math.min(o[2] * 0.2, 45, o[2] / 2 - SERIT_B - 8));
+      let sec = enAz;
+      for (let yan = Math.max(ist, enAz); yan >= enAz; yan -= 1) if (govdeBos(o[0] - dz * yan * yon, o[1] + dx * yan * yon, dx, dz, SERIT_L + 6, SERIT_B + 3, 2.5)) { sec = yan; break; }
+      Y[yon][i] = sec;
+    }
+    for (const yon of [1, -1]) {   // bir gemi boyu boyunca en darı, sonra ortalama: şerit kıvrılmadan daralır
+      const A = Y[yon], k = Math.ceil((SERIT_L / 2 + 10) / 12), M = new Float32Array(n);
+      for (let i = 0; i < n; i++) { let m = 1e9; for (let j = Math.max(0, i - k); j <= Math.min(n - 1, i + k); j++) m = Math.min(m, A[j]); M[i] = m; }
+      for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { s += M[j]; c++; } A[i] = s / c; }
+    }
+    YAN = Y;
+    // şerit maskesi: büyük gemi şeritleri ve ortadaki TCG Anadolu hattı (vapur ve denetim teknesi yolları buralardan pahalı geçer,
+    // şeridi boylamasına değil kısa yoldan keser: 22 Ara 2026 benzetmesinde Boğaz hattı vapuru Bebek önünde tankerle burun buruna geliyordu)
+    const H = I.HIZ; if (!H || !H.su) return;
+    const M = new Uint8Array(H.nx * H.nz), isaretle = (x, z, r) => { const i0 = Math.round((x - H.x0) / H.adim), j0 = Math.round((z - H.z0) / H.adim), R = Math.ceil(r / H.adim);
+      for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) if (i >= 0 && j >= 0 && i < H.nx && j < H.nz && ((i - i0) ** 2 + (j - j0) ** 2) * H.adim * H.adim <= r * r) M[j * H.nx + i] = 1; };
+    for (let i = 0; i + 1 < n; i++) { const a = ORTA[i], b = ORTA[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L;
+      for (let s = 0; s < L; s += 3) { const x = a[0] + dx * s, z = a[1] + dz * s, u = s / L;
+        isaretle(x, z, 2.3 + 4);
+        for (const yon of [1, -1]) { const yan = (Y[yon][i] + (Y[yon][i + 1] - Y[yon][i]) * u) * yon; isaretle(x - dz * yan, z + dx * yan, SERIT_B / 2 + 5); } } }
+    MASKE = M;
+  }
+  let MASKE = null;
+  function yanAl(s, yon, tip) {
+    if (!YAN) { const o = ortaNokta(s), T = TIPLER[tip]; return Math.max(T.B + 2.5, Math.min(o.w * 0.2, 45, o.w / 2 - T.B - 8)) * yon; }
+    const A = YAN[yon], n = A.length - 1, f = Math.min(n - 0.001, Math.max(0, s * n)), i = Math.floor(f), u = f - i;
+    return (A[i] + (A[i + 1] - A[i]) * u) * yon;
   }
   /* ---------- su ızgarasında yol bulma (A*) ----------
      Kullanıcı (7 Ara 2026): "yük gemileri ve vapurlar karada dönüyor." Rota, kıyıdan en az r uzaktaki
@@ -252,6 +452,13 @@
     // suyun içindeki yapılar (Kız Kulesi) engel sayılır
     for (const y of [I.YER && I.YER.kizkulesi]) if (y && y.x != null) {
       const R = 9; for (let j = Math.floor((y.z - R - H.z0) / ad); j <= Math.ceil((y.z + R - H.z0) / ad); j++) for (let i = Math.floor((y.x - R - H.x0) / ad); i <= Math.ceil((y.x + R - H.x0) / ad); i++) if (i >= 0 && j >= 0 && i < nx && j < nz && Math.hypot(H.x0 + i * ad - y.x, H.z0 + j * ad - y.z) < R) d[j * nx + i] = 0;
+    }
+    // suya taşan öbür yapılar da engel (22 Ara 2026 benzetmesi: Kadıköy hattı vapuru Haydarpaşa Garı'nın denize taşan kanadından,
+    // denetim tekneleri Galata Köprüsü'nün ayaklarından geçiyordu). Suya değen her durağan kutu (iskeleler hariç: vapur yanaşır).
+    for (const b of (I.ctx && I.ctx.KUTULAR) || []) {
+      if (b.gemi || b.arac || b.ad === 'iskele' || !(b.y0 < 0.45) || !(b.ust > 0.3)) continue;
+      if (!I.suMu((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2) && !I.suMu(b.x0, b.z0) && !I.suMu(b.x1, b.z1) && !I.suMu(b.x0, b.z1) && !I.suMu(b.x1, b.z0)) continue;
+      for (let j = Math.floor((b.z0 - H.z0) / ad); j <= Math.ceil((b.z1 - H.z0) / ad); j++) for (let i = Math.floor((b.x0 - H.x0) / ad); i <= Math.ceil((b.x1 - H.x0) / ad); i++) if (i >= 0 && j >= 0 && i < nx && j < nz) d[j * nx + i] = 0;
     }
     const a = ad, b = ad * 1.414;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; if (!d[k]) continue; let v = d[k]; if (i) v = Math.min(v, d[k - 1] + a); if (j) { v = Math.min(v, d[k - nx] + a); if (i) v = Math.min(v, d[k - nx - 1] + b); if (i < nx - 1) v = Math.min(v, d[k - nx + 1] + b); } d[k] = v; }
@@ -286,7 +493,7 @@
       for (const [di, dj, w] of KOMSU) {
         const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
         const kk = jj * nx + ii; if (kapali[kk] || !uygun(kk)) continue;
-        const ceza = 1 + 10 / Math.max(1, UZ[kk] - r + 1);
+        const ceza = (1 + 10 / Math.max(1, UZ[kk] - r + 1)) * (MASKE && MASKE[kk] ? 8 : 1);
         const ng = g[k] + w * ceza; if (ng < g[kk]) { g[kk] = ng; once[kk] = k; push(kk, ng + Math.hypot(ii - hi, jj - hj)); }
       }
     }
@@ -294,7 +501,7 @@
     const P = []; for (let k = h; k >= 0; k = once[k]) { P.push([H.x0 + (k % nx) * ad, H.z0 + ((k / nx) | 0) * ad]); if (k === s) break; }
     P.reverse();
     // ip çekme: aradaki hücreler uygunsa ara noktaları at
-    const acik = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L; t += ad * 0.5) { const [i, j] = hucre(a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L); if (!uygun(j * nx + i)) return false; } return true; };
+    const acik = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L; t += ad * 0.5) { const [i, j] = hucre(a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L), k = j * nx + i; if (!uygun(k) || (MASKE && MASKE[k])) return false; } return true; };   // şerit maskesinin üstünden kestirme yok
     const Q = [P[0]]; let i = 0;
     while (i < P.length - 1) { let j = P.length - 1; while (j > i + 1 && !acik(P[i], P[j])) j--; Q.push(P[j]); i = j; }
     return Q;
@@ -356,7 +563,7 @@
       ISK[ad] = { x: dok[0], z: dok[1], tx: k.tx, tz: k.tz, nx, nz, aci: Math.atan2(-nz, nx) };
       // iskele: kıyıdan vapurun yanına uzanan ahşap platform ve bekleme salonu
       const g = new THREE.Group();
-      const L = Math.max(3, Math.min(24, kd - 1.6)), aci = Math.atan2(-k.nz, k.nx);
+      const L = Math.max(3, Math.min(24, kd - 2.2)), aci = Math.atan2(-k.nz, k.nx);
       const p = new THREE.Mesh(new THREE.BoxGeometry(L, 0.4, 4), m); p.position.set(k.x + k.nx * L / 2, 0.35, k.z + k.nz * L / 2); p.rotation.y = aci; g.add(p);
       if (I.DONEM) { sahne.add(I.birlestir(g, false)); I.donukKutu(I.ctx.KUTULAR, k.x + k.nx * L / 2, k.z + k.nz * L / 2, L, 4, aci, 0, 0.55, 'iskele'); continue; }   // 1632: yalnız ahşap iskele
       const s = new THREE.Mesh(new THREE.BoxGeometry(3, 1.6, 3.4), I.malz('#efe6d4')); s.position.set(k.x + k.nx * 2, 1.35, k.z + k.nz * 2); s.rotation.y = aci; g.add(s);
@@ -388,18 +595,29 @@
     ['eminonu', 'besiktas', 'cengelkoy', 'bebek', 'kanlica', 'sariyer', 'rkavak', 'akavak'],
     ['akavak', 'rkavak', 'sariyer', 'kanlica', 'bebek', 'besiktas', 'karakoy'],
   ];
+  // her iskelede, onu kullanan her hatta ayrı bir yanaşma yeri (22 Ara 2026: Beşiktaş'ta iki hat aynı yere yanaşıyor, vapurlar
+  // birbirini bekleyip kilitleniyordu). Yerler platformun iki yanında, platformun ucu boş kalır.
+  const YER_KAY = [5.5, -5.5, 16.5, -16.5, 27.5];
+  function yanasmaKay(ad, hi) { const L = []; HATLAR.forEach((h, j) => { if (h.includes(ad)) L.push(j); }); return YER_KAY[Math.max(0, L.indexOf(hi)) % YER_KAY.length]; }
   function hatYolu(adlar, hi) {
-    const kay = ((hi % 3) - 1) * 11;   // aynı iskeleyi kullanan hatlar yan yana (vapur boyu ≈9 m)   // aynı iskeleyi kullanan hatlar yan yana yanaşsın
     const P = [];
     const tum = adlar.concat(adlar.slice(0, -1).reverse());   // gidiş + dönüş
     for (let i = 0; i + 1 < tum.length; i++) {
       const A = ISK[tum[i]], B = ISK[tum[i + 1]];
-      const kaydir = (K) => { for (const k of [kay, kay + 3 * Math.sign(kay || 1), kay - 3 * Math.sign(kay || 1), kay + 6 * Math.sign(kay || 1), kay * 0.5, 0]) { const x = K.x + K.tx * k, z = K.z + K.tz * k; if (I.suMu(x, z) && I.kiyiUzak(x, z) >= 6) return [x, z]; } return [K.x, K.z]; };
+      // yanaşma yeri: iskele noktasından kıyı boyunca kay kadar öte, kıyıdan en az 6 birim açıkta (kıyı eğriyse dışarı itilir)
+      const kaydir = (K) => { const ad = K === A ? tum[i] : tum[i + 1], kay = yanasmaKay(ad, hi);
+        for (const k of [kay, kay + 3 * Math.sign(kay), kay - 3 * Math.sign(kay), kay + 6 * Math.sign(kay)]) for (let u = 0; u <= 15; u++) { const x = K.x + K.tx * k + K.nx * u, z = K.z + K.tz * k + K.nz * u; if (I.suMu(x, z) && I.kiyiUzak(x, z) >= 6.2 && uzak(x, z) >= 4) return [x, z, k]; }
+        return [K.x, K.z, 0]; };
       const a = kaydir(A), b = kaydir(B);
-      // iskeleden açığa çık, kanalda git, açıktan iskeleye gir
-      const a2 = [a[0] + A.nx * 10, a[1] + A.nz * 10], b2 = [b[0] + B.nx * 10, b[1] + B.nz * 10];
+      // platformun tam ucuna yanaşan vapur iskeleye çapraz girer ve çapraz çıkar: burnu platformun yanından geçer
+      const acik = (K, p, q) => { if (Math.abs(p[2]) > 2) return [p[0] + K.nx * 10, p[1] + K.nz * 10]; const yon = Math.sign((q[0] - p[0]) * K.tx + (q[1] - p[1]) * K.tz) || 1, c = [p[0] + K.nx * 9 + K.tx * yon * 8, p[1] + K.nz * 9 + K.tz * yon * 8]; return I.suMu(c[0], c[1]) && I.kiyiUzak(c[0], c[1]) >= 5 ? c : [p[0] + K.nx * 10, p[1] + K.nz * 10]; };
+      // iskeleden açığa çık, kanalda git, açıktan iskeleye gir. Yanaşma yerleri iskele platformunun iki yanında (22 Ara 2026: eskiden
+      // bir vapur tam platformun ucuna dik giriyor, burnu platforma gömülüyordu; çapraz yanaşma denendi, dar iskelelerde vapurlar kilitlendi)
+      const a2 = acik(A, a, b), b2 = acik(B, b, a);
       const orta = yol(a2, b2, 5);
-      const y = [a, ...orta, b];
+      // sağdan seyir: yol boyunca 2,6 birim sağa (gidiş ve dönüş yan yana geçer; 22 Ara 2026: karşılıklı vapurlar aynı çizgide buluşuyordu)
+      const sag = orta.map((q, k) => { if (k === 0 || k === orta.length - 1) return q; const p0 = orta[k - 1], p1 = orta[k + 1], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, x = q[0] - (p1[1] - p0[1]) / L * 2.6, z = q[1] + (p1[0] - p0[0]) / L * 2.6; return I.suMu(x, z) && uzak(x, z) >= 3 ? [x, z] : q; });
+      const y = [a, ...sag, b];
       for (let j = i === 0 ? 0 : 1; j < y.length; j++) {
         const son = j === y.length - 1;
         P.push({ x: y[j][0], z: y[j][1], durak: son || (i === 0 && j === 0), iskele: son ? B : (i === 0 && j === 0 ? A : null) });
@@ -414,7 +632,7 @@
   function anadoluKur(t) {
     const T = TIPLER.anadolu;
     D.anadolu = {
-      t, L: T.L, B: T.B, H: T.H,
+      t, L: T.L, B: T.B, H: T.H, serit: T.serit,
       yerel(x, z) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw), dx = x - t.x, dz = z - t.z; return { lx: dx * c - dz * s, lz: dx * s + dz * c }; },
       dunya(lx, lz) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw); return { x: t.x + lx * c + lz * s, z: t.z - lx * s + lz * c }; },
       baslik() { return t.yaw - PI / 2; },   // iha.js baş açısı (ileri = (−sin ψ, −cos ψ))
@@ -430,6 +648,7 @@
     I = I_;
     ortaHat();
     iskeleKur(sahne);
+    if (UZ) seritKur();   // şeritler iskelelerin önünden de uzak durur (iskeleler kurulduktan sonra)
     if (I.DONEM) return donemKur(sahne);
     tipKur(sahne, 'vapur', 12); tipKur(sahne, 'tanker', 4); tipKur(sahne, 'konteyner', 4);
     tipKur(sahne, 'balikci', 18); tipKur(sahne, 'yelkenli', 12); tipKur(sahne, 'surat', 6);
@@ -449,11 +668,28 @@
     D.anadoluT = tekneEkle('anadolu', { orta: true, yon: 1, s: 0.08, v: 1.4, donus: true, merkez: true });
     anadoluKur(D.anadoluT);
     // küçük tekneler: kıyıya yakın, yavaşça dolaşır
+    // küçük tekneler: büyük gemi şeridiyle kıyı arasındaki şeritte, kanal boyunca uzanan elipslerde dolaşır (22 Ara 2026 benzetmesi:
+    // eskiden şeridin üstünde dönen balıkçı ve sürat teknelerinin içinden tanker, konteyner ve TCG Anadolu geçiyordu)
+    const HAT_HUCRE = new Set();   // vapur hatlarının 8 birim çevresi (5 birimlik hücreler)
+    for (const t of TEKNE) if (t.yol) for (let i = 0; i < t.yol.length; i++) { const a = t.yol[i], b = t.yol[(i + 1) % t.yol.length], L = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let s = 0; s <= L; s += 3) { const x = a.x + (b.x - a.x) * s / (L || 1), z = a.z + (b.z - a.z) * s / (L || 1); for (let di = -2; di <= 2; di++) for (let dj = -2; dj <= 2; dj++) HAT_HUCRE.add((Math.round(x / 5) + di) * 100003 + Math.round(z / 5) + dj); } }
     const kucuk = (tip, n, v) => {
       for (let i = 0; i < n; i++) {
-        const o = ORTA[2 + Math.floor(Math.random() * (ORTA.length - 4))];
-        const yan = (Math.random() < 0.5 ? -1 : 1) * o[2] * (0.22 + Math.random() * 0.18);
-        tekneEkle(tip, { gezgin: true, mx: o[0] + yan, mz: o[1], r: 8 + Math.random() * 25, a: Math.random() * 6, v, x: o[0] + yan, z: o[1] });
+        let yer = null;
+        for (let d = 0; d < 60 && !yer; d++) {
+          const k = 2 + Math.floor(Math.random() * (ORTA.length - 4)), o = ORTA[k], taraf = Math.random() < 0.5 ? -1 : 1;
+          const a = ORTA[k - 1], b = ORTA[k + 1]; let ux = b[0] - a[0], uz = b[1] - a[1]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+          const ys = YAN ? YAN[taraf][k] : o[2] * 0.2, ic = ys + SERIT_B / 2 + 5, dis = o[2] / 2 - 5;
+          if (dis - ic < 5) continue;
+          const r2 = Math.min(8, (dis - ic) / 2), orta = ic + r2, mx = o[0] - uz * orta * taraf, mz = o[1] + ux * orta * taraf, r = Math.max(r2, 8 + Math.random() * 18);
+          if (!I.suMu(mx, mz) || uzak(mx, mz) < r2 + 3) continue;
+          let hatta = false; for (let q = 0; q < 16 && !hatta; q++) { const a = q / 16 * PI * 2, x = mx + ux * Math.cos(a) * r - uz * Math.sin(a) * r2, z = mz + uz * Math.cos(a) * r + ux * Math.sin(a) * r2; if (HAT_HUCRE.has(Math.round(x / 5) * 100003 + Math.round(z / 5))) hatta = true; }
+          if (hatta) continue;   // vapur hattının üstünde dönmesin (vapur balıkçının içinden geçiyordu)
+          if (TEKNE.some((o) => o.gezgin && Math.hypot(o.mx - mx, o.mz - mz) < o.r + r + 4)) continue;   // başka küçük teknenin elipsine girmesin
+          yer = { mx, mz, ux, uz, r, r2 };
+        }
+        if (!yer) { const o = ORTA[2 + Math.floor(Math.random() * (ORTA.length - 4))], yan = (Math.random() < 0.5 ? -1 : 1) * o[2] * 0.38; yer = { mx: o[0] + yan, mz: o[1], r: 6, r2: 3, ux: 1, uz: 0 }; }
+        tekneEkle(tip, Object.assign({ gezgin: true, a: Math.random() * 6, v, x: yer.mx, z: yer.mz }, yer));
       }
     };
     kucuk('balikci', 18, 0.9); kucuk('yelkenli', 12, 1.3); kucuk('surat', 6, 5);
@@ -527,7 +763,10 @@
       let bos = 1;
       { const Y = t.yol, j1 = (n.i + 1) % Y.length, j2 = (n.i + 2) % Y.length;
         const D2 = Y[j1].durak ? { p: Y[j1], d: n.kalan } : Y[j2].durak ? { p: Y[j2], d: n.kalan + Math.hypot(Y[j2].x - Y[j1].x, Y[j2].z - Y[j1].z) } : null;
-        if (D2 && D2.d > 13 && D2.d < 30) for (const o of TEKNE) if (o !== t && Math.hypot(o.x - D2.p.x, o.z - D2.p.z) < 10) { bos = 0; break; } }
+        t.durakHedef = D2 ? D2.p : null;
+        // yalnız o yerde yanaşmış ya da oraya yanaşmaya giden vapur yeri doldurur (22 Ara 2026: ayrılan vapuru da sayınca, ayrılan
+        // vapur bekleyene yol veriyor, bekleyen de onun gitmesini bekliyordu: Beşiktaş'ta kilitlenme)
+        if (D2 && D2.d > 13 && D2.d < 30) for (const o of TEKNE) if (o !== t && Math.hypot(o.x - D2.p.x, o.z - D2.p.z) < 10 && (o.bekle > 0 || o.durakHedef === D2.p)) { bos = 0; break; } }
       t.hiz = t.v * yav * kalk * bos * (t.yolver == null ? 1 : t.yolver);
       t.s += t.hiz * dt;
       const m = yoldaNokta(t.yol, t.U, t.s);
@@ -541,17 +780,25 @@
       if (!ORTA_L) for (let i = 1; i < ORTA.length; i++) ORTA_L += Math.hypot(ORTA[i][0] - ORTA[i - 1][0], ORTA[i][1] - ORTA[i - 1][1]);
       const vy = t.v * (t.yolver == null ? 1 : t.yolver);
       t.s += t.yon * vy * dt / ORTA_L;
+      let vy2 = vy;
       if (t.donus) { if (t.s > 0.94 && t.yon > 0) t.yon = -1; else if (t.s < 0.05 && t.yon < 0) t.yon = 1; }   // TCG Anadolu: uçlarda kanalın ortasında geri döner (üstüne inen İHA'lar gemiyi kaybetmesin)
-      else { if (t.s > 1) t.s -= 1; if (t.s < 0) t.s += 1; }   // uçlarda sisin içinde öbür uca döner
-      const o = ortaNokta(t.s), yan = t.merkez ? 0 : Math.max(TIPLER[t.tip].B + 2.5, Math.min(o.w * 0.2, 45, o.w / 2 - TIPLER[t.tip].B - 8)) * t.yon;   // karşılıklı şeritler dar yerde de üst üste binmesin   // sağdan seyir: kuzeye gidenler doğu yakasına yakın
+      else if (t.s > 1 || t.s < 0) {   // uçlarda sisin içinde öbür uca döner; öbür uçta şeridin başı doluysa sırasını bekler
+        const s2 = t.s > 1 ? t.s - 1 : t.s + 1, Tt = TIPLER[t.tip];
+        const dolu = TEKNE.some((o) => o !== t && o.orta && o.yon === t.yon && Math.abs(o.s - s2) * ORTA_L < (TIPLER[o.tip].L + Tt.L) / 2 + 30);
+        if (dolu) { t.s = t.s > 1 ? 1 : 0; vy2 = 0; } else t.s = s2;
+      }
+      const o = ortaNokta(t.s), yan = t.merkez ? 0 : yanAl(t.s, t.yon, t.tip);   // sağdan seyir: kuzeye gidenler doğu yakasına yakın; şerit engelden uzak (seritKur)
       t.x = o.x - o.dz * yan; t.z = o.z + o.dx * yan;
-      const o2 = ortaNokta(Math.min(1, Math.max(0, t.s + t.yon * 14 / (ORTA_L || 1)))), hx = o2.x - o2.dz * yan - t.x, hz = o2.z + o2.dx * yan - t.z;
+      const s2 = Math.min(1, Math.max(0, t.s + t.yon * 14 / (ORTA_L || 1))), yan2 = t.merkez ? 0 : yanAl(s2, t.yon, t.tip);
+      const o2 = ortaNokta(s2), hx = o2.x - o2.dz * yan2 - t.x, hz = o2.z + o2.dx * yan2 - t.z;
       const hedef = Math.hypot(hx, hz) > 0.5 ? Math.atan2(-hz, hx) : Math.atan2(-o.dz * t.yon, o.dx * t.yon); let fark = hedef - t.yaw; fark = Math.atan2(Math.sin(fark), Math.cos(fark)); t.yaw += fark * Math.min(1, dt * 1.2);
-      t.hiz = vy;
+      t.hiz = vy2;
     } else if (t.gezgin) {
+      const a0 = t.a;
       t.a += (t.ters || 1) * t.v * (t.yolver == null ? 1 : t.yolver) * dt / t.r;
-      const nx = t.mx + Math.cos(t.a) * t.r, nz = t.mz + Math.sin(t.a) * t.r * 0.6;
-      if (I.suMu(nx, nz) && I.kiyiUzak(nx, nz) > 4) { t.yaw = Math.atan2(-(nz - t.z), nx - t.x); t.x = nx; t.z = nz; } else { t.a += PI; }
+      // elips kanal boyunca uzanır (ux, uz), kanala dik yarıçap r2: gemi şeridine girmez
+      const nx = t.ux != null ? t.mx + t.ux * Math.cos(t.a) * t.r - t.uz * Math.sin(t.a) * t.r2 : t.mx + Math.cos(t.a) * t.r, nz = t.ux != null ? t.mz + t.uz * Math.cos(t.a) * t.r + t.ux * Math.sin(t.a) * t.r2 : t.mz + Math.sin(t.a) * t.r * 0.6;
+      if (I.suMu(nx, nz) && I.kiyiUzak(nx, nz) > 4 && uzak(nx, nz) > 3) { if (Math.hypot(nx - t.x, nz - t.z) > 1e-4) t.yaw = Math.atan2(-(nz - t.z), nx - t.x); t.x = nx; t.z = nz; } else { t.a = a0; t.ters = -(t.ters || 1); }
       t.hiz = t.v;
     }
   }
@@ -616,28 +863,68 @@
   function onunde(a, b, Ta, Tb) {   // b, a'nın burnunun önündeki şeritte mi? uzaklık (yoksa -1)
     const hx = Math.cos(a.yaw), hz = -Math.sin(a.yaw), dx = b.x - a.x, dz = b.z - a.z;
     const ileri = dx * hx + dz * hz, yan = Math.abs(dx * -hz + dz * hx);
-    const yarim = Ta.L * 0.5 + Tb.L * 0.5;
-    if (ileri <= Ta.L * 0.2 || yan > Ta.B * 0.6 + Math.max(Tb.B, Tb.L * 0.5) * 0.7 + 1.5) return -1;
-    return ileri - yarim;   // burundan karşı teknenin kıçına kalan aralık (eksi: bindirmiş)
+    // b'nin a'nın eksenine izdüşümü: paralel giden gemi için eni, dik kesen için boyu (yan şeritteki gemiye boşuna yol verilmez)
+    const c = Math.abs(Math.cos(b.yaw - a.yaw)), s = Math.abs(Math.sin(b.yaw - a.yaw)), bBoy = c * Tb.L / 2 + s * Tb.B / 2, bEn = s * Tb.L / 2 + c * Tb.B / 2;
+    if (ileri <= Ta.L * 0.2 || yan > Ta.B * 0.6 + bEn + 1.5) return -1;
+    return ileri - Ta.L * 0.5 - bBoy;   // burundan karşı teknenin en yakın ucuna kalan aralık (eksi: bindirmiş)
+  }
+  function yanOran(a, b, Ta, Tb) {   // b, a'nın rotasının ne kadar kenarında (0: tam önünde, 1: şeridin kıyısında)
+    const hx = Math.cos(a.yaw), hz = -Math.sin(a.yaw), dx = b.x - a.x, dz = b.z - a.z, yan = Math.abs(dx * -hz + dz * hx);
+    const c = Math.abs(Math.cos(b.yaw - a.yaw)), s = Math.abs(Math.sin(b.yaw - a.yaw));
+    return yan / (Ta.B * 0.6 + s * Tb.L / 2 + c * Tb.B / 2 + 1.5);
+  }
+  /* Şerit geçişi (22 Ara 2026, benzetme: Boğaz hattı vapuru şileplerin şeridine tam gemi gelirken giriyor, sonra biri durup
+     öbürü içinden geçiyordu). Vapur, şeridi geçerken o şeritteki büyük gemi oraya varacaksa şeridin kenarında bekler; şeride bir
+     kez girmişse durmaz, geçip gider ve o şeridin gemisi ona yol verir. */
+  function koridorda(p, q) {   // yol teknesi p, büyük gemi q'nun önündeki şeritte mi
+    if (!p.yol || !q.orta) return false;
+    const Tp = TIPLER[p.tip], Tq = TIPLER[q.tip], hx = Math.cos(q.yaw), hz = -Math.sin(q.yaw), dx = p.x - q.x, dz = p.z - q.z;
+    const ileri = dx * hx + dz * hz, yan = Math.abs(dx * -hz + dz * hx), s = Math.abs(Math.sin(p.yaw - q.yaw)), c = Math.abs(Math.cos(p.yaw - q.yaw));
+    return ileri > Tq.L / 2 - 1 && ileri < Tq.L / 2 + 45 && yan < Tq.B / 2 + s * Tp.L / 2 + c * Tp.B / 2 + 1;   // geminin burnunun önünde
+  }
+  function gecisBekle(a) {   // a (vapur) önündeki 27 birimde bir büyük geminin şeridine giriyor ve gemi o an oraya varıyor mu
+    const Ta = TIPLER[a.tip];
+    for (const b of TEKNE) {
+      if (!b.orta || Math.abs(b.x - a.x) > 120 || Math.abs(b.z - a.z) > 120 || koridorda(a, b)) continue;
+      const Tb = TIPLER[b.tip], hx = Math.cos(b.yaw), hz = -Math.sin(b.yaw), bv = b.hiz || 0, pay = Tb.B / 2 + Ta.L / 2 + 3.5;   // şeridin kenarından biraz açıkta bekler
+      for (let d = 3; d <= 27; d += 3) {
+        const q = yoldaNokta(a.yol, a.U, a.s + d), dx = q.x - b.x, dz = q.z - b.z, yan = Math.abs(dx * -hz + dz * hx);
+        if (yan >= pay) continue;
+        const ileri = dx * hx + dz * hz - bv * d / Math.max(0.5, a.v);   // vapur oraya vardığında gemiye göre ileri uzaklık
+        if (ileri > -Tb.L / 2 - Ta.L / 2 - 3 && ileri < Tb.L / 2 + Ta.L / 2 + 3 + bv * 8) return true;
+        break;
+      }
+    }
+    return false;
   }
   function yolVer(dt) {
     const n = TEKNE.length;
-    for (const t of TEKNE) { t.yolver = 1; if (t.dondu) t.dondu = Math.max(0, t.dondu - dt); }
+    for (const t of TEKNE) { t.yolver = 1; t.engel = null; if (t.dondu) t.dondu = Math.max(0, t.dondu - dt); }
+    for (const t of TEKNE) {
+      t.sabir = (t.hiz || 0) < 0.05 && !(t.bekle > 0) ? (t.sabir || 0) + dt : 0;   // ne kadardır yerinde sayıyor
+      t.gecis = !!(t.yol && !(t.bekle > 0) && t.sabir < 25 && gecisBekle(t)); if (t.gecis) t.yolver = 0;
+    }
     for (let i = 0; i < n; i++) {
       const a = TEKNE[i], Ta = TIPLER[a.tip]; if (a.bekle > 0) continue;
       for (let j = 0; j < n; j++) {
         if (i === j) continue;
         const b = TEKNE[j], Tb = TIPLER[b.tip];
         if (Math.abs(a.x - b.x) > Ta.L + Tb.L + 30 || Math.abs(a.z - b.z) > Ta.L + Tb.L + 30) continue;
+        if (b.gecis && a.orta) continue;   // şeridin kenarında geçişi bekleyen vapur gemiye engel değil (karşılıklı bekleşme olmasın)
         const ara = onunde(a, b, Ta, Tb); if (ara === -1) continue;
+        if (koridorda(a, b)) continue;
+        // 25 saniyedir bekleyen tekne yalnız aynı yöne giden öndekine yol verir: karşılıklı bekleşmeler kendiliğinden çözülür
+        if (a.sabir > 25 && Math.cos(b.yaw - a.yaw) < 0.7) continue;   // a (vapur) b'nin şeridine girmiş: durmadan geçip gitsin, b ona yol versin
         const geri = onunde(b, a, Tb, Ta);
-        if (geri !== -1 && !(b.bekle > 0)) {   // karşı karşıya: önceliği düşük (eşitse sırası sonra gelen) bekler
-          const pa = ONCELIK[a.tip] || 0, pb = ONCELIK[b.tip] || 0;
-          if (pa > pb || (pa === pb && i < j)) continue;
-          if (a.gezgin && !a.dondu) { a.ters = -(a.ters || 1); a.dondu = 6; }   // küçük tekne burnunu çevirip uzaklaşır
+        if (geri !== -1 && !(b.bekle > 0) && !koridorda(b, a)) {
+          if (Math.cos(b.yaw - a.yaw) < -0.7) {   // karşı karşıya: önceliği düşük (eşitse sırası sonra gelen) bekler
+            const pa = ONCELIK[a.tip] || 0, pb = ONCELIK[b.tip] || 0;
+            if (pa > pb || (pa === pb && i < j)) continue;
+            if (a.gezgin && !a.dondu) { a.ters = -(a.ters || 1); a.dondu = 6; }   // küçük tekne burnunu çevirip uzaklaşır
+          } else if (yanOran(a, b, Ta, Tb) > yanOran(b, a, Tb, Ta)) continue;   // rotalar kesişiyor: öbürü önünü tam kapatmıyorsa, önünü kapatan geçsin (22 Ara 2026: konteyner gemisi önüne girmiş vapuru eziyordu)
         }
-        const pay = 4 + Ta.L * 0.4;   // yavaşlamaya başlama payı
-        a.yolver = Math.min(a.yolver, Math.max(0, Math.min(1, (ara - 2) / pay)));
+        const pay = 4 + Ta.L * 0.4, yv = Math.max(0, Math.min(1, (ara - 2) / pay));   // yavaşlamaya başlama payı
+        if (yv < a.yolver) { a.yolver = yv; a.engel = b; }
       }
     }
   }
@@ -680,6 +967,9 @@
     } else D.uzerinde = null;
   };
   D.ISK = ISK;
+  D.yol = (A, B, r) => yol(A, B, r);   // denetim tekneleri: karaya ve sudaki yapılara değmeyen yol
+  D.uzak = (x, z) => uzak(x, z);
+  D._orta = () => ORTA;
   Object.assign(D, { MODEL, OLC, TIPLER, Govde, gemiKesit });
   // vapurun gittiği iskele (iskelede bekliyorsa o iskele): iskele adı (eminonu, kadikoy…)
   D.sonrakiIskele = function (t) {

@@ -45,7 +45,10 @@
     konum: 'Gerçek konumundan kaymış',
     // 22 Ara 2026 (öğretmen: "Nur Osmaniye kapalı çarşının içine gömülmüş, Yeni Cami neredeyse sahilde. Denetim nerede?"):
     // merkez doğru olsa da büyütülmüş model komşusunun gerçek yerine ya da denize taşabilir; bunlar da ölçülür.
-    izTasma: 'Başka bir yapının gerçek yerine taşıyor', kiyiYakin: 'Kıyıya gerçeğinden çok yakın'
+    izTasma: 'Başka bir yapının gerçek yerine taşıyor', kiyiYakin: 'Kıyıya gerçeğinden çok yakın',
+    // 22 Ara 2026 (öğretmen: "gemilerin Kız Kulesi'nin içinden geçtiğini gördüm... hem kara hem deniz taşıtları mantıklı hareket etsin"):
+    // teknenin bütün gövdesi (yalnız ortası değil) karaya ve sudaki yapılara, arabalar birbirine karşı sınanır
+    tekneYapi: 'Tekne bir yapının içinden geçiyor', arabaCakisma: 'Arabalar iç içe geçiyor'
   };
   DN.TUR = TUR;
 
@@ -300,11 +303,39 @@
       else { const ust = q[1] - yerUstu(q[0], q[2]); if (ust > HAVA_PAY) B.push({ tur: 'arabaHavada', x: q[0], y: q[1], z: q[2], ad: a.tip || 'araba', olcu: ust }); }
     }
   }
+  function govdeNokta(t, T) {   // gövde dikdörtgeninin kenarları ve burnu (kıç ve baş payı %5)
+    const c = Math.cos(t.yaw), s = Math.sin(t.yaw), L = T.L * 0.45, Bb = T.B * 0.45, P = [], n = Math.max(2, Math.ceil(T.L / 2.5));
+    for (let i = 0; i <= n; i++) { const lx = -L + 2 * L * i / n; P.push([lx, -Bb], [lx, Bb]); }
+    P.push([T.L * 0.49, 0]);
+    return P.map(([lx, lz]) => [t.x + lx * c + lz * s, t.z - lx * s + lz * c]);
+  }
   function canliTekne(x, z, R, B) {
     const D = window.IST_DENIZ; if (!D || !D.TEKNE) return;
     for (const t of D.TEKNE) {
-      if (Math.abs(t.x - x) > R || Math.abs(t.z - z) > R || t.iskele) continue;
-      if (!suMu(t.x, t.z) && !(I.kopruYuzey && I.kopruYuzey(t.x, t.z) != null)) B.push({ tur: 'tekneKarada', x: t.x, y: 0.5, z: t.z, ad: t.tip, olcu: 0 });
+      if (Math.abs(t.x - x) > R || Math.abs(t.z - z) > R || t.acik) continue;
+      const T = D.TIPLER && D.TIPLER[t.tip], yanasik = t.iskele || t.bekle > 0;
+      if (!T) { if (!yanasik && !suMu(t.x, t.z)) B.push({ tur: 'tekneKarada', x: t.x, y: 0.5, z: t.z, ad: t.tip, olcu: 0 }); continue; }
+      for (const [px, pz] of govdeNokta(t, T)) {
+        if (!yanasik && !suMu(px, pz) && !(I.kopruYuzey && I.kopruYuzey(px, pz) != null)) { B.push({ tur: 'tekneKarada', x: px, y: 0.5, z: pz, ad: t.tip, olcu: 0 }); break; }
+        let yapi = null;
+        KI.alan(px, px, pz, pz, (j) => { const b = K[j]; if (b.gemi || b.arac || b.tekne || b.ust <= 0.4 || b.y0 >= T.H + 0.3 || (yanasik && b.ad === 'iskele')) return; if (px >= b.x0 && px <= b.x1 && pz >= b.z0 && pz <= b.z1) { yapi = b; return true; } });
+        if (yapi) { B.push({ tur: 'tekneYapi', x: px, y: 0.5, z: pz, ad: t.tip + ' / ' + (AD[yapi.ad] || yapi.ad || 'yapı'), olcu: 0 }); break; }
+      }
+    }
+  }
+  function arabaCakisma(x, z, R, B) {   // iki arabanın gövdesi iç içe mi (aynı yükseklikte, döndürülmüş dikdörtgenler, %80 boy)
+    const T = window.IST_TRAFIK; if (!T || !T.ARAC || !T.TIP) return;
+    const AKk = T.AK || 0.6, G = new Map(), L = [];
+    for (const a of T.ARAC) { if (a.x == null || Math.abs(a.x - x) > R || Math.abs(a.z - z) > R) continue; L.push(a); const k = Math.floor(a.x / 4) + ',' + Math.floor(a.z / 4); let h = G.get(k); if (!h) G.set(k, h = []); h.push(a); }
+    const gorulen = new Set();
+    for (const a of L) {
+      const i0 = Math.floor(a.x / 4), j0 = Math.floor(a.z / 4), ta = T.TIP[a.tip];
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const b of G.get((i0 + di) + ',' + (j0 + dj)) || []) {
+        if (b === a || Math.abs(a.y - b.y) > 0.5 || gorulen.has(b)) continue;
+        const tb = T.TIP[b.tip], dx = b.x - a.x, dz = b.z - a.z, c = Math.cos(a.yaw), s = Math.sin(a.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
+        if (Math.abs(lx) < (ta.L + tb.L) / 2 * AKk * 0.8 && Math.abs(lz) < (ta.W + tb.W) / 2 * AKk * 0.8) B.push({ tur: 'arabaCakisma', x: (a.x + b.x) / 2, y: a.y, z: (a.z + b.z) / 2, ad: (a.tip || 'araba') + '+' + (b.tip || 'araba'), olcu: 0 });
+      }
+      gorulen.add(a);
     }
   }
 
@@ -464,7 +495,7 @@
     if (T) for (let i = 0; i < T.SERIT.length; i++) for (const o of seritDenetle(i)) ekle(o);
     if (D) for (let i = 0; i < D.TEKNE.length; i++) for (const o of rotaDenetle(i)) ekle(o);
     for (const id of Object.keys((window.IST_YAPILAR && IST_YAPILAR.GERCEK) || {})) simgeDenetle(id).forEach(ekle);
-    const c = []; canliAraba(0, 0, 1e9, c); canliTekne(0, 0, 1e9, c); tekneCakisma(0, 0, 1e9, c); c.forEach(ekle);
+    const c = []; canliAraba(0, 0, 1e9, c); arabaCakisma(0, 0, 1e9, c); canliTekne(0, 0, 1e9, c); tekneCakisma(0, 0, 1e9, c); c.forEach(ekle);
     return B;
   };
   DN.rapor = raporYazi;
@@ -508,6 +539,21 @@
     const L = [...KOVA.values()].sort((u, v) => u.c - v.c || (u.c % 2 ? v.a - u.a : u.a - v.a));
     return L.map((o) => ({ x: B.x0 + (o.a + 0.5) * H, z: B.z0 + (o.c + 0.5) * H, ...o }));
   }
+  /* Deniz aracının durakları arası (22 Ara 2026, öğretmen: "bazıları köprü ayaklarından geçiyor... imkânsız bir yerden geçmesinler"):
+     eskiden kareden kareye dümdüz gidiyor, burunların üstünden, Kız Kulesi'nden, Galata Köprüsü'nün ayaklarından geçiyordu.
+     Düz yol karaya ya da sudaki bir yapıya değiyorsa gemi yolu bulucusuyla (istanbul-deniz.js) sudan dolaşır. Ara noktalar iş taşımaz. */
+  function suYolla(W) {
+    const D = window.IST_DENIZ; if (!D || !D.yol || !D.uzak || W.length < 2) return W;
+    const temiz = (a, b) => { const L = Math.hypot(b.x - a.x, b.z - a.z); for (let s = 0; s <= L; s += 2) { const x = a.x + (b.x - a.x) * s / L, z = a.z + (b.z - a.z) * s / L; if (!suMu(x, z) || D.uzak(x, z) < 1.5) return false; } return true; };
+    const R = [];
+    for (let i = 0; i < W.length; i++) {
+      const a = W[i], b = W[(i + 1) % W.length]; R.push(a);
+      if (temiz(a, b)) continue;
+      const P = D.yol([a.x, a.z], [b.x, b.z], 2) || [];
+      for (let k = 1; k < P.length - 1; k++) R.push({ x: P[k][0], z: P[k][1], is: [], ara: true });
+    }
+    return R;
+  }
   function bol(L, n) { const R = []; const m = Math.ceil(L.length / n); for (let i = 0; i < n; i++) { const p = L.slice(i * m, (i + 1) * m); if (p.length) R.push(p); } return R; }
   function uzunluk(W) { let s = 0; for (let i = 1; i < W.length; i++) s += Math.hypot(W[i].x - W[i - 1].x, W[i].z - W[i - 1].z); return s; }
   function filoKur() {
@@ -528,9 +574,8 @@
         const W0 = denizK.map((o) => ({ x: o.x, z: o.z, is: [...o.tekne.map((i) => ['t', i]), ...o.yapi.filter((i) => suMu((K[i].x0 + K[i].x1) / 2, (K[i].z0 + K[i].z1) / 2)).map((i) => ['y', i])] }));
         // aracın gerçekten suda gezmesi için kare merkezi karadaysa en yakın su noktasına kayar
         for (const w of W0) if (!suMu(w.x, w.z)) { let en = null, d = Infinity; for (const p of B.SU) { const e = Math.hypot(p[0] - w.x, p[1] - w.z); if (e < d) { d = e; en = p; } } if (en) { w.x = en[0]; w.z = en[1]; } }
-        const sure = uzunluk(W0) / HIZ.deniz;
-        const n = Math.min(2, Math.max(1, Math.ceil(sure / TUR_HEDEF)));
-        for (const W of bol(W0, n)) FILO.push(aracYap('deniz', B, W, ++no.deniz));
+        const n = Math.min(2, Math.max(1, Math.ceil(uzunluk(W0) / HIZ.deniz / TUR_HEDEF)));
+        for (const W of bol(W0, n)) FILO.push(aracYap('deniz', B, suYolla(W), ++no.deniz));
       }
       // KARA: bölgenin şeritleri, uç uca en yakın komşu sırasıyla
       if (B.serit.length && T) {
@@ -606,6 +651,9 @@
     }
     const W = v.W, h = W[v.i], dx = h.x - v.x, dz = h.z - v.z, d = Math.hypot(dx, dz), hiz = HIZ[v.tip];
     v.durum = 'yolda';
+    if (v.tip === 'deniz' && d > 0.5 && geciyor(v.x + dx / d * 3, v.z + dz / d * 3)) {   // önünden tekne geçiyor: bekler (8 sn'den çok değil)
+      v.bekle = (v.bekle || 0) + dt; if (v.bekle < 8) { v.durum = 'yol veriyor'; return 0; }
+    } else v.bekle = 0;
     if (d < hiz * dt + 0.5) {
       v.x = h.x; v.z = h.z; v.kuyruk = h.is.slice(); v.bakilan++;
       v.i++; if (v.i >= W.length) { v.i = 0; v.tur++; v.bakilan = 0; }
@@ -617,8 +665,17 @@
     else v.y = 0.12;
     // canlı denetim: saniyede bir, çevredeki arabalar ve tekneler
     v.canli -= dt;
-    if (v.canli <= 0) { v.canli = 1; const L = []; if (v.tip === 'deniz') { canliTekne(v.x, v.z, 40, L); tekneCakisma(v.x, v.z, 60, L); } else if (v.tip === 'kara') canliAraba(v.x, v.z, 30, L); L.forEach((o) => { const e = bulguEkle(o, v); if (e) v.bulgu++; }); }
+    if (v.canli <= 0) { v.canli = 1; const L = []; if (v.tip === 'deniz') { canliTekne(v.x, v.z, 40, L); tekneCakisma(v.x, v.z, 60, L); } else if (v.tip === 'kara') { canliAraba(v.x, v.z, 30, L); arabaCakisma(v.x, v.z, 20, L); } L.forEach((o) => { const e = bulguEkle(o, v); if (e) v.bulgu++; }); }
     return 0;
+  }
+  function geciyor(x, z) {   // (x, z) bir teknenin payıyla genişletilmiş gövdesinin içinde mi
+    const D = window.IST_DENIZ; if (!D || !D.TEKNE) return false;
+    for (const t of D.TEKNE) {
+      const T = D.TIPLER[t.tip]; if (!T || t.acik || Math.abs(t.x - x) > T.L || Math.abs(t.z - z) > T.L) continue;
+      const c = Math.cos(t.yaw), s = Math.sin(t.yaw), dx = x - t.x, dz = z - t.z;
+      if (Math.abs(dx * c - dz * s) < T.L / 2 + 2.5 && Math.abs(dx * s + dz * c) < T.B / 2 + 2) return true;
+    }
+    return false;
   }
   function adimKara(v, dt) {
     const T = window.IST_TRAFIK, si = v.W[v.s], S = T.SERIT[si];
