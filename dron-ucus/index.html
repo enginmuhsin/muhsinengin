@@ -21,8 +21,8 @@
 <link rel="icon" href="../simge.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <script>/* Maket İstanbul uygulaması: ?harita=istanbul ile açılınca kendi adı, simgesi ve uygulama tanımı (istanbul-uygulama.js) */
-if (/[?&]harita=istanbul\b/.test(location.search)) { document.querySelector('link[rel="manifest"]').href = 'istanbul.webmanifest'; document.title = 'Maket İstanbul · Muhsin ENGİN';
-  document.write('<link rel="apple-touch-icon" href="simge/maket-istanbul-180.png"><meta name="apple-mobile-web-app-title" content="Maket İstanbul"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'); }
+// Kurulum /istanbul/ kabuğundan yapılır (kendi kapsamı var); burada tanım yalnız eski kurulumların güncellenmesi için bağlı.
+if (/[?&]harita=istanbul\b/.test(location.search)) { document.querySelector('link[rel="manifest"]').href = 'istanbul.webmanifest'; document.title = 'Maket İstanbul · Muhsin ENGİN'; }
 </script>
 <script src="istanbul-uygulama.js"></script>
 <link rel="stylesheet" href="../ortak/tokenlar.css">

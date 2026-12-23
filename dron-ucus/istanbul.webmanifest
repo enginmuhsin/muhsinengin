@@ -4,17 +4,40 @@
   "short_name": "Maket İstanbul",
   "description": "1:10 ölçekli maket İstanbul'da dronla uç: Boğaz, köprüler, camiler, saraylar ve zaman yolculukları.",
   "lang": "tr",
-  "start_url": "./?harita=istanbul",
-  "scope": "./",
+  "start_url": "/istanbul/",
+  "scope": "/istanbul/",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0b1220",
   "theme_color": "#0b1220",
-  "categories": ["education", "games"],
+  "categories": [
+    "education",
+    "games"
+  ],
   "icons": [
-    { "src": "simge/maket-istanbul-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "simge/maket-istanbul-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "simge/maket-istanbul-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "simge/maket-istanbul.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "simge/maket-istanbul-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "simge/maket-istanbul-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "simge/maket-istanbul-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "simge/maket-istanbul.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }
