@@ -98,7 +98,7 @@
       alan(ax0, ax1, az0, az1, f) { for (let a = hx(ax0); a <= hx(ax1); a++) for (let c = hz(az0); c <= hz(az1); c++) { const h = c * nx + a; for (let k = say[h]; k < say[h + 1]; k++) if (f(dizi[k]) === true) return true; } }
     };
   }
-  let KI = null, EI = null;
+  let KI = null, EI = null, KS = [];   // KS: KI kurulurken kutuların kopyası. Gemi, araç, insan kutuları uçuşta eklenip silindiği için K'nin sıra numaraları kayar; uçuş sırasındaki sorgular bu kopyaya bakar
 
   /* ---------------- birbirine dokunan parçalar: yere bağlı mı ----------------
      Döndürülmüş bir kiriş eksen hizalı küçük hücrelere bölünür; hücreler birbirine dokunur, uçtaki hücre direğe oturur.
@@ -318,7 +318,7 @@
       for (const [px, pz] of govdeNokta(t, T)) {
         if (!yanasik && !suMu(px, pz) && !(I.kopruYuzey && I.kopruYuzey(px, pz) != null)) { B.push({ tur: 'tekneKarada', x: px, y: 0.5, z: pz, ad: t.tip, olcu: 0 }); break; }
         let yapi = null;
-        KI.alan(px, px, pz, pz, (j) => { const b = K[j]; if (b.gemi || b.arac || b.tekne || b.ust <= 0.4 || b.y0 >= T.H + 0.3 || (yanasik && b.ad === 'iskele')) return; if (px >= b.x0 && px <= b.x1 && pz >= b.z0 && pz <= b.z1) { yapi = b; return true; } });
+        KI.alan(px, px, pz, pz, (j) => { const b = KS[j]; if (!b || b.gemi || b.arac || b.tekne || b.ust <= 0.4 || b.y0 >= T.H + 0.3 || (yanasik && b.ad === 'iskele')) return; if (px >= b.x0 && px <= b.x1 && pz >= b.z0 && pz <= b.z1) { yapi = b; return true; } });
         if (yapi) { B.push({ tur: 'tekneYapi', x: px, y: 0.5, z: pz, ad: t.tip + ' / ' + (AD[yapi.ad] || yapi.ad || 'yapı'), olcu: 0 }); break; }
       }
     }
@@ -478,7 +478,7 @@
   DN.hazirla = function (I_) {
     I = I_ || window.ISTANBUL; DIK = DIK_GERCEK * (I.DIKEY || 1); K = I.KUTULAR || (I.ctx && I.ctx.KUTULAR) || []; EV = I.EVLER || [];
     YERLER = Object.entries(I.YER || {}).filter(([ad]) => !YER_GIZLI.test(ad)).map(([ad, y]) => ({ ad, x: y.x, z: y.z }));
-    KI = Izgara(K, (b) => !(b.x1 - b.x0 > 200 || b.z1 - b.z0 > 200));
+    KI = Izgara(K, (b) => !(b.x1 - b.x0 > 200 || b.z1 - b.z0 > 200)); KS = K.slice();
     EI = Izgara(EV, (b) => b.ad === 'ev' || b.ad === 'cami');
     const T = window.IST_TRAFIK; KOPRU_SERIT = T && T.SERIT ? T.SERIT.filter((s) => s.kopru) : [];
     if (I.HIZ) { const H = I.HIZ; KENAR = { x0: H.x0 + 12, z0: H.z0 + 12, x1: H.x0 + (H.nx - 1) * H.adim - 12, z1: H.z0 + (H.nz - 1) * H.adim - 12 }; }
@@ -626,7 +626,7 @@
   }
   function ucusY(x, z) {   // hava dronu: yerin 7 birim üstü; yakındaki yüksek yapının (köprü kulesi, gökdelen) üstünden geçer
     let y = zem(x, z) + 7;
-    KI.alan(x - 6, x + 6, z - 6, z + 6, (j) => { const c = K[j]; if (c.ust + 2.5 > y) y = c.ust + 2.5; });
+    KI.alan(x - 6, x + 6, z - 6, z + 6, (j) => { const c = KS[j]; if (c && c.ust + 2.5 > y) y = c.ust + 2.5; });
     return Math.max(y, 8);
   }
 
@@ -873,7 +873,7 @@
       bekleme -= dt; if (bekleme > 0) return;
       if (!I) { I = window.ISTANBUL; sahne = I && I.ctx && I.ctx.sahne; if (!sahne || !I.KUTULAR) { I = null; return; } }
       try {
-        if (hazirAsama === 0) { K = I.KUTULAR; EV = I.EVLER || []; YERLER = Object.entries(I.YER || {}).filter(([ad]) => !YER_GIZLI.test(ad)).map(([ad, y]) => ({ ad, x: y.x, z: y.z })); KI = Izgara(K, (b) => !(b.x1 - b.x0 > 200 || b.z1 - b.z0 > 200)); }
+        if (hazirAsama === 0) { K = I.KUTULAR; EV = I.EVLER || []; YERLER = Object.entries(I.YER || {}).filter(([ad]) => !YER_GIZLI.test(ad)).map(([ad, y]) => ({ ad, x: y.x, z: y.z })); KI = Izgara(K, (b) => !(b.x1 - b.x0 > 200 || b.z1 - b.z0 > 200)); KS = K.slice(); }
         else if (hazirAsama === 1) { EI = Izgara(EV, (b) => b.ad === 'ev' || b.ad === 'cami'); const T = window.IST_TRAFIK; KOPRU_SERIT = T && T.SERIT ? T.SERIT.filter((s) => s.kopru) : []; if (I.HIZ) { const H = I.HIZ; KENAR = { x0: H.x0 + 12, z0: H.z0 + 12, x1: H.x0 + (H.nx - 1) * H.adim - 12, z1: H.z0 + (H.nz - 1) * H.adim - 12 }; } baglar(); }
         else if (hazirAsama === 2) { isinHazirla(); bolgeleriKur(); }
         else { filoKur(); sahneKur(); yeniBulguCb = yeniBulgu; arayuzHazir(); }

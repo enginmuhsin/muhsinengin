@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'maket-istanbul-kapisma', tarih: '2026-12-23',
+      baslik: 'Maket İstanbul: Parkurlar ve kapışma',
+      metin: 'Görev menüsünde yeni "Parkurlar ve kapışma" var. Boğaz köprüleri parkurunda Sarayburnu\'ndan kalkıp 15 Temmuz Şehitler ve Fatih Sultan Mehmet köprülerinin altından geçen 12 halkayı dronla geç. İHA hız koridorunda TB2, TB3, Akıncı ya da Kızılelma ile üç köprünün altından kuzeye uç. TCG Anadolu iniş sınavında dört basamak var: sakin deniz, yan rüzgâr, sert rüzgâr, kısa yaklaşma. Her parkurda 1-3 yıldız toplarsın; en iyi turun hayalet olarak seninle uçar. İki Xbox kolu takılıysa arkadaşınla kafa kafaya yarışabilirsin.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'maket-istanbul-iha-ucus', tarih: '2026-12-23',
       baslik: 'Maket İstanbul: İHA\'larda gerçek uçuş hissi ve Xbox kolu',
       metin: 'İHA ve SİHA\'larda ↑ artık burnu kaldırıyor; istersen kartta "gerçek uçak gibi" kumandayı seçebilirsin. Xbox kolunda her tuşun bir görevi var: RT/LT gaz, LB/RB dümen, A iniş takımı, X flap, B fren, Y kamera. Dört kamera var: takip, yakın takip, burun kamerası (yeşil savaş uçağı göstergesiyle) ve sinema. Araçlar boyalı, panel çizgili, seyir ışıkları yanıp sönüyor, kanatçıklar kolla birlikte oynuyor. Kızılelma art yakıcıyla uçuyor, sert dönüşte kanat uçlarından buhar izi çıkıyor. Pist başındaki PAPI ışıkları süzülüşünü gösteriyor: 2 kırmızı 2 beyaz doğru. TCG Anadolu\'nun radarı dönüyor, güvertede renkli yelekli ekip var.',

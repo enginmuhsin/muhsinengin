@@ -510,6 +510,7 @@ body.sade #istAtif{font-size:8.5px!important;background:none!important;color:rgb
 <script src="okul.js"></script>
 <script src="okul-gorev.js"></script>
 <script src="iha.js"></script>
+<script src="kapisma.js"></script>
 <script>
 /* Hikâye kartlarını sarar: arkasına yarı saydam bir perde, köşesine her zaman görünen bir ✕, altına sabit düğme satırı.
    Kart kendi hidden özelliğiyle açılıp kapanmayı sürdürür; perde onu izler. Esc ve perdeye dokunmak da kartı kapatır. */
@@ -618,8 +619,9 @@ const GOREVLER = {
 const EK = window.EK_GOREVLER || {};
 { const s = GOREVLER.serbest; delete GOREVLER.serbest; for (const k in EK) GOREVLER[k] = EK[k].kart; GOREVLER.serbest = s; }
 // İstanbul haritasında yalnız Boğaz keşfi ve serbest uçuş; ev haritasında Boğaz keşfi yok
-if (IST) { for (const k of Object.keys(GOREVLER)) if (k !== 'bogaz' && k !== 'serbest') delete GOREVLER[k]; ayar.gorev = 'bogaz'; }
-else delete GOREVLER.bogaz;
+// Parkurlar ve kapışma (kapisma.js) yalnız İstanbul'da: halkalar Boğaz'ın üstünde
+if (IST) { for (const k of Object.keys(GOREVLER)) if (k !== 'bogaz' && k !== 'parkur' && k !== 'serbest') delete GOREVLER[k]; ayar.gorev = 'bogaz'; }
+else { delete GOREVLER.bogaz; delete GOREVLER.parkur; }
 const ek = (tip, ad, ...a) => (EK[tip] && EK[tip][ad] ? EK[tip][ad](...a) : undefined);
 
 /* ---------- güvenli localStorage ---------- */
