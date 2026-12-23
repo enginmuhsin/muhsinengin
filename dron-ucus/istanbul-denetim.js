@@ -826,13 +826,17 @@
     });
     ISARET.count = ISARET_ISIN.count = L.length;
     ISARET.instanceMatrix.needsUpdate = ISARET_ISIN.instanceMatrix.needsUpdate = true;
-    ISARET.visible = ISARET_ISIN.visible = GORUN;
+    ISARET.visible = ISARET_ISIN.visible = goster();
   }
   const GORUS = 450;   // bu uzaklığın ötesindeki araçlar çizilmez (işlerini yine yaparlar)
+  // 23 Ara 2026 (sahip, akıllı tahtada öğrencilerle: "Bayraktar TB3 ile gezerken havadaki arabaları gördüm"):
+  // denetim filosu yalnız yöneticinin cihazında görünür; öğrencilerde ve İHA uçarken araçlar ve işaretler gizlenir, tarama sürer.
+  const goster = () => GORUN && !!(window.IHA && IHA.yonetici && IHA.yonetici()) && !(window.IHA && IHA.aktif);
+  DN.gosterilir = goster;
   function aracCiz(v, p) {
     const m = v.m; if (!m) return;
     const uzak = Math.abs(v.x - p.x) > GORUS || Math.abs(v.z - p.z) > GORUS;
-    m.g.visible = GORUN && !uzak && !v.gizli; if (!m.g.visible) return;
+    m.g.visible = goster() && !uzak && !v.gizli; if (!m.g.visible) return;
     const t = v.t;
     m.g.position.set(v.x, v.y, v.z); m.g.rotation.y = v.yaw;
     if (v.tip === 'hava') {
