@@ -193,7 +193,10 @@ body.tahta #gorevP .hedef{font-size:17px}
       const DU = yeni(12), DD = yeni(13), DL = yeni(14), DR = yeni(15);
       const gece = typeof geceAcik !== 'undefined' && geceAcik;
       const liste = $('kolListe') && !$('kolListe').hidden;
-      if (durum === 'ucus' && window.IHA && IHA.aktif) {
+      if (window.KARNE && KARNE.acik && KARNE.acik()) {
+        // Pilot Karnesi açık: kolu karne.js okur (yön tuşları gezinir, A basar, B kapatır)
+        for (const i of [1, 8, 10]) basiliT[i] = 0;
+      } else if (durum === 'ucus' && window.IHA && IHA.aktif) {
         // İHA uçarken kolun bütün tuşları iha.js'te (uçak kumandası)
         for (const i of [1, 8, 10]) basiliT[i] = 0;
       } else if (durum === 'ucus') {

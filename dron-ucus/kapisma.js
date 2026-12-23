@@ -224,6 +224,7 @@
 #kpPanel .kp-p[aria-pressed="true"]{border-color:var(--itki,#ffb04a);background:rgba(255,176,74,.12)}
 #kpPanel .kp-p b{font-size:14.5px}
 #kpPanel .kp-gun{grid-column:1/-1;border-color:rgba(242,193,78,.55)}
+#kpPanel .kp-yol{display:inline-block;margin-top:4px;padding:6px 10px;border-radius:999px;background:var(--itki,#ffb04a);color:#1a0d02;font-weight:700;cursor:pointer}
 #kpPanel .kp-p small{font-size:12.5px;color:var(--soluk,#9fb3c6);line-height:1.4}
 #kpPanel .kp-p .kp-y{color:#f2c14e;letter-spacing:2px;font-size:15px}
 #kpPanel .kp-satir{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -279,7 +280,7 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
       const P = PARKUR[id];
       const y = id === 'tcg' ? Math.max(0, ...[0, 1, 2, 3].map((b) => enIyiYildiz('tcg', b))) : Math.max(...SIRA_Z.map((z) => enIyiYildiz(id, z)));
       const kilit = id !== 'bogaz' && !aracListe(id).some(ihaAcik);
-      return `<button type="button" class="kp-p" data-p="${id}" aria-pressed="${!secim.gun && id === p}"><b>${P.ad}</b><span class="kp-y" aria-label="${y} yıldız">${yildizYaz(y)}</span><small>${P.kisa}</small>${kilit ? '<small>Kilitli: Pilot Karnesi\'nde Bronz lisansı (TB2) ya da İHA pilot belgesiyle bir İHA aç.</small>' : ''}</button>`;
+      return `<button type="button" class="kp-p" data-p="${id}" aria-pressed="${!secim.gun && id === p}"><b>${P.ad}</b><span class="kp-y" aria-label="${y} yıldız">${yildizYaz(y)}</span><small>${P.kisa}</small>${kilit ? '<small>Kilitli: Pilot Karnesi\'nde Bronz lisansı (TB2) ya da İHA pilot belgesiyle bir İHA aç. <span class="kp-yol" role="button" tabindex="0" data-karne-yol="tb2">Nasıl açılır?</span></small>' : ''}</button>`;
     }).join('');
     // zorluk ya da basamak
     if (secim.gun) {
