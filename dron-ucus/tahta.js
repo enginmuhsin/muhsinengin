@@ -193,7 +193,10 @@ body.tahta #gorevP .hedef{font-size:17px}
       const DU = yeni(12), DD = yeni(13), DL = yeni(14), DR = yeni(15);
       const gece = typeof geceAcik !== 'undefined' && geceAcik;
       const liste = $('kolListe') && !$('kolListe').hidden;
-      if (durum === 'ucus') {
+      if (durum === 'ucus' && window.IHA && IHA.aktif) {
+        // İHA uçarken kolun bütün tuşları iha.js'te (uçak kumandası)
+        for (const i of [1, 8, 10]) basiliT[i] = 0;
+      } else if (durum === 'ucus') {
         if (!listeGosterildi && !(typeof dokunmatik !== 'undefined' && dokunmatik)) { listeGosterildi = true; bildir('Oyun kolu: tuş listesi için Back\'e kısa bas', 2600); }
         if (A) { if (!(window.TAKIYUDDIN && TAKIYUDDIN.mesgul() && TAKIYUDDIN.dugmeA()) && !(window.HAZERFEN && HAZERFEN.dugmeA()) && !(window.LAGARI && LAGARI.dugmeA()) && !(window.LEONARDO && LEONARDO.dugmeA()) && !(window.YANGIN && YANGIN.dugmeA()) && !(window.IFTAR && IFTAR.dugmeA()) && !(window.MAHYACI && MAHYACI.dugmeA()) && !(window.TAKIYUDDIN && TAKIYUDDIN.dugmeA())) otoDugme(); }   // Galata balkonu: Hazerfen; Sarayburnu rampası: Lagari
         if (Y) kameraDegis();

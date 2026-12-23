@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'maket-istanbul-iha-ucus', tarih: '2026-12-23',
+      baslik: 'Maket İstanbul: İHA\'larda gerçek uçuş hissi ve Xbox kolu',
+      metin: 'İHA ve SİHA\'larda ↑ artık burnu kaldırıyor; istersen kartta "gerçek uçak gibi" kumandayı seçebilirsin. Xbox kolunda her tuşun bir görevi var: RT/LT gaz, LB/RB dümen, A iniş takımı, X flap, B fren, Y kamera. Dört kamera var: takip, yakın takip, burun kamerası (yeşil savaş uçağı göstergesiyle) ve sinema. Araçlar boyalı, panel çizgili, seyir ışıkları yanıp sönüyor, kanatçıklar kolla birlikte oynuyor. Kızılelma art yakıcıyla uçuyor, sert dönüşte kanat uçlarından buhar izi çıkıyor. Pist başındaki PAPI ışıkları süzülüşünü gösteriyor: 2 kırmızı 2 beyaz doğru. TCG Anadolu\'nun radarı dönüyor, güvertede renkli yelekli ekip var.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'maket-istanbul-anadolu-detay', tarih: '2026-12-23',
       baslik: 'Maket İstanbul: Yenilenen TCG Anadolu ve trafik düzeni',
       metin: 'TCG Anadolu gerçek gemiye göre yeniden yapıldı: açık gri gövde, çok katlı ada, kafes direk, kayak rampası, güverte çizgileri, direkte ve kıçta Türk bayrağı. Güvertede kanatları katlı TB3\'ler ve bir Kızılelma bekliyor. TB2, TB3, Akıncı ve Kızılelma da gerçeklerine daha çok benziyor. Gemiler artık Kız Kulesi\'nin, köprü ayaklarının ve birbirlerinin içinden geçmiyor; vapurlar iskelelere sırayla yanaşıyor, arabalar kavşaklarda birbirine yol veriyor.',

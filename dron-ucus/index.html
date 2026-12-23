@@ -1743,10 +1743,10 @@ addEventListener('keydown', (e) => {
   tus[e.code] = true;
   if (durum === 'menu' && e.code === 'Enter') { e.preventDefault(); baslat(); }
   if (durum === 'ucus') {
-    if (e.code === 'KeyC') kameraDegis();
+    if (e.code === 'KeyC') { if (window.IHA && IHA.aktif) IHA.kameraDegis(); else kameraDegis(); }   // İHA uçarken: İHA kamerası
     if (e.code === 'Equal' || e.code === 'NumpadAdd') kameraUzak(0.8);       // + : kamera yaklaşır
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') kameraUzak(1.25); // − : kamera uzaklaşır
-    if (e.code === 'KeyT') otoDugme();
+    if (e.code === 'KeyT') { if (window.IHA && IHA.aktif) IHA.otopilot(); else otoDugme(); }   // İHA uçarken: otomatik pilot
     if (e.code === 'KeyF') tamEkran();
     if (e.code === 'KeyK') { const kk = document.getElementById('kasifKart'); if (kk && !kk.hidden) kk.classList.toggle('kucuk'); }
     if (e.code === 'KeyR') baslat();
@@ -1755,7 +1755,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyP' && !e.repeat) baslangicaDon();
     if (e.code === 'Escape') menuyeDon();
     if (e.code === 'KeyN' && !e.repeat) defterAc();   // yalnız serbest uçuşta açılır
-    if (e.code === 'KeyV' && ayar.gorev === 'serbest') { gorevD.ruzgarHiz = gorevD.ruzgarHiz ? 0 : 5; bildir(gorevD.ruzgarHiz ? 'Rüzgâr: 5 m/s' : 'Rüzgâr kapalı'); }
+    if (e.code === 'KeyV' && ayar.gorev === 'serbest' && !(window.IHA && IHA.aktif)) { gorevD.ruzgarHiz = gorevD.ruzgarHiz ? 0 : 5; bildir(gorevD.ruzgarHiz ? 'Rüzgâr: 5 m/s' : 'Rüzgâr kapalı'); }
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   } else if (durum === 'sonuc') {
     if (e.code === 'Enter' && !$('sDevam').hidden) { e.preventDefault(); ucusaDevam(); }   // defter açıkken Enter uçuşa döndürür
