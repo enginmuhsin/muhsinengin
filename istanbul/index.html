@@ -4,12 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maket İstanbul · Muhsin ENGİN</title>
-<meta name="robots" content="noindex">
-<link rel="canonical" href="https://muhsinengin.com/dron-ucus/?harita=istanbul">
-<meta http-equiv="refresh" content="0; url=../dron-ucus/?harita=istanbul">
-<script>location.replace('../dron-ucus/?harita=istanbul' + location.hash);</script>
+<meta name="description" content="1:10 ölçekli maket İstanbul'da dronla uç: Boğaz, köprüler, camiler, saraylar ve zaman yolculukları.">
+<link rel="canonical" href="https://muhsinengin.com/istanbul/">
+<link rel="manifest" href="../dron-ucus/istanbul.webmanifest">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="../dron-ucus/simge/maket-istanbul.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../dron-ucus/simge/maket-istanbul-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maket İstanbul">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+html,body{margin:0;height:100%;background:#0b1220;overflow:hidden}
+#sahne{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#0b1220}
+noscript a{color:#8fb3ff;font:16px system-ui,sans-serif;display:block;padding:24px}
+</style>
 </head>
 <body>
-<p><a href="../dron-ucus/?harita=istanbul">Maket İstanbul'u aç</a></p>
+<!-- Maket İstanbul uygulamasının kabuğu. Simülatörün kendisi /dron-ucus/ altında; burada tam ekran bir çerçevede açılır.
+     Uygulamanın kendi adresi (kapsamı) /istanbul/ olduğu için, telefona daha önce kurulmuş Dron Uçuş uygulamasıyla karışmaz. -->
+<iframe id="sahne" title="Maket İstanbul" allow="fullscreen; gamepad; autoplay; screen-wake-lock; accelerometer; gyroscope" allowfullscreen></iframe>
+<noscript><a href="../dron-ucus/?harita=istanbul">Maket İstanbul'u aç</a></noscript>
+<script src="kabuk.js"></script>
 </body>
 </html>
