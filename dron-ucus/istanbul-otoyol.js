@@ -104,7 +104,7 @@
         // yakın noktası arasında 40-50 birimlik boşluk kalabiliyordu (15 Temmuz Köprüsü'nün Üsküdar başı). Araçlar bu boşluğu
         // tablasız, havada dümdüz geçiyordu. Boşluk 3 birimde bir noktayla doldurulur; yol köprü başı gibi rampayla çizilir.
         const dolgu = (A, B) => { const d = Math.hypot(B.x - A.x, B.z - A.z), n = Math.floor(d / 3), D = [];
-          for (let k = 1; k < n; k++) { const x = A.x + (B.x - A.x) * k / n, z = A.z + (B.z - A.z) * k / n, gz = I.zemin(x, z); D.push({ x, z, t: false, zem: gz.y, su: gz.su }); }
+          for (let k = 1; k < n; k++) { const x = A.x + (B.x - A.x) * k / n, z = A.z + (B.z - A.z) * k / n, gz = I.zemin(x, z); D.push({ x, z, t: false, zem: gz.y, su: gz.su, uc: true }); }   // uc: köprünün kutusu içinde kalsa da yüzeyi çizilir
           return D; };
         const onD = dolgu(P[ia], ara[0]), sonD = ib < P.length ? dolgu(ara[ara.length - 1], P[ib]) : [];
         if (onD.length) ara[0].uc = true; if (sonD.length) ara[ara.length - 1].uc = true;   // dolguyla köprü şeridinin birleştiği nokta da çizilir
