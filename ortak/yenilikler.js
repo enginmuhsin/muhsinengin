@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'dron-pilot-karnesi', tarih: '2026-12-23',
+      baslik: 'Dron simülatörü: Pilot Karnesi, Pilot okulu ve Günün Görevi',
+      metin: 'Menüde Pilot Karnesi var: yıldız topladıkça Çırak, Bronz, Gümüş, Altın ve Elmas lisansı alırsın. Lisanslar İHA\'ları açar: Bronz TB2, Gümüş TB3, Altın Akıncı, Elmas Kızılelma. Kahramankazan haritasındaki Pilot okulunda altı kısa alıştırma var: askıda kal, yükseklik basamakları, kare, sekiz, rüzgârda hassas iniş, rüzgârda yerinde dur. Maket İstanbul\'da Günün Görevi\'nde herkes aynı gün aynı rüzgârda uçar, her gün bitirirsen serin büyür. Şehirde dokuz gizli altın halka saklı; karnedeki ipuçlarıyla bul. Lisans boyaları ve duman izleri de ödül. Karneni yazdırıp panoya asabilirsin.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'maket-istanbul-kapisma', tarih: '2026-12-23',
       baslik: 'Maket İstanbul: Parkurlar ve kapışma',
       metin: 'Görev menüsünde yeni "Parkurlar ve kapışma" var. Boğaz köprüleri parkurunda Sarayburnu\'ndan kalkıp 15 Temmuz Şehitler ve Fatih Sultan Mehmet köprülerinin altından geçen 12 halkayı dronla geç. İHA hız koridorunda TB2, TB3, Akıncı ya da Kızılelma ile üç köprünün altından kuzeye uç. TCG Anadolu iniş sınavında dört basamak var: sakin deniz, yan rüzgâr, sert rüzgâr, kısa yaklaşma. Her parkurda 1-3 yıldız toplarsın; en iyi turun hayalet olarak seninle uçar. İki Xbox kolu takılıysa arkadaşınla kafa kafaya yarışabilirsin.',

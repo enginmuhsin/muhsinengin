@@ -95,6 +95,24 @@
   function enIyiYildiz(p, z) { const d = depo(); let m = 0; for (const k of Object.keys(d.yildiz)) if (k.startsWith(`${p}.${z}.`)) m = Math.max(m, d.yildiz[k]); return m; }
   const yildizYaz = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
+  /* ---------------- Günün Görevi (Pilot Karnesi paketi, 23 Ara 2026) ----------------
+     Herkese aynı gün aynı parkur ve aynı rüzgâr: tarih tohumundan seçilir (sunucu yok, her cihaz aynı sonucu bulur).
+     Halkalar Normal boyda; günün rekoru ve kaç gün üst üste bitirildiği (seri) bu cihazda tutulur. Yıldızları karneye sayılmaz. */
+  const ikiHane = (n) => String(n).padStart(2, '0');
+  const tarihYaz = (t) => `${t.getFullYear()}-${ikiHane(t.getMonth() + 1)}-${ikiHane(t.getDate())}`;
+  function oncekiGun(g) { const t = new Date(g + 'T12:00:00'); t.setDate(t.getDate() - 1); return tarihYaz(t); }
+  const YONLER = ['kuzeyden', 'kuzeydoğudan', 'doğudan', 'güneydoğudan', 'güneyden', 'güneybatıdan', 'batıdan', 'kuzeybatıdan'];
+  function gununGorevi() {
+    const tarih = tarihYaz(new Date());
+    let h = 2166136261; for (const c of 'gunun-gorevi:' + tarih) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    const koridorGunu = h % 3 === 0, ihaVar = aracListe('koridor').some(ihaAcik);
+    const aci = (h >>> 4) % 360, rad = aci * PI / 180;
+    return { tarih, p: koridorGunu && ihaVar ? 'koridor' : 'bogaz', koridorGunu, ihaVar, aci, yonAd: YONLER[Math.round(aci / 45) % 8],
+      ruz: 1 + ((h >>> 12) % 25) / 10, iRuz: 0.3 + ((h >>> 17) % 8) / 10, yon: [-Math.sin(rad), Math.cos(rad)] };   // yon: rüzgârın gittiği yön (x doğu, z güney)
+  }
+  function gunlukOku() { const g = depo().gunluk || {}; return { tarih: g.tarih || null, rekor: g.rekor, yildiz: g.yildiz || 0, seri: g.seri || 0, sonGun: g.sonGun || null }; }
+  KP.gununGorevi = gununGorevi;
+
   /* ---------------- yol uzunluğu ve yıldız süreleri ---------------- */
   function yolUzun(p) {
     const P = PARKUR[p]; let x = P.bas[0], z = P.bas[1], L = 0;
@@ -205,6 +223,7 @@
 #kpPanel .kp-p{text-align:left;padding:10px 11px;border-radius:10px;border:1px solid var(--cizgi,#2d3e50);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
 #kpPanel .kp-p[aria-pressed="true"]{border-color:var(--itki,#ffb04a);background:rgba(255,176,74,.12)}
 #kpPanel .kp-p b{font-size:14.5px}
+#kpPanel .kp-gun{grid-column:1/-1;border-color:rgba(242,193,78,.55)}
 #kpPanel .kp-p small{font-size:12.5px;color:var(--soluk,#9fb3c6);line-height:1.4}
 #kpPanel .kp-p .kp-y{color:#f2c14e;letter-spacing:2px;font-size:15px}
 #kpPanel .kp-satir{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -240,10 +259,11 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
     $('hud').append(panel);
     panel.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
-      if (b.dataset.p) { secim.p = b.dataset.p; panelYaz(); }
+      if (b.dataset.gun) { secim.gun = true; panelYaz(); }
+      else if (b.dataset.p) { secim.p = b.dataset.p; secim.gun = false; panelYaz(); }
       else if (b.dataset.z) { secim.z = b.dataset.z; panelYaz(); }
       else if (b.dataset.b) { secim.b = +b.dataset.b; panelYaz(); }
-      else if (b.dataset.a) { secim.arac[secim.p] = b.dataset.a; panelYaz(); }
+      else if (b.dataset.a) { secim.arac[secim.gun ? gununGorevi().p : secim.p] = b.dataset.a; panelYaz(); }
       else if (b.dataset.m) { secim.iki = b.dataset.m === 'iki'; panelYaz(); }
       else if (b.dataset.h) { secim.hayalet = !secim.hayalet; panelYaz(); }
       else if (b.id === 'kpBasla') baslaTik();
@@ -252,15 +272,19 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
     return panel;
   }
   function panelYaz() {
-    const d = depo(), p = secim.p;
-    $('kpParkurlar').innerHTML = SIRA_P.map((id) => {
+    const d = depo(), p = secim.gun ? gununGorevi().p : secim.p;
+    const GG = gununGorevi(), gk = gunlukOku(), bugunRek = gk.tarih === GG.tarih ? gk.rekor : null;
+    const gunKart = `<button type="button" class="kp-p kp-gun" data-gun="1" aria-pressed="${!!secim.gun}"><b>Günün Görevi · ${new Date(GG.tarih + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}</b><span class="kp-y" aria-label="${gk.tarih === GG.tarih ? gk.yildiz : 0} yıldız">${yildizYaz(gk.tarih === GG.tarih ? gk.yildiz : 0)}</span><small>Bugün herkese aynı: ${PARKUR[GG.p].ad}, rüzgâr ${GG.yonAd} ${GG.p === 'bogaz' ? say(GG.ruz, 1) + ' m/s' : 'esiyor'}. ${bugunRek != null ? `Bugünkü en iyin ${say(bugunRek, 1)} s. ` : ''}${gk.seri ? `Seri: ${gk.seri} gün.` : ''}</small></button>`;
+    $('kpParkurlar').innerHTML = gunKart + SIRA_P.map((id) => {
       const P = PARKUR[id];
       const y = id === 'tcg' ? Math.max(0, ...[0, 1, 2, 3].map((b) => enIyiYildiz('tcg', b))) : Math.max(...SIRA_Z.map((z) => enIyiYildiz(id, z)));
       const kilit = id !== 'bogaz' && !aracListe(id).some(ihaAcik);
-      return `<button type="button" class="kp-p" data-p="${id}" aria-pressed="${id === p}"><b>${P.ad}</b><span class="kp-y" aria-label="${y} yıldız">${yildizYaz(y)}</span><small>${P.kisa}</small>${kilit ? '<small>Kilitli: önce İHA pilot belgesiyle bir İHA aç (İHA meydanındaki hangar).</small>' : ''}</button>`;
+      return `<button type="button" class="kp-p" data-p="${id}" aria-pressed="${!secim.gun && id === p}"><b>${P.ad}</b><span class="kp-y" aria-label="${y} yıldız">${yildizYaz(y)}</span><small>${P.kisa}</small>${kilit ? '<small>Kilitli: Pilot Karnesi\'nde Bronz lisansı (TB2) ya da İHA pilot belgesiyle bir İHA aç.</small>' : ''}</button>`;
     }).join('');
     // zorluk ya da basamak
-    if (p === 'tcg') {
+    if (secim.gun) {
+      $('kpZorluk').innerHTML = '<span>Zorluk</span><button type="button" class="kp-c" aria-pressed="true">Normal halkalar</button>';
+    } else if (p === 'tcg') {
       $('kpZorluk').innerHTML = '<span>Basamak</span>' + BASAMAK.map((b, i) => `<button type="button" class="kp-c" data-b="${i}" aria-pressed="${secim.b === i}" ${basamakAcik(i) ? '' : 'disabled title="Önceki basamakta en az bir yıldız al"'}>${i + 1}. ${b.ad} ${yildizYaz(enIyiYildiz('tcg', i))}</button>`).join('');
       if (!basamakAcik(secim.b)) secim.b = 0;
     } else {
@@ -272,12 +296,20 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
     else $('kpArac').innerHTML = '<span>Araç</span>' + aracListe(p).map((a) => `<button type="button" class="kp-c" data-a="${a}" aria-pressed="${arac === a}" ${ihaAcik(a) ? '' : 'disabled title="Kilitli"'}>${IHA_ADLAR[a]}${ihaAcik(a) ? '' : ' 🔒'}</button>`).join('');
     // mod ve hayalet
     let mod = '';
-    if (PARKUR[p].iki) mod += `<span>Mod</span><button type="button" class="kp-c" data-m="tek" aria-pressed="${!secim.iki}">Tek pilot</button><button type="button" class="kp-c" data-m="iki" aria-pressed="${secim.iki}">İki kolla kafa kafaya</button>`;
+    if (PARKUR[p].iki && !secim.gun) mod += `<span>Mod</span><button type="button" class="kp-c" data-m="tek" aria-pressed="${!secim.iki}">Tek pilot</button><button type="button" class="kp-c" data-m="iki" aria-pressed="${secim.iki}">İki kolla kafa kafaya</button>`;
     if (p !== 'tcg') mod += `<button type="button" class="kp-c" data-h="1" aria-pressed="${!!secim.hayalet}">Hayalet ${secim.hayalet ? 'açık' : 'kapalı'}</button>`;
     $('kpMod').innerHTML = mod;
     // not: hedef süreler, rekor, uyarılar
     let not = '';
     const z = p === 'tcg' ? secim.b : secim.z;
+    if (secim.gun) {
+      const GG = gununGorevi(), h = arac ? hedefSureler(p, arac) : null;
+      not = `Bugünün parkuru ${PARKUR[p].ad}: rüzgâr ${GG.yonAd} ${p === 'bogaz' ? say(GG.ruz, 1) + ' m/s' : 'esiyor'}.` + (h ? ` Gümüş ${say(h.gumus, 0)} s · altın ${say(h.altin, 0)} s.` : '')
+        + (GG.koridorGunu && !GG.ihaVar ? ' Bugün İHA günü, ama henüz açık İHA\'n yok: Boğaz köprülerini uçuyorsun.' : '') + ' Yıldızların karneye değil günlük seriye sayılır.';
+      $('kpNot').textContent = not; $('kpBasla').disabled = !arac;
+      panel.querySelectorAll('[aria-pressed]').forEach((b) => { if (b.dataset.p) b.setAttribute('aria-pressed', 'false'); });
+      return;
+    }
     if (p === 'tcg') { const B = BASAMAK[secim.b]; not = `${B.kisa} Yıldızlar: 50, 70 ve 85 puan.`; }
     else if (arac) { const h = hedefSureler(p, arac); if (h) not = `Gümüş ${say(h.gumus, 0)} s · altın ${say(h.altin, 0)} s.`; }
     const rk = arac ? d.rekor[anahtar(p, z, arac)] : null;
@@ -289,7 +321,7 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
     }
     $('kpNot').textContent = not.trim();
     $('kpBasla').disabled = !arac;
-    panel.querySelectorAll('[aria-pressed]').forEach((b) => { if (b.dataset.p) b.setAttribute('aria-pressed', String(b.dataset.p === p)); });
+    panel.querySelectorAll('[aria-pressed]').forEach((b) => { if (b.dataset.p) b.setAttribute('aria-pressed', String(!secim.gun && b.dataset.p === p)); });
   }
   function panelAc() { panelKur(); panelYaz(); panel.hidden = false; const b = $('kpBasla'); if (b && !b.disabled) b.focus(); }
   function panelKapat() { if (panel) panel.hidden = true; }
@@ -327,27 +359,29 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
 
   /* ---------------- başlat ---------------- */
   function baslaTik() {
-    const p = secim.p, arac = aracSec(p); if (!arac) return;
+    const GG = secim.gun ? gununGorevi() : null;
+    const p = GG ? GG.p : secim.p, arac = aracSec(p); if (!arac) return;
     if (p !== 'bogaz') secim.arac[p] = arac;
     const d = depo(); d.son = secim; depoYaz(d);
     // iki pilot ayarı menüdeki düğmeyle aynı (iki-pilot.js kendi ayarını tutar)
-    if (p === 'bogaz') { const b = document.querySelector(`[data-iki="${secim.iki ? 1 : 0}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
+    if (p === 'bogaz') { const b = document.querySelector(`[data-iki="${secim.iki && !GG ? 1 : 0}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
     panelKapat();
     const g = gorevD; if (!g) return;
-    S = { p, z: p === 'tcg' ? secim.b : secim.z, arac, aracAd: arac === 'dron' ? 'Dron' : IHA_ADLAR[arac], sira: 0, basladi: false, t0: 0, bolum: [], fark: null, iz: [], izT: 0, onceki: null, bitti: false, iki: p === 'bogaz' && secim.iki, p2: { sira: 0, bitti: null, obj: null, onceki: null } };
-    S.key = anahtar(p, S.z, arac);
-    S.rekor = depo().rekor[S.key];
+    S = { p, z: GG ? 'normal' : p === 'tcg' ? secim.b : secim.z, gun: GG, arac, aracAd: arac === 'dron' ? 'Dron' : IHA_ADLAR[arac], sira: 0, basladi: false, t0: 0, bolum: [], fark: null, iz: [], izT: 0, onceki: null, bitti: false, iki: p === 'bogaz' && secim.iki && !GG, p2: { sira: 0, bitti: null, obj: null, onceki: null } };
+    S.key = GG ? 'gunluk' : anahtar(p, S.z, arac);
+    S.rekor = GG ? (gunlukOku().tarih === GG.tarih ? gunlukOku().rekor : undefined) : depo().rekor[S.key];
     KP.aktif = true; bantKur();
     if (p === 'tcg') return tcgBasla(g);
     const Z = ZORLUK[S.z];
     S.H = halkaKur(p, arac === 'dron' ? Z.Rd : Z.Ri);
     S.hedef = hedefSureler(p, arac);
     // hayalet
-    const kay = secim.hayalet ? izOku(S.key) : null;
+    let kay = secim.hayalet ? izOku(S.key) : null;
+    if (GG && kay && (kay.tarih !== GG.tarih || kay.arac !== arac)) kay = null;   // günün görevinin hayaleti yalnız bugünün ve aynı aracın
     if (kay && kay.iz && kay.iz.length > 14) S.hayalet = { iz: kay.iz, bolum: kay.bolum || [], t: kay.t, model: hayaletModel(arac) };
     if (arac === 'dron') {
       g.halkalar = S.H.map((h) => ({ c: h.c, n: h.n, R: h.R, mesh: h.mesh }));   // halkanın çerçevesi engel: içinden geç, kenarına değme
-      g.ruzgarHiz = Z.ruzgar; g.ruzgarYon = new THREE.Vector3(1, 0, 0.35).normalize();   // Boğaz'da poyraz: kuzeydoğudan değil, yandan iter
+      g.ruzgarHiz = GG ? GG.ruz : Z.ruzgar; g.ruzgarYon = GG ? new THREE.Vector3(GG.yon[0], 0, GG.yon[1]) : new THREE.Vector3(1, 0, 0.35).normalize();   // Boğaz'da poyraz: kuzeydoğudan değil, yandan iter
       const k0 = S.H[0].c; uc.yaw = Math.atan2(-(k0.x - uc.poz.x), -(k0.z - uc.poz.z));
       if (S.iki) {
         dusAsil = window.dus; window.dus = yarisDus;
@@ -499,7 +533,7 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
     // rüzgâr: havadayken aracı yana sürükler (koridorda zorluğa göre; iniş sınavında basamağa göre)
     if (D.faz === 'ucus' && !s.yerde) {
       let wx = 0, wz = 0;
-      if (S.p === 'koridor') { const w = ZORLUK[S.z].iRuz * (1 + 0.5 * Math.sin(simdi() * 0.8)); wx = w * 0.94; wz = w * 0.33; }
+      if (S.p === 'koridor') { const w = (S.gun ? S.gun.iRuz : ZORLUK[S.z].iRuz) * (1 + 0.5 * Math.sin(simdi() * 0.8)); wx = w * (S.gun ? S.gun.yon[0] : 0.94); wz = w * (S.gun ? S.gun.yon[1] : 0.33); }
       else if (S.p === 'tcg' && S.AN) {
         const B = BASAMAK[S.b], w = B.yan + B.ani * Math.sin(simdi() * 1.3) * Math.sin(simdi() * 0.47 + 1), ps = S.AN.baslik();
         wx = Math.cos(ps) * w; wz = -Math.sin(ps) * w;   // geminin rotasına dik (sancak tarafına doğru)
@@ -576,6 +610,7 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
     if (y > eskiY) d.yildiz[S.key] = y;
     const yeni = eskiP == null || puan > eskiP; if (yeni) d.rekor[S.key] = puan;
     depoYaz(d);
+    if (window.KARNE && KARNE.yildizEklendi) KARNE.yildizEklendi();
     if (window.IHA) IHA.basari('parkur:tcg', 'TCG Anadolu iniş sınavı');
     const kmh = (v) => Math.round(Math.abs(v) / A.v * A.seyirKmh);
     const metin = `${A.ad} ile ${S.b + 1}. basamakta (${BASAMAK[S.b].ad}) TCG Anadolu'ya indin: <b>${puan}/100</b> ${yildizYaz(y)}${yeni && eskiP != null ? ' · yeni en iyi puan!' : ''}. `
@@ -609,11 +644,23 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
   }
   function kaydet(t) {
     const d = depo(), h = S.hedef, y = !h ? 1 : t <= h.altin ? 3 : t <= h.gumus ? 2 : 1;
+    if (S.gun) {   // günün görevi: yalnız bugünün rekoru ve seri
+      const g = d.gunluk || {}, T = S.gun.tarih, bugunMu = g.tarih === T;
+      const eski = bugunMu ? g.rekor : undefined, eskiY = bugunMu ? g.yildiz || 0 : 0;
+      const yeni = !(gorevD && gorevD.hile) && (eski == null || t < eski);
+      if (g.sonGun !== T) g.seri = g.sonGun === oncekiGun(T) ? (g.seri || 0) + 1 : 1;
+      if (!bugunMu) { delete g.rekor; g.yildiz = 0; }   // yeni gün: dünün rekoru bugüne taşınmaz
+      g.sonGun = T; g.tarih = T; g.yildiz = Math.max(eskiY, y); if (yeni) g.rekor = t;
+      d.gunluk = g; depoYaz(d);
+      if (yeni) izYaz('gunluk', { t, iz: S.iz, bolum: S.bolum, tarih: T, arac: S.arac });
+      return { y, yeni, eski, seri: g.seri };
+    }
     const eskiY = d.yildiz[S.key] || 0, eski = d.rekor[S.key];
     if (y > eskiY) d.yildiz[S.key] = y;
     const yeni = !(gorevD && gorevD.hile) && (eski == null || t < eski);
     if (yeni) { d.rekor[S.key] = t; izYaz(S.key, { t, iz: S.iz, bolum: S.bolum }); }
     depoYaz(d);
+    if (window.KARNE && KARNE.yildizEklendi) KARNE.yildizEklendi();   // Pilot Karnesi: lisans yükseldiyse haber ver
     return { y, yeni, eski };
   }
   function sonucMetni() {
@@ -632,7 +679,7 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
       return { baslik, metin, formul, olcum };
     }
     const t = S.sure, r = kaydet(t), h = S.hedef;
-    baslik = r.yeni && r.eski != null ? 'Yeni rekor! ' + yildizYaz(r.y) : `${P.ad} tamam ${yildizYaz(r.y)}`;
+    baslik = S.gun ? `Günün Görevi tamam ${yildizYaz(r.y)}` : r.yeni && r.eski != null ? 'Yeni rekor! ' + yildizYaz(r.y) : `${P.ad} tamam ${yildizYaz(r.y)}`;
     metin = `${S.H.length} halkalık parkuru <b>${say(t, 1)} s</b>'de bitirdin${r.eski != null ? ` (önceki en iyi ${say(r.eski, 1)} s)` : ''}. `;
     if (S.kacan) metin += `${S.kacan} halkayı ıskaladın, süreye ${say(S.ceza, 0)} s ceza eklendi. `;
     if (h) metin += r.y === 3 ? 'Altın süreyi geçtin! ' : r.y === 2 ? `Altın için ${say(t - h.altin, 1)} s daha hızlı olmalısın. ` : `Gümüş için ${say(t - h.gumus, 1)} s daha hızlı olmalısın. `;
@@ -645,6 +692,7 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
       formul = 'r = v² / (g · tan φ)';
       olcum.push(['Araç', A.ad]);
     }
+    if (S.gun) { metin = `Günün Görevi (${S.gun.yonAd} esen rüzgârda): ` + metin + ` Seri: <b>${r.seri} gün</b> üst üste. Yarın yeni rüzgârla yeni görev.`; olcum.push(['Seri', r.seri + ' gün']); }
     olcum.push(['Süre', say(t, 1) + ' s'], ['Yıldız', yildizYaz(r.y)]);
     if (S.kacan) olcum.push(['Iskalanan halka', `${S.kacan} (+${say(S.ceza, 0)} s)`]);
     if (h) olcum.push(['Gümüş / altın', `${say(h.gumus, 0)} / ${say(h.altin, 0)} s`]);
@@ -658,9 +706,10 @@ body.iha #kpBant{top:calc(74px + env(safe-area-inset-top,0px))}
     const gp = kolBir(); if (!gp || gp.mapping !== 'standard') return;
     const bas = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed), yeni = (i) => bas(i) && !kolOnce[i];
     if (yeni(0)) { const b = $('kpBasla'); if (b && !b.disabled) baslaTik(); }
-    if (yeni(12) || yeni(13)) { const i = SIRA_P.indexOf(secim.p); secim.p = SIRA_P[(i + (yeni(13) ? 1 : 2)) % 3]; panelYaz(); }
+    if (yeni(12) || yeni(13)) { secim.gun = false; const i = SIRA_P.indexOf(secim.p); secim.p = SIRA_P[(i + (yeni(13) ? 1 : 2)) % 3]; panelYaz(); }
     if (yeni(14) || yeni(15)) {
-      if (secim.p === 'tcg') { let b = secim.b + (yeni(15) ? 1 : -1); b = sinir(b, 0, 3); if (basamakAcik(b)) secim.b = b; }
+      if (secim.gun) { /* günün görevinde zorluk sabit */ }
+      else if (secim.p === 'tcg') { let b = secim.b + (yeni(15) ? 1 : -1); b = sinir(b, 0, 3); if (basamakAcik(b)) secim.b = b; }
       else { const i = SIRA_Z.indexOf(secim.z); secim.z = SIRA_Z[sinir(i + (yeni(15) ? 1 : -1), 0, 2)]; }
       panelYaz();
     }
