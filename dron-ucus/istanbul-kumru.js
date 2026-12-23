@@ -171,7 +171,7 @@
       dugme.title = 'Sana özel: Çamlıca seyir dairesinde pilot olarak başla, Kumru\'ya bin (G tuşu)';
       d.parentNode.insertBefore(dugme, d);
       dugme.addEventListener('click', () => { dugme.blur(); K.dugmeBas(); });
-      addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat && typeof durum !== 'undefined' && durum === 'ucus') K.dugmeBas(); });
+      addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat && typeof durum !== 'undefined' && durum === 'ucus' && !(window.IHA && IHA.aktif)) K.dugmeBas(); });
     }
   };
   K.dugmeBas = function () {

@@ -278,7 +278,7 @@
         for (const sx of [-1, 1]) G.cubuk([MX + sx * a0, y0, AZ - b0], [MX + sx * a1, y1, AZ + b1], 0.025, griK);
         G.kutu(2 * a1 + 0.05, 0.03, 2 * b1 + 0.05, MX, y1 - 0.015, AZ, griK); }
       G.kutu(0.7, 0.1, 0.7, MX, MY1, AZ, griK);                                              // radar platformu
-      G.ekle(new THREE.BoxGeometry(0.06, 0.42, 0.62), '#5a6166', MX + 0.05, MY1 + 0.36, AZ, 0.12);   // SMART-S anten yüzü
+      // SMART-S anten yüzü: dönen anten iha.js'te (23 Ara 2026), burada yalnız platform
       G.ekle(new THREE.CylinderGeometry(0.035, 0.05, 0.9, 6), griK, MX, MY1 + 0.9, AZ);   // üst direk
       G.kutu(0.04, 0.04, 1.0, MX, MY1 + 1.05, AZ, griK);                                    // seren
       G.ekle(new THREE.SphereGeometry(0.11, 10, 8), beyaz, MX + 0.3, MY1 + 0.2, AZ - 0.32);  // PİRİ kızılötesi arama

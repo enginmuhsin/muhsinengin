@@ -60,13 +60,13 @@
   const basili = {};
   const dokun = { pan: 0, egim: 0, zoom: 0 };
   addEventListener('keydown', (e) => {
-    if (typeof durum === 'undefined' || durum !== 'ucus' || !geceAcik) return;
+    if (typeof durum === 'undefined' || durum !== 'ucus' || !geceAcik || (window.IHA && IHA.aktif)) return;
     if (e.code === 'KeyB') { F.keskin = !F.keskin; bildir('Fener odağı: ' + (F.keskin ? 'keskin kenar' : 'yumuşak kenar'), 900); }
     if (e.code === 'KeyH') F.ac();
     if (e.code === 'Digit0') { F.sifirla(gorevD && gorevD.tip); bildir('Fener ortalandı', 800); }
   });
   function guncelle(dt) {
-    if (typeof tus === 'undefined') return;
+    if (typeof tus === 'undefined' || (window.IHA && IHA.aktif)) return;
     let p = (tus.KeyE ? 1 : 0) - (tus.KeyQ ? 1 : 0), t = (tus.KeyZ ? 1 : 0) - (tus.KeyX ? 1 : 0), z = (tus.KeyM ? 1 : 0) - (tus.KeyN ? 1 : 0);
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
     if (gp && gp.buttons.length > 15) {
