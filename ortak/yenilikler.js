@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'dron-karne-yol', tarih: '2026-12-23',
+      baslik: 'Pilot Karnesi: SİHA\'ları açmanın yolu tek dokunuşta',
+      metin: 'Menüdeki Pilot Karnesi kartı artık sıradaki adımı yazıyor: "Sıradaki adıma git" seni doğrudan o göreve götürür. Karnede hangi lisans için kaç yıldız kaldığı, yıldızların hangi görevden ve hangi haritadan geldiği bir listede; her satırda Git düğmesi var, başka haritadaysa sayfa o haritayla açılıp görevi başlatır. Kilitli bir İHA\'ya dokununca "Nasıl açılır?" iki yolu da gösterir. Oyun koluyla da kullanılır: menüde Y karneyi açar, yön tuşları seçer, A basar, B kapatır.',
+      adres: '/dron-ucus/', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'dron-pilot-karnesi', tarih: '2026-12-23',
       baslik: 'Dron simülatörü: Pilot Karnesi, Pilot okulu ve Günün Görevi',
       metin: 'Menüde Pilot Karnesi var: yıldız topladıkça Çırak, Bronz, Gümüş, Altın ve Elmas lisansı alırsın. Lisanslar İHA\'ları açar: Bronz TB2, Gümüş TB3, Altın Akıncı, Elmas Kızılelma. Kahramankazan haritasındaki Pilot okulunda altı kısa alıştırma var: askıda kal, yükseklik basamakları, kare, sekiz, rüzgârda hassas iniş, rüzgârda yerinde dur. Maket İstanbul\'da Günün Görevi\'nde herkes aynı gün aynı rüzgârda uçar, her gün bitirirsen serin büyür. Şehirde dokuz gizli altın halka saklı; karnedeki ipuçlarıyla bul. Lisans boyaları ve duman izleri de ödül. Karneni yazdırıp panoya asabilirsin.',

@@ -221,15 +221,103 @@
     rozetYaz();
   }
 
+  /* ---------------- yol: bir İHA'yı açmak için ne yapmalı ----------------
+     Sahibin isteği (23 Ara 2026, akıllı tahtada öğrencilerle): "çocukların SİHA uçurabilmeleri için yapmaları gereken görevleri açık ve
+     iyi tanımla, bir saattir yerlerini arıyoruz". Her iş: ne, nerede (harita), kaç yıldız kazandırır ve tek dokunuşla oraya götüren Git düğmesi.
+     Harita farklıysa sayfa o haritayla yeniden açılır ve iş kendiliğinden başlar (sessionStorage 'karne-git'). */
+  const IST_SAYFA = () => !!(window.ISTANBUL && ISTANBUL.etkin);
+  const ZOR_AD = { kolay: 'Kolay', normal: 'Normal', usta: 'Usta' };
+  const TCG_AD = ['Sakin deniz', 'Yan rüzgâr', 'Sert rüzgâr', 'Kısa yaklaşma'];
+  function isler() {
+    const d = oku('kapisma-v1') || {}, y = d.yildiz || {}, okul = (oku('pilot-okulu-v1') || {}).yildiz || {};
+    const enIyi = (on) => Object.keys(y).filter((k) => k.startsWith(on)).reduce((m, k) => Math.max(m, +y[k] || 0), 0);
+    const ALIS = (window.PILOT_OKULU && PILOT_OKULU.ALIS) || [];
+    const okulAd = (id) => (ALIS.find((a) => a.id === id) || {}).ad || id;
+    const ihaAcikMi = (id) => !!(window.IHA && IHA.acikMi && IHA.acikMi(id));
+    const koridorAcik = ['tb2', 'tb3', 'akinci', 'kizilelma'].some(ihaAcikMi), tcgAcik = ihaAcikMi('tb3') || ihaAcikMi('kizilelma');
+    const L = [];
+    const okulIs = (id) => L.push({ ad: 'Pilot okulu · ' + okulAd(id), yer: 'Kahramankazan', y: Math.min(3, okul[id] || 0), m: 3, git: { harita: 'ev', gorev: 'pilotokulu', alis: id } });
+    const bogazIs = (z) => L.push({ ad: 'Boğaz köprüleri parkuru · ' + ZOR_AD[z], yer: 'Maket İstanbul', y: enIyi(`bogaz.${z}.`), m: 3, git: { harita: 'istanbul', gorev: 'parkur', secim: { p: 'bogaz', z, gun: false, iki: false } } });
+    ['askida', 'basamak', 'kare'].forEach(okulIs);
+    bogazIs('kolay');
+    ['sekiz', 'hassas', 'ruzgar'].forEach(okulIs);
+    bogazIs('normal');
+    const g = gizliYildiz();
+    L.push({ ad: 'Gizli altın halkalar (ipuçları karnede)', yer: 'Maket İstanbul', y: g, m: GIZLI.length, git: { harita: 'istanbul', gorev: 'serbest' } });
+    bogazIs('usta');
+    ['kolay', 'normal', 'usta'].forEach((z) => L.push({ ad: 'İHA hız koridoru · ' + ZOR_AD[z], yer: 'Maket İstanbul', y: enIyi(`koridor.${z}.`), m: 3, kilit: koridorAcik ? null : 'Önce TB2 açılmalı', git: { harita: 'istanbul', gorev: 'parkur', secim: { p: 'koridor', z, gun: false } } }));
+    TCG_AD.forEach((ad, b) => L.push({ ad: 'TCG Anadolu iniş sınavı · ' + ad, yer: 'Maket İstanbul', y: enIyi(`tcg.${b}.`), m: 3, kilit: tcgAcik ? (b > 0 && enIyi(`tcg.${b - 1}.`) < 1 ? 'Önceki basamakta 1 yıldız al' : null) : 'Önce TB3 açılmalı', git: { harita: 'istanbul', gorev: 'parkur', secim: { p: 'tcg', b, gun: false } } }));
+    return L;
+  }
+  // eski İHA pilot belgesi yolu (iha.js KOSUL): görev ya da iniş sayısı
+  const BELGE_GIT = { tb2: { harita: 'ev', gorev: 'ilk', ad: 'Kahramankazan görevleri (ilk kalkış, halka parkuru, teslimat…)' }, tb3: { hangar: true, ad: 'İHA meydanındaki hangar' }, akinci: { hangar: true, ad: 'İHA meydanındaki hangar' }, kizilelma: { hangar: true, ad: 'İHA meydanındaki hangar' } };
+  function belgeYolu(id) {
+    const K = window.IHA && IHA.KOSUL && IHA.KOSUL[id]; if (!K) return null;
+    const [n, t] = K.ilerle(); return { yazi: K.yazi, n, t, git: BELGE_GIT[id] };
+  }
+  function siradaki() {   // en kolay yarım kalmış, kilitsiz iş
+    return isler().find((i) => !i.kilit && i.y < i.m) || null;
+  }
+  function gitYap(git) {
+    if (!git) return;
+    if (git.harita && (git.harita === 'istanbul') !== IST_SAYFA()) {
+      try { sessionStorage.setItem('karne-git', JSON.stringify(git)); } catch (e) { }
+      const u = new URL(location.href); u.searchParams.delete('donem');
+      if (git.harita === 'istanbul') u.searchParams.set('harita', 'istanbul'); else u.searchParams.delete('harita');
+      if (typeof bildir === 'function') bildir(git.harita === 'istanbul' ? 'Maket İstanbul açılıyor…' : 'Kahramankazan haritası açılıyor…', 3000);
+      location.href = u.toString(); return;
+    }
+    if (panel) panel.hidden = true;
+    hemenGit(git);
+  }
+  function hemenGit(git) {
+    try {
+      if (window.IHA && IHA.aktif) IHA.bitir(true);
+      if (window.IHA && IHA.kartKapat) IHA.kartKapat();
+      if (typeof durum !== 'undefined' && durum !== 'menu' && typeof menuyeDon === 'function') menuyeDon();
+      if (git.hangar) {
+        ayar.gorev = 'serbest'; baslat();
+        setTimeout(() => { if (window.IHA && IHA.kartAc) IHA.kartAc('pist'); }, 400);
+        return;
+      }
+      if (!GOREVLER[git.gorev]) { if (typeof bildir === 'function') bildir('Bu görev bu haritada yok', 2500); return; }
+      ayar.gorev = git.gorev;
+      document.querySelectorAll('#gorevler [data-gorev]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.gorev === git.gorev)));
+      if (git.gorev === 'pilotokulu' && git.alis && window.PILOT_OKULU) PILOT_OKULU._sec(git.alis);
+      if (git.gorev === 'parkur' && git.secim && window.KAPISMA) KAPISMA._secim(git.secim);
+      baslat();
+    } catch (e) { console.warn('karne git', e); }
+  }
+  function bekleyenGit() {   // harita değişince yeniden açılan sayfada işi başlat
+    let git = null; try { git = JSON.parse(sessionStorage.getItem('karne-git') || 'null'); } catch (e) { }
+    if (!git) return;
+    let n = 0;
+    const dene = () => {
+      const hazir = !document.getElementById('yukleme') && typeof durum !== 'undefined' && durum === 'menu' && typeof baslat === 'function' && typeof GOREVLER !== 'undefined';
+      if (!hazir) { if (++n < 240) setTimeout(dene, 500); return; }
+      try { sessionStorage.removeItem('karne-git'); } catch (e) { }
+      setTimeout(() => hemenGit(git), 600);
+    };
+    dene();
+  }
+
   /* ---------------- menü rozeti ve karne paneli ---------------- */
   const css = document.createElement('style');
   css.textContent = `
-#krRozet{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 12px;border:1px solid var(--cizgi,#2d3e50);border-left:4px solid var(--kr,#9fb3c6);border-radius:8px;background:rgba(255,255,255,.04);cursor:pointer;color:inherit;font:inherit;text-align:left;width:100%}
+#krRozet{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding:12px 14px;border:1px solid var(--cizgi,#2d3e50);border-left:5px solid var(--kr,#9fb3c6);border-radius:8px;background:rgba(255,255,255,.05);color:inherit;cursor:pointer}
 #krRozet:hover{background:rgba(255,255,255,.08)}
-#krRozet .kr-rumuz{font:800 15px/1.2 var(--f-baslik,inherit)}
-#krRozet small{display:block;color:var(--soluk,#9fb3c6);font-size:12.5px;margin-top:2px}
-#krRozet .kr-cubuk{flex:1;min-width:80px;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
-#krRozet .kr-cubuk i{display:block;height:100%;background:var(--kr,#9fb3c6)}
+#krRozet .kr-r-ust{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#krRozet .kr-rumuz{font:800 16px/1.2 var(--f-baslik,inherit)}
+#krRozet .kr-r-y{font-weight:800;color:#f2c14e;white-space:nowrap}
+#krRozet small{display:block;color:var(--soluk,#b8c6d4);font-size:13px;line-height:1.45}
+#krRozet small b{color:var(--yazi,#fff)}
+#krRozet .kr-cubuk,#krPanel .kr-cubuk-b{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#krRozet .kr-cubuk i,#krPanel .kr-cubuk-b i{display:block;height:100%;background:var(--kr,#9fb3c6)}
+#krRozet .kr-r-dug{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+#krRozet .kr-r-dug button,#krPanel .kr-isler button,#krPanel td.g button,#krPanel .kr-yol-arac button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--cizgi,#2d3e50);background:rgba(255,255,255,.08);color:inherit;font:700 14px/1.1 inherit;cursor:pointer}
+#krRozet .kr-r-dug button.ana,#krPanel .kr-isler button{background:var(--itki,#ffb04a);border-color:var(--itki,#ffb04a);color:#1a0d02}
+#krRozet button:disabled{opacity:.45;cursor:default}
+#krRozet button:focus-visible,#krPanel button:focus-visible{outline:3px solid #7fd8ff;outline-offset:2px}
 #krPanel{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;background:rgba(6,10,16,.72);overflow:auto;padding:24px 12px}
 #krPanel[hidden]{display:none}
 #krPanel .kr-kart{width:min(820px,100%);background:var(--gece,#0c1415);color:#fff;border-radius:10px;padding:18px 18px 16px;border-top:5px solid var(--kr,#9fb3c6);box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -258,6 +346,19 @@
 #krPanel .kr-alt button{padding:9px 14px;border-radius:8px;border:1px solid var(--cizgi,#2d3e50);background:rgba(255,255,255,.08);color:inherit;font:700 14px/1 inherit;cursor:pointer}
 #krPanel .kr-alt button.ana{background:var(--itki,#ffb04a);border-color:var(--itki,#ffb04a);color:#1a0d02}
 #krPanel .kr-not{font-size:12.5px;color:var(--soluk,#9fb3c6)}
+#krPanel .kr-yol{border:1px solid rgba(242,193,78,.45);border-radius:10px;padding:10px 12px;margin-top:12px;background:rgba(242,193,78,.06)}
+#krPanel .kr-yol h3{margin-top:0}
+#krPanel .kr-isler{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+#krPanel .kr-isler li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}
+#krPanel .kr-isler li.kilit{opacity:.6}
+#krPanel .kr-is b{display:block;font-size:14px}
+#krPanel .kr-is small{display:block;font-size:12.5px;color:var(--soluk,#b8c6d4)}
+#krPanel .kr-yol-arac{border-left:4px solid #7fd8ff;padding:8px 10px;margin:8px 0;background:rgba(127,216,255,.08);border-radius:6px;font-size:14px}
+#krPanel .kr-yol-arac ol{margin:6px 0 0;padding-left:20px}
+#krPanel .kr-yol-arac li{margin:4px 0}
+#krPanel td.g{text-align:right;width:1%;white-space:nowrap}
+#krPanel .kr-kol{font-size:12px;opacity:.7;margin-top:8px}
+#ihListe .ih-yol{margin-left:6px;min-height:36px;padding:6px 12px;border-radius:999px;border:0;background:var(--itki,#ffb04a);color:#1a0d02;font:700 13px/1 inherit;cursor:pointer}
 @media (max-width:600px){#krPanel .kr-lisans{grid-template-columns:repeat(3,1fr)}}
 `;
   document.head.append(css);
@@ -266,16 +367,26 @@
   function rozetKur() {
     if (rozet) return;
     const yer = document.querySelector('#menu .ic > div'); if (!yer) return;
-    rozet = document.createElement('button'); rozet.type = 'button'; rozet.id = 'krRozet';
-    rozet.addEventListener('click', panelAc); yer.append(rozet); rozetYaz();
+    rozet = document.createElement('div'); rozet.id = 'krRozet'; rozet.setAttribute('role', 'group'); rozet.setAttribute('aria-label', 'Pilot Karnesi');
+    rozet.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b && b.id === 'krSiradaki') { const i = siradaki(); if (i) gitYap(i.git); return; }
+      panelAc();
+    });
+    yer.append(rozet); rozetYaz();
   }
   function rozetYaz() {
     if (!rozet) return;
     const s = sayim(), L = LISANS[s.li], N = LISANS[s.li + 1];
     const oran = N ? (s.toplam - L.esik) / (N.esik - L.esik) : 1;
     rozet.style.setProperty('--kr', L.renk);
-    rozet.innerHTML = `<div><span class="kr-rumuz">Pilot Karnesi · ${L.ad}</span><small>${s.toplam} yıldız${N ? ` · ${N.ad} için ${N.esik - s.toplam} yıldız daha` : ' · en yüksek lisans'}</small></div><div class="kr-cubuk" aria-hidden="true"><i style="width:${Math.round(Math.min(1, oran) * 100)}%"></i></div>`;
-    rozet.setAttribute('aria-label', `Pilot Karnesi: ${L.ad} lisansı, ${s.toplam} yıldız. Karneyi aç.`);
+    const sir = siradaki(), kilitli = Object.keys(IHA_LISANS).filter((id) => !(window.IHA && IHA.acikMi && IHA.acikMi(id)));
+    const hedefArac = N && N.arac ? `Bayraktar ${IHA_AD[N.arac]}` : null;
+    rozet.innerHTML = `<div class="kr-r-ust"><span class="kr-rumuz">Pilot Karnesi · ${L.ad} lisansı</span><span class="kr-r-y">${s.toplam} yıldız</span></div>
+<div class="kr-cubuk" aria-hidden="true"><i style="width:${Math.round(Math.min(1, oran) * 100)}%"></i></div>
+<small>${N ? `${N.ad} lisansı${hedefArac ? ` (${hedefArac})` : ''} için <b>${N.esik - s.toplam} yıldız</b> daha topla.` : 'En yüksek lisans: bütün İHA\'lar açık.'}${kilitli.length ? ` Kilitli: ${kilitli.map((id) => IHA_AD[id]).join(', ')}.` : ''}</small>
+${sir ? `<small class="kr-r-sir">Sıradaki adım: <b>${sir.ad}</b> (${sir.yer})</small>` : ''}
+<div class="kr-r-dug"><button type="button" class="ana" id="krSiradaki" ${sir ? '' : 'disabled'}>Sıradaki adıma git</button><button type="button" id="krAcDug">Karneyi aç</button></div>`;
   }
   function panelKur() {
     if (panel) return;
@@ -286,6 +397,10 @@
       if (e.target === panel) return panelKapat();
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       const a = ayarOku();
+      if (b.dataset.git != null) { const i = (panel._isler || [])[+b.dataset.git]; if (i) gitYap(i.git); return; }
+      if (b.dataset.yol) { yolArac = b.dataset.yol; panelYaz(); const y = $('krYol'); if (y && y.scrollIntoView) y.scrollIntoView({ block: 'start' }); const f = panel.querySelector('#krYol button'); if (f) f.focus(); return; }
+      if (b.dataset.hangar) { gitYap({ hangar: true }); return; }
+      if (b.dataset.belge) { const y = belgeYolu(b.dataset.belge); if (y && y.git) gitYap(y.git); return; }
       if (b.dataset.boya) { a.boya = b.dataset.boya; ayarYaz(a); panelYaz(); boyaYenile(); }
       else if (b.dataset.iz) { a.iz = b.dataset.iz; ayarYaz(a); panelYaz(); }
       else if (b.id === 'krYazdir') yazdir();
@@ -306,6 +421,7 @@
 <div class="kr-ust"><h2 id="krBaslik">Pilot Karnesi · ${L.ad} lisansı</h2><span>${s.toplam} / ${s.enCok} yıldız</span></div>
 <p class="kr-not">${N ? `${N.ad} lisansına ${N.esik - s.toplam} yıldız kaldı: ${N.yazi}` : 'En yüksek lisansa ulaştın. Bütün araçlar ve ödüller açık.'}</p>
 <div class="kr-lisans">${LISANS.map((l, i) => `<div class="kr-l${i <= s.li ? ' acik' : ''}" style="--lr:${l.renk}"><b>${l.ad}</b>${l.esik} yıldız${l.arac ? `<br>${IHA_AD[l.arac]}` : ''}</div>`).join('')}</div>
+${yolHtml(s)}
 <h3>Yıldızlar</h3>
 <table>
 ${satir('Boğaz köprüleri (3 zorluk)', s.p.bogaz, 9)}
@@ -315,7 +431,7 @@ ${ALIS.map((x) => satir('Pilot okulu: ' + x.ad, Math.min(3, okul.yildiz[x.id] ||
 ${satir('Gizli altın halkalar', s.g, GIZLI.length)}
 </table>
 <h3>İHA yetkileri</h3>
-<table>${Object.keys(IHA_LISANS).map((id) => { const acik = window.IHA && IHA.acikMi ? IHA.acikMi(id) : IHA_LISANS[id] <= s.li; return `<tr><td>Bayraktar ${IHA_AD[id]}</td><td class="y">${acik ? 'Uçurma yetkin var' : `${LISANS[IHA_LISANS[id]].ad} lisansıyla açılır`}</td></tr>`; }).join('')}</table>
+<table>${Object.keys(IHA_LISANS).map((id) => { const acik = window.IHA && IHA.acikMi ? IHA.acikMi(id) : IHA_LISANS[id] <= s.li; return `<tr><td>Bayraktar ${IHA_AD[id]}</td><td class="y">${acik ? 'Uçurma yetkin var' : `${LISANS[IHA_LISANS[id]].ad} lisansıyla açılır`}</td><td class="g">${acik ? '<button type="button" data-hangar="1">Hangara git</button>' : `<button type="button" data-yol="${id}">Nasıl açılır?</button>`}</td></tr>`; }).join('')}</table>
 <h3>Rozetler</h3>
 <div class="kr-rozetler">${rozetler(s).map((r) => `<div class="kr-rz${r.tamam ? ' tamam' : ''}"><b>${r.tamam ? '🏅 ' : ''}${r.ad}</b>${r.yazi} · ${r.ilerle}</div>`).join('')}</div>
 <h3>Ödüller</h3>
@@ -326,10 +442,30 @@ ${satir('Gizli altın halkalar', s.g, GIZLI.length)}
 <ol class="kr-gizli">${GIZLI.map((h) => `<li class="${bul[h.id] ? 'bulundu' : ''}">${bul[h.id] ? '✓ ' : ''}${h.ipucu}</li>`).join('')}</ol>
 <div class="kr-alt"><input id="krAd" type="text" maxlength="40" placeholder="Karnede yazacak ad (yalnız bu cihazda kalır)" value="${esc(a.ad)}" aria-label="Karnede yazacak ad"><button type="button" class="ana" id="krYazdir">Karneyi yazdır</button><button type="button" id="krKapat">Kapat</button></div>
 <p class="kr-not">Yıldızların ve rekorların yalnız bu cihazda saklanır; hesap ya da sıralama yok.</p>
+<p class="kr-kol">Oyun kolu: yön tuşları seç · A bas · B kapat. Klavye: Tab ve Enter, Esc kapat.</p>
 </div>`;
   }
-  function panelAc() { panelKur(); panelYaz(); panel.hidden = false; const b = $('krKapat'); if (b) b.focus(); }
-  function panelKapat() { if (panel) panel.hidden = true; rozetYaz(); if (rozet) rozet.focus(); }
+  let yolArac = null;   // "Nasıl açılır?" seçilen araç
+  function yolHtml(s) {
+    const L = isler(); panel._isler = L;
+    const N = LISANS[s.li + 1];
+    let ust = '';
+    if (yolArac && !(window.IHA && IHA.acikMi && IHA.acikMi(yolArac))) {
+      const li = IHA_LISANS[yolArac], Lh = LISANS[li], kalan = Math.max(0, Lh.esik - s.toplam), b = belgeYolu(yolArac);
+      ust = `<div class="kr-yol-arac"><b>Bayraktar ${({ tb2: 'TB2\'yi', tb3: 'TB3\'ü', akinci: 'Akıncı\'yı', kizilelma: 'Kızılelma\'yı' })[yolArac] || IHA_AD[yolArac]} açmanın iki yolu</b>
+<ol><li><b>${Lh.ad} lisansı:</b> ${Lh.esik} yıldız gerekli, sende ${s.toplam} var${kalan ? `, <b>${kalan} yıldız</b> daha topla. Aşağıdaki listeden bir işe git.` : '.'}</li>
+${b ? `<li><b>İHA pilot belgesi:</b> ${b.yazi} (${Math.min(b.n, b.t)}/${b.t}). ${b.git ? `<button type="button" data-belge="${yolArac}">${b.git.hangar ? 'Hangara git' : 'Görevlere git'}</button>` : ''}</li>` : ''}</ol></div>`;
+    }
+    const acik = L.map((i, k) => ({ i, k })).filter(({ i }) => i.y < i.m);
+    const satirlar = acik.slice(0, 10).map(({ i, k }) => `<li class="${i.kilit ? 'kilit' : ''}"><span class="kr-is"><b>${i.ad}</b><small>${i.yer} · ${yildizYaz(i.y, i.m).replace(/(.{3})(?=.)/g, '$1 ')} · ${i.kilit ? i.kilit : `+${i.m - i.y} yıldız kazanılabilir`}</small></span>${i.kilit ? '' : `<button type="button" data-git="${k}">Git</button>`}</li>`).join('');
+    return `<section id="krYol" class="kr-yol"><h3>${N ? `${N.ad} lisansı için ${Math.max(0, N.esik - s.toplam)} yıldız daha` : 'Bütün lisanslar tamam'}${N && N.arac ? ` · Bayraktar ${IHA_AD[N.arac]} açılır` : ''}</h3>
+<div class="kr-cubuk kr-cubuk-b" aria-hidden="true"><i style="width:${N ? Math.round(Math.min(1, (s.toplam - LISANS[s.li].esik) / (N.esik - LISANS[s.li].esik)) * 100) : 100}%"></i></div>
+${ust}<p class="kr-not">Yıldız toplamanın yolları, kolaydan zora. <b>Git</b> seni o göreve götürür; başka haritadaysa sayfa o haritayla açılır.</p>
+<ul class="kr-isler">${satirlar || '<li>Toplanacak yıldız kalmadı.</li>'}</ul></section>`;
+  }
+  function panelAc() { panelKur(); panelYaz(); panel.hidden = false; const b = panel.querySelector('[data-git], #krKapat'); if (b) b.focus(); }
+  function yolGoster(id) { yolArac = id; panelAc(); const y = $('krYol'); if (y && y.scrollIntoView) y.scrollIntoView({ block: 'start' }); const f = panel.querySelector('#krYol button'); if (f) f.focus(); }
+  function panelKapat() { if (panel) panel.hidden = true; yolArac = null; rozetYaz(); const f = $('krAcDug'); if (f && typeof durum !== 'undefined' && durum === 'menu') f.focus(); }
 
   /* ---------------- yazdırılabilir karne ---------------- */
   function yazdir() {
@@ -365,9 +501,36 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:4px 6px;bord
     LISANS, GIZLI, sayim, rozetler,
     ihaAcik: (id) => IHA_LISANS[id] != null && sayim().li >= IHA_LISANS[id],
     ihaLisans: (id) => (LISANS[IHA_LISANS[id]] || {}).ad,
-    yildizEklendi, panelAc, rozetYaz,
+    yildizEklendi, panelAc, rozetYaz, yolGoster, gitYap, isler, siradaki,
+    acik: () => !!(panel && !panel.hidden),
   };
-  function hazir() { dronSar(); rozetKur(); }
+  // İHA hangar kartındaki ve parkur panelindeki "Nasıl açılır?" düğmeleri (data-karne-yol)
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-karne-yol]'); if (b) { e.preventDefault(); yolGoster(b.getAttribute('data-karne-yol')); } });
+  // klavye: menüdeyken K karneyi açar
+  document.addEventListener('keydown', (e) => { if (e.code === 'KeyK' && !e.repeat && typeof durum !== 'undefined' && durum === 'menu' && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) && (!panel || panel.hidden)) panelAc(); });
+
+  /* ---------------- oyun kolu: karne panelinde gezinme, menüde Y ile aç ----------------
+     Panel açıkken yön tuşları düğmeler arasında gezer, A basar, B kapatır (tahta.js panel açıkken kolu bırakır). */
+  let kolOnce = [];
+  function kolKare() {
+    requestAnimationFrame(kolKare);
+    const gp = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
+    if (!gp) { kolOnce = []; return; }
+    const yeni = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed) && !kolOnce[i];
+    const acikP = panel && !panel.hidden;
+    if (acikP) {
+      const L = [...panel.querySelectorAll('button:not([disabled])')];
+      const i = L.indexOf(document.activeElement);
+      const git = (d) => { const n = L[(i < 0 ? 0 : i + d + L.length) % L.length]; if (n) { n.focus(); if (n.scrollIntoView) n.scrollIntoView({ block: 'nearest' }); } };
+      if (yeni(13) || yeni(15)) git(1);
+      if (yeni(12) || yeni(14)) git(-1);
+      if (yeni(0) && i >= 0) L[i].click();
+      if (yeni(1)) panelKapat();
+    } else if (typeof durum !== 'undefined' && durum === 'menu' && yeni(3)) panelAc();
+    kolOnce = gp.buttons.map((b) => b.pressed);
+  }
+  requestAnimationFrame(kolKare);
+  function hazir() { dronSar(); rozetKur(); bekleyenGit(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hazir); else setTimeout(hazir, 0);
   window.addEventListener('load', () => { dronSar(); rozetKur(); rozetYaz(); });
   // menüye her dönüşte rozeti tazele
