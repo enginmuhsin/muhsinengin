@@ -83,7 +83,9 @@
   } catch (e) { }
   function yonetici() { try { return localStorage.getItem(YON_ANAHTAR) === YON_OZET || localStorage.getItem('dron-ucus-seyir') === SEYIR_OZET; } catch (e) { return false; } }
   IHA.yonetici = yonetici;
-  function acikMi(id) { if (yonetici()) return true; const [a, b] = KOSUL[id].ilerle(); return a >= b; }
+  // Pilot Karnesi (karne.js): lisans da aracı açar (Bronz TB2, Gümüş TB3, Altın Akıncı, Elmas Kızılelma). Görev basamağıyla açılan araç kapanmaz.
+  const lisansla = (id) => !!(window.KARNE && KARNE.ihaAcik && KARNE.ihaAcik(id));
+  function acikMi(id) { if (yonetici()) return true; if (lisansla(id)) return true; const [a, b] = KOSUL[id].ilerle(); return a >= b; }
   IHA.acikMi = acikMi;
   // görev ya da zaman yolculuğu başarıldı: (anahtar, ad)
   IHA.basari = function (anahtar, ad) {
@@ -1223,7 +1225,7 @@
       li.innerHTML = `<div class="ih-bas"><b>${a.ad}</b> <span>${a.sinif}</span></div>
 <div class="ih-olcu">Boy ${String(a.boy).replace('.', ',')} m · kanat ${a.kanat} m · seyir ${a.seyirKmh} km/s · en çok ${a.maksKmh.toLocaleString('tr-TR')} km/s</div>
 <div class="ih-bilgi">${a.bilgi}</div>
-<div class="ih-kosul">${acik ? (yonetici() && n < t ? 'Yönetici: açık. Öğrenciler için: ' + KOSUL[id].yazi + '.' : 'Uçurma yetkin var.') : 'Yetki için: ' + KOSUL[id].yazi + ` (${n}/${t})`}</div>`;
+<div class="ih-kosul">${acik ? (yonetici() && n < t ? 'Yönetici: açık. Öğrenciler için: ' + KOSUL[id].yazi + '.' : 'Uçurma yetkin var.') : 'Yetki için: ' + KOSUL[id].yazi + ` (${n}/${t})` + (window.KARNE && KARNE.ihaLisans ? ` ya da Pilot Karnesi'nde ${KARNE.ihaLisans(id)} lisansı` : '')}</div>`;
       const b = document.createElement('button'); b.type = 'button';
       b.textContent = !acik ? 'Kilitli' : !uygun ? 'Gemiden kalkamaz' : gemiden ? 'Güverteden kalk' : 'Pistten kalk';
       b.disabled = !acik || !uygun; b.addEventListener('click', () => IHA.baslat(id, gemiden ? 'gemi' : 'pist'));
