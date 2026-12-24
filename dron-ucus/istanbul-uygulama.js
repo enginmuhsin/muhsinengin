@@ -18,19 +18,28 @@
   }
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var android = /android/i.test(navigator.userAgent);
+  var samsung = /SamsungBrowser/i.test(navigator.userAgent);
   var adimlar = ios
-    ? 'Safari\'de alttaki Paylaş düğmesine (kare ve yukarı ok) dokun, sonra "Ana Ekrana Ekle"yi seç.'
-    : android
-      ? 'Chrome\'da sağ üstteki ⋮ menüsünü aç, "Uygulamayı yükle" ya da "Ana ekrana ekle"ye dokun. Sayfayı WhatsApp ya da Gmail içinden açtıysan önce "Chrome\'da aç" de.'
-      : 'Tarayıcının menüsünü aç, "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seç.';
+    ? 'Kurulum için:\n1. Sayfayı Safari\'de aç.\n2. Alttaki Paylaş düğmesine (kare ve yukarı ok) dokun.\n3. "Ana Ekrana Ekle"yi seç.'
+    : samsung
+      ? 'Kurulum için:\n1. Alttaki ≡ menüsüne dokun.\n2. "Sayfayı ekle" ya da "Ana ekrana ekle"yi seç.\nOlmazsa sayfayı Chrome\'da aç ve ⋮ → "Uygulamayı yükle"yi seç.'
+      : android
+        ? 'Kurulum penceresi açılmadı. Elle kurmak için:\n1. Sayfa başka bir uygulamanın içinde açıldıysa (üstte ince bir çubuk varsa) sağ üstteki menüden "Chrome\'da aç"ı seç.\n2. Chrome\'da sağ üstteki ⋮ menüsüne dokun.\n3. "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seç.'
+        : 'Tarayıcının menüsünü aç, "Uygulamayı yükle" ya da "Ana ekrana ekle"yi seç.';
+  // Android'de sayfayı doğrudan Chrome'da açan adres (başka bir uygulamanın içindeki küçük tarayıcıda kurulum olmaz).
+  var chromeAdresi = 'intent://muhsinengin.com/istanbul/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fmuhsinengin.com%2Fistanbul%2F;end';
+  function yaz(not, metin) { not.style.whiteSpace = 'pre-line'; not.textContent = metin; }
   hazir(function () {
     var kutu = document.getElementById('kurKutu'), dugme = document.getElementById('bKur'), not = document.getElementById('kurNot');
     if (!kutu || !dugme || !not) return;
     kutu.hidden = false;
     if (uygulamada) {
-      not.textContent = 'Şu an Dron Uçuş uygulamasının içindesin. Maket İstanbul ayrı bir uygulama: tarayıcıda muhsinengin.com/istanbul adresini açıp oradan kur.';
-      dugme.textContent = 'Tarayıcıda aç';
-      dugme.addEventListener('click', function () { window.open('https://muhsinengin.com/istanbul/', '_blank'); });
+      yaz(not, 'Şu an Dron Uçuş uygulamasının içindesin. Maket İstanbul ayrı bir uygulama: Chrome\'da açıp oradan kur.');
+      dugme.textContent = android ? 'Chrome\'da aç' : 'Tarayıcıda aç';
+      dugme.addEventListener('click', function () {
+        if (android && !samsung) location.href = chromeAdresi;
+        else window.open('https://muhsinengin.com/istanbul/', '_blank');
+      });
       return;
     }
     if (!kabuk) {
@@ -38,11 +47,13 @@
       dugme.addEventListener('click', function () { (window.top || window).location.href = '/istanbul/'; });
       return;
     }
-    window.maketKuruldu = function () { dugme.hidden = true; not.textContent = 'Kuruldu. Ana ekrandaki Maket İstanbul simgesinden açabilirsin.'; };
+    if (!kabuk.maketKurulabilir()) yaz(not, 'Telefonuna simgesiyle kur, dokununca tam ekran açılsın. Kurulum düğmesi sayfaya biraz dokunduktan sonra hazır olabilir.');
+    window.maketKurulumHazir = function () { yaz(not, 'Hazır: Telefona kur\'a dokun, açılan pencerede "Yükle"yi seç.'); };
+    window.maketKuruldu = function () { dugme.hidden = true; yaz(not, 'Kuruldu. Ana ekrandaki Maket İstanbul simgesinden açabilirsin.'); };
     dugme.addEventListener('click', function () {
       kabuk.maketKur().then(function (sonuc) {
-        if (sonuc === 'yok') not.textContent = adimlar;
-        else if (sonuc === 'dismissed') not.textContent = 'Kurulum kapatıldı. İstediğinde yeniden dokunabilirsin; olmazsa: ' + adimlar;
+        if (sonuc === 'yok') yaz(not, adimlar);
+        else if (sonuc === 'dismissed') yaz(not, 'Kurulum kapatıldı. İstediğinde yeniden dokunabilirsin.\n' + adimlar);
       });
     });
   });

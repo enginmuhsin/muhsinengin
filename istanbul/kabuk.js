@@ -24,7 +24,9 @@
   addEventListener('pointerdown', function () { try { sahne.contentWindow.focus(); } catch (e) {} });
 
   var istem = null;
-  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); istem = e; });
+  function cerceveyeSoyle(ad) { try { var w = sahne.contentWindow; if (w && typeof w[ad] === 'function') w[ad](); } catch (e) {} }
+  // Chrome bu isteği hemen değil, sayfada biraz kalıp dokunduktan sonra verebilir; gelince karttaki yazı güncellenir.
+  addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); istem = e; cerceveyeSoyle('maketKurulumHazir'); });
   // Çerçevedeki düğme çağırır. Söz döner: 'accepted', 'dismissed' ya da 'yok' (tarayıcı kurulum penceresi sunmadı).
   window.maketKur = function () {
     if (!istem) return Promise.resolve('yok');
@@ -33,7 +35,7 @@
     return e.userChoice.then(function (r) { return r.outcome; }, function () { return 'yok'; });
   };
   window.maketKurulabilir = function () { return !!istem; };
-  addEventListener('appinstalled', function () { try { sahne.contentWindow.maketKuruldu && sahne.contentWindow.maketKuruldu(); } catch (e) {} });
+  addEventListener('appinstalled', function () { cerceveyeSoyle('maketKuruldu'); });
 
   if (document.readyState === 'complete') baslat(); else addEventListener('load', baslat, { once: true });
 
