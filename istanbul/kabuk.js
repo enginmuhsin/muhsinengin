@@ -6,15 +6,20 @@
   var sahne = document.getElementById('sahne');
   var q = new URLSearchParams(location.search);
   q.set('harita', 'istanbul');
-  sahne.src = '../dron-ucus/?' + q.toString() + location.hash;
+  // Çerçeve, kabuk sayfası yüklendikten hemen sonra açılır: böylece kabuğun "yüklendi" anı İstanbul verisini
+  // (birkaç MB) beklemez; telefonda ilk görüntü hızlı gelir, site kontrolündeki 30 saniyelik sınır da aşılmaz.
+  var adres = '../dron-ucus/?' + q.toString() + location.hash;
   // Çerçeve açılamazsa (sunucu çerçeveyi engellerse) eski yönteme dön: simülatörü doğrudan aç.
-  var hedef = sahne.src;
-  sahne.addEventListener('load', function () {
+  function kontrol() {
+    var yol = null;
+    try { yol = sahne.contentWindow.location.href; } catch (e) {}
+    if (yol === 'about:blank') return;              // ilk boş sayfa; asıl yüklemeyi bekle
+    sahne.removeEventListener('load', kontrol);
     var acildi = false;
     try { acildi = sahne.contentWindow.location.pathname.indexOf('/dron-ucus/') === 0; } catch (e) {}
-    if (!acildi) { location.replace(hedef); return; }
-    try { sahne.contentWindow.focus(); } catch (e) {}
-  }, { once: true });
+    if (!acildi) location.replace(adres);
+  }
+  function baslat() { sahne.addEventListener('load', kontrol); sahne.src = adres; }
   sahne.addEventListener('load', function () { try { sahne.contentWindow.focus(); } catch (e) {} });
   addEventListener('pointerdown', function () { try { sahne.contentWindow.focus(); } catch (e) {} });
 
@@ -29,6 +34,8 @@
   };
   window.maketKurulabilir = function () { return !!istem; };
   addEventListener('appinstalled', function () { try { sahne.contentWindow.maketKuruldu && sahne.contentWindow.maketKuruldu(); } catch (e) {} });
+
+  if (document.readyState === 'complete') baslat(); else addEventListener('load', baslat, { once: true });
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
