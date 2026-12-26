@@ -1,0 +1,29 @@
+# Yalnız önizleme dalında: açılış seçeneklerinin ekran görüntülerini üretir. Ana dala birleştirilmez.
+name: Önizleme görüntüleri
+on:
+  push:
+    branches: ['claude/onizleme-**']
+permissions:
+  contents: read
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Playwright ve Chromium
+        run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Görüntüler
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          node onizleme/foto.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onizleme
+          path: onizleme-cikti/
+          retention-days: 7
