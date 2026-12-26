@@ -99,8 +99,6 @@ a { color: inherit; }
 
 /* ---------- Açılış ---------- */
 .acilis { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 24px 40px; align-items: center; min-height: min(70vh, 600px); padding-top: 40px; }
-#zemin { position: absolute; z-index: -1; top: 0; left: 0; width: 100%; height: calc(100% + 20px); pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent 44%, #000 56%); mask-image: linear-gradient(90deg, transparent 0, transparent 44%, #000 56%); }
 body { overflow-x: clip; }
 /* Defter ayracı gibi üst sekmeler */
 .ayrac { display: flex; justify-content: flex-end; gap: 6px; padding-top: 18px; flex-wrap: wrap; }
@@ -197,36 +195,6 @@ h1 { font-family: "Fraunces", Georgia, "Times New Roman", serif; font-weight: 50
 h1 span { font-style: normal; font-weight: 600; letter-spacing: .05em; color: var(--murekkep); }
 .tanitim { font-size: clamp(1.05rem, 2.2vw, 1.3rem); max-width: 34ch; margin: 0 0 14px; }
 .tanitim-ek { color: var(--kursun); max-width: 46ch; margin: 0; font-size: 1rem; }
-.sahne { position: relative; aspect-ratio: 1 / 1; max-width: 520px; width: 100%; margin-left: auto; touch-action: none; cursor: grab; }
-.sahne:active { cursor: grabbing; }
-.sahne canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.denklem { position: absolute; font-family: var(--baslik); font-weight: 700; white-space: nowrap; pointer-events: none; line-height: 1; letter-spacing: -.01em; }
-.denklem sup { font-size: .62em; vertical-align: .62em; line-height: 0; }
-.d-mavi { color: var(--murekkep); } .d-kirmizi { color: var(--kirmizi); } .d-kursun { color: var(--kursun); font-weight: 400; }
-.d1 { top: 0; left: 1%; font-size: clamp(1.05rem, 2.4vw, 1.45rem); transform: rotate(-4deg); }
-.d2 { top: 0; right: 0; font-size: clamp(.95rem, 2vw, 1.25rem); transform: rotate(3deg); }
-.d3 { bottom: 15%; right: 4%; font-size: clamp(.95rem, 2vw, 1.15rem); transform: rotate(2deg); }
-.d4 { bottom: 3%; right: 1%; font-size: clamp(1.05rem, 2.4vw, 1.4rem); transform: rotate(-3deg); }
-.d5 { top: 8%; left: 1%; font-size: clamp(.8rem, 1.6vw, .95rem); transform: rotate(-2deg); }
-.d6 { top: 1%; left: 31%; font-size: clamp(.85rem, 1.7vw, 1.05rem); transform: rotate(-5deg); }
-.d7 { top: 46%; left: 0; font-size: clamp(.95rem, 2vw, 1.2rem); transform: rotate(-3deg); }
-.d8 { bottom: 23%; left: 1%; font-size: clamp(.78rem, 1.5vw, .92rem); transform: rotate(2deg); }
-.d9 { bottom: 10%; left: 33%; font-size: clamp(.85rem, 1.7vw, 1.02rem); transform: rotate(-2deg); }
-/* MEDAR tahtası: koordinat sisteminin orijininde, cismin arkasında. Dış çemberi birim çemberle çakışır. */
-.medar { position: absolute; left: 31.25%; top: 14.25%; width: 57.5%; aspect-ratio: 1; pointer-events: none; opacity: .42; }
-.medar .disk { fill: color-mix(in srgb, #1f2a5c 10%, transparent); stroke-width: 4; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .medar { opacity: .5; } :root:not([data-theme="light"]) .medar .disk { fill: url(#mWo); stroke-width: 2.5; } }
-:root[data-theme="dark"] .medar { opacity: .5; } :root[data-theme="dark"] .medar .disk { fill: url(#mWo); stroke-width: 2.5; }
-.medar-tahta { width: 100%; height: 100%; display: block; overflow: visible; }
-@media (prefers-reduced-motion: no-preference) { .medar-tahta { animation: medarDon 90s linear infinite; } }
-@keyframes medarDon { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: no-preference) {
-  .denklem { animation: suz 7s ease-in-out infinite; }
-  .d2 { animation-duration: 8.5s; animation-delay: -2s; } .d3 { animation-duration: 6.5s; animation-delay: -4s; }
-  .d4 { animation-duration: 9s; animation-delay: -1s; } .d6 { animation-duration: 7.5s; animation-delay: -3s; } .d5 { animation-duration: 8s; animation-delay: -5s; }
-  .d7 { animation-duration: 8.2s; animation-delay: -6s; } .d8 { animation-duration: 6.8s; animation-delay: -2.5s; } .d9 { animation-duration: 7.7s; animation-delay: -4.5s; }
-}
-@keyframes suz { 50% { translate: 0 -7px; } }
 .yaz { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding: 1px 12px 2px; border: 1.5px solid var(--murekkep); border-radius: 999px; color: var(--murekkep); text-decoration: none; font-weight: 700; font-size: .92rem; white-space: nowrap; }
 .yaz:hover { background: var(--murekkep); color: var(--kagit); }
 .proje .yaz-dolu { background: var(--murekkep); color: var(--kagit); margin-left: 0; }
@@ -282,23 +250,16 @@ figcaption a { color: var(--murekkep); }
 .saat-cip[aria-pressed="true"] { color: var(--kirmizi); }
 @keyframes saatDon { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .saat-ikon::after { animation: none; } }
+/* FPV parkuru penceresi (ortak/fpv-parkur.js): ismin yanında, kenarları defterin karelerinde çözülür */
+.parkur-kutu { position: relative; margin: 0 -24px 0 0; }
+#parkur { display: block; width: 100%; aspect-ratio: 5 / 4; max-height: 560px; }
+@media (max-width: 760px) { #parkur { aspect-ratio: 4 / 3; } }
+.parkur-git { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
+.parkur-git span { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(20, 28, 46, .72); color: #fff; font: 700 .8125rem/1 var(--yazi); white-space: nowrap; opacity: 0; transition: opacity .2s; }
+.parkur-git:hover span, .parkur-git:focus-visible span { opacity: 1; }
+@media (hover: none) { .parkur-git span { opacity: .85; } }
+.parkur-git:focus-visible { outline: 3px solid var(--kirmizi); outline-offset: -6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Görsel açıklaması: tıklanınca açılan panel */
-.sahne-bilgi { margin-top: 10px; position: relative; z-index: 6; }
-.sahne-bilgi > summary { list-style: none; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; padding: 6px 14px 6px 6px; border: 1.5px solid var(--kare-kalin); border-radius: 999px; background: var(--kagit); color: var(--murekkep); font-weight: 700; font-size: .95rem; transition: border-color .15s, background .15s; }
-.sahne-bilgi > summary::-webkit-details-marker { display: none; }
-.sahne-bilgi > summary:hover { border-color: var(--murekkep); background: color-mix(in srgb, var(--murekkep) 6%, var(--kagit)); }
-.sb-i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--murekkep); color: var(--kagit); font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; font-size: .95rem; }
-.sb-ipucu { font-weight: 400; color: var(--kursun); font-size: .85rem; }
-.sahne-bilgi[open] > summary { border-color: var(--kirmizi); }
-.sb-izgara { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; background: var(--kagit); border: 1.5px solid var(--kare-kalin); border-top: 3px solid var(--kirmizi); border-radius: 14px; box-shadow: 0 18px 40px rgba(10, 18, 50, .2); max-height: min(70vh, 560px); overflow: auto; }
-.sb-kart { background: color-mix(in srgb, var(--kagit) 92%, var(--murekkep)); border: 1px solid var(--kare-kalin); border-left: 4px solid var(--sb); border-radius: 10px; padding: 10px 12px; }
-.sb-kart h4 { margin: 0 0 3px; font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 500; font-size: 1.12rem; color: var(--metin); }
-.sb-kart p { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--kursun); }
-.sb-kart i { font-family: "Fraunces", Georgia, serif; color: var(--metin); }
-@media (prefers-reduced-motion: no-preference) { .sahne-bilgi[open] .sb-kart { animation: sbAc .35s ease both; } .sahne-bilgi[open] .sb-kart:nth-child(2) { animation-delay: .04s; } .sahne-bilgi[open] .sb-kart:nth-child(3) { animation-delay: .08s; } .sahne-bilgi[open] .sb-kart:nth-child(4) { animation-delay: .12s; } .sahne-bilgi[open] .sb-kart:nth-child(5) { animation-delay: .16s; } .sahne-bilgi[open] .sb-kart:nth-child(6) { animation-delay: .2s; } }
-@keyframes sbAc { from { opacity: 0; transform: translateY(6px); } }
-@media (max-width: 560px) { .sb-izgara { position: static; grid-template-columns: minmax(0, 1fr); margin-top: 10px; box-shadow: none; max-height: none; } }
 
 /* ---------- İçindekiler ---------- */
 .icindekiler { margin-top: 32px; }
@@ -547,8 +508,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
 @media (max-width: 760px) {
   body { font-size: 17px; }
   .acilis { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 36px; }
-  #zemin { -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 46%, #000 54%); mask-image: linear-gradient(180deg, transparent 0, transparent 46%, #000 54%); }
-  .cizim-kutu { max-width: 420px; }
+  .parkur-kutu { margin: 0 -20px 0 -34px; }
   .proje > a, .proje > div { grid-template-columns: 48px minmax(0, 1fr); padding: 16px 4px; }
   .proje svg, .proje .ikon { width: 44px; height: 44px; }
   .adres, .durum { grid-row: auto; grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
@@ -642,7 +602,6 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
 </nav>
 
 <header class="acilis" id="icerik" tabindex="-1">
-  <canvas id="zemin" aria-hidden="true"></canvas>
   <div>
     <div class="manzara">
       <canvas id="filo" aria-hidden="true"></canvas>
@@ -670,31 +629,9 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
     <a class="hakkimda-bag" href="#hakkimda" data-grup="hakkimda"><span class="ik-alt">Hakkımda</span><span class="ik-ok" aria-hidden="true"></span></a>
     <p class="tanitim-ek tanitim-not">Buradaki araçlar ücretsizdir ve öğrenciden kişisel bilgi istemez.</p>
   </div>
-  <figure class="cizim-kutu">
-    <div class="sahne" id="sahne" role="img" aria-label="Düzgün onikiyüzlü ve içine yerleşmiş bir küp, çevresinde yörüngede dolaşan bir quadcopter dron, köşede birbirini çeviren iki dişli; etrafında matematik ve fizik ifadeleri, arkada üçgenleri dönen MEDAR oyun tahtası. Sürükleyerek çevrilebilir.">
-      <div class="medar" aria-hidden="true"><svg class="medar-tahta" id="medarTahta" viewBox="110 90 600 600"></svg></div>
-      <canvas id="tuval"></canvas>
-      <span class="denklem d1 d-mavi">e<sup>iπ</sup> + 1 = 0</span>
-      <span class="denklem d2 d-kirmizi">V − E + F = 2</span>
-      <span class="denklem d3 d-kursun">φ = (1 + √5) / 2</span>
-      <span class="denklem d4 d-mavi">∑ 1/n² = π²/6</span>
-      <span class="denklem d5 d-kursun">20 − 30 + 12 = 2</span>
-      <span class="denklem d6 d-kirmizi">a² + b² = c²</span>
-      <span class="denklem d7 d-kirmizi">F = m · a</span>
-      <span class="denklem d8 d-kursun">ω₁r₁ = ω₂r₂</span>
-      <span class="denklem d9 d-mavi">T = 2π√(L/g)</span>
-    </div>
-    <details class="sahne-bilgi">
-      <summary><span class="sb-i" aria-hidden="true">i</span><span class="sb-baslik">Bu görselde neler var?</span><span class="sb-ipucu">Cismi sürükleyerek çevirebilirsin</span></summary>
-      <div class="sb-izgara">
-        <div class="sb-kart" style="--sb: var(--murekkep)"><h4>Onikiyüzlü ve küp</h4><p>Düzgün onikiyüzlünün içine kırmızı bir küp tam olarak sığar. Öklid bunu <i>Elemanlar</i>'ın son kitabında gösterir.</p></div>
-        <div class="sb-kart" style="--sb: var(--murekkep)"><h4>Birim çember ve sinüs</h4><p>Çemberde dönen nokta, yüksekliğini sağa taşıyarak <i>y = sin x</i> eğrisini kalemle çiziyormuş gibi koyulaştırır.</p></div>
-        <div class="sb-kart" style="--sb: var(--kirmizi)"><h4>MEDAR</h4><p>Cismin arkasındaki tahta, kenarı birim çembere oturan strateji oyunum; üçgenleri sırayla 120° döner.</p></div>
-        <div class="sb-kart" style="--sb: var(--turuncu)"><h4>Dronlar</h4><p>Komşu pervaneler ters yönlere döner; böylece dönme etkileri birbirini sıfırlar ve dron kendi etrafında dönmez.</p></div>
-        <div class="sb-kart" style="--sb: var(--kursun)"><h4>Dişliler</h4><p>12 ve 8 dişli çarklar: küçüğü 1,5 kat hızlı ve ters yönde döner, çünkü kenar hızları eşittir: <i>ω₁r₁ = ω₂r₂</i>.</p></div>
-        <div class="sb-kart" style="--sb: var(--kirmizi)"><h4>Fizik formülleri</h4><p><i>F = m·a</i> Newton'un ikinci yasası; <i>T = 2π√(L/g)</i> küçük salınımlı bir sarkacın periyodu.</p></div>
-      </div>
-    </details>
+  <figure class="cizim-kutu parkur-kutu">
+    <canvas id="parkur" role="img" aria-label="Bir FPV yarış dronunun gözünden uçuş: düzgün çokgen biçimli kapılardan geçen, yanında dönen Platon cisimleri ve matematik simgeleri olan, ufukta sinüs tepeleri bulunan bir parkur."></canvas>
+    <a class="parkur-git" href="fpv-yaris/"><span>FPV parkurunda uç ›</span></a>
   </figure>
 </header>
 
@@ -1055,244 +992,6 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
   ciz(); setInterval(ciz, 1000);
 })();
 
-/* Kalem çizimi gibi 3B tel kafes: düzgün onikiyüzlü (mavi) ve içindeki küp (kırmızı).
-   Kütüphane yok; köşeler elle döndürülüp tuvale izdüşürülür. Uzaktaki çizgiler soluk ve ince. */
-(function () {
-  const tuval = document.getElementById("tuval"), sahne = document.getElementById("sahne"), g = tuval.getContext("2d");
-  const f = (1 + Math.sqrt(5)) / 2, k = 1 / f;
-  const kup = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) kup.push([x, y, z]);
-  const D = kup.slice();
-  for (const a of [-1, 1]) for (const b of [-1, 1]) { D.push([0, a * k, b * f]); D.push([a * k, b * f, 0]); D.push([a * f, 0, b * k]); }
-  const kenarlar = (V, uz) => { const E = []; for (let i = 0; i < V.length; i++) for (let j = i + 1; j < V.length; j++) { const d = Math.hypot(V[i][0] - V[j][0], V[i][1] - V[j][1], V[i][2] - V[j][2]); if (Math.abs(d - uz) < 1e-6) E.push([i, j]); } return E; };
-  const DE = kenarlar(D, 2 / f), KE = kenarlar(kup, 2);
-  let ax = -.45, ay = .6, vx = 0, vy = .0035, surukle = null, W = 0, H = 0, oran = 1;
-  const az = matchMedia("(prefers-reduced-motion: reduce)");
-  function boyut() { const r = sahne.getBoundingClientRect(); oran = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; tuval.width = W * oran; tuval.height = H * oran; g.setTransform(oran, 0, 0, oran, 0, 0); }
-  function renk(ad) { return getComputedStyle(document.documentElement).getPropertyValue(ad).trim(); }
-  function don(p) {
-    let [x, y, z] = p; const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
-    [x, z] = [x * cy + z * sy, -x * sy + z * cy]; [y, z] = [y * cx - z * sx, y * sx + z * cx];
-    const s = Math.min(W, H) * .145, p3 = 5 / (5 - z * .55);
-    return { x: W * .6 + x * s * p3, y: H * .43 + y * s * p3, z };
-  }
-  function ciz(V, E, rk, kalin) {
-    const P = V.map(don);
-    E.map(([i, j]) => ({ a: P[i], b: P[j], z: (P[i].z + P[j].z) / 2 })).sort((m, n) => m.z - n.z).forEach(({ a, b, z }) => {
-      const on = (z + f) / (2 * f);
-      g.globalAlpha = .22 + .78 * on; g.lineWidth = kalin * (.55 + .7 * on); g.strokeStyle = rk;
-      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-    });
-    return P;
-  }
-  /* Mühendislik katmanı: cismin çevresinde yörüngede dolaşan bir quadcopter (pervaneleri döner)
-     ve sahnenin köşesinde birbirini çeviren iki dişli (ω₁·r₁ = ω₂·r₂). */
-  let dronAci = 2.2, pervane = 0, disli = 0;
-  function dronCiz(mavi, turuncu, metin) {
-    const R = 3.0, c = [R * Math.cos(dronAci), -1.95 + .12 * Math.sin(2 * dronAci), R * Math.sin(dronAci)];
-    const yon = -dronAci, L = .68, pr = .36;
-    const yerel = (dx, dz, dy = 0) => [c[0] + dx * Math.cos(yon) - dz * Math.sin(yon), c[1] + dy, c[2] + dx * Math.sin(yon) + dz * Math.cos(yon)];
-    const merkez = don(c), on = Math.max(0, Math.min(1, (merkez.z + 2.8) / 5.6));
-    const alfa = .35 + .65 * on, kal = .7 + .6 * on;
-    const cizgi = (A, B, rk, k) => { const a = don(A), b = don(B); g.strokeStyle = rk; g.lineWidth = k; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); };
-    g.globalAlpha = alfa;
-    const motorlar = [0, 1, 2, 3].map((i) => { const a = Math.PI / 4 + i * Math.PI / 2; return [L * Math.cos(a), L * Math.sin(a)]; });
-    motorlar.forEach(([mx, mz]) => cizgi(yerel(0, 0), yerel(mx, mz), metin, 2.6 * kal));
-    // gövde
-    const gv = [[-.2, -.12], [.2, -.12], [.2, .12], [-.2, .12]].map(([x, z]) => don(yerel(x, z, -.04)));
-    g.fillStyle = mavi; g.beginPath(); gv.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill();
-    motorlar.forEach(([mx, mz], i) => {
-      // pervane diski (soluk) ve dönen iki kanat
-      g.globalAlpha = alfa * .35; g.strokeStyle = turuncu; g.lineWidth = 1;
-      g.beginPath(); for (let k = 0; k <= 20; k++) { const t = k / 20 * 2 * Math.PI, p = don(yerel(mx + pr * Math.cos(t), mz + pr * Math.sin(t), -.06)); k ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } g.stroke();
-      g.globalAlpha = alfa;
-      const t = pervane * (i % 2 ? -1 : 1) + i;
-      cizgi(yerel(mx - pr * Math.cos(t), mz - pr * Math.sin(t), -.06), yerel(mx + pr * Math.cos(t), mz + pr * Math.sin(t), -.06), turuncu, 2.2 * kal);
-      const m = don(yerel(mx, mz, -.06)); g.fillStyle = metin; g.beginPath(); g.arc(m.x, m.y, 2.4 * kal, 0, 7); g.fill();
-    });
-    g.globalAlpha = 1;
-    return merkez.z;
-  }
-  function disliCiz(cx, cy, r, dis, aci, rk) {
-    const h = r * .16; g.strokeStyle = rk; g.lineWidth = 1.6; g.beginPath();
-    for (let i = 0; i < dis; i++) {
-      const a0 = aci + i * 2 * Math.PI / dis, w = Math.PI / dis;
-      const nokta = (a, rr) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
-      const p = [nokta(a0 - w * .5, r - h), nokta(a0 - w * .32, r + h), nokta(a0 + w * .32, r + h), nokta(a0 + w * .5, r - h), nokta(a0 + w * 1.5, r - h)];
-      p.forEach(([x, y], k) => (i || k) ? g.lineTo(x, y) : g.moveTo(x, y));
-    }
-    g.closePath(); g.stroke();
-    g.beginPath(); g.arc(cx, cy, r * .28, 0, 7); g.stroke();
-    for (let k = 0; k < 3; k++) { const a = aci + k * 2 * Math.PI / 3; g.beginPath(); g.moveTo(cx + r * .28 * Math.cos(a), cy + r * .28 * Math.sin(a)); g.lineTo(cx + (r - h * 1.6) * Math.cos(a), cy + (r - h * 1.6) * Math.sin(a)); g.stroke(); }
-  }
-  function kare() {
-    g.clearRect(0, 0, W, H); g.lineCap = "round";
-    const mavi = renk("--murekkep"), kirmizi = renk("--kirmizi"), kursun = renk("--kursun"), turuncu = renk("--turuncu"), metin = renk("--metin");
-    zeminCiz(mavi, kirmizi, kursun);
-    // dişliler (sol alt köşe): N₁ = 12, N₂ = 8 diş; ω₂ = −ω₁·N₁/N₂
-    const r1 = W * .062, r2 = r1 * 8 / 12, gx = W * .1, gy = H * .86;
-    g.globalAlpha = .7; disliCiz(gx, gy, r1, 12, disli, kursun);
-    g.globalAlpha = .85; disliCiz(gx + r1 + r2 + r1 * .02, gy - r1 * .05, r2, 8, -disli * 12 / 8 + Math.PI / 8, kirmizi);
-    g.globalAlpha = 1;
-    // dron cismin arkasındaysa önce, önündeyse sonra çizilir
-    const arkada = don([3.0 * Math.cos(dronAci), -1.95, 3.0 * Math.sin(dronAci)]).z < 0;
-    if (arkada) dronCiz(mavi, turuncu, metin);
-    const P = ciz(D, DE, mavi, 2.4); ciz(kup, KE, kirmizi, 2.2);
-    g.globalAlpha = 1; g.fillStyle = mavi; P.forEach((p) => { g.globalAlpha = .3 + .7 * (p.z + f) / (2 * f); g.beginPath(); g.arc(p.x, p.y, 2.6, 0, 7); g.fill(); });
-    g.globalAlpha = 1;
-    if (!arkada) dronCiz(mavi, turuncu, metin);
-  }
-
-  let teta = .9;
-  /* Zemin: kahramanın arkasında, ekranın sağ kenarına kadar uzanan koordinat düzlemi.
-     Orijin onikiyüzlünün merkezinde; birim çember cismi çevreler. Çemberde dönen noktanın yüksekliği sağa taşınır
-     ve sinüs eğrisini kalemle çiziyormuş gibi koyulaştırır. Ayrıca y = cos x ve y = ½ sin 2x. */
-  const zemin = document.getElementById("zemin"), z = zemin.getContext("2d"), acilis = zemin.parentElement;
-  let ZW = 0, ZH = 0;
-  function zeminBoyut() { zemin.style.width = (document.documentElement.clientWidth - acilis.getBoundingClientRect().left) + "px"; const r = zemin.getBoundingClientRect(); ZW = r.width; ZH = r.height; zemin.width = ZW * oran; zemin.height = ZH * oran; z.setTransform(oran, 0, 0, oran, 0, 0); }
-  function zeminCiz(mavi, kirmizi, kursun) {
-    z.clearRect(0, 0, ZW, ZH); if (!ZW) return;
-    const zr = zemin.getBoundingClientRect(), sr = sahne.getBoundingClientRect();
-    const ox = sr.left - zr.left + W * .6, oy = sr.top - zr.top + H * .43, A = Math.min(W, H) * .28, dar = ZW < 600;
-    const x1 = ZW - 26, u = Math.max(30, (x1 - ox) / (2 * Math.PI)), tMin = -ox / u;
-    const X = (t) => ox + t * u, Y = (v) => oy - v * A, yazi = Math.max(10, Math.min(13, W / 38));
-    z.save(); z.lineCap = "round"; z.lineJoin = "round";
-    // kılavuz çizgileri
-    z.strokeStyle = kursun; z.lineWidth = 1; z.globalAlpha = .16; z.setLineDash([2, 6]);
-    for (let k = Math.ceil(tMin / (Math.PI / 2)); k <= 4; k++) { if (!k) continue; const x = X(k * Math.PI / 2); z.beginPath(); z.moveTo(x, Y(1.3)); z.lineTo(x, Y(-1.3)); z.stroke(); }
-    for (const v of [1, -1]) { z.beginPath(); z.moveTo(0, Y(v)); z.lineTo(x1, Y(v)); z.stroke(); }
-    z.setLineDash([]);
-    // eksenler
-    z.globalAlpha = .5; z.lineWidth = 1.4; z.fillStyle = kursun; const yUst = Math.max(8, Y(1.6)), yAlt = Math.min(ZH - 4, Y(-1.5));
-    z.beginPath(); z.moveTo(0, oy); z.lineTo(x1 + 12, oy); z.moveTo(ox, yAlt); z.lineTo(ox, yUst); z.stroke();
-    z.beginPath(); z.moveTo(x1 + 18, oy); z.lineTo(x1 + 8, oy - 4.5); z.lineTo(x1 + 8, oy + 4.5); z.fill();
-    z.beginPath(); z.moveTo(ox, yUst - 6); z.lineTo(ox - 4.5, yUst + 4); z.lineTo(ox + 4.5, yUst + 4); z.fill();
-    z.globalAlpha = .7; z.font = `italic 500 ${yazi + 2}px Fraunces, Georgia, serif`;
-    z.fillText("x", x1 + 4, oy + yazi + 9); z.fillText("y", ox + 9, yUst + 6);
-    z.globalAlpha = .55; z.font = `${yazi}px Onest, system-ui, sans-serif`; z.textAlign = "center";
-    const ad = dar ? { "-2": "−π", 2: "π", 4: "2π" } : { "-4": "−2π", "-3": "−3π/2", "-2": "−π", "-1": "−π/2", 1: "π/2", 2: "π", 3: "3π/2", 4: "2π" };
-    for (let k = Math.ceil(tMin / (Math.PI / 2)); k <= 4; k++) { if (!k || !ad[k]) continue; const x = X(k * Math.PI / 2); z.beginPath(); z.moveTo(x, oy - 4); z.lineTo(x, oy + 4); z.stroke(); z.fillText(ad[k], x, oy + yazi + 8); }
-    z.textAlign = "right"; z.fillText("1", ox - 7, Y(1) - 4); z.fillText("−1", ox - 7, Y(-1) + yazi + 2); z.textAlign = "left";
-    // eğriler
-    const egri = (fn, rk, alfa, kalin, bas, son, kesik) => {
-      z.strokeStyle = rk; z.globalAlpha = alfa; z.lineWidth = kalin; z.setLineDash(kesik || []); z.beginPath();
-      for (let t = bas, i = 0; t <= son + 1e-9; t += 2 / u, i++) { const x = X(t), y = Y(fn(t)); i ? z.lineTo(x, y) : z.moveTo(x, y); }
-      z.stroke(); z.setLineDash([]);
-    };
-    egri((t) => Math.sin(2 * t) / 2, kursun, .35, 1.3, tMin, 2 * Math.PI, [1, 5]);
-    egri(Math.cos, kirmizi, .3, 1.7, tMin, 2 * Math.PI);
-    egri(Math.sin, mavi, .25, 1.7, tMin, 2 * Math.PI);
-    egri(Math.sin, mavi, .7, 2.6, 0, teta);
-    z.font = `italic 500 ${yazi + 3}px Fraunces, Georgia, serif`;
-    z.globalAlpha = .8; z.fillStyle = mavi; z.fillText("y = sin x", X(Math.PI / 2) + 10, Y(1) - 6);
-    if (!dar) {
-      z.textAlign = "right"; z.fillStyle = kirmizi; z.globalAlpha = .7; z.fillText("y = cos x", x1 + 6, Y(1) - 8);
-      z.fillStyle = kursun; z.globalAlpha = .65; z.textAlign = "left"; z.fillText("y = ½ sin 2x", X(5 * Math.PI / 4) - 20, Y(.5) - 10);
-    }
-    // birim çember ve onu dolaşan nokta
-    const px = ox + A * Math.cos(teta), py = oy - A * Math.sin(teta), qx = X(teta);
-    z.strokeStyle = kursun; z.globalAlpha = .38; z.lineWidth = 1.3; z.setLineDash([6, 6]); z.beginPath(); z.arc(ox, oy, A, 0, 7); z.stroke(); z.setLineDash([]);
-    z.strokeStyle = kirmizi; z.globalAlpha = .7; z.lineWidth = 1.6; z.beginPath(); z.arc(ox, oy, A * .2, 0, -teta, true); z.stroke();
-    z.font = `italic 500 ${yazi + 1}px Fraunces, Georgia, serif`; z.fillStyle = kirmizi; z.globalAlpha = .85;
-    z.fillText("θ", ox + A * .29 * Math.cos(-teta / 2) - 4, oy + A * .29 * Math.sin(-teta / 2) + 5);
-    z.strokeStyle = kirmizi; z.globalAlpha = .55; z.lineWidth = 1.8; z.beginPath(); z.moveTo(ox, oy); z.lineTo(px, py); z.stroke();
-    z.strokeStyle = mavi; z.globalAlpha = .55; z.lineWidth = 1.2; z.setLineDash([4, 5]);
-    z.beginPath(); z.moveTo(px, py); z.lineTo(qx, py); z.moveTo(qx, py); z.lineTo(qx, oy); z.stroke(); z.setLineDash([]);
-    z.globalAlpha = 1; z.fillStyle = kirmizi; z.beginPath(); z.arc(px, py, 4.5, 0, 7); z.fill();
-    z.fillStyle = mavi; z.beginPath(); z.arc(qx, py, 5, 0, 7); z.fill();
-    z.globalAlpha = .25; z.beginPath(); z.arc(qx, py, 10, 0, 7); z.fill();
-    z.restore();
-  }
-  function medarIlerle() { teta += .009; if (teta > 2 * Math.PI) teta -= 2 * Math.PI; dronAci += .006; pervane += .9; disli += .012; }
-  const yumusak = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  // Sahne ekranda değilse hesap yapma (pil ve işlemci için)
-  let sahneGorunur = true;
-  if ("IntersectionObserver" in window) new IntersectionObserver((e) => { const once = sahneGorunur; sahneGorunur = e[0].isIntersecting; if (!once && sahneGorunur) uyandir(); }).observe(sahne);
-  function dongu() {
-    if (!sahneGorunur && !surukle) { bekliyor = true; return; }
-    if (!az.matches) medarIlerle();
-    if (!surukle) { ay += vy; ax += vx; vx *= .96; if (Math.abs(vy) > .0035) vy *= .97; else if (!az.matches) vy = .0035; else vy = 0; }
-    kare(); if (!az.matches || surukle || Math.abs(vy) > 1e-4 || Math.abs(vx) > 1e-4) requestAnimationFrame(dongu); else bekliyor = true;
-  }
-  let bekliyor = false; const uyandir = () => { if (bekliyor) { bekliyor = false; requestAnimationFrame(dongu); } };
-  sahne.addEventListener("pointerdown", (e) => { surukle = { x: e.clientX, y: e.clientY }; sahne.setPointerCapture(e.pointerId); uyandir(); });
-  sahne.addEventListener("pointermove", (e) => { if (!surukle) return; const dx = e.clientX - surukle.x, dy = e.clientY - surukle.y; ay += dx * .01; ax += dy * .01; vy = dx * .002; vx = dy * .002; surukle = { x: e.clientX, y: e.clientY }; });
-  const birak = () => { surukle = null; }; sahne.addEventListener("pointerup", birak); sahne.addEventListener("pointercancel", birak);
-  new ResizeObserver(() => { boyut(); zeminBoyut(); kare(); }).observe(sahne);
-  new ResizeObserver(() => { zeminBoyut(); kare(); }).observe(acilis);
-  addEventListener("resize", () => { zeminBoyut(); kare(); });
-  boyut(); zeminBoyut(); requestAnimationFrame(dongu);
-})();
-</script>
-<script>
-/* MEDAR tahtası — oyunun kendi sitesindeki tahtayla aynı ölçü ve renkler: lacivert disk, pirinç halkalar,
-   aralarında boşluk olan altı üçgen (krem / lacivert sırayla), her üçgende 3 köşe deliği + ortada pim deliği,
-   parlak taşlar (kırmızı, inci, altın tarafsız). Sırayla bir üçgen kendi merkezi etrafında 120° döner. */
-(function () {
-  const svg = document.getElementById("medarTahta"); if (!svg) return;
-  const NS = "http://www.w3.org/2000/svg", O = [410, 390], KENAR = 201, KAY = 39, ORAN = .69;
-  const el = (ad, at, ana) => { const e = document.createElementNS(NS, ad); for (const k in at) e.setAttribute(k, at[k]); (ana || svg).appendChild(e); return e; };
-  svg.innerHTML = `<defs>
-    <radialGradient id="mWo" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1f2a5c"/><stop offset=".7" stop-color="#141b40"/><stop offset="1" stop-color="#0b1030"/></radialGradient>
-    <linearGradient id="mDk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3577"/><stop offset="1" stop-color="#18204d"/></linearGradient>
-    <linearGradient id="mLt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9e2cf"/><stop offset=".55" stop-color="#d4ccb6"/><stop offset="1" stop-color="#b9b199"/></linearGradient>
-    <radialGradient id="mWe" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#03050d"/><stop offset=".75" stop-color="#0c1027"/><stop offset="1" stop-color="#2a2f4a"/></radialGradient>
-    <radialGradient id="mRb" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f0695a"/><stop offset=".5" stop-color="#a3161c"/><stop offset="1" stop-color="#4f070b"/></radialGradient>
-    <radialGradient id="mNu" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff3a6"/><stop offset=".55" stop-color="#f2c41b"/><stop offset="1" stop-color="#a87b00"/></radialGradient>
-    <radialGradient id="mPe" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#ece8df"/><stop offset="1" stop-color="#b9b2a4"/></radialGradient>
-    <linearGradient id="mNa" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f7c6d9" stop-opacity="0"/><stop offset=".35" stop-color="#f2c9dc" stop-opacity=".55"/><stop offset=".6" stop-color="#bfe7ea" stop-opacity=".6"/><stop offset="1" stop-color="#d9d2ff" stop-opacity="0"/></linearGradient>
-  </defs>`;
-  const PIRINC = "#c9a24b", P1 = "#ff7a66", P2 = "#4cc3b5";
-  el("circle", { class: "disk", cx: O[0], cy: O[1], r: 292, fill: "url(#mWo)", stroke: PIRINC, "stroke-width": 2.5 });
-  el("circle", { cx: O[0], cy: O[1], r: 284, fill: "none", stroke: PIRINC, "stroke-opacity": .35 });
-  el("circle", { cx: O[0], cy: O[1], r: 254, fill: "none", stroke: PIRINC, "stroke-opacity": .25 });
-  // dış halkadaki elmas işaretler (hamle sayacı gibi): ilk yarısı oyuncu renkleriyle dolu
-  for (let i = 0; i < 22; i++) {
-    const dolu = i < 11, a = -81.8 + i * 16.3636;
-    el("path", { d: "M671,390 L678,385.8 L685,390 L678,394.2 Z", transform: `rotate(${a} 410 390)`, fill: dolu ? (i % 2 ? P2 : P1) : "none", stroke: PIRINC, "stroke-opacity": dolu ? 0 : .45 });
-  }
-  const tas = { k: ["url(#mRb)", P1, .35], i: ["url(#mPe)", P2, .7], a: ["url(#mNu)", PIRINC, .6] };
-  // örnek dizilim (sadece görsel): her üçgende [pim, köşe1, köşe2, köşe3]
-  const dizilim = [[null, "i", "k", null], [null, null, "i", null], ["k", null, null, "i"], [null, "a", null, "k"], ["i", null, "a", null], [null, "k", null, "i"]];
-  const harf = ["A", "B", "C", "D", "E", "F"];
-  const gruplar = [];
-  for (let k = 0; k < 6; k++) {
-    const yon = (30 + 60 * k) * Math.PI / 180, a1 = (60 * k) * Math.PI / 180, a2 = (60 * k + 60) * Math.PI / 180;
-    const d = [KAY * Math.cos(yon), KAY * Math.sin(yon)];
-    const V = [[O[0] + d[0], O[1] + d[1]], [O[0] + d[0] + KENAR * Math.cos(a1), O[1] + d[1] + KENAR * Math.sin(a1)], [O[0] + d[0] + KENAR * Math.cos(a2), O[1] + d[1] + KENAR * Math.sin(a2)]];
-    const G = [(V[0][0] + V[1][0] + V[2][0]) / 3, (V[0][1] + V[1][1] + V[2][1]) / 3], acik = k % 2 === 1;
-    const g = el("g", {}); const nokta = V.map((v) => v.join(",")).join(" ");
-    el("polygon", { points: nokta, fill: acik ? "url(#mLt)" : "url(#mDk)", stroke: acik ? "#f4eedd" : "#3a4693", "stroke-width": 22, "stroke-linejoin": "round" }, g);
-    el("polygon", { points: nokta, fill: "none", stroke: PIRINC, "stroke-opacity": acik ? .8 : .55, "stroke-width": 1.2, "stroke-linejoin": "round" }, g);
-    const delikler = [G, ...V.map((v) => [G[0] + (v[0] - G[0]) * ORAN, G[1] + (v[1] - G[1]) * ORAN])];
-    delikler.forEach((h, j) => {
-      el("circle", { cx: h[0], cy: h[1], r: 17, fill: "url(#mWe)", stroke: PIRINC, "stroke-width": 1.4 }, g);
-      const t = dizilim[k][j]; if (!t) return; const [dolgu, cizgi, parla] = tas[t];
-      el("circle", { cx: h[0], cy: h[1] + 2.2, r: 13.5, fill: "rgba(0,0,0,.55)" }, g);
-      el("circle", { cx: h[0], cy: h[1], r: 13.5, fill: dolgu, stroke: cizgi, "stroke-width": 1.6 }, g);
-      if (t === "i") el("circle", { cx: h[0], cy: h[1], r: 12.5, fill: "url(#mNa)", opacity: .55 }, g);
-      el("ellipse", { cx: h[0] - 4, cy: h[1] - 5, rx: 5, ry: 3, fill: "#fff", opacity: parla, transform: `rotate(-30 ${h[0] - 4} ${h[1] - 5})` }, g);
-    });
-    const L = 268, la = yon;
-    const yazi = el("text", { x: O[0] + L * Math.cos(la), y: O[1] + L * Math.sin(la) + 5, "text-anchor": "middle", fill: PIRINC, "font-family": "Fraunces, Georgia, serif", "font-size": 15, "font-weight": 600 });
-    yazi.textContent = harf[k];
-    gruplar.push({ g, G, aci: 0 });
-  }
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const yumusak = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  let sira = 0, bas = 0;
-  const SURE = 1100, ARA = 1500;
-  function kare(t) {
-    if (!bas) bas = t;
-    const gecen = t - bas, u = gruplar[sira];
-    if (gecen > ARA) {
-      const p = Math.min(1, (gecen - ARA) / SURE), a = u.aci + 120 * yumusak(p);
-      u.g.setAttribute("transform", `rotate(${a} ${u.G[0]} ${u.G[1]})`);
-      if (p >= 1) { u.aci = (u.aci + 120) % 360; sira = (sira + 1) % 6; bas = t; }
-    }
-    requestAnimationFrame(kare);
-  }
-  requestAnimationFrame(kare);
-})();
 </script>
 <script>
 /* E-posta adresi sayfada yazılı değil; tıklanınca parçalardan birleştirilir (otomatik adres toplayan botlara karşı). */
@@ -1351,13 +1050,8 @@ document.querySelectorAll(".yaz[data-k]").forEach((a) => {
 })();
 </script>
 <script src="ortak/filo.js"></script>
+<script src="ortak/fpv-parkur.js" defer></script>
 <script>
-/* Görsel açıklama paneli: dışarı tıklayınca ya da Esc ile kapanır */
-(function () {
-  const d = document.querySelector(".sahne-bilgi"); if (!d) return;
-  document.addEventListener("click", (e) => { if (d.open && !d.contains(e.target)) d.open = false; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && d.open) { d.open = false; d.querySelector("summary").focus(); } });
-})();
 /* İsmin üstündeki sahne: gün boyunca değişen, tek kaçış noktalı bir şehir ve doğa manzarası.
    - Gün döngüsü: ziyaretçinin gerçek saatinden başlar, yaklaşık 2 dakikada bir gün geçer.
      Gök, dağ, şehir ve zemin renkleri saat anahtar karelerinden yumuşakça karıştırılır;
