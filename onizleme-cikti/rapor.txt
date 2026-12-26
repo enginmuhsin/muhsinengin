@@ -1,0 +1,19 @@
+masaustu once: hatasız
+masaustu a: hatasız
+masaustu b: hatasız
+masaustu c: hatasız
+masaustu arama "köprü": Dron Uçuş Simülatörü / MEDAR · Sınıf Sürümü / Maket İstanbul'da uç / Maket İstanbul / Maket İstanbul: Parkurlar ve kapışma 
+masaustu arama "haftanın": Haftanın Soruları / Haftanın Soruları: Karekökün tam kısmı ve Dik kesişen açıortay ve kenarortay / Haftanın Soruları: Bölenlerin çarpımı ve Karede 135° gören nokta / Haftanın Soruları: Köşegenleri boyalı tahtada kaleler ve Kenarortay değil, ama yarı / Haftanın Soruları: Kareye tamamla, noktaları say ve Açıortay ve kenar toplamı 
+masaustu arama "": (öneriler) 
+once telefon sayfa boyu: 9466px
+telefon once: hatasız
+a telefon sayfa boyu: 9446px
+telefon a: hatasız
+b telefon sayfa boyu: 9446px
+telefon b: hatasız
+c telefon sayfa boyu: 9036px
+telefon c: hatasız
+telefon arama "köprü": Dron Uçuş Simülatörü / MEDAR · Sınıf Sürümü / Maket İstanbul'da uç / Maket İstanbul / Maket İstanbul: Parkurlar ve kapışma 
+telefon arama "haftanın": Haftanın Soruları / Haftanın Soruları: Karekökün tam kısmı ve Dik kesişen açıortay ve kenarortay / Haftanın Soruları: Bölenlerin çarpımı ve Karede 135° gören nokta / Haftanın Soruları: Köşegenleri boyalı tahtada kaleler ve Kenarortay değil, ama yarı / Haftanın Soruları: Kareye tamamla, noktaları say ve Açıortay ve kenar toplamı 
+telefon arama "": (öneriler) 
+işlev: "/" açtı=true, "sifre dairesi" ilk=Şifre Dairesi · Kriptoloji, Esc kapattı=true, Ctrl+K+takvim+Enter → #takvim kapandı=true, satranc+Enter → http://localhost:8765/zeka-oyunlari/satranc/
