@@ -10,7 +10,7 @@
        iç açısı yazar (60°, 90°, 108°, 120°, 135°; çemberde π). Geçilen kapı sayılır.
      - Yanlarda dönen Platon cisimleri (dörtyüzlü, küp, sekizyüzlü, onikiyüzlü, yirmiyüzlü) ve süzülen simgeler.
      - Ufukta y = sin x tepeleri ve içine düzgün altıgen çizilmiş "birim çember" güneşi (koyu temada ay).
-     - Önde iki yarış dronu (ortak/filo.js varsa); ortada gözlük ekranı (OSD): pil, süre, kapı, hız.
+     - Önde iki yarış dronu (ortak/filo.js varsa); altta gözlük ekranı (OSD): pil, kapı, hız.
      - Kenarlar, isim üstündeki manzara gibi geniş bir şeritte defterin karelerinde çözülür; çerçeve görünmez.
    Başarım: saniyede en çok 30 kare; pencere ekranda değilse ya da sekme gizliyse çizim durur;
    "hareketi azalt" açıksa tek kare çizilir. Piksel yoğunluğu en çok 1,5.
@@ -200,8 +200,8 @@
     const kapiNo = Math.floor((kz - .4) / KAPI_ARA);
     if (kapiNo !== sonKapi) { if (sonKapi >= 0 && kapiNo > sonKapi) { gecilen++; flas = 1; } sonKapi = kapiNo; }
     if (flas > .01) { g.fillStyle = `rgba(255,255,255,${flas * .18})`; g.fillRect(0, 0, W, H); flas *= .86; }
-    osd();
     kenarCoz();
+    osd();
   }
 
   function kapiCiz(o, sis) {
@@ -258,9 +258,8 @@
     const boy = Math.max(10, Math.min(13, W / 38));
     g.font = `700 ${boy}px ui-monospace, "Cascadia Mono", Consolas, monospace`; g.textBaseline = 'alphabetic';
     const yaz = (s2, x, y, hiza) => { g.textAlign = hiza; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(s2, x + 1, y + 1); g.fillStyle = 'rgba(255,255,255,.95)'; g.fillText(s2, x, y); };
-    const sn = Math.floor(t), pil = Math.max(3.5, 4.2 - (t % 240) / 240 * .6), sure = `${String(Math.floor(sn / 60)).padStart(2, '0')}:${String(sn % 60).padStart(2, '0')}`;
-    yaz(`${(pil * 4).toFixed(1)}V   ${sure}`, W / 2, H * .25, 'center');
-    yaz(`KAPI ${gecilen} · ${Math.round(HIZ * 3.6 * 2.2 + 4 * sin(t * .8))} km/sa`, W / 2, H * .75, 'center');
+    const pil = Math.max(3.5, 4.2 - (t % 240) / 240 * .6);
+    yaz(`${(pil * 4).toFixed(1)}V · KAPI ${gecilen} · ${Math.round(HIZ * 3.6 * 2.2 + 4 * sin(t * .8))} km/sa`, W / 2, H * .74, 'center');
     // nişangâh ve yapay ufuk
     const cx = W / 2, cy = H * .44, u = Math.min(W, H) * .06;
     g.save(); g.translate(cx, cy); g.rotate(kRoll); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5;
