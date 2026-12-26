@@ -13,7 +13,7 @@ import { execSync } from 'node:child_process';
 const DENETLE = process.argv.includes('--denetle');
 const CIKTI = 'ortak/arama-dizini.js';
 
-const varlik = (s) => s.replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const varlik = (s) => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const duz = (s) => varlik(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const kisalt = (s, n = 150) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
 
@@ -73,7 +73,9 @@ for (const f of dosyalar) {
   if (!t) continue;
   const yol = f.replace(/index\.html$/, '');
   const aciklama = (html.match(/<meta\s+name="description"\s+content="([^"]*)"/i) || [])[1] || '';
-  const ara = [...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi)].map((m) => duz(m[1])).filter((s) => s && s.length < 70);
+  // betik ve stil içindeki şablon metinleri ("' + ad + '" gibi) başlık sanılmasın
+  const govde = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '');
+  const ara = [...govde.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi)].map((m) => duz(m[1])).filter((s) => s && s.length < 70);
   girdiler.push({
     b: yol === '' ? 'Ana sayfa' : baslikSade(varlik(t[1])),
     a: yol === '' ? './' : yol,
