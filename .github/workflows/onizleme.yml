@@ -4,7 +4,7 @@ on:
   push:
     branches: ['claude/onizleme-**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   foto:
     runs-on: ubuntu-latest
@@ -22,8 +22,10 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
           node onizleme/foto.cjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: onizleme
-          path: onizleme-cikti/
-          retention-days: 7
+      - name: Görüntüleri önizleme dalına yükle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f onizleme-cikti
+          git commit -q -m "Önizleme görüntüleri"
+          git push -q
