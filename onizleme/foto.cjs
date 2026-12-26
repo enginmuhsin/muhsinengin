@@ -4,7 +4,7 @@ const fs = require('fs');
 const KOK = 'http://localhost:8765/';
 const CIKTI = 'onizleme-cikti';
 fs.mkdirSync(CIKTI, { recursive: true });
-const sayfalar = [['once', 'onizleme-once.html'], ['a', 'onizleme-a.html'], ['b', 'onizleme-b.html'], ['c', 'onizleme-c.html']];
+const sayfalar = [['fpv', ''], ['once', 'onizleme-once.html'], ['a', 'onizleme-a.html'], ['b', 'onizleme-b.html'], ['c', 'onizleme-c.html']];
 const ekranlar = [
   { ad: 'masaustu', viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1 },
   { ad: 'telefon', viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
@@ -51,6 +51,18 @@ const rapor = [];
       rapor.push(`${e.ad} arama "${q}": ${ilk.join(' / ') || '(öneriler)'} ${hatalar.length ? 'HATA ' + hatalar.join(' | ') : ''}`);
       await ctx.close();
     }
+  }
+  // FPV penceresi: iki an (hareket) ve koyu tema
+  for (const [renk, ek] of [['light', ''], ['dark', '-koyu']]) for (const e of ekranlar) {
+    const ctx = await tar.newContext({ viewport: e.viewport, deviceScaleFactor: e.deviceScaleFactor, isMobile: !!e.isMobile, hasTouch: !!e.hasTouch, locale: 'tr-TR', colorScheme: renk });
+    const s = await ctx.newPage(); const hatalar = []; s.on('pageerror', (x) => hatalar.push(x.message));
+    await s.goto(KOK, { waitUntil: 'load' });
+    await s.evaluate(() => { const c = document.getElementById('parkur'); if (c) c.scrollIntoView({ block: 'center' }); });
+    for (const an of [2500, 2200]) { await s.waitForTimeout(an); const el = await s.$('#parkur'); if (el) await el.screenshot({ path: `${CIKTI}/fpv-${e.ad}${ek}-${an === 2500 ? 1 : 2}.png` }); }
+    // kare hızı: 3 sn'de kaç kare çizildi
+    const kare = await s.evaluate(() => new Promise((coz) => { let n = 0; const c = document.getElementById('parkur'), g = c.getContext('2d'), eski = g.clearRect.bind(g); g.clearRect = (...a) => { n++; return eski(...a); }; setTimeout(() => coz(n / 3), 3000); }));
+    rapor.push(`fpv ${e.ad}${ek}: ${kare.toFixed(1)} kare/sn ${hatalar.length ? 'HATA ' + hatalar.join(' | ') : 'hatasız'}`);
+    await ctx.close();
   }
   // İşlev denemeleri (masaüstü): kısayol, Türkçe harfsiz yazım, Enter ile gitme, Esc ile kapanma, bölüm bağlantısı
   {
