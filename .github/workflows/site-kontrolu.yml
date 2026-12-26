@@ -43,6 +43,9 @@ jobs:
       - name: Saf modül testleri (Şifre Dairesi)
         run: node --test testler/kriptoloji/*.test.mjs
 
+      - name: Arama dizini güncel mi? (yalnız uyarı)
+        run: node araclar/arama-dizini.mjs --denetle
+
   dis-baglantilar:
     name: Dış bağlantılar (haftalık)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
