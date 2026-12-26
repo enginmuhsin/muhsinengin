@@ -113,6 +113,9 @@ body { overflow-x: clip; }
 .sekme-grup { position: relative; }
 .ayrac > a, .sekme, .tema-sekme { text-decoration: none; font: inherit; font-weight: 700; font-size: .95rem; line-height: 1.6; padding: 8px 14px 9px; border-radius: 10px 10px 0 0; border: 1.5px solid var(--kare-kalin); border-bottom: 3px solid var(--murekkep); background: var(--kagit); color: var(--murekkep); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .tema-sekme { gap: 7px; }
+/* Arama düğmesi (ortak/arama.js pencereyi açar) */
+.arama-ikon, .mc-ara svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.mc-ara { display: none; }
 /* İmza: adın yanında yavaşça dönen turuncu küreler (ortak/ana-sayfa.js) */
 .imza { width: 1.75em; height: 1.75em; margin: -.4em 0 -.4em .12em; vertical-align: middle; position: relative; top: -.04em; }
 @media (max-width: 520px) { .imza { margin-left: .06em; } }
@@ -154,6 +157,9 @@ body { overflow-x: clip; }
     background: none; color: var(--murekkep); font: inherit; font-weight: 700; font-size: .95rem; cursor: pointer;
     text-decoration: underline; text-decoration-thickness: var(--kalem-ince); text-underline-offset: .3em; }
   .mc-menu[aria-expanded="true"] { color: var(--metin); }
+  .mc-ara { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: auto; border: 0; background: none; color: var(--murekkep); cursor: pointer; }
+  .mc-ara svg { width: 21px; height: 21px; }
+  .ayrac .arama-sekme { display: none; }   /* telefonda arama üst çubukta */
   .mc-hamburger { position: relative; width: 18px; height: 14px; }
   .mc-hamburger i { position: absolute; left: 0; right: 0; height: 2px; border-radius: 2px; background: currentColor; transition: transform .25s, opacity .2s, top .25s; }
   .mc-hamburger i:nth-child(1) { top: 0; } .mc-hamburger i:nth-child(2) { top: 6px; } .mc-hamburger i:nth-child(3) { top: 12px; }
@@ -555,6 +561,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
 </style>
 <script src="ortak/sayac.js" defer></script>
 <script src="ortak/gorus-baglanti.js" defer></script>
+<script src="ortak/arama.js" defer></script>
 </head>
 <body>
 <a class="me-atla" href="#icerik">İçeriğe atla</a>
@@ -563,6 +570,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
 <!-- Telefon üst çubuğu: imza + ad solda, Menü düğmesi sağda (yalnız 760 pikselin altında görünür) -->
 <div class="mobil-cubuk">
   <a class="mc-marka" href="#" aria-label="Muhsin ENGİN, sayfanın başına dön"><me-imza boyut="34" izsiz aria-hidden="true"></me-imza><span><i>Muhsin</i> <b>ENGİN</b></span></a>
+  <button type="button" class="mc-ara" data-arama-ac aria-label="Sitede ara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
   <button type="button" class="mc-menu" aria-expanded="false" aria-controls="anaMenu"><span class="mc-hamburger" aria-hidden="true"><i></i><i></i><i></i></span><span class="mc-yazi">Menü</span></button>
 </div>
 <nav class="ayrac" id="anaMenu" aria-label="Bölümler">
@@ -628,6 +636,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
         <a class="tumu" href="#baglantilar" data-tumu-ac>Hepsini listede gör ↓</a>
     </div>
   </div>
+  <button type="button" class="tema-sekme arama-sekme" data-arama-ac aria-label="Sitede ara" title="Sitede ara (kısayol: /)"><svg class="arama-ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="arama-yazi">Ara</span></button>
   <button type="button" class="tema-sekme muzik-sekme" id="muzikDugme" aria-pressed="true" aria-label="Müzik" title="Müzik"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="muzik-yazi">Müzik</span></button>
   <button type="button" class="tema-sekme" data-tema-dugme aria-label="Tema" title="Tema: Otomatik / Açık / Koyu / Saate göre"><span class="tema-ikon" aria-hidden="true">◐</span><span class="tema-yazi">Otomatik</span></button>
 </nav>
