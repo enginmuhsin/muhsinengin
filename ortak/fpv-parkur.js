@@ -10,8 +10,8 @@
        iç açısı yazar (60°, 90°, 108°, 120°, 135°; çemberde π). Geçilen kapı sayılır.
      - Yanlarda dönen Platon cisimleri (dörtyüzlü, küp, sekizyüzlü, onikiyüzlü, yirmiyüzlü) ve süzülen simgeler.
      - Ufukta y = sin x tepeleri ve içine düzgün altıgen çizilmiş "birim çember" güneşi (koyu temada ay).
-     - Önde iki yarış dronu (ortak/filo.js varsa); üstte gözlük ekranı (OSD): pil, süre, kapı, hız.
-     - Kenarlar, isim üstündeki manzara gibi defterin karelerinde çözülür.
+     - Önde iki yarış dronu (ortak/filo.js varsa); ortada gözlük ekranı (OSD): pil, süre, kapı, hız.
+     - Kenarlar, isim üstündeki manzara gibi geniş bir şeritte defterin karelerinde çözülür; çerçeve görünmez.
    Başarım: saniyede en çok 30 kare; pencere ekranda değilse ya da sekme gizliyse çizim durur;
    "hareketi azalt" açıksa tek kare çizilir. Piksel yoğunluğu en çok 1,5.
 
@@ -93,7 +93,6 @@
   const SIMGE = ['π', '∑', '√2', '∞', 'φ', 'e', 'θ', '∫', 'Δ', 'n!', 'i²=−1', 'a²+b²=c²', '∠', '≈', 'sin x', '%', '÷', '∛', 'log', 'ƒ(x)'];
   const KAPI_N = [3, 4, 5, 6, 8, 0];
   const KAPI_YAZI = { 3: '60°', 4: '90°', 5: '108°', 6: '120°', 8: '135°', 0: 'π' };
-  const KAPI_AD = { 3: 'üçgen', 4: 'kare', 5: 'beşgen', 6: 'altıgen', 8: 'sekizgen', 0: 'çember' };
   const tohum = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
   /* ---------- Boyut ---------- */
@@ -201,9 +200,6 @@
     const kapiNo = Math.floor((kz - .4) / KAPI_ARA);
     if (kapiNo !== sonKapi) { if (sonKapi >= 0 && kapiNo > sonKapi) { gecilen++; flas = 1; } sonKapi = kapiNo; }
     if (flas > .01) { g.fillStyle = `rgba(255,255,255,${flas * .18})`; g.fillRect(0, 0, W, H); flas *= .86; }
-    // Gözlük kenarı: köşeler hafif kararır
-    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .42, W / 2, H / 2, Math.hypot(W, H) * .62);
-    vg.addColorStop(0, 'rgba(8,12,28,0)'); vg.addColorStop(1, `rgba(8,12,28,${R.koyu ? .5 : .28})`); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     osd();
     kenarCoz();
   }
@@ -259,16 +255,12 @@
 
   /* ---------- Gözlük ekranı (OSD): Betaflight benzeri, sade ---------- */
   function osd() {
-    const boy = Math.max(10, Math.min(13, W / 38)), p = Math.max(26, Math.max(W, H) * .1);
+    const boy = Math.max(10, Math.min(13, W / 38));
     g.font = `700 ${boy}px ui-monospace, "Cascadia Mono", Consolas, monospace`; g.textBaseline = 'alphabetic';
     const yaz = (s2, x, y, hiza) => { g.textAlign = hiza; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(s2, x + 1, y + 1); g.fillStyle = 'rgba(255,255,255,.95)'; g.fillText(s2, x, y); };
-    const sn = Math.floor(t), pil = Math.max(3.5, 4.2 - (t % 240) / 240 * .6);
-    yaz(`${(pil * 4).toFixed(1)}V`, p, p + boy, 'left');
-    yaz(`${String(Math.floor(sn / 60)).padStart(2, '0')}:${String(sn % 60).padStart(2, '0')}`, W - p, p + boy, 'right');
-    yaz(`KAPI ${gecilen}`, p, H - p, 'left');
-    yaz(`${Math.round(HIZ * 3.6 * 2.2 + 4 * sin(t * .8))} km/sa`, W - p, H - p, 'right');
-    const sonraki = KAPI_N[(sonKapi + 1) % KAPI_N.length];
-    yaz(`sonraki: ${KAPI_AD[sonraki]}`, W / 2, H - p, 'center');
+    const sn = Math.floor(t), pil = Math.max(3.5, 4.2 - (t % 240) / 240 * .6), sure = `${String(Math.floor(sn / 60)).padStart(2, '0')}:${String(sn % 60).padStart(2, '0')}`;
+    yaz(`${(pil * 4).toFixed(1)}V   ${sure}`, W / 2, H * .25, 'center');
+    yaz(`KAPI ${gecilen} · ${Math.round(HIZ * 3.6 * 2.2 + 4 * sin(t * .8))} km/sa`, W / 2, H * .75, 'center');
     // nişangâh ve yapay ufuk
     const cx = W / 2, cy = H * .44, u = Math.min(W, H) * .06;
     g.save(); g.translate(cx, cy); g.rotate(kRoll); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5;
@@ -282,7 +274,7 @@
     const i0 = Math.round((kr.left + scrollX - ox) / K), j0 = Math.round((kr.top + scrollY - oy) / K);
     const hucre = [];
     for (let j = 0, y = -oy; y < H; j++, y += K) for (let i = 0, x = -ox; x < W; i++, x += K) {
-      const cx = x + K / 2, cy = y + K / 2, e = Math.max(0, Math.min(1, Math.min(cx, W - cx) / (W * .1), Math.min(cy, H - cy) / (H * .1)));
+      const cx = x + K / 2, cy = y + K / 2, e = Math.max(0, Math.min(1, Math.min(cx, W - cx) / (W * .26), cy / (H * .34), (H - cy) / (H * .3)));
       if (e >= 1) continue;
       const gi = i0 + i, gj = j0 + j, gur = Math.abs((Math.sin(gi * 127.1 + gj * 311.7) * 43758.5453) % 1), k = 1 - e;
       hucre.push({ x, y, e, gi, gj, sil: (e < .1 || gur < k * k * 1.15) ? 1 : Math.min(.92, Math.pow(k, 1.3) * .85) });
