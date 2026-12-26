@@ -65,6 +65,7 @@
       gok: koyu ? [hex('#070d1e'), hex('#13204a'), hex('#2a3566')] : [hex('#9cc3ee'), hex('#d5e6f7'), hex('#fbf1e2')],
       zemin: koyu ? [hex('#0e1726'), hex('#0a111d')] : [hex('#eef3f9'), hex('#f7f9fc')],
       kare: hex(css('--kare', '#dde5ef').slice(0, 7)), kalin: hex(css('--kare-kalin', '#c9d5e4').slice(0, 7)),
+      izgara: koyu ? hex('#2c4a7a') : hex('#b6c6dc'), izgaraKalin: koyu ? hex('#3d63a0') : hex('#8ea6c8'),
       murekkep: hex(css('--murekkep', '#1d3b8b')), kirmizi: hex(css('--kirmizi', '#c8323b')),
       turuncu: hex(css('--turuncu', '#e08a1e')), yesil: hex(css('--yesil', '#1f8a5b')), kursun: hex(css('--kursun', '#5c6778')),
       pus: koyu ? hex('#26325c') : hex('#f4efe6'), tepe: koyu ? [hex('#1b2650'), hex('#16204a')] : [hex('#c3d3ea'), hex('#aec2e0')],
@@ -119,7 +120,7 @@
     const yawK = Math.atan2(kn, kc);
     if (R.koyu) { g.fillStyle = '#fff'; for (let i = 0; i < 70; i++) { const a = tohum(i) * TAU, x = W / 2 + ((a - yawK * .6) % TAU + TAU) % TAU / TAU * W * 1.6 - W * .3, y = y0 - tohum(i + 99) * H * .55; g.globalAlpha = .25 + .45 * tohum(i + 7) * (.6 + .4 * sin(t * 2 + i)); g.fillRect(x, y, 1.2, 1.2); } g.globalAlpha = 1; }
     // Birim çember güneşi: ufka yakın, kameranın dönüşüyle hafif kayar
-    { const gx = W * .72 - yawK * f * .5, gy = y0 - H * .2, r = H * .13;
+    { const gx = W * .7 - yawK * f * .5, gy = y0 - H * .15, r = H * .095;
       const isi = g.createRadialGradient(gx, gy, r * .3, gx, gy, r * 3.2); const ic = R.koyu ? hex('#f4ecd2') : hex('#ffd9a0');
       isi.addColorStop(0, rgba(ic, R.koyu ? .25 : .55)); isi.addColorStop(1, rgba(ic, 0)); g.fillStyle = isi; g.fillRect(gx - r * 3.2, gy - r * 3.2, r * 6.4, r * 6.4);
       g.fillStyle = rgba(R.koyu ? hex('#f3ead2') : hex('#fff4dc'), .95); g.beginPath(); g.arc(gx, gy, r, 0, TAU); g.fill();
@@ -140,13 +141,13 @@
     g.lineWidth = 1;
     for (let k = Math.ceil(kz + YAKIN); k < kz + UZAK; k++) {     // enine çizgiler
       const a = kam(kx - 40, 0, k), b = kam(kx + 40, 0, k), p = parca(a, b); if (!p) continue;
-      const uz = (k - kz) / UZAK; g.strokeStyle = rgba(k % 5 ? R.kare : R.kalin, Math.max(0, 1 - uz) * (k % 5 ? .9 : 1));
+      const uz = (k - kz) / UZAK; g.strokeStyle = rgba(k % 5 ? R.izgara : R.izgaraKalin, Math.max(0, 1 - uz) * (k % 5 ? .85 : 1));
       g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke();
     }
     for (let i = Math.floor(kx - 40); i <= kx + 40; i++) {         // boyuna çizgiler, uzaklık bantlarıyla solar
       for (const [z1, z2, al] of [[0, 12, 1], [12, 30, .65], [30, UZAK, .3]]) {
         const p = parca(kam(i, 0, kz + z1), kam(i, 0, kz + z2)); if (!p) continue;
-        g.strokeStyle = rgba(i % 5 ? R.kare : R.kalin, al); g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke();
+        g.strokeStyle = rgba(i % 5 ? R.izgara : R.izgaraKalin, al * (i % 5 ? .85 : 1)); g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke();
       }
     }
     // Ufuk pusu
@@ -169,11 +170,11 @@
     // Cisimler ve simgeler (sabit tohumla yerleşir; kamera ilerledikçe yenileri ufukta belirir)
     for (let n = Math.ceil(kz / 9); n * 9 < kz + UZAK; n++) { const Z = n * 9 + 4, yan = tohum(n) < .5 ? -1 : 1;
       nesne.push({ tip: 'cisim', n, Z, X: yolX(Z) + yan * (4.5 + 3 * tohum(n + 3)), Y: 1.8 + 1.6 * tohum(n + 5), z: 0 }); }
-    for (let n = Math.ceil(kz / 3.2); n * 3.2 < kz + UZAK - 8; n++) { const Z = n * 3.2 + 1.3, yan = tohum(n * 1.7) < .5 ? -1 : 1;
+    for (let n = Math.ceil(kz / 3.2); n * 3.2 < kz + 42; n++) { const Z = n * 3.2 + 1.3, yan = tohum(n * 1.7) < .5 ? -1 : 1;
       nesne.push({ tip: 'simge', n, Z, X: yolX(Z) + yan * (3.2 + 4.5 * tohum(n + 11)), Y: .9 + 3.3 * tohum(n + 13), z: 0 }); }
     nesne.forEach((o) => { if (o.tip === 'cisim' || o.tip === 'simge') o.z = kam(o.X, o.Y, o.Z)[2]; });
     // Yarış dronları
-    const dronlar = window.Filo ? [{ d: 4.6 + .9 * sin(t * .5), yan: .55 * sin(t * .7 + 1), faz: 0 }, { d: 8.8 + 1.4 * sin(t * .37 + 2), yan: -.6 * sin(t * .55), faz: 1.7 }] : [];
+    const dronlar = window.Filo ? [{ d: 3.8 + .8 * sin(t * .5), yan: .5 * sin(t * .7 + 1), faz: 0 }, { d: 7.2 + 1.3 * sin(t * .37 + 2), yan: -.55 * sin(t * .55), faz: 1.7 }] : [];
     dronlar.forEach((d) => { const Z = kz + d.d; d.Z = Z; d.X = yolX(Z) + d.yan; d.Y = yolY(Z) + .15 * sin(t * 2 + d.faz) - .05; d.z = kam(d.X, d.Y, Z)[2]; nesne.push(Object.assign({ tip: 'dron' }, d)); });
     nesne.sort((a, b) => b.z - a.z);
     for (const o of nesne) {
@@ -186,10 +187,10 @@
       } else if (o.tip === 'kapi') kapiCiz(o, sis);
       else if (o.tip === 'cisim') cisimCiz(o, sis);
       else if (o.tip === 'simge') {
-        const c = kam(o.X, o.Y + .12 * sin(t * 1.3 + o.n), o.Z), q = izd(c), boy = Math.min(70, 1.05 * f / c[2]);
-        if (boy < 3) continue;
+        const c = kam(o.X, o.Y + .12 * sin(t * 1.3 + o.n), o.Z), q = izd(c), boy = Math.min(64, 1.05 * f / c[2]);
+        if (boy < 7) continue;
         const renk = [R.murekkep, R.kirmizi, R.kursun, R.turuncu][o.n % 4];
-        g.globalAlpha = sis * (R.koyu ? .9 : .8); g.fillStyle = rgba(renk, 1);
+        g.globalAlpha = Math.min(1, (boy - 7) / 8) * sis * (R.koyu ? .9 : .8); g.fillStyle = rgba(renk, 1);
         g.font = `${o.n % 3 ? 700 : 500} ${boy.toFixed(1)}px ${o.n % 3 ? 'Bricolage, "Arial Black", sans-serif' : 'Fraunces, Georgia, serif'}`;
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SIMGE[o.n % SIMGE.length], q[0], q[1]); g.globalAlpha = 1;
       } else if (o.tip === 'dron') dronCiz(o, sis);
@@ -214,7 +215,7 @@
     // ayaklar
     const ayak = (u) => { const pX = cx + rx * r * u, pZ = Z + rz * r * u, y1 = cy - r * (N === 3 ? .5 : .95); return parca(kam(pX, 0, pZ), kam(pX, y1, pZ)); };
     const merkez = kam(cx, cy, Z); if (merkez[2] < YAKIN) return;
-    const kal = Math.max(1, .17 * f / merkez[2]), renk = R.kapi[o.n % R.kapi.length];
+    const kal = Math.min(16, Math.max(1, .15 * f / merkez[2])), renk = R.kapi[o.n % R.kapi.length];
     g.globalAlpha = sis; g.lineCap = 'round'; g.lineJoin = 'round';
     for (const u of N === 3 ? [-.55, .55] : [-.75, .75]) { const p = ayak(u); if (!p) continue; g.strokeStyle = rgba(R.kursun, .75); g.lineWidth = Math.max(.6, kal * .35); g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke(); }
     const yol = () => { g.beginPath(); let acik = false; for (let i = 0; i < P.length - 1; i++) { const p = parca(P[i], P[i + 1]); if (!p) { acik = false; continue; } if (!acik) { g.moveTo(p[0][0], p[0][1]); acik = true; } g.lineTo(p[1][0], p[1][1]); } };
@@ -223,7 +224,7 @@
     yol(); g.strokeStyle = rgba(renk, 1); g.lineWidth = kal; g.stroke();
     yol(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(.5, kal * .22); g.stroke();
     // iç açı etiketi
-    const ust = kam(cx, cy + r + .42, Z), q = izd(ust), boy = Math.min(46, .5 * f / ust[2]);
+    const ust = kam(cx, cy + r + .42, Z), q = izd(ust), boy = Math.min(30, .5 * f / ust[2]);
     if (boy > 5) { g.font = `700 ${boy.toFixed(1)}px Bricolage, "Arial Black", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = rgba(renk, 1); g.fillText(KAPI_YAZI[N], q[0], q[1]); }
     g.globalAlpha = 1;
@@ -248,7 +249,7 @@
 
   function dronCiz(o, sis) {
     const c = kam(o.X, o.Y, o.Z); if (c[2] < .8) return;
-    const q = izd(c), olcek = .3 * f / c[2];
+    const q = izd(c), olcek = .42 * f / c[2];
     const rel = Math.atan(egim(o.Z + 1)) - Math.atan2(kn, kc);
     g.globalAlpha = sis;
     window.Filo.ciz(g, 'yarisci', { x: q[0], y: q[1], olcek, yaw: PI - rel, pitch: .22, roll: -kivrim(o.Z + 2) * 10, t: t * 1.3 + o.faz * 3,
@@ -258,7 +259,7 @@
 
   /* ---------- Gözlük ekranı (OSD): Betaflight benzeri, sade ---------- */
   function osd() {
-    const boy = Math.max(10, Math.min(13, W / 38)), p = Math.max(10, W * .035);
+    const boy = Math.max(10, Math.min(13, W / 38)), p = Math.max(26, Math.max(W, H) * .1);
     g.font = `700 ${boy}px ui-monospace, "Cascadia Mono", Consolas, monospace`; g.textBaseline = 'alphabetic';
     const yaz = (s2, x, y, hiza) => { g.textAlign = hiza; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(s2, x + 1, y + 1); g.fillStyle = 'rgba(255,255,255,.95)'; g.fillText(s2, x, y); };
     const sn = Math.floor(t), pil = Math.max(3.5, 4.2 - (t % 240) / 240 * .6);
@@ -281,7 +282,7 @@
     const i0 = Math.round((kr.left + scrollX - ox) / K), j0 = Math.round((kr.top + scrollY - oy) / K);
     const hucre = [];
     for (let j = 0, y = -oy; y < H; j++, y += K) for (let i = 0, x = -ox; x < W; i++, x += K) {
-      const cx = x + K / 2, cy = y + K / 2, e = Math.max(0, Math.min(1, Math.min(cx, W - cx) / (W * .16), Math.min(cy, H - cy) / (H * .16)));
+      const cx = x + K / 2, cy = y + K / 2, e = Math.max(0, Math.min(1, Math.min(cx, W - cx) / (W * .1), Math.min(cy, H - cy) / (H * .1)));
       if (e >= 1) continue;
       const gi = i0 + i, gj = j0 + j, gur = Math.abs((Math.sin(gi * 127.1 + gj * 311.7) * 43758.5453) % 1), k = 1 - e;
       hucre.push({ x, y, e, gi, gj, sil: (e < .1 || gur < k * k * 1.15) ? 1 : Math.min(.92, Math.pow(k, 1.3) * .85) });

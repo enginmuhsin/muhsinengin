@@ -251,8 +251,8 @@ figcaption a { color: var(--murekkep); }
 @keyframes saatDon { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .saat-ikon::after { animation: none; } }
 /* FPV parkuru penceresi (ortak/fpv-parkur.js): ismin yanında, kenarları defterin karelerinde çözülür */
-.parkur-kutu { position: relative; margin: 0 -24px 0 0; }
-#parkur { display: block; width: 100%; aspect-ratio: 5 / 4; max-height: 560px; }
+.parkur-kutu { position: relative; margin: 0 -72px 0 -12px; }
+#parkur { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 600px; }
 @media (max-width: 760px) { #parkur { aspect-ratio: 4 / 3; } }
 .parkur-git { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
 .parkur-git span { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(20, 28, 46, .72); color: #fff; font: 700 .8125rem/1 var(--yazi); white-space: nowrap; opacity: 0; transition: opacity .2s; }
