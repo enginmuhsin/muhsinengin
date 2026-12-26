@@ -200,6 +200,9 @@
       }
     });
     pencere.querySelector('.me-arama-kapat').addEventListener('click', kapat);
+    // Esc: tarayıcının kendi kapatmasına güvenme (bazı Chrome sürümleri ilk Esc'i yutuyor)
+    pencere.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapat(); } });
+    pencere.addEventListener('cancel', function (e) { e.preventDefault(); kapat(); });
     pencere.addEventListener('click', function (e) {
       if (e.target === pencere) { kapat(); return; }
       var a = e.target.closest && e.target.closest('a[role=option]');
