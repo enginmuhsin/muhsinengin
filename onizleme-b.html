@@ -558,8 +558,9 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
   .grup-ad { font-size: 1.25rem; }
   .grup .liste { margin: 0 8px 8px; }
 }
-.sahne-not { margin: 8px 0 0; text-align: center; font-size: .9rem; color: var(--kursun); font-family: var(--serif); font-style: italic; }
+.sahne-not { margin: 6px 0 0; text-align: center; font-size: .9rem; color: var(--kursun); font-family: var(--serif); font-style: italic; }
 .sahne { margin-inline: auto; }
+@media (max-width: 760px) { .cizim-kutu { max-width: 300px; margin-inline: auto; } }
 </style>
 <script src="ortak/sayac.js" defer></script>
 <script src="ortak/gorus-baglanti.js" defer></script>
@@ -676,7 +677,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
     <div class="sahne" id="sahne" role="img" aria-label="Düzgün onikiyüzlü ve içine yerleşmiş bir küp. Sürükleyerek çevrilebilir.">
       <canvas id="tuval"></canvas>
     </div>
-    <figcaption class="sahne-not">Birim çember, sinüs eğrisi ve onikiyüzlü · sürükleyerek çevir</figcaption>
+    <figcaption class="sahne-not">Birim çember, sinüs ve onikiyüzlü · sürükleyip çevir</figcaption>
   </figure>
 </header>
 
