@@ -19,6 +19,7 @@
   var CSS = '' +
     '.me-arama{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;height:100%;background:transparent;color:var(--metin,#1b2433)}' +
     '.me-arama::backdrop{background:rgba(12,18,40,.38)}' +
+    'html.arama-acik{overflow:hidden}' +
     '.me-arama-kutu{box-sizing:border-box;width:min(640px,calc(100% - 24px));margin:9vh auto 0;max-height:78vh;display:flex;flex-direction:column;background:var(--kagit,#f5f7fa);border:1.5px solid var(--kare-kalin,#c9d5e4);border-top:3px solid var(--kirmizi,#c8323b);border-radius:0 0 16px 16px;box-shadow:0 18px 48px rgba(10,18,50,.28);overflow:hidden;font-family:var(--yazi,system-ui,sans-serif)}' +
     '.me-arama-ust{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;border-bottom:1px solid var(--kare-kalin,#c9d5e4)}' +
     '.me-arama-ust svg{flex:none;width:20px;height:20px;color:var(--murekkep,#1d3b8b)}' +
@@ -67,7 +68,7 @@
     if (yukleniyor) return yukleniyor;
     yukleniyor = new Promise(function (coz, red) {
       var s = document.createElement('script');
-      s.src = KOK + 'ortak/arama-dizini.js?v=1';
+      s.src = KOK + 'ortak/arama-dizini.js?g=' + Math.floor(Date.now() / 864e5);   // günde bir yenilenir: yeni sayfa ve duyurular en geç ertesi gün görünür
       s.onload = function () {
         dizin = (window.ARAMA_DIZINI || []).map(function (g) {
           return { g: g, b: sade(g.b), k: sade(g.k), m: sade(g.m), t: sade(g.t) };

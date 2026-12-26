@@ -206,14 +206,17 @@
 
   function kapiCiz(o, sis) {
     const N = KAPI_N[o.n % KAPI_N.length], Z = o.Z, cx = yolX(Z), cy = yolY(Z), m = egim(Z), L = Math.hypot(m, 1), rx = 1 / L, rz = -m / L;
-    const r = 1.25, adim = N || 40, don = N === 4 ? PI / 4 : N === 3 ? -PI / 2 : PI / 2;
+    const r = 1.25, adim = N || 40, don = N === 4 ? PI / 4 : PI / 2;   // üçgen ve diğerleri sivri ucu yukarıda, kare düz
     const P = []; for (let k = 0; k <= adim; k++) { const a = don + k / adim * TAU; P.push(kam(cx + rx * r * cos(a), cy + r * sin(a), Z + rz * r * cos(a))); }
     // ayaklar
-    const ayak = (u) => { const pX = cx + rx * r * u, pZ = Z + rz * r * u, y1 = cy - r * (N === 3 ? .5 : .95); return parca(kam(pX, 0, pZ), kam(pX, y1, pZ)); };
+    // ayak, kapının o noktadaki alt kenarına tam değsin: x = u doğrusunun çokgeni kestiği en alçak nokta
+    const altKenar = (u) => { let alt = 1; for (let k = 0; k < adim; k++) { const a1 = don + k / adim * TAU, a2 = don + (k + 1) / adim * TAU, x1 = cos(a1), x2 = cos(a2);
+      if (x1 !== x2 && (x1 - u) * (x2 - u) <= 0) alt = Math.min(alt, sin(a1) + (sin(a2) - sin(a1)) * (u - x1) / (x2 - x1)); } return alt; };
+    const ayak = (u) => { const pX = cx + rx * r * u, pZ = Z + rz * r * u, y1 = cy + r * altKenar(u); return parca(kam(pX, 0, pZ), kam(pX, y1, pZ)); };
     const merkez = kam(cx, cy, Z); if (merkez[2] < YAKIN) return;
     const kal = Math.min(16, Math.max(1, .15 * f / merkez[2])), renk = R.kapi[o.n % R.kapi.length];
     g.globalAlpha = sis; g.lineCap = 'round'; g.lineJoin = 'round';
-    for (const u of N === 3 ? [-.55, .55] : [-.75, .75]) { const p = ayak(u); if (!p) continue; g.strokeStyle = rgba(R.kursun, .75); g.lineWidth = Math.max(.6, kal * .35); g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke(); }
+    for (const u of [-.5, .5]) { const p = ayak(u); if (!p) continue; g.strokeStyle = rgba(R.kursun, .75); g.lineWidth = Math.max(.6, kal * .35); g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke(); }
     const yol = () => { g.beginPath(); let acik = false; for (let i = 0; i < P.length - 1; i++) { const p = parca(P[i], P[i + 1]); if (!p) { acik = false; continue; } if (!acik) { g.moveTo(p[0][0], p[0][1]); acik = true; } g.lineTo(p[1][0], p[1][1]); } };
     if (R.koyu) { yol(); g.strokeStyle = rgba(renk, .25); g.lineWidth = kal * 2.4; g.stroke(); }
     yol(); g.strokeStyle = rgba(R.koyu ? hex('#0b1020') : hex('#1b2433'), .35); g.lineWidth = kal * 1.25; g.stroke();
