@@ -25,7 +25,7 @@
     {
       id: 'fpv-kademe-parkur', tarih: '2026-12-28', oneri: true,
       baslik: 'FPV Yarış: kolay kontrol, üç kademe ve beş yeni parkur',
-      metin: 'Klavyeyle uçmak artık çok daha kolay. Yardımlı kademede yalnız yönü ve hızı sen verirsin, dron burnunun baktığı yere gider; kapıyı kaçırırsan geri sarılır. Alışınca Yarı yardımlı, sonra Tam bağımsız kademeye geç. Beş yeni dünya var: yolu bir sinüs eğrisi olan Sinüs Ovası, Kayıp Kanyon, Yüzen Adalar, Kristal Tünel ve Neon Yörünge. Her parkurda üç yıldız seni bekliyor; eski iki parkur ve rekorların da duruyor.',
+      metin: 'Klavyeyle uçmak artık kolay: Yardımlı kademede yalnız yönü ve hızı sen verirsin, alışınca Yarı yardımlı ve Tam bağımsız kademeye geçersin. Yeni parkurlar: Sinüs Ovası, Kayıp Kanyon, Yüzen Adalar, Kristal Tünel ve Neon Yörünge. Eski parkurlar ve rekorların duruyor.',
       adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
     },
     {

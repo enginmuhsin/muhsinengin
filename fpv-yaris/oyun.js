@@ -57,14 +57,14 @@ function parkurKur(ad) {
 /* ---------- Uçuş ---------- */
 function ucusBaslat() {
   secimYaz(); fz = dronHazirla(ayar.sablon); parkurKur(ayar.parkur); D.sifirla(); D.yardimGoster(ayar.kademe !== 'tam');
-  uc = ucusKur(P, fz, { kademe: ayar.kademe, mod: ayar.mod }, olay); uc.isik = 0; uc.isikSon = 0; uc.kamS = null;
+  uc = ucusKur(P, fz, { kademe: ayar.kademe, mod: ayar.mod }, olay); uc.isik = 0; uc.isikSon = 0;
   girdi.gaz = girdi.tirman = girdi.yaw = girdi.pitch = girdi.roll = 0; for (const k in yum) yum[k] = 0; birikim = 0; gazKoluOrta = false; flas = 0; karart = 0;
-  ipucuT = 0; const n = (oku('fpvYaris.ucus') || {}); n[ayar.kademe] = (n[ayar.kademe] || 0) + 1; yazK('fpvYaris.ucus', n); acemi = n[ayar.kademe] <= 4;
-  durum = 'ucus'; $('menu').hidden = true; $('sonuc').hidden = true; $('ust').hidden = false; $('turtle').hidden = true;
+  const n = (oku('fpvYaris.ucus') || {}); n[ayar.kademe] = (n[ayar.kademe] || 0) + 1; yazK('fpvYaris.ucus', n); acemi = n[ayar.kademe] <= 4;
+  durum = 'ucus'; document.body.classList.add('ucusta'); $('menu').hidden = true; $('sonuc').hidden = true; $('ust').hidden = false; $('turtle').hidden = true;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   kollarUygula(); boyut(); sesBaslat();
 }
-let flas = 0, karart = 0, acemi = true, ipucuT = 0;
+let flas = 0, karart = 0, acemi = true;
 const YON_YAZI = { '-1': 'solda: ←', 0: 'karşıda: ↑', 1: 'sağda: →' };
 function olay(ad, v) {
   const u = uc;
@@ -162,6 +162,11 @@ const TUSLAR = {
   tam: [[['W', 'KeyW'], ['S', 'KeyS']], 'gaz', [['A', 'KeyA'], ['D', 'KeyD']], 'burnu çevir', [['↑', 'ArrowUp'], ['↓', 'ArrowDown']], 'ileri, geri eğ', [['←', 'ArrowLeft'], ['→', 'ArrowRight']], 'yana eğ', [['T', 'KeyT']], 'kaplumbağa', [['R', 'KeyR']], 'son kapı'],
 };
 const tusHtml = (kademe) => { const L = TUSLAR[kademe]; let s = ''; for (let i = 0; i < L.length; i += 2) s += `<div><span class="sira">${L[i].map(([y, k]) => `<kbd data-k="${k}">${y}</kbd>`).join('')}</span>${L[i + 1]}</div>`; return s; };
+const KOL_YAZI = {
+  yardimli: '<span><b>Sağ kol:</b> ileri it, dron ilerler; yana it, döner. Tek başına yeter.</span><span><b>Sol kol:</b> istersen yükseklik.</span>',
+  yari: '<span><b>Sol kol:</b> yukarı aşağı yükseklik, yana dönüş.</span><span><b>Sağ kol:</b> ileri, geri ve yana kayma.</span>',
+  tam: '<span><b>Sol kol:</b> gaz ve burnu çevirme.</span><span><b>Sağ kol:</b> ileri, geri ve yana eğme.</span>',
+};
 let tusGoster = oku('fpvYaris.tusGoster') !== false;
 function tusPaneli() { const e = $('ucusTus'); e.hidden = !(durum === 'ucus' && tusGoster && !kollarAcik() && innerWidth > 700); if (!e.hidden) e.innerHTML = tusHtml(ayar.kademe); $('bTus').textContent = 'Tuşlar: ' + (tusGoster ? 'açık' : 'kapalı'); $('bTus').hidden = kollarAcik(); }
 function tusYak(kod, bas) { document.querySelectorAll(`.tusluk kbd[data-k="${kod}"]`).forEach((e) => e.classList.toggle('bas', bas)); }
@@ -259,9 +264,10 @@ function osdCiz() {
   yaz(`${String(Math.floor(sure / 60)).padStart(2, '0')}:${trs(sure % 60, 2).padStart(5, '0')}`, W - k, ky, 'right');
   yaz(`KAPI ${Math.max(0, Math.min(u.sira - 1, P.kapilar.length - 2))}/${P.kapilar.length - 2}`, W - k, ky + fs * 1.3, 'right', '#ffd27a');
   if (!tam) yaz(`✦ ${u.isik}/${P.isiklar.length}`, W - k, ky + fs * 2.6, 'right', '#fff3b0');
-  yaz(`İRT ${trs(Math.max(0, u.poz.y), 1)}m`, k, H - k - fs);
-  yaz(`${Math.round(u.hiz.length() * 3.6)} km/sa`, W - k, H - k - fs, 'right');
-  yaz(`GAZ %${Math.round(u.gaz * 100)}`, W / 2, H - k - fs, 'center');
+  const kx = kollarAcik() && W < 1200 ? 168 : k;                                // dokunmatik kolların altında kalmasın
+  yaz(`İRT ${trs(Math.max(0, u.poz.y), 1)}m`, kx, H - k - fs);
+  yaz(`${Math.round(u.hiz.length() * 3.6)} km/sa`, W - kx, H - k - fs, 'right');
+  if (!dar) yaz(`GAZ %${Math.round(u.gaz * 100)}`, W / 2, H - k - fs, 'center');
   if (!analog) { og.fillStyle = '#ff3b3b'; og.beginPath(); og.arc(W - k - fs * 6.2, ky + fs * 0.55, fs * 0.28, 0, 7); og.fill(); }
   // nişangâh
   og.strokeStyle = 'rgba(244,247,255,.85)'; og.lineWidth = 2; og.beginPath();
@@ -372,7 +378,7 @@ function sonucDugme(k) {
   ucusBaslat();
 }
 function menuyeDon() {
-  durum = 'menu'; sesSus(); uc = null; $('menu').hidden = false; $('sonuc').hidden = true; $('ust').hidden = true; $('turtle').hidden = true;
+  durum = 'menu'; document.body.classList.remove('ucusta'); sesSus(); uc = null; $('menu').hidden = false; $('sonuc').hidden = true; $('ust').hidden = true; $('turtle').hidden = true;
   D.sifirla(); D.yardimGoster(true); kollarUygula(); menuDoldur(); boyut();
 }
 
@@ -387,7 +393,7 @@ function menuDoldur() {
   const odak = klavyeGezinme && document.activeElement ? Object.entries(document.activeElement.dataset || {})[0] : null;
   const on = onerilenKademe(), ilk = on === 'yardimli' && !Object.keys(yildizlariOku('yardimli')).length;
   $('kademeler').innerHTML = KADEME_SIRA.map((k) => `<button class="kademe" type="button" data-kademe="${k}" aria-pressed="${k === ayar.kademe}"><span class="oneri">${k === on ? (ilk ? 'Buradan başla' : 'Sıradaki adımın') : ''}</span><b>${KADEME[k].ad}</b><span class="guc" title="Uçuş yardımı">${[1, 2, 3].map((i) => `<u class="${i <= KADEME_KART[k][0] ? 'd' : ''}"></u>`).join('')}</span><small>${KADEME_KART[k][1]}</small></button>`).join('');
-  $('menuTus').innerHTML = tusHtml(ayar.kademe); $('kademeBilgi').textContent = KADEME_KART[ayar.kademe][2];
+  $('menuTus').innerHTML = kollarAcik() ? `<div style="align-items:flex-start;font-size:13px">${KOL_YAZI[ayar.kademe]}</div>` : tusHtml(ayar.kademe); $('kademeBilgi').textContent = KADEME_KART[ayar.kademe][2];
   const Y = yildizlariOku(ayar.kademe);
   $('parkurlar').innerHTML = PARKUR_SIRA.map((k) => { const v = PARKURLAR[k], r = oku(rekorAnahtar(k, ayar.sablon, ayar.kademe)), n = Y[k] || 0;
     return `<button class="kart" type="button" data-parkur="${k}" aria-pressed="${k === ayar.parkur}"><img src="gorsel/${k}.webp" alt="" width="104" height="78" loading="lazy"><span class="tur">${v.tur} <span class="zor" aria-label="Zorluk ${v.zorluk} / 4">${'●'.repeat(v.zorluk)}${'○'.repeat(4 - v.zorluk)}</span></span><b>${v.ad}</b><small>${v.kisa}</small>${n || r ? `<small class="rek">${n ? `<span class="yildiz">${yildizYaz(n)}</span> ` : ''}${r ? `En iyi: ${trs(r, 2)} s` : ''}</small>` : ''}</button>`; }).join('');
@@ -406,7 +412,7 @@ document.addEventListener('click', (e) => {
   if (b.dataset.sablon) { ayar.sablon = b.dataset.sablon; secimYaz(); menuDoldur(); }
   if (b.dataset.parkur) { ayar.parkur = b.dataset.parkur; secimYaz(); menuDoldur(); parkurKur(ayar.parkur); }
   if (b.dataset.kollar) {
-    ayar.kollar = b.dataset.kollar; yazK('fpvYaris.kollar', ayar.kollar);
+    ayar.kollar = b.dataset.kollar; yazK('fpvYaris.kollar', ayar.kollar); menuDoldur();
     document.querySelectorAll('[data-kollar]').forEach((c) => c.setAttribute('aria-pressed', c === b)); kollarUygula();
   }
   for (const anahtar of ['mod', 'video', 'gecikme']) if (b.dataset[anahtar] !== undefined) {
