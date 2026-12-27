@@ -29,6 +29,12 @@
       adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
     },
     {
+      id: 'haftanin-sorulari-2026-H53', tarih: '2026-12-27',
+      baslik: 'Haftanın Soruları: Puanları farklı turnuva ve Dik kesişen iki kiriş',
+      metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Puanları farklı turnuva", geometride "Dik kesişen iki kiriş" (★★★, lise). İpuçlarına bakarak çözmeyi dene; çözümler 3 Ocak Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',
+      adres: 'https://masterclass.muhsinengin.com/hafta/', sayfalar: []
+    },
+    {
       id: 'maket-istanbul-mihrimah-hizasi', tarih: '2026-12-23',
       baslik: 'Maket İstanbul: Mihrimah hizası zaman yolculuğu (1573)',
       metin: 'Üsküdar İskelesi\'nde, Mihrimah Sultan Camii\'nin önündeki altın halkaya in ve 1573 baharına git. Anlatıya göre güneş Edirnekapı\'daki Mihrimah Sultan Camii\'nin minaresinin ardında batarken ay Üsküdar\'daki caminin üstünden doğar. Kadranla minarenin ve batan güneşin yönünü ölç, güneşin hangi gün minarenin ardından geçeceğini hesapla, o akşamı dürbünle izle. Güneşin ve ayın yeri 1573 için gerçek gök hesabıyla bulunuyor.',

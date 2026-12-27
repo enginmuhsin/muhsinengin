@@ -78,8 +78,8 @@ function olay(ad, v) {
   else if (ad === 'kacti') bildir(`Kapıyı kaçırdın · geri dön ya da ${dokunmatikVar && kollarAcik() ? '"Son kapı"ya dokun' : 'R ile son kapıya geç'}`, 2600);
   else if (ad === 'surt') bip(6);
   else if (ad === 'hak') { flas = -1; bip(5); bildir(v > 0 ? `Çarptın · ${v} koruma hakkın kaldı` : 'Koruma hakkın bitti', 1500); }
-  else if (ad === 'hakbitti') { karart = .8; bildir('Son kapıdan devam (+5 s) · haklar yenilendi', 2200); }
-  else if (ad === 'takildi') { karart = .8; bildir('Araya sıkıştın · son kapıdan devam (+3 s)', 2200); }
+  else if (ad === 'hakbitti') { karart = .8; bildir(`${u.basladi ? 'Son kapıdan devam (+5 s)' : 'Baştan alıyoruz'} · haklar yenilendi`, 2200); }
+  else if (ad === 'takildi' || ad === 'uzaklasti') { karart = .8; bildir(`${ad === 'takildi' ? 'Araya sıkıştın' : 'Parkurdan çok uzaklaştın'} · ${u.basladi ? 'son kapıdan devam (+3 s)' : 'baştan alıyoruz'}`, 2200); }
   else if (ad === 'devrildi') { $('turtle').hidden = false; bildir('Ters düştün. Kaplumbağa modu ile çevir (T)', 2400); }
   else if (ad === 'carp') { sesSus(); bip(4); setTimeout(() => { if (uc === u) sonuc(false); }, 1400); }   // bu arada yeni uçuş başladıysa eski sonucu gösterme
 }
@@ -210,17 +210,18 @@ const gg = gurultu.getContext('2d'), gImg = gg.createImageData(160, 90);
 let merceg = null, mercegK = '';
 // ilk uçuşlarda adım adım ipucu: o anda gereken tek tuşu söyler
 function ipucu() {
-  const u = uc; if (!acemi || ayar.kademe === 'tam' || u.bitti || u.kirik || u.sayac > 0 || u.geriSar > 0 || u.sira > 4) return '';
+  const u = uc; if (ayar.kademe === 'yari' && u.kacti && !u.bitti && !u.kirik) return kollarAcik() ? 'Kapı geride kaldı: "Son kapı"ya dokun' : 'Kapı geride kaldı: R ile son kapıya dön';
+  if (!acemi || ayar.kademe === 'tam' || u.bitti || u.kirik || u.sayac > 0 || u.geriSar > 0 || u.sira > 4) return '';
   const el = kollarAcik(), yon = kapiYonu(u), v = u.hiz.length();
   if (ayar.kademe === 'yardimli') {
     if (u.poz.y < 1.2) return 'Kalkıyoruz…';
-    if (yon && u.sira > 0) return el ? `Kapı ${yon < 0 ? 'solda: sağ kolu sola' : 'sağda: sağ kolu sağa'} yatır` : `Kapı ${yon < 0 ? 'solda: ←' : 'sağda: →'} tuşuna bas`;
+    if (yon) return el ? `Kapı ${yon < 0 ? 'solda: sağ kolu sola' : 'sağda: sağ kolu sağa'} yatır` : `Kapı ${yon < 0 ? 'solda: ←' : 'sağda: →'} tuşuna bas`;
     if (v < 3) return el ? 'Sağ kolu ileri it: dron ilerler' : '↑ basılı tut: dron ilerler';
     return u.sira === 0 ? 'Işıkları izle, halkanın içinden geç' : '';
   }
   const k = P.kapilar[u.sira], dy = k ? k.merkez.y - u.poz.y : 0;
   if (Math.abs(dy) > 1 && k) return el ? `Sol kolu ${dy > 0 ? 'yukarı' : 'aşağı'} it: kapı ${dy > 0 ? 'yukarıda' : 'aşağıda'}` : dy > 0 ? 'W: kapı yüksekliğine çık' : 'S: kapı aşağıda, alçal';
-  if (yon && u.sira > 0) return el ? `Kapı ${yon < 0 ? 'solda' : 'sağda'}: sol kolla dön` : `Kapı ${yon < 0 ? 'solda: A' : 'sağda: D'} · dönerken ↑'yı bırak`;
+  if (yon) return el ? `Kapı ${yon < 0 ? 'solda' : 'sağda'}: sol kolla dön` : `Kapı ${yon < 0 ? 'solda: A' : 'sağda: D'} · dönerken ↑'yı bırak`;
   return v < 3 ? (el ? 'Sağ kolu ileri it' : '↑ ile ilerle, virajdan önce bırak') : '';
 }
 function osdCiz() {
