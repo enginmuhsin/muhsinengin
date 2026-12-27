@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'fpv-kademe-parkur', tarih: '2026-12-28', oneri: true,
+      baslik: 'FPV Yarış: kolay kontrol, üç kademe ve beş yeni parkur',
+      metin: 'Klavyeyle uçmak artık çok daha kolay. Yardımlı kademede yalnız yönü ve hızı sen verirsin, dron burnunun baktığı yere gider; kapıyı kaçırırsan geri sarılır. Alışınca Yarı yardımlı, sonra Tam bağımsız kademeye geç. Beş yeni dünya var: yolu bir sinüs eğrisi olan Sinüs Ovası, Kayıp Kanyon, Yüzen Adalar, Kristal Tünel ve Neon Yörünge. Her parkurda üç yıldız seni bekliyor; eski iki parkur ve rekorların da duruyor.',
+      adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
+    },
+    {
       id: 'maket-istanbul-mihrimah-hizasi', tarih: '2026-12-23',
       baslik: 'Maket İstanbul: Mihrimah hizası zaman yolculuğu (1573)',
       metin: 'Üsküdar İskelesi\'nde, Mihrimah Sultan Camii\'nin önündeki altın halkaya in ve 1573 baharına git. Anlatıya göre güneş Edirnekapı\'daki Mihrimah Sultan Camii\'nin minaresinin ardında batarken ay Üsküdar\'daki caminin üstünden doğar. Kadranla minarenin ve batan güneşin yönünü ölç, güneşin hangi gün minarenin ardından geçeceğini hesapla, o akşamı dürbünle izle. Güneşin ve ayın yeri 1573 için gerçek gök hesabıyla bulunuyor.',

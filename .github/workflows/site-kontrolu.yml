@@ -43,6 +43,9 @@ jobs:
       - name: Saf modül testleri (Şifre Dairesi)
         run: node --test testler/kriptoloji/*.test.mjs
 
+      - name: FPV yarışı testleri (parkurlar, matematik yazıları, klavyeyle uçuş)
+        run: node --test testler/fpv-yaris/*.test.mjs
+
       - name: Arama dizini güncel mi? (yalnız uyarı)
         run: node araclar/arama-dizini.mjs --denetle
 
