@@ -5,9 +5,13 @@ on:
     branches: ['claude/onizleme-**']
 permissions:
   contents: write
+concurrency:
+  group: onizleme-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   foto:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,8 +23,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Görüntüler
         run: |
-          python3 -m http.server 8765 >/dev/null 2>&1 &
-          sleep 2
+          npx --yes http-server@14.1.1 . -p 8765 -s -c-1 &
+          sleep 6
           node onizleme/foto.cjs
       - name: Görüntüleri önizleme dalına yükle
         run: |
