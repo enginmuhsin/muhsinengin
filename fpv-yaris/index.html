@@ -108,6 +108,7 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 .alt-serit p{margin:0 0 6px;font-size:13px;color:var(--soluk)}.alt-serit p b{color:var(--yazi)}
 .basla{width:100%;background:var(--agirlik);color:var(--gece);border:var(--kalem) solid var(--agirlik);border-radius:0;min-height:56px;padding:0 18px;font:600 20px/1.2 var(--serif);display:flex;justify-content:space-between;align-items:center;gap:12px}
 .basla:hover{box-shadow:0 0 0 3px var(--gece),0 0 0 4.5px var(--agirlik)}
+.dokun .basla kbd{display:none}
 .basla kbd{font-family:var(--f-govde);font-size:12px;font-weight:500;color:var(--gece);border:1px solid currentColor;border-radius:5px;padding:0 5px}
 .tuslar{margin-top:16px;padding-bottom:8px;font-size:12.5px;color:var(--soluk);line-height:1.7}
 .tuslar kbd{display:inline-block;border:1px solid var(--cizgi);border-radius:5px;padding:0 5px;font-size:11.5px;color:var(--yazi)}
@@ -144,7 +145,7 @@ body.ucusta .yn-not{display:none!important}
 .yildiz-not li.ol{color:var(--iyi)}
 
 /* dokunmatik kollar */
-.kol span{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-6px);font-size:12px;font-weight:700;color:#f4f7ff;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;pointer-events:none}
+.kol span{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-6px);font-size:12px;font-weight:700;color:#f4f7ff;background:rgba(10,14,20,.62);padding:2px 7px;border-radius:4px;white-space:nowrap;pointer-events:none}
 .kol{position:fixed;bottom:22px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(8,12,14,.28);box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:3;touch-action:none}
 .kol i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,176,74,.85);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 #kolSol{left:18px}#kolSag{right:18px}

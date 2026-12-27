@@ -174,7 +174,7 @@ function tusYak(kod, bas) { document.querySelectorAll(`.tusluk kbd[data-k="${kod
 /* ---------- Görüntü: gecikme, gözlük kamerası ----------
    Yardımlı ve yarı yardımlı kademede kamera, çekim dronlarındaki gibi ufku düz tutmaya çalışır.
    Tam bağımsızda kamera gövdeye sabittir ve "kamera açısı" kadar yukarı bakar. */
-const KAM = { yardimli: { fov: 82, egim: -3, ileri: .1, yan: .5 }, yari: { fov: 90, egim: -1, ileri: .35, yan: .8 }, tam: { fov: 100 } };
+const KAM = { yardimli: { fov: 82, egim: -3, ileri: .1, yan: .42 }, yari: { fov: 90, egim: -1, ileri: .35, yan: .55 }, tam: { fov: 100 } };
 function kameraGuncelle() {
   const u = uc, simdi = u.zaman;
   u.gecmis.push({ t: simdi, p: u.poz.clone(), q: u.q.clone() });
@@ -394,7 +394,8 @@ function menuDoldur() {
   const odak = klavyeGezinme && document.activeElement ? Object.entries(document.activeElement.dataset || {})[0] : null;
   const on = onerilenKademe(), ilk = on === 'yardimli' && !Object.keys(yildizlariOku('yardimli')).length;
   $('kademeler').innerHTML = KADEME_SIRA.map((k) => `<button class="kademe" type="button" data-kademe="${k}" aria-pressed="${k === ayar.kademe}"><span class="oneri">${k === on ? (ilk ? 'Buradan başla' : 'Sıradaki adımın') : ''}</span><b>${KADEME[k].ad}</b><span class="guc" title="Uçuş yardımı">${[1, 2, 3].map((i) => `<u class="${i <= KADEME_KART[k][0] ? 'd' : ''}"></u>`).join('')}</span><small>${KADEME_KART[k][1]}</small></button>`).join('');
-  $('menuTus').innerHTML = kollarAcik() ? `<div style="align-items:flex-start;font-size:13px">${KOL_YAZI[ayar.kademe]}</div>` : tusHtml(ayar.kademe); $('kademeBilgi').textContent = KADEME_KART[ayar.kademe][2];
+  $('menuTus').innerHTML = kollarAcik() ? `<div style="align-items:flex-start;font-size:13px">${KOL_YAZI[ayar.kademe]}</div>` : tusHtml(ayar.kademe); $('kademeBilgi').textContent = kollarAcik() ? KADEME_KART[ayar.kademe][2].replace('tuşu bırakınca', 'kolu bırakınca').replace('Kapıyı kaçırırsan R.', 'Kapıyı kaçırırsan "Son kapı"ya dokun.').replace(/ Tuşa kısa .*? verir\./, '') : KADEME_KART[ayar.kademe][2];
+  document.body.classList.toggle('dokun', kollarAcik());
   const Y = yildizlariOku(ayar.kademe);
   $('parkurlar').innerHTML = PARKUR_SIRA.map((k) => { const v = PARKURLAR[k], r = oku(rekorAnahtar(k, ayar.sablon, ayar.kademe)), n = Y[k] || 0;
     return `<button class="kart" type="button" data-parkur="${k}" aria-pressed="${k === ayar.parkur}"><img src="gorsel/${k}.webp" alt="" width="104" height="78" loading="lazy"><span class="tur">${v.tur} <span class="zor" aria-label="Zorluk ${v.zorluk} / 4">${'●'.repeat(v.zorluk)}${'○'.repeat(4 - v.zorluk)}</span></span><b>${v.ad}</b><small>${v.kisa}</small>${n || r ? `<small class="rek">${n ? `<span class="yildiz">${yildizYaz(n)}</span> ` : ''}${r ? `En iyi: ${trs(r, 2)} s` : ''}</small>` : ''}</button>`; }).join('');
