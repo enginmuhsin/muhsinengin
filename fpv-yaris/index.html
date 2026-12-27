@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid var(--itki);outline-offset:2px}
 [hidden]{display:none!important}
 
 /* menü */
-.menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,rgba(8,12,14,.94) 0,rgba(8,12,14,.86) 46%,rgba(8,12,14,.25) 100%);z-index:5}
+.menu{position:fixed;inset:0;overflow:auto;background:linear-gradient(90deg,rgba(8,12,14,.97) 0,rgba(8,12,14,.95) 650px,rgba(8,12,14,.12) 1020px);z-index:5}
 .menu-ic{max-width:640px;padding:22px 22px 0}
 /* İki Kalem (sahne): simülatör menüsüyle aynı yapı. Mavi kalem --agirlik, kırmızı kalem --kotu, zemin --gece. */
 .menu,.sonuc{--cetvel-vurgu:var(--agirlik)}
@@ -63,7 +63,7 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 .cip[aria-pressed="true"]::before{box-shadow:inset 0 0 0 calc(var(--optik-cap) / 2) var(--agirlik);color:var(--gece)}
 /* kademeler: üç sütun; altında seçili kademenin tuşları */
 .kademeler{display:grid;grid-template-columns:repeat(3,1fr);border-top:var(--kalem) solid var(--cizgi);border-bottom:var(--kalem) solid var(--cizgi)}
-.kademe{position:relative;display:flex;flex-direction:column;gap:5px;text-align:left;background:none;border:0;border-right:var(--kalem-ince) solid var(--cizgi);border-radius:0;padding:12px 12px 13px;min-height:var(--optik-hedef)}
+.kademe{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;text-align:left;background:none;border:0;border-right:var(--kalem-ince) solid var(--cizgi);border-radius:0;padding:12px 12px 13px;min-height:var(--optik-hedef)}
 .kademe:last-child{border-right:0}
 .kademe b{font:600 18px/1.15 var(--serif)}
 .kademe small{font-size:12.5px;line-height:1.42;color:var(--soluk)}
@@ -104,7 +104,7 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 .bilgi{font-size:12.5px;color:var(--soluk);line-height:1.5;margin:6px 0 0}
 .bilgi b{color:var(--yazi)}
 /* Birincil eylem: simülatördeki "Uçuşa başla" ile aynı; dolu mavi kalem (--agirlik zemin, --gece yazı) */
-.alt-serit{position:sticky;bottom:0;margin:22px -22px 0;padding:10px 22px 14px;background:linear-gradient(180deg,rgba(8,12,14,0),rgba(8,12,14,.96) 26%)}
+.alt-serit{position:sticky;bottom:0;margin:22px -22px 0;padding:30px 22px 14px;background:linear-gradient(180deg,rgba(8,12,14,0),#0a0e10 26px)}
 .alt-serit p{margin:0 0 6px;font-size:13px;color:var(--soluk)}.alt-serit p b{color:var(--yazi)}
 .basla{width:100%;background:var(--agirlik);color:var(--gece);border:var(--kalem) solid var(--agirlik);border-radius:0;min-height:56px;padding:0 18px;font:600 20px/1.2 var(--serif);display:flex;justify-content:space-between;align-items:center;gap:12px}
 .basla:hover{box-shadow:0 0 0 3px var(--gece),0 0 0 4.5px var(--agirlik)}
@@ -120,13 +120,16 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 .ust button:hover{text-decoration-thickness:2px}
 #turtle{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:4;background:var(--itki);color:#1a0d02;border:0;border-radius:12px;padding:12px 18px;font-weight:700}
 
+/* uçarken yenilik notu görüşü kapatmasın */
+body.ucusta .yn-not{display:none!important}
+
 /* sonuç */
 .sonuc{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,8,10,.7);z-index:6;padding:16px}
 .sonuc-kart{max-width:560px;width:100%;box-sizing:border-box;background:var(--gece);border:0;border-left:var(--kalem-kalin) solid var(--agirlik);border-radius:0;padding:22px}
 .sonuc-kart h3{font-family:var(--serif);font-weight:600;font-size:28px;margin:2px 0 10px}
 .sonuc-kart .ust-yazi{color:var(--kotu);font:italic 500 14px/1.4 var(--serif);letter-spacing:0;text-transform:none}
-.olcumler{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--cizgi);border:1px solid var(--cizgi);border-radius:0;overflow:hidden;margin:12px 0}
-.olcumler div{background:var(--gece);padding:10px}
+.olcumler{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--cizgi);border-radius:0;overflow:hidden;margin:12px 0}
+.olcumler div{box-shadow:0 0 0 1px var(--cizgi);padding:10px}
 .olcumler b{display:block;font-family:var(--serif);font-weight:600;font-size:19px;font-variant-numeric:tabular-nums}
 .olcumler small{color:var(--soluk);font-size:11.5px}
 .sonuc-kart p{line-height:1.55;font-size:14.5px;color:var(--yazi)}
@@ -134,7 +137,7 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 .dugmeler{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
 .dugmeler button{flex:1;min-height:var(--optik-hedef);border:0;border-radius:0;background:none;padding:0 8px;font:700 14px/1.2 var(--f-govde);color:var(--agirlik);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
 .dugmeler button:hover{text-decoration-thickness:2px}
-.dugmeler button:first-child{border:var(--kalem) solid var(--agirlik);color:var(--yazi);font:600 18px/1.2 var(--serif);text-decoration:none}
+.dugmeler button:first-child{flex:1.7;border:var(--kalem) solid var(--agirlik);color:var(--yazi);font:600 18px/1.2 var(--serif);text-decoration:none}
 .dugmeler button:first-child:hover{box-shadow:inset 0 0 0 1px var(--agirlik)}
 .buyuk-yildiz{font-size:34px;line-height:1;margin:0 0 4px}
 .yildiz-not{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.6;color:var(--soluk)}
