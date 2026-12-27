@@ -266,7 +266,9 @@ function yerBul(u, dt) {
   u.tarama -= dt; if (u.tarama > 0) return;
   const genis = u.yolUzak > 14; u.tarama = genis ? .5 : 1 / 60;
   const y = yolYakin(u.P, u.poz, u.s, genis); u.s = y.s; u.yolUzak = y.d;
-  if (u.ayar.kademe === 'yardimli' && !u.bitti && !u.kirik && u.basladi && y.d > 24 && !(u.geriSar > 0)) kacir(u, 'uzak');
+  if (u.bitti || u.kirik || u.geriSar > 0) return;
+  if (u.ayar.kademe === 'yardimli' && y.d > 24) kacir(u, 'uzak');
+  else if (u.ayar.kademe === 'yari' && y.d > 45) { sonKapiyaDon(u); u.olay('uzaklasti'); }   // boşlukta kaybolmasın: son kapıya, yoksa başlangıca
 }
 
 /* ---------- Çarpışma ---------- */
@@ -388,7 +390,7 @@ function kapiKontrol(u) {
       u.sonKapi = u.sira; u.sira++; u.kacti = false; u.ardisik = 0; u.yavasla = 1;
       if (u.sira === P.kapilar.length) u.bitti = true;
       u.olay('kapi', k);
-    } else if ((u.basladi || u.ayar.kademe === 'yardimli') && Math.hypot(x, y) < 20) kacir(u, 'kapi');
+    } else if ((u.basladi || u.ayar.kademe !== 'tam') && Math.hypot(x, y) < 20) kacir(u, 'kapi');
   }
 }
 function kacir(u, neden) {

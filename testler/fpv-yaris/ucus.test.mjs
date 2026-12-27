@@ -73,3 +73,10 @@ test('yardımlı kademe kendiliğinden uçmaz: yalnız ↑ basan en çok birkaç
   const f = X.dronHazirla('yaris5'); for (const ad of X.PARKUR_SIRA) { const u = pilot(X.parkurHazirla(ad), f, 'yardimli', 1, { yalnizIleri: true, sure: 60 }); assert.ok(u.sira <= 3 && !u.bitti, `${ad}: ${u.sira}`); }
 });
 test('yardımlı kademede bütün dronlar parkuru bitirir', () => { const P = X.parkurHazirla('macera'); for (const d of Object.keys(X.SABLONLAR)) assert.ok(pilot(P, X.dronHazirla(d), 'yardimli', 3).bitti, d); });
+test('kaybolan dron geri gelir: ilk kapıdan önce de, iki yardımlı kademede de', () => {
+  const f = X.dronHazirla('yaris5'); for (const kademe of ['yardimli', 'yari']) for (const ad of ['matematik', 'fantastik', 'tarla']) {
+    const olaylar = [], P = X.parkurHazirla(ad), u = X.ucusKur(P, f, { kademe, mod: 'aci' }, (o) => olaylar.push(o)), g = { gaz: 0, tirman: 0, yaw: 0, pitch: 0, roll: 0 }; let enUzak = 0;
+    for (let i = 0; i < 240 * 40; i++) { const t = i / 240; g.tirman = kademe === 'yari' && t > 3.2 && t < 4.6 ? 1 : 0; g.yaw = t > 5 && t < 5.9 ? 1 : 0; g.pitch = t > 6 ? 1 : 0; X.ucusAdim(u, g, X.ADIM); enUzak = Math.max(enUzak, u.yolUzak); }
+    assert.ok(enUzak < 52, `${kademe} ${ad}: ${enUzak.toFixed(0)} m`); assert.ok(olaylar.some((o) => ['uzaklasti', 'gerisar', 'takildi'].includes(o)), `${kademe} ${ad}: ${olaylar.join()}`);
+  }
+});
