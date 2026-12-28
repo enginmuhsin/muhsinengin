@@ -15,3 +15,4 @@ const K = 'https://muhsinengin.com/', rapor = []; const yaz = (...a) => { const 
     await s.waitForTimeout(500); await s.setViewportSize({ width: 1280, height: 800 }); await s.waitForTimeout(500); await s.screenshot({ path: C + '/canli-sonuc.png' }); yaz('CANLI UÇUŞ:', await s.evaluate(() => document.getElementById('sBaslik').textContent + ' | ' + [...document.querySelectorAll('#sOlcum div')].map((d) => d.textContent).join(', ') + ' | ' + sPuan.textContent + ' | kitap ' + Object.keys(JSON.parse(localStorage.getItem('fpvYaris.kitap') || '{}').en || {})), JSON.stringify(h)); await c.close(); }
   fs.writeFileSync(C + '/canli.txt', rapor.join('\n')); await t.close(); process.exit(0);
 })().catch((e) => { fs.writeFileSync(C + '/canli.txt', rapor.join('\n') + '\nÇÖKTÜ ' + e.stack); console.error(e); process.exit(1); });
+// 2. deneme: ilk koşu tarayıcı kurulumunda takıldı
