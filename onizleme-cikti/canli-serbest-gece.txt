@@ -1,0 +1,19 @@
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning [.WebGL-0x221c00f89b00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x221c00f89b00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x221c00f89b00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x221c00f89b00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+--- aç 60 sn
+1
+{"yakin":0.466,"kam":[73.7,3.1,-25.3],"dron":[186,6.5,-66],"gorunur":true,"mod":0}
+görüntü serbest-gece-1
+--- 1 29 sn
+1
+{"yakin":0.888,"kam":[166.8,6,-55.5],"dron":[160,5,-48],"gorunur":true,"mod":0}
+görüntü serbest-gece-2
+--- 2 29 sn
+1
+{"yakin":1.327,"kam":[164.4,8.8,-45.9],"dron":[171,13.4,-44],"gorunur":true,"mod":0}
+görüntü serbest-gece-3
+--- 3 30 sn
