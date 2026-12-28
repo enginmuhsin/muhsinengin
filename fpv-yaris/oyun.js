@@ -1,7 +1,7 @@
 /* =====================================================================
    FPV YARIŞ GÖZLÜĞÜ — sayfa (fpv-yaris/oyun.js)
    Menü, girdiler (klavye, kumanda, dokunmatik), gözlük kamerası, OSD, ses, sonuç ekranı, kayıtlar.
-   Sıra: hesap.js (dron laboratuvarı) → parkurlar.js → ucus.js → oduller.js → dunyalar.js → odul-cizim.js → kitap.js → oyun.js
+   Sıra: hesap.js (dron laboratuvarı) → parkurlar.js → ucus.js → oduller.js → dunyalar.js → odul-cizim.js → kitap.js → ses.js → oyun.js
 
    Kayıtlar yalnız ziyaretçinin tarayıcısında durur (localStorage):
      fpvYaris.<parkur>.<dron>            en iyi süre, Tam bağımsız kademe (ilk günden beri aynı anahtar)
@@ -38,7 +38,7 @@ function kollarUygula() {
   const goster = durum === 'ucus' && kollarAcik();
   const genis = innerWidth >= 1200; $('kolSol').hidden = $('kolSag').hidden = !goster; $('alanSol').hidden = $('alanSag').hidden = !goster || genis;
   document.body.classList.toggle('bitisik', goster && genis); if (!goster) kolBirak.forEach((f) => f());
-  $('bKollar').textContent = 'Kollar: ' + (kollarAcik() ? 'açık' : 'kapalı');
+  $('bKollar').setAttribute('aria-pressed', kollarAcik()); $('bKollar').querySelector('span').textContent = kollarAcik() ? ': açık' : ': kapalı';
   const y = ayar.kademe === 'yardimli';
   $('kolSol').querySelector('span').textContent = akroMu() ? 'gaz · dönüş' : 'yükseklik · dönüş';
   $('kolSag').querySelector('span').textContent = y ? 'ilerle · dön' : 'ileri · yana';
@@ -47,7 +47,7 @@ function kollarUygula() {
 addEventListener('pointerdown', (e) => { klavyeGezinme = false; if (!dokunmatikVar && (e.pointerType === 'touch' || e.pointerType === 'pen')) { dokunmatikVar = true; kollarUygula(); } }, { passive: true });
 addEventListener('touchstart', () => { if (!dokunmatikVar) { dokunmatikVar = true; kollarUygula(); } }, { passive: true });
 addEventListener('resize', () => kollarUygula());
-let durum = 'menu', sesAcik = true, klavyeGezinme = false;
+let durum = 'menu', klavyeGezinme = false;
 
 /* ---------- 3B sahne ---------- */
 const tuval = $('sahne'), osd = $('osd'), og = osd.getContext('2d');
@@ -73,7 +73,7 @@ function ucusBaslat() {
   girdi.gaz = girdi.tirman = girdi.yaw = girdi.pitch = girdi.roll = 0; for (const k in yum) yum[k] = 0; birikim = 0; gazKoluOrta = false; flas = 0; karart = 0;
   durum = 'ucus'; document.body.classList.add('ucusta'); document.body.classList.toggle('ucustam', ayar.kademe === 'tam'); $('menu').hidden = true; $('sonuc').hidden = true; $('ust').hidden = false; $('turtle').hidden = true;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-  kollarUygula(); boyut(); sesBaslat();
+  kollarUygula(); boyut(); Ses.ucus(P.taban); sesDugmeleri();
 }
 let flas = 0, karart = 0, acemi = true;
 const YON_YAZI = { '-1': 'solda: ←', 0: 'karşıda: ↑', 1: 'sağda: →' };
@@ -85,14 +85,14 @@ const soruYaz = (q) => (q.m.startsWith('Hangisi') ? `${q.d} asal sayı` : `${q.m
 const carpanYaz = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return `${n} = ${i} × ${n / i}`; return String(n); };   // asal değilse neden: 51 = 3 × 17
 function odulAlindi(v) {
   const u = uc, tur = v.tur, a = akis[akis.length - 1]; if (v.p) D.odul.parilti(tur, v.p, u.hiz);
-  if (tur === 'altin') {                                                       // art arda alınan altınlar tek satırda birikir, sesi incelir
-    bip(7, 784 * Math.pow(2, Math.min(12, v.seri) / 12));
+  if (tur === 'altin') {                                                       // art arda alınan altınlar tek satırda birikir, sesi çalan müziğin notalarıyla incelir
+    Ses.cal('altin', Math.min(9, v.seri));
     if (a && a.altin && performance.now() - a.t < 900) { a.altin++; a.yazi = `+${a.altin * PUAN.altin} Altın`; a.t = performance.now(); } else { akisEkle(`+${PUAN.altin} Altın`, '#ffd23c'); akis[akis.length - 1].altin = 1; } return;
   }
   titret(tur === 'hazine' ? [30, 40, 60] : 18);
-  if (tur === 'turbo') { bip(8); return bildir('TURBO!', 900); }
-  if (tur === 'miknatis') { bip(9); return bildir('Mıknatıs: altınlar sana gelir', 1500); }
-  bip(tur === 'hazine' ? 10 : 9); akisEkle(`+${binlik(v.puan)} ${KAZANC[tur]}`, { elmas: '#8fe6ff', hazine: '#ffb04a', yildiz: '#ffe27a', soru: '#7dffb0', zaman: '#7dffb0' }[tur]);
+  if (tur === 'turbo') { Ses.cal('turbo'); return bildir('TURBO!', 900); }
+  if (tur === 'miknatis') { Ses.cal('miknatis'); return bildir('Mıknatıs: altınlar sana gelir', 1500); }
+  Ses.cal({ soru: 'dogru', zaman: 'dogru' }[tur] || tur); akisEkle(`+${binlik(v.puan)} ${KAZANC[tur]}`, { elmas: '#8fe6ff', hazine: '#ffb04a', yildiz: '#ffe27a', soru: '#7dffb0', zaman: '#7dffb0' }[tur]);
   if (tur === 'hazine') bildir(`Hazineyi buldun: ${HAZINE[P.taban]}`, 2200);
   else if (tur === 'soru') bildir(`Doğru! ${soruYaz(v.s)}`, 1500);
   else if (tur === 'zaman') bildir(`Yetiştin! ${trs(v.kalan, 1)} s kala`, 1600);
@@ -100,31 +100,31 @@ function odulAlindi(v) {
 function olay(ad, v) {
   const u = uc;
   if (ad === 'odul') return odulAlindi(v);
-  if (ad === 'yanlis') { bip(6); return bildir(v.m.startsWith('Hangisi') ? `${carpanYaz(+v.y)}, asal olan ${v.d}` : `${v.m} = ${v.d}`, 2200); }
+  if (ad === 'yanlis') { Ses.cal('yanlis'); return bildir(v.m.startsWith('Hangisi') ? `${carpanYaz(+v.y)}, asal olan ${v.d}` : `${v.m} = ${v.d}`, 2200); }
   if (ad === 'soru' || ad === 'sorukacti') return;
-  if (ad === 'zaman') { bip(5); return bildir(`${ZAMAN_AD[P.taban]}! Üç kapıyı ${trs(v.T, 0)} saniyede geç`, 1900); }
-  if (ad === 'zamanbitti') return bildir('Süre doldu, uçuşa devam', 1100);
-  if (ad === 'yildizgeldi') { bip(9); return bildir('Kayan yıldız! Peşinden git, yakala', 1800); }
+  if (ad === 'zaman') { Ses.cal('sure'); return bildir(`${ZAMAN_AD[P.taban]}! Üç kapıyı ${trs(v.T, 0)} saniyede geç`, 1900); }
+  if (ad === 'zamanbitti') { Ses.cal('surebitti'); return bildir('Süre doldu, uçuşa devam', 1100); }
+  if (ad === 'yildizgeldi') { Ses.cal('yildizgel'); return bildir('Kayan yıldız! Peşinden git, yakala', 1800); }
   if (ad === 'yildizgitti') return;
   if (ad === 'kapi') {
-    flas = 1; bip(u.bitti ? 10 : 1); titret(u.bitti ? [40, 50, 90] : 12);
+    flas = 1; Ses.basla(); if (u.bitti) Ses.cal('bitis'); else Ses.cal('kapi', (u.sira - 1) / P.kapilar.length * 9); titret(u.bitti ? [40, 50, 90] : 12);
     if (u.bitti) { bildir('BİTİŞ!', 1200); setTimeout(() => { if (uc === u) sonuc(true); }, 900); }
     else if (u.sira === 1) bildir('Başla!', 700);
     else if (!u.od.soru.some((q) => q.durum === 1) && !(u.od.sure && u.od.sure.durum === 1)) bildir(`${u.sira - 1}/${P.kapilar.length - 2}`, 500);
-  } else if (ad === 'gerisar') { karart = 1; bip(5); bildir({ uzak: 'Parkurdan uzaklaştın, geri dönüyoruz', takildi: 'Araya sıkıştın, geri sarıyoruz' }[v] || 'Kapı kaçtı, geri sarıyoruz', 1100); }
+  } else if (ad === 'gerisar') { karart = 1; Ses.cal('geri'); Ses.dal(.5); bildir({ uzak: 'Parkurdan uzaklaştın, geri dönüyoruz', takildi: 'Araya sıkıştın, geri sarıyoruz' }[v] || 'Kapı kaçtı, geri sarıyoruz', 1100); }
   else if (ad === 'alindi') bildir(`Tekrar dene · kapı ${dokunmatikVar && kollarAcik() ? { '-1': 'solda', 0: 'karşıda', 1: 'sağda' }[v] : YON_YAZI[v]}`, 2200);
   else if (ad === 'kacti') bildir(`Kapıyı kaçırdın · geri dön ya da ${dokunmatikVar && kollarAcik() ? '"Son kapı"ya dokun' : 'R ile son kapıya geç'}`, 2600);
-  else if (ad === 'surt') bip(6);
-  else if (ad === 'hak') { flas = -1; bip(5); titret(60); bildir(v > 0 ? `Çarptın · ${v} koruma hakkın kaldı` : 'Koruma hakkın bitti', 1500); }
-  else if (ad === 'hakbitti') { karart = .8; bildir(`${u.basladi ? 'Son kapıdan devam (+5 s)' : 'Baştan alıyoruz'} · haklar yenilendi`, 2200); }
-  else if (ad === 'takildi' || ad === 'uzaklasti') { karart = .8; bildir(`${ad === 'takildi' ? 'Araya sıkıştın' : 'Parkurdan çok uzaklaştın'} · ${u.basladi ? 'son kapıdan devam (+3 s)' : 'baştan alıyoruz'}`, 2200); }
+  else if (ad === 'surt') Ses.cal('surt');
+  else if (ad === 'hak') { flas = -1; Ses.cal('hak'); titret(60); bildir(v > 0 ? `Çarptın · ${v} koruma hakkın kaldı` : 'Koruma hakkın bitti', 1500); }
+  else if (ad === 'hakbitti') { karart = .8; Ses.cal('geri'); Ses.dal(.5); bildir(`${u.basladi ? 'Son kapıdan devam (+5 s)' : 'Baştan alıyoruz'} · haklar yenilendi`, 2200); }
+  else if (ad === 'takildi' || ad === 'uzaklasti') { karart = .8; Ses.cal('geri'); Ses.dal(.5); bildir(`${ad === 'takildi' ? 'Araya sıkıştın' : 'Parkurdan çok uzaklaştın'} · ${u.basladi ? 'son kapıdan devam (+3 s)' : 'baştan alıyoruz'}`, 2200); }
   else if (ad === 'devrildi') { $('turtle').hidden = false; bildir('Ters düştün. Kaplumbağa modu ile çevir (T)', 2400); }
-  else if (ad === 'carp') { sesSus(); bip(4); titret(120); setTimeout(() => { if (uc === u) sonuc(false); }, 1400); }   // bu arada yeni uçuş başladıysa eski sonucu gösterme
+  else if (ad === 'carp') { Ses.sus(); Ses.cal('carp'); Ses.dal(1.4); titret(120); setTimeout(() => { if (uc === u) sonuc(false); }, 1400); }   // bu arada yeni uçuş başladıysa eski sonucu gösterme
 }
 // telefonda kısa titreşim; ses kapalıysa titreşim de yok
-const titret = (d) => { if (sesAcik && dokunmatikVar && navigator.vibrate) try { navigator.vibrate(d); } catch (e) {} };
+const titret = (d) => { if (Ses.acik() && dokunmatikVar && navigator.vibrate) try { navigator.vibrate(d); } catch (e) {} };
 // Betaflight "turtle mode": motorlar ters döner, dron kendi kendini çevirir
-function kaplumbaga() { const u = uc; if (!u || !u.ters || u.kirik) return; u.cevirme = 0.9; $('turtle').hidden = true; bip(3); }
+function kaplumbaga() { const u = uc; if (!u || !u.ters || u.kirik) return; u.cevirme = 0.9; $('turtle').hidden = true; Ses.cal('kaplumbaga'); }
 function sonKapi() { const u = uc; if (!u || !sonKapiyaDon(u)) return; $('turtle').hidden = true; bildir(u.basladi ? 'Son kapıya dönüldü (+3 s ceza)' : 'Başlangıca dönüldü', 1500); }
 
 /* ---------- Girdiler ---------- */
@@ -389,51 +389,22 @@ function sureKutusu(u, z, y, fs, yaz, x0, en) {
   og.font = `700 ${fs * 1.05}px ui-monospace, Consolas, monospace`; yaz(`${trs(yol, 0)} m ÷ ${trs(kalan, 1)} s`, x0, y + 5, 'center', '#ffffff'); yaz(g > 90 ? 'süre bitiyor' : `en az ${trs(g, 0)} km/sa`, x0, y + 5 + fs * 1.2, 'center', yeter ? '#7dffb0' : '#ffb45e'); return fs * 2.9 + 8;
 }
 
-/* ---------- Ses: motor uğultusu + kapı bip ---------- */
-let ses = null;
-function sesBaslat() {
-  if (!sesAcik) return;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    if (!ses) {
-      const c = new AC(), k = c.createGain(), f = c.createBiquadFilter(); k.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 1800;
-      const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square';
-      o1.connect(f); o2.connect(f); f.connect(k); k.connect(c.destination); o1.start(); o2.start();
-      // rüzgâr: süzgeçten geçen hışırtı, hızla yükselir
-      const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), q = n.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1;
-      const rz = c.createBufferSource(), rs = c.createBiquadFilter(), rk = c.createGain(); rz.buffer = n; rz.loop = true; rs.type = 'bandpass'; rs.Q.value = .7; rs.frequency.value = 500; rk.gain.value = 0; rz.connect(rs); rs.connect(rk); rk.connect(c.destination); rz.start();
-      ses = { c, k, o1, o2, rk, rs };
-    }
-    ses.c.resume();
-  } catch (e) {}
-}
+/* ---------- Ses: her karede motor ve rüzgâr, geri sayım, süre bölümünün tıkırtısı (sesler ses.js'te) ---------- */
 function sesGuncelle() {
-  if (!ses || !uc) return;
-  const g = uc.kirik ? 0 : uc.gaz, fr = 90 + 520 * g * (5 / Math.max(2, fz.t.pervaneCap));
-  ses.o1.frequency.setTargetAtTime(fr, ses.c.currentTime, 0.04); ses.o2.frequency.setTargetAtTime(fr * 1.5, ses.c.currentTime, 0.04);
-  const v = uc.kirik ? 0 : uc.hiz.length(), acik = sesAcik && durum === 'ucus';
-  ses.k.gain.setTargetAtTime(acik ? 0.022 + 0.05 * g : 0, ses.c.currentTime, 0.08);
-  ses.rs.frequency.setTargetAtTime(280 + 70 * v, ses.c.currentTime, .12); ses.rk.gain.setTargetAtTime(acik ? Math.min(.16, .00045 * v * v) + (uc.turbo > 0 ? .06 : 0) : 0, ses.c.currentTime, .12);
+  const u = uc; if (!u) return; Ses.guncelle(u, fz, durum === 'ucus'); if (durum !== 'ucus') return;
+  const n = u.sayac > 0 ? Math.max(0, Math.ceil(u.sayac - .2)) : -1;              // gözlükteki 3, 2, 1, KALK! ile aynı an
+  if (n !== u.sayimSon) { if (n >= 0) Ses.cal(n ? 'sayim' : 'kalk'); u.sayimSon = n; }
+  const z = u.od.sure; if (z && z.durum === 1) { const k = z.kalan < 3 ? Math.ceil(z.kalan * 2) : 3 + Math.ceil(z.kalan); if (k !== u.tikSon) { u.tikSon = k; Ses.cal('tik'); } }   // son üç saniyede iki kat hızlı
 }
-function sesSus() { if (ses) for (const q of [ses.k, ses.rk]) q.gain.setTargetAtTime(0, ses.c.currentTime, 0.05); }
-// 1 kapı, 2 bitiş, 3 kaplumbağa, 4 çarpma, 5 geri sarma ya da hak, 6 sürtme, 7 ışık ve altın (art arda toplandıkça incelir), 8 turbo, 9 elmas ve doğru yanıt, 10 hazine ve bitiş
-function bip(tur, frekans) {
-  if (!ses || !sesAcik) return;
-  if (tur >= 9) return (tur === 9 ? [1047, 1568] : [784, 988, 1175, 1568]).forEach((f, i) => nota(f, i * .085, .22, .1, 'triangle'));
-  const c = ses.c, t = c.currentTime, o = c.createOscillator(), k = c.createGain(), uzun = tur === 4 ? 0.5 : tur === 7 ? .09 : tur === 8 ? .36 : 0.14;
-  o.type = tur === 4 ? 'sawtooth' : 'sine';
-  o.frequency.value = frekans || { 1: 990, 2: 1320, 3: 440, 4: 120, 5: 330, 6: 180, 8: 260 }[tur]; if (tur === 8) o.frequency.exponentialRampToValueAtTime(1100, t + .32);
-  k.gain.setValueAtTime(0.0001, t); k.gain.exponentialRampToValueAtTime(tur === 7 ? .05 : 0.12, t + 0.01); k.gain.exponentialRampToValueAtTime(0.0001, t + uzun);
-  o.connect(k); k.connect(c.destination); o.start(t); o.stop(t + 0.6);
+function sesDugmeleri() {
+  for (const [id, a] of [['bSes', Ses.acik()], ['bMuzik', Ses.muzikAcik()]]) { $(id).setAttribute('aria-pressed', a); $(id).querySelector('span').textContent = a ? ': açık' : ': kapalı'; }
 }
-
-function nota(f, gec, uzun, ses0, tip) { const c = ses.c, t = c.currentTime + gec, o = c.createOscillator(), k = c.createGain(); o.type = tip; o.frequency.value = f; k.gain.setValueAtTime(.0001, t); k.gain.exponentialRampToValueAtTime(ses0, t + .012); k.gain.exponentialRampToValueAtTime(.0001, t + uzun); o.connect(k); k.connect(c.destination); o.start(t); o.stop(t + uzun + .05); }
 
 /* ---------- Sonuç ---------- */
 const yildizYaz = (n) => '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
 function sonuc(basarili) {
   if (durum !== 'ucus') return;
-  durum = 'sonuc'; sesSus(); kollarUygula();
+  durum = 'sonuc'; Ses.sonuc(); kollarUygula();
   const u = uc, f = fz, tam = ayar.kademe === 'tam', ort = u.hizSay ? u.hizTop / u.hizSay : 0, egim = u.hizSay ? u.egimTop / u.hizSay : 0;
   const anahtar = rekorAnahtar(P.ad, ayar.sablon, ayar.kademe), rekor = oku(anahtar), puan = puanHesapla(u); let kz = null;
   let baslik, metin, formul; const olcum = [], dugme = [];
@@ -471,7 +442,7 @@ function sonuc(basarili) {
     formul = u.carpNe === 'batarya' ? 'T ∝ V²' : `E = ½·m·v² = ½ · ${trs(f.m, 3)} kg · (${trs(u.carpV || 0, 1)} m/s)² ≈ ${trs(E, 1)} J`;
     dugme.push(['tekrar', 'Tekrar uç']); if (tam) dugme.push(['alt', 'Yarı yardımlı dene']); dugme.push(['menu', 'Menü']);
   }
-  puanYaz(puan, kz);
+  puanYaz(puan, kz); if (!basarili) Ses.cal('olmadi', undefined, .5); else if (kz.yeniKupa || (kz.yeniEn && kz.eskiPuan)) Ses.cal('kupa', undefined, 1.5);   // bitiş borusu susunca kutlama
   $('sUst').textContent = `${P.p.ad} · ${KADEME[ayar.kademe].ad} · ${SABLONLAR[ayar.sablon].ad}`;
   $('sBaslik').textContent = baslik;
   $('sOlcum').innerHTML = olcum.map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('');
@@ -503,7 +474,7 @@ function sonucDugme(k) {
   ucusBaslat();
 }
 function menuyeDon() {
-  durum = 'menu'; document.body.classList.remove('ucusta'); sesSus(); uc = null; $('menu').hidden = false; $('sonuc').hidden = true; $('ust').hidden = true; $('turtle').hidden = true;
+  durum = 'menu'; document.body.classList.remove('ucusta'); Ses.menu(); uc = null; $('menu').hidden = false; $('sonuc').hidden = true; $('ust').hidden = true; $('turtle').hidden = true;
   D.sifirla(); D.yardimGoster(true); kollarUygula(); menuDoldur(); boyut();
 }
 
@@ -561,7 +532,11 @@ $('bKollar').addEventListener('click', () => {
   document.querySelectorAll('[data-kollar]').forEach((c) => c.setAttribute('aria-pressed', c.dataset.kollar === ayar.kollar)); kollarUygula();
 });
 document.querySelectorAll('[data-kollar]').forEach((c) => c.setAttribute('aria-pressed', c.dataset.kollar === ayar.kollar));
-$('bSes').addEventListener('click', () => { sesAcik = !sesAcik; $('bSes').textContent = 'Ses: ' + (sesAcik ? 'açık' : 'kapalı'); if (sesAcik) sesBaslat(); else sesSus(); });
+$('bSes').addEventListener('click', () => { Ses.sesAyar(!Ses.acik()); sesDugmeleri(); $('bSes').blur(); });
+$('bMuzik').addEventListener('click', () => { Ses.muzikAyar(!Ses.muzikAcik()); sesDugmeleri(); $('bMuzik').blur(); });
+$('ucusMuzik').innerHTML = '<option value="oto">Parkura göre</option>' + Object.entries(Ses.PARCA).map(([k, v]) => `<option value="${k}">${v.ad}</option>`).join(''); $('ucusMuzik').value = Ses.secim();
+$('ucusMuzik').addEventListener('change', (e) => Ses.muzikSec(e.target.value, true));
+for (const o of ['pointerup', 'keydown']) addEventListener(o, () => Ses.hazirla(), { once: true });   // kısa sesler ilk dokunuşta iner, ilk uçuşa yetişir
 
 /* ---------- Döngü ---------- */
 let menuS = 0, son = performance.now(), birikim = 0, tZaman = 0;
@@ -571,7 +546,7 @@ function isikTopla(u) {
   const o = u.od; if (u.geriSar > 0 || u.kirik || o.on.distanceToSquared(u.poz) > 200) return;
   for (let i = 0; i < P.isiklar.length; i++) {
     const q = P.isiklar[i]; if (q.alindi || Math.abs(q.s - u.s) > 6 || parcaUzak2(o.on, u.poz, q.p) > 2.6) continue;
-    D.isikSondur(i); o.say.isik++; u.dizi = u.zaman - u.isikSon < 1.6 ? Math.min(12, (u.dizi || 0) + 1) : 0; u.isikSon = u.zaman; bip(7, 660 * Math.pow(2, u.dizi / 12));
+    D.isikSondur(i); o.say.isik++; u.dizi = u.zaman - u.isikSon < 1.6 ? Math.min(12, (u.dizi || 0) + 1) : 0; u.isikSon = u.zaman; Ses.cal('isik', Math.min(9, u.dizi));
   }
 }
 function dongu(simdi) {

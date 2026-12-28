@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'fpv-muzik', tarih: '2026-12-28',
+      baslik: 'FPV Yarış: her parkurun kendi müziği',
+      metin: 'Giriş ekranında FPV Rehberi\'nin müziği çalıyor. Uçarken dronun sesi kısıldı; altı parça, geri sayım, altın, elmas ve bitiş sesleri geldi. Topladığın altınların sesi çalan müziğin notalarıyla yükselir. Müziği ve sesleri uçarken ayrı ayrı kapatabilirsin.',
+      adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
+    },
+    {
       id: 'fpv-odul-kitap', tarih: '2026-12-28',
       baslik: 'FPV Yarış: altınlar, uçarak yanıtlanan sorular ve rekor kitabı',
       metin: 'Dronlar hızlandı, telefonda kollar parmağını izliyor. Yolda altın, elmas ve her parkurun gizli hazinesini topla, doğru yanıtın halkasından geç, süre bölümünü yetiştir. Yarı yardımlıda puan iki, Tam bağımsızda üç katı; bitirene kupa ve ayna parkurlar. En iyi uçuşların rekor kitabına yazılır.',
