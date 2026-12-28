@@ -1,0 +1,50 @@
+[
+ {
+  "yukleme": "bilgisayar",
+  "acilis": 0,
+  "kaydirma": 0,
+  "hakkimdaAcik": 0,
+  "kitaplarAcik": 5,
+  "dosya": [
+   "tyt-geometri.webp",
+   "11-sinif.webp",
+   "ayt-geometri.webp",
+   "10-sinif.webp",
+   "9-sinif.webp"
+  ]
+ },
+ {
+  "yukleme": "telefon",
+  "acilis": 0,
+  "kaydirma": 0,
+  "hakkimdaAcik": 0,
+  "kitaplarAcik": 5,
+  "dosya": [
+   "tyt-geometri.webp",
+   "ayt-geometri.webp",
+   "9-sinif.webp",
+   "10-sinif.webp",
+   "11-sinif.webp"
+  ]
+ },
+ {
+  "ekran": "bilgisayar-acik",
+  "hata": []
+ },
+ {
+  "ekran": "bilgisayar-koyu",
+  "hata": []
+ },
+ {
+  "ekran": "telefon-acik",
+  "hata": []
+ },
+ {
+  "ekran": "telefon-koyu",
+  "hata": []
+ },
+ {
+  "ekran": "telefon-320",
+  "hata": []
+ }
+]
