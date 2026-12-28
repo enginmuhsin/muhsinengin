@@ -57,8 +57,8 @@ button:focus-visible{outline:2px solid var(--itki);outline-offset:2px}
 .muzik-dugme[aria-pressed="false"]{color:var(--soluk)}
 .secmece{min-height:var(--optik-hedef);padding:0 10px;background:var(--gece);color:var(--yazi);border:var(--kalem) solid var(--agirlik);border-radius:0;font:600 14px/1.2 var(--f-govde)}
 .secmece:focus-visible{outline:2px solid var(--itki);outline-offset:2px}
-/* müzik daveti: geniş ekranda sağ altta (menü sütununun dışında), telefonda "Gözlüğü tak" şeridinin üstünde */
-body>.sm-davet{left:auto;right:24px;transform:translateY(20px)}body>.sm-davet.gor{transform:none}
+/* müzik daveti: geniş ekranda sağ üstte (sağ altta yenilik notu durur), telefonda "Gözlüğü tak" şeridinin üstünde */
+body>.sm-davet{left:auto;right:24px;top:24px;bottom:auto;transform:translateY(-12px)}body>.sm-davet.gor{transform:none}
 body.ucusta>.sm-davet{display:none}
 .ust-bag:hover{text-decoration:underline;text-underline-offset:.25em}
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4.4vw,42px);line-height:1.08;margin:8px 0 10px}
@@ -203,7 +203,7 @@ body.bitisik .kol i{width:64px;height:64px;margin:-32px 0 0 -32px}
 body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;left:calc(50vw + 30px)}
 /* telefonda düğmeler kısa: kapalı olanın üstü çizilir */
 @media (max-width:700px),(max-height:480px){ .ust{gap:6px;right:8px} .ust button{padding:0 9px;font-size:13px} .ust button span{display:none} .ust button[aria-pressed="false"]{text-decoration:line-through;color:var(--soluk)} }
-@media (max-width:700px){ .menu{background:rgba(8,12,14,.93)} .kartlar{grid-template-columns:1fr} .kademeler{grid-template-columns:1fr} .kademe{border-right:0;border-bottom:var(--kalem-ince) solid var(--cizgi)} .kademe:last-child{border-bottom:0} body>.sm-davet{right:16px;bottom:calc(118px + env(safe-area-inset-bottom,0px))} .dugmeler button:first-child{flex:1 1 100%} .secim>span{flex:1 1 100%;width:auto} }
+@media (max-width:700px){ .menu{background:rgba(8,12,14,.93)} .kartlar{grid-template-columns:1fr} .kademeler{grid-template-columns:1fr} .kademe{border-right:0;border-bottom:var(--kalem-ince) solid var(--cizgi)} .kademe:last-child{border-bottom:0} body>.sm-davet{right:16px;top:auto;bottom:calc(118px + env(safe-area-inset-bottom,0px))} .dugmeler button:first-child{flex:1 1 100%} .secim>span{flex:1 1 100%;width:auto} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
 <script src="../muzik/muzik.js" data-tema="muhendislik" defer></script>
