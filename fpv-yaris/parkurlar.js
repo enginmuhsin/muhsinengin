@@ -193,6 +193,7 @@ function parkurHazirla(ad) {
     for (let j = 1; j < m; j++) { const s = a + (b - a) * j / m; P.isiklar.push({ s, p: P.nokta(s, new V()) }); }
   }
   odulYerlestir(P);
+  P.isiklar = P.isiklar.filter((q) => !P.sorular.some((r) => Math.abs(r.s - q.s) < 7));   // soruda ortadaki ışık yanıtı ele vermesin, şaşırtmasın
   return P;
 }
 
