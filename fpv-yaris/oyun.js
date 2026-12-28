@@ -12,7 +12,7 @@
    ===================================================================== */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const trs = (x, b) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b });
+const _bicim = {}, trs = (x, b) => (_bicim[b] || (_bicim[b] = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b }))).format(x);   // biçimleyici bir kez kurulur: gözlük yazısı saniyede 30 kez yenileniyor
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const yazK = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -52,7 +52,7 @@ let durum = 'menu', sesAcik = true, klavyeGezinme = false;
 const tuval = $('sahne'), osd = $('osd'), og = osd.getContext('2d');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { document.querySelector('.giris').textContent = 'Bu tarayıcı 3B görüntüyü açamıyor (WebGL kapalı ya da desteklenmiyor). Başka bir tarayıcı ya da cihaz dene.'; throw e; }
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.debug.checkShaderErrors = false;
 const sahne = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(100, 1, 0.08, 1500);
 const isiklar = { gok: new THREE.HemisphereLight('#ffffff', '#666666', .8), gunes: new THREE.DirectionalLight('#ffffff', 1) }; sahne.add(isiklar.gok, isiklar.gunes);
 
@@ -60,6 +60,7 @@ let P = null, D = null, uc = null, fz = null;
 function parkurKur(ad) {
   if (P && P.ad === ad) return;
   if (D) D.yokEt(); P = parkurHazirla(ad); D = dunyaKur(P, sahne, isiklar, renderer.capabilities.getMaxAnisotropy()); D.sifirla(); D.yardimGoster(true); menuS = 0;
+  renderer.compile(sahne, kamera);                                             // gölgelendiriciler şimdi derlensin: uçarken yeni bir şey görününce takılma olmasın
 }
 
 /* ---------- Uçuş ---------- */
@@ -279,6 +280,9 @@ function bildir(m, ms) { bildirimYazi = m; bildirimSon = performance.now() + (ms
 const gurultu = document.createElement('canvas'); gurultu.width = 160; gurultu.height = 90;
 const gg = gurultu.getContext('2d'), gImg = gg.createImageData(160, 90);
 // Tam ekran perdeler tuvale her karede boyanmaz, sayfa katmanı olarak durur (telefonda çok daha ucuz): mercek kenarı, renk parlaması, geri sarma karartması
+// metin genişliği pahalı bir ölçüm: aynı yazı aynı boyda bir kez ölçülür
+const _gen = new Map(), genislik = (s, font) => { const a = font + '|' + s; let w = _gen.get(a); if (w === undefined) { og.font = font; w = og.measureText(s).width; if (_gen.size > 300) _gen.clear(); _gen.set(a, w); } return w; };
+const sigdir = (s, b, F, en) => { while (b > 12 && genislik(s, F(b)) > en) b--; return b; };   // yazıyı en çok 'en' piksele sığdıran boy
 let osdT = -1, perdeF = null, perdeK = null;
 function perdeler() {
   const f = Math.abs(flas) > .02 ? Math.round(flas * 40) / 40 : 0, k = karart > .01 ? Math.round(Math.min(.92, karart) * 50) / 50 : 0;
@@ -328,9 +332,10 @@ function osdCiz() {
   og.font = font; og.textBaseline = 'top'; og.lineJoin = 'round'; og.lineWidth = 3.5; og.strokeStyle = 'rgba(6,10,18,.72)';
   const yaz = (s, x, y, hiz, renk) => { og.textAlign = hiz || 'left'; og.strokeText(s, x, y); og.fillStyle = renk || renkO; og.fillText(s, x, y); };
   const k = 16, V = u.Vh * f.t.hucre, dusuk = u.Vh < 3.5, dar = W < 700, od = u.od, carpan = CARPAN[ayar.kademe], simdi = performance.now();
-  yaz(`${trs(V, 1)}V  %${Math.round(Math.max(0, u.soc) * 100)}`, k, k, 'left', dusuk && (u.zaman * 3 % 1 < 0.5) ? '#ff6a5e' : undefined);
-  const ad = tam ? (ayar.mod === 'akro' ? 'AKRO' : 'AÇI') : KADEME[ayar.kademe].ad.toLocaleUpperCase('tr-TR'); yaz(`${ad} ×${carpan}`, k, k + fs * 1.3);
-  if (ayar.kademe === 'yari') yaz('KORUMA ' + '■'.repeat(Math.max(0, u.hak)) + '□'.repeat(Math.max(0, KADEME.yari.hak - u.hak)), k, k + fs * 2.6, 'left', u.hak < 2 ? '#ff9a7a' : '#bfe6ff');
+  const ks = dar ? k + 46 : k;                                                 // dik telefonda sol yazılar da düğmelerin altına iner
+  yaz(`${trs(V, 1)}V  %${Math.round(Math.max(0, u.soc) * 100)}`, k, ks, 'left', dusuk && (u.zaman * 3 % 1 < 0.5) ? '#ff6a5e' : undefined);
+  const ad = tam ? (ayar.mod === 'akro' ? 'AKRO' : 'AÇI') : KADEME[ayar.kademe].ad.toLocaleUpperCase('tr-TR'); yaz(`${ad} ×${carpan}`, k, ks + fs * 1.3);
+  if (ayar.kademe === 'yari') yaz('KORUMA ' + '■'.repeat(Math.max(0, u.hak)) + '□'.repeat(Math.max(0, KADEME.yari.hak - u.hak)), k, ks + fs * 2.6, 'left', u.hak < 2 ? '#ff9a7a' : '#bfe6ff');
   // sağ üst: düğmelerin altında süre, kapı, puan; altında kazanç yazıları akar
   const sure = u.basladi ? u.sure : 0, ky = k + 44, hedefP = u.bitti ? puanHesapla(u).toplam : puanHesapla(u).ara * carpan; puanGoster += (hedefP - puanGoster) * .22; if (Math.abs(hedefP - puanGoster) < 3) puanGoster = hedefP;
   yaz(`${String(Math.floor(sure / 60)).padStart(2, '0')}:${trs(sure % 60, 2).padStart(5, '0')}`, W - k, ky, 'right');
@@ -338,8 +343,8 @@ function osdCiz() {
   og.font = `800 ${fs * 1.35}px ui-monospace, Consolas, monospace`; yaz(binlik(puanGoster), W - k, ky + fs * 2.7, 'right', '#fff3b0'); og.font = font;
   { let y = ky + fs * 4.5; for (let i = akis.length - 1; i >= 0; i--) { const a = akis[i], q = (simdi - a.t) / 1500; if (q > 1) { akis.splice(i, 1); continue; } og.globalAlpha = q > .7 ? (1 - q) / .3 : 1; yaz(a.yazi, W - k, y, 'right', a.renk); y += fs * 1.3; } og.globalAlpha = 1; }
   const kx = kollarAcik() && W < 1200 ? 168 : k;                                // dokunmatik kolların altında kalmasın
-  yaz(`İRT ${trs(Math.max(0, u.poz.y), 1)}m`, kx, H - k - fs);
-  yaz(`${Math.round(u.hiz.length() * 3.6)} km/sa`, W - kx, H - k - fs, 'right', u.turbo > 0 ? '#5fe4ff' : undefined);
+  const irt = `İRT ${trs(Math.max(0, u.poz.y), 1)}m`, hizY = `${Math.round(u.hiz.length() * 3.6)} km/sa`, hr = u.turbo > 0 ? '#5fe4ff' : undefined;
+  if (W - 2 * kx < 230) { yaz(irt, W / 2, H - k - fs * 2.3, 'center'); yaz(hizY, W / 2, H - k - fs, 'center', hr); } else { yaz(irt, kx, H - k - fs); yaz(hizY, W - kx, H - k - fs, 'right', hr); }
   if (!dar && tam) yaz(`GAZ %${Math.round(u.gaz * 100)}`, W / 2, H - k - fs, 'center');
   if (!analog) { og.fillStyle = '#ff3b3b'; og.beginPath(); og.arc(W - k - fs * 6.2, ky + fs * 0.55, fs * 0.28, 0, 7); og.fill(); }
   // nişangâh
@@ -356,13 +361,13 @@ function osdCiz() {
     }
   }
   if (u.sayac > 0) { og.font = `800 ${fs * 4}px Bricolage, Arial`; yaz(String(Math.ceil(u.sayac - 0.2)) === '0' ? 'KALK!' : String(Math.max(1, Math.ceil(u.sayac - 0.2))), W / 2, H * 0.32, 'center', '#ffb04a'); }
-  const serit = (s, y, px, renk, zem) => { let b = px; og.font = `700 ${b}px Onest, Arial`; while (b > 12 && og.measureText(s).width > W - 40) og.font = `700 ${--b}px Onest, Arial`; const w = og.measureText(s).width; og.fillStyle = zem; og.fillRect(W / 2 - w / 2 - 14, y - 6, w + 28, b + 14); yaz(s, W / 2, y, 'center', renk); return b + 20; };
+  const FS = (b) => `700 ${b}px Onest, Arial`, serit = (s, y, px, renk, zem) => { const b = sigdir(s, px, FS, W - 40), w = genislik(s, FS(b)); og.font = FS(b); og.fillStyle = zem; og.fillRect(W / 2 - w / 2 - 14, y - 6, w + 28, b + 14); yaz(s, W / 2, y, 'center', renk); return b + 20; };
   // üst orta: önce soru, sonra süre bölümü, sonra bildirim ya da ipucu; hangisi varsa sırayla alt alta
-  let y0 = W < 1000 ? 66 : Math.max(20, H * .06); const orta = Math.max(y0, H * .2);
+  let y0 = dar ? ky + fs * 4.6 : W < 1000 ? 66 : Math.max(20, H * .06); const orta = Math.max(y0, H * .2);
   const soru = od.soru.find((q) => q.durum === 1);
   if (soru && !u.kirik && !(u.geriSar > 0)) y0 += soruKutusu(soru, y0, fs * (dar ? 1.35 : 1.6), yaz);
   if (od.sure && od.sure.durum === 1 && !u.kirik) y0 += sureKutusu(u, od.sure, y0, fs, yaz);
-  if (od.miknatis > 0 || u.turbo > 0) { const q = u.turbo > 0 ? ['TURBO', u.turbo / 2.2, '#19d3ff'] : ['MIKNATIS', od.miknatis / 9, '#ff7a8c'], w = 120, x = W / 2 - w / 2, y = H - k - fs * (dar ? 5.5 : 2.9); og.font = font; yaz(q[0], W / 2, y - fs * 1.25, 'center', q[2]); og.fillStyle = 'rgba(8,12,20,.6)'; og.fillRect(x, y, w, 7); og.fillStyle = q[2]; og.fillRect(x, y, w * Math.max(0, q[1]), 7); }
+  if (od.miknatis > 0 || u.turbo > 0) { const q = u.turbo > 0 ? ['TURBO', u.turbo / 2.2, '#19d3ff'] : ['MIKNATIS', od.miknatis / 9, '#ff7a8c'], w = 120, x = W / 2 - w / 2, y = H - k - (dar ? 200 : fs * 2.9); og.font = font; yaz(q[0], W / 2, y - fs * 1.25, 'center', q[2]); og.fillStyle = 'rgba(8,12,20,.6)'; og.fillRect(x, y, w, 7); og.fillStyle = q[2]; og.fillRect(x, y, w * Math.max(0, q[1]), 7); }
   const yb = Math.max(orta, y0 + 6);
   if (simdi < bildirimSon) serit(bildirimYazi, yb, fs * 1.25, '#ffe1b0', 'rgba(8,12,20,.5)');
   else { const s = ipucu(); if (s) serit(s, yb, fs * 1.25, '#ffffff', 'rgba(20,46,110,.72)'); }
@@ -370,8 +375,8 @@ function osdCiz() {
 }
 // Soru: üstte işlem, altında sol (mavi) ve sağ (turuncu) halkanın yanıtı. Döndürdüğü sayı kapladığı yükseklik.
 function soruKutusu(q, y, px, yaz) {
-  const F = (b) => `800 ${b}px Bricolage, Onest, Arial`; let b = px, s = q.m.endsWith('toplamı') || /[a-zıüşö]$/.test(q.m) ? q.m + '?' : q.m + ' = ?'; og.font = F(b); while (b > 12 && og.measureText(s).width > W - 60) og.font = F(--b);
-  const c = px * .95, a = '◀ ' + q.yanit[0], z = q.yanit[1] + ' ▶'; let w = og.measureText(s).width; og.font = F(c); const wa = og.measureText(a).width, wz = og.measureText(z).width, ar = 26; w = Math.max(w, 2 * Math.max(wa, wz) + ar) + 32;
+  const F = (b) => `800 ${b}px Bricolage, Onest, Arial`; let s = q.m.endsWith('toplamı') || /[a-zıüşö]$/.test(q.m) ? q.m + '?' : q.m + ' = ?'; const b = sigdir(s, px, F, W - 60);
+  const c = px * .95, a = '◀ ' + q.yanit[0], z = q.yanit[1] + ' ▶'; let w = genislik(s, F(b)); const wa = genislik(a, F(c)), wz = genislik(z, F(c)), ar = 26; w = Math.max(w, 2 * Math.max(wa, wz) + ar) + 32;
   const h = b + c + 26; og.fillStyle = 'rgba(8,12,20,.66)'; og.fillRect(W / 2 - w / 2, y, w, h); og.font = F(b); yaz(s, W / 2, y + 8, 'center', '#ffffff'); og.font = F(c); yaz(a, W / 2 - ar / 2, y + b + 14, 'right', '#8fb7ff'); yaz(z, W / 2 + ar / 2, y + b + 14, 'left', '#ffb45e'); return h + 8;
 }
 // Süre bölümü: kalan yol ÷ kalan süre = gereken en az hız
@@ -446,7 +451,7 @@ function sonuc(basarili) {
       formul = `yatay itki = T·sin θ   ·   gecikme yolu = v·Δt = ${trs(ort, 1)} m/s × ${trs(gec / 1000, 3)} s ≈ ${trs(ort * gec / 1000, 2)} m`;
     } else {
       const yol = P.kapilar[P.kapilar.length - 1].s - P.kapilar[0].s;
-      metin = iyi + (ustKademe && bitenler >= 2 && n >= 2 ? `Bu kademede ${bitenler} parkur bitirdin. ${ayar.kademe === 'yardimli' ? 'Sıradaki adım <b>Yarı yardımlı</b>: yükseklik de sana geçer.' : 'Hazır hissediyorsan <b>Tam bağımsız</b> kademede yardımlar kapanır; orada fren de sende.'}` : ayar.kademe === 'yardimli' ? 'Dron virajda kendiliğinden yavaşladı, çünkü aynı dönüş hızında daha yavaş giden daha dar bir çember çizer.' : 'Virajdan önce ↑\'yı bırakırsan çember daralır; dron kapıya daha düz girer.');
+      metin = iyi + (ustKademe && bitenler >= 2 && n >= 2 ? `Bu kademede ${bitenler} parkur bitirdin. ${ayar.kademe === 'yardimli' ? 'Sıradaki adım <b>Yarı yardımlı</b>: yükseklik de sana geçer.' : 'Hazır hissediyorsan <b>Tam bağımsız</b> kademede yardımlar kapanır; orada fren de sende.'}` : ayar.kademe === 'yardimli' ? 'Dron virajda kendiliğinden yavaşladı, çünkü aynı dönüş hızında daha yavaş giden daha dar bir çember çizer.' : `Virajdan önce ${kollarAcik() ? 'sağ kolu gevşetirsen' : "↑'yı bırakırsan"} çember daralır; dron kapıya daha düz girer.`);
       formul = `ortalama hız = yol / süre ≈ ${trs(yol, 0)} m / ${trs(u.sure, 1)} s ≈ ${trs(yol / u.sure, 1)} m/s   ·   dönüş yarıçapı r = v / ω`;
     }
     if (sonraki) dugme.push(['sonraki', `Sıradaki: ${PARKURLAR[sonraki].ad}`]);
@@ -469,7 +474,7 @@ function sonuc(basarili) {
   $('sOlcum').innerHTML = olcum.map(([a, b]) => `<div><b>${b}</b><small>${a}</small></div>`).join('');
   $('sMetin').innerHTML = metin; $('sFormul').textContent = formul;
   $('sDugmeler').innerHTML = dugme.map(([k, y]) => `<button type="button" data-sonuc="${k}">${y}</button>`).join('');
-  $('sonuc').hidden = false; $('sonuc').firstElementChild.scrollTop = 0; $('turtle').hidden = true; $('sDugmeler').firstElementChild.focus();
+  $('sonuc').hidden = false; $('sonuc').firstElementChild.scrollTop = 0; $('turtle').hidden = true; $('sDugmeler').firstElementChild.focus({ preventScroll: true });
 }
 // Puan dökümü: (ara toplam) × kademe çarpanı + bitirme ödülü. Yarım kalan uçuşun puanı da görünür ama kitaba yazılmaz.
 function puanYaz(p, kz) {

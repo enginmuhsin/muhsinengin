@@ -30,7 +30,7 @@ function ucusIsle(u, puan, parkur, dron, simdi = Date.now()) {
 }
 
 /* ---------- Görünüş ---------- */
-const binlik = (n) => Math.round(n).toLocaleString('tr-TR');
+const binlik = (n) => trs(Math.round(n), 0);
 const KUPA_RENK = { yardimli: '#d08a4e', yari: '#cfd9e8', tam: '#ffcf4a' };
 const kupaCiz = (kademe, var1, boy = 20) => { const c = var1 ? KUPA_RENK[kademe] : 'rgba(214,226,245,.2)'; return kademe === 'yardimli'
   ? `<svg width="${boy}" height="${boy}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h4l1 5-3 1zM17 2h-4l-1 5 3 1z" fill="${var1 ? '#8fb3ff' : c}"/><circle cx="12" cy="15" r="6.5" fill="${c}"/><circle cx="12" cy="15" r="4.2" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1.2"/></svg>`
