@@ -1,0 +1,14 @@
+eski  dik   matematik  kare/sn 10 ms/kare: {"fizik":"1.6","dunya":"0.4","osd":"3.6","cizim":"7.8"} sahne 721×1365 yazı katmanı 824×1560 17989 üçgen 49 çizim
+eski  dik   fantastik  kare/sn 6 ms/kare: {"fizik":"1.5","dunya":"1.0","osd":"5.2","cizim":"7.4"} sahne 721×1365 yazı katmanı 824×1560 120313 üçgen 65 çizim
+eski  yatay matematik  kare/sn 9 ms/kare: {"fizik":"1.9","dunya":"0.8","osd":"5.3","cizim":"11.7"} sahne 1561×630 yazı katmanı 1784×720 30733 üçgen 126 çizim
+eski  yatay macera     kare/sn 8 ms/kare: {"fizik":"2.7","dunya":"0.6","osd":"4.3","cizim":"8.5"} sahne 1561×630 yazı katmanı 1784×720 23562 üçgen 60 çizim
+eski  yatay fantastik  kare/sn 6 ms/kare: {"fizik":"1.0","dunya":"0.8","osd":"4.2","cizim":"7.1"} sahne 1561×630 yazı katmanı 1784×720 120315 üçgen 66 çizim
+eski  yatay bilimkurgu kare/sn 5 ms/kare: {"fizik":"1.9","dunya":"1.0","osd":"4.3","cizim":"8.1"} sahne 1561×630 yazı katmanı 1784×720 78182 üçgen 86 çizim
+eski  yatay orman      kare/sn 9 ms/kare: {"fizik":"1.9","dunya":"0.2","osd":"4.1","cizim":"8.2"} sahne 1561×630 yazı katmanı 1784×720 15360 üçgen 100 çizim
+yeni  dik   matematik  kare/sn 12 ms/kare: {"fizik":"1.8","dunya":"0.6","osd":"7.6","cizim":"18.5"} sahne 618×1170 yazı katmanı 618×1170 16643 üçgen 22 çizim
+yeni  dik   fantastik  kare/sn 6 ms/kare: {"fizik":"2.6","dunya":"0.6","osd":"3.7","cizim":"16.3"} sahne 618×1170 yazı katmanı 618×1170 124693 üçgen 70 çizim
+yeni  yatay matematik  kare/sn 10 ms/kare: {"fizik":"2.0","dunya":"0.6","osd":"9.7","cizim":"23.9"} sahne 1338×540 yazı katmanı 1338×540 33519 üçgen 126 çizim
+yeni  yatay macera     kare/sn 10 ms/kare: {"fizik":"3.5","dunya":"1.1","osd":"4.5","cizim":"21.0"} sahne 1338×540 yazı katmanı 1338×540 28008 üçgen 72 çizim
+yeni  yatay fantastik  kare/sn 7 ms/kare: {"fizik":"2.2","dunya":"0.8","osd":"2.7","cizim":"21.1"} sahne 1338×540 yazı katmanı 1338×540 124695 üçgen 71 çizim
+yeni  yatay bilimkurgu kare/sn 6 ms/kare: {"fizik":"2.7","dunya":"1.0","osd":"4.1","cizim":"17.1"} sahne 1338×540 yazı katmanı 1338×540 82830 üçgen 92 çizim
+yeni  yatay orman      kare/sn 11 ms/kare: {"fizik":"3.4","dunya":"0.8","osd":"4.8","cizim":"20.6"} sahne 1338×540 yazı katmanı 1338×540 18636 üçgen 99 çizim
