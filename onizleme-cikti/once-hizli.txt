@@ -1,0 +1,11 @@
+once-hizli açılış sn 36.983
+ilk kareler [{"kare":500,"son":16114,"simdi":17326,"dt":-15.614},{"kare":26916,"son":500,"simdi":26923,"dt":26.416},{"kare":36865,"son":26916,"simdi":36927,"dt":9.95},{"kare":36965,"son":36865,"simdi":36988,"dt":0.1}]
+açılışta {"cizilen":70,"goktekiler":0,"geriDusen":9064,"toplam":9552,"enYuksek":18.3,"denetim":null}
+gezintide {"cizilen":12,"goktekiler":0,"geriDusen":9044,"toplam":9552,"enYuksek":7.6,"denetim":null}
+BETİK HATASI page.screenshot: Timeout 120000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+    at /home/runner/work/muhsinengin/muhsinengin/onizleme/havada.cjs:18:246

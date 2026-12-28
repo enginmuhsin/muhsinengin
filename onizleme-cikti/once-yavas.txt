@@ -1,0 +1,6 @@
+once-yavas açılış sn 99.759
+ilk kareler [{"kare":1053,"son":69136,"simdi":71152,"dt":-68.083},{"kare":82733,"son":1053,"simdi":82771,"dt":81.68},{"kare":99449,"son":82733,"simdi":99628,"dt":16.716},{"kare":99732,"son":99449,"simdi":99774,"dt":0.283}]
+açılışta {"cizilen":0,"goktekiler":0,"geriDusen":9552,"toplam":9552,"enYuksek":-1000000000,"denetim":null}
+gezintide {"cizilen":0,"goktekiler":0,"geriDusen":9552,"toplam":9552,"enYuksek":-1000000000,"denetim":null}
+gezintide {"cizilen":0,"goktekiler":0,"geriDusen":9552,"toplam":9552,"enYuksek":-1000000000,"denetim":null}
+gezintide {"cizilen":0,"goktekiler":0,"geriDusen":9552,"toplam":9552,"enYuksek":-1000000000,"denetim":null}

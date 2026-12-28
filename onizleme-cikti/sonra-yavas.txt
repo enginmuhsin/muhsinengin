@@ -1,0 +1,6 @@
+sonra-yavas açılış sn 94.668
+ilk kareler [{"kare":1017,"son":62030,"simdi":64495,"dt":-61.014},{"kare":76664,"son":1017,"simdi":76759,"dt":75.647},{"kare":94180,"son":76664,"simdi":94413,"dt":17.516},{"kare":94646,"son":94180,"simdi":94709,"dt":0.467}]
+açılışta {"cizilen":2651,"goktekiler":0,"geriDusen":0,"toplam":9552,"enYuksek":23,"denetim":{"cizilen":2651,"sapan":0,"enUzak":0.00003064258214083582,"enYuksek":23.00003433227539}}
+gezintide {"cizilen":2452,"goktekiler":0,"geriDusen":0,"toplam":9552,"enYuksek":31.4,"denetim":{"cizilen":2452,"sapan":0,"enUzak":0.0000613020364207384,"enYuksek":31.376686096191406}}
+gezintide {"cizilen":2448,"goktekiler":0,"geriDusen":0,"toplam":9552,"enYuksek":31.5,"denetim":{"cizilen":2448,"sapan":0,"enUzak":0.00006156991214994777,"enYuksek":31.511343002319336}}
+gezintide {"cizilen":2446,"goktekiler":0,"geriDusen":0,"toplam":9552,"enYuksek":31.6,"denetim":{"cizilen":2446,"sapan":0,"enUzak":0.00006073397917445949,"enYuksek":31.575084686279297}}
