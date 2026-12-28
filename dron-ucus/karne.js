@@ -38,7 +38,7 @@
      Yerler simge yapıların üstünde ya da köprünün altında; yükseklikler yapının tepesinden en az 3 birim yukarıda
      (ölçüm: 23 Ara 2026, ISTANBUL.YER ve KUTULAR). 80 birimden yakına gelince görünür. */
   const GIZLI = [
-    { id: 'kizkulesi', yer: 'kizkulesi', y: 10.5, ipucu: 'Denizin ortasındaki kulenin tepesinde.' },
+    { id: 'kizkulesi', yer: 'kizkulesi', y: 13.2, ipucu: 'Denizin ortasındaki kulenin tepesinde.' },
     { id: 'galata', yer: 'galata', y: 22.5, ipucu: 'Hezarfen\'in kalktığı kulenin hemen üstünde.' },
     { id: 'ayasofya', yer: 'ayasofya', y: 19.5, ipucu: 'Bin beş yüz yıllık büyük kubbenin üstünde.' },
     { id: 'beyazit', yer: 'beyazit', y: 29, ipucu: 'Yangın gözcüsünün nöbet tuttuğu kulenin tepesinde.' },

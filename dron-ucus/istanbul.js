@@ -459,7 +459,9 @@
     for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${200 + rnd() * 55},${230 + rnd() * 25},255,${0.05 + rnd() * 0.1})`; x.fillRect(rnd() * 256, rnd() * 256, 6 + rnd() * 14, 1.5); }
     const dd = new THREE.CanvasTexture(dc); dd.wrapS = dd.wrapT = THREE.RepeatWrapping; dd.repeat.set(160, 220); dd.encoding = THREE.sRGBEncoding;
     // deniz opak: yarı saydamken alttaki harita dokusunun çizgileri (vapur hatları, sınırlar) suyun içinde beliren çizgiler gibi görünüyordu
-    const deniz = new THREE.Mesh(new THREE.PlaneGeometry(b[0] - a[0] + 4000, b[1] - a[1] + 4000), new THREE.MeshStandardMaterial({ map: dd, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: false }));
+    // 24×28 parçaya bölünür: 60 km'lik tek dörtgende derinlik hesabı şaşıyor, su alçak rıhtım ve kayaların üstüne taşıyordu
+    // (28 Ara 2026 ölçümü: 0,06 yükseklikteki levha 260 bakışın 91'inde örtülüyordu, bölününce 0)
+    const deniz = new THREE.Mesh(new THREE.PlaneGeometry(b[0] - a[0] + 4000, b[1] - a[1] + 4000, 24, 28), new THREE.MeshStandardMaterial({ map: dd, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: false }));
     deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
     I.denizDoku = dd;
     denizParlat(deniz.material);
