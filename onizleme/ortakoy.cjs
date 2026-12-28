@@ -53,7 +53,7 @@ const ON = { deniz: G.deniz, minare: { K: [-24, 38, 40], H: [-11.2, 31, 20.7], f
   }); }
   // canlı site: sürüm ve cami
   if (is === 'canli') { const s = await ac(1600, 1000), K = 'https://muhsinengin.com/'; await adim('canli', async () => {
-    yaz('sw', (await (await s.request.get(K + 'dron-ucus/sw.js?' + Date.now())).text()).match(/ucus-v\d+/)[0], 'ortakoy.js', (await s.request.get(K + 'dron-ucus/istanbul-ortakoy.js')).status());
+    for (let i = 0; i < 30; i++) { const v = (await (await s.request.get(K + 'dron-ucus/sw.js')).text()).match(/ucus-v\d+/)[0], d = (await s.request.get(K + 'dron-ucus/istanbul-ortakoy.js')).status(); if (i === 0 || (v === 'ucus-v117' && d === 200)) yaz('sw', v, 'ortakoy.js', d, i * 15 + ' sn'); if (v === 'ucus-v117' && d === 200) break; await new Promise((r) => setTimeout(r, 15000)); }
     await s.goto(K + 'dron-ucus/?harita=istanbul&kalite=tam'); await hazir(s); await s.waitForTimeout(6000); await dondur(s); yaz('yeni cami yüklü', await s.evaluate(() => !!window.IST_ORTAKOY));
     for (const g of ['deniz', 'kara', 'minare']) await kare(s, G[g], 1600, 1000, 'canli_' + g); await kare(s, G.deniz, 1600, 1000, 'canli_gece', 'aksam'); }); }
   await b.close();
