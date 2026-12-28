@@ -53,6 +53,21 @@
       ozelKapi: ['selam', 'avlu'],
     }, o.ek);
   }
+  /* Ortaköy: avlu harimden 1,85 m aşağıda. Cemaat çit kapısından girer, iki kollu merdivenin kendi tarafındaki kolundan sahanlığa çıkar,
+     taçkapıdan giriş holüne, oradan harime geçer. Güvenlik çitin dışında, avlu düzeyinde; ayakkabılık ve vakit panosu holde. */
+  function ortakoyDuzen() {
+    const T = window.IST_ORTAKOY; if (!T) return {};
+    const r2 = (v) => +v.toFixed(2), cit = T.CIT, h = T.HOL, zd = h.z0 + 0.5;
+    return {
+      alt: -T.KAT, yuk: T.yuruYuk, ZG: r2(cit + 3), kapiBlok: [r2(cit - 0.7), T.CITKAPI + 0.5], disZ: T.DIS_Z,
+      harimKapi: [{ x: 0, z: T.DIS_Z, nx: 0, nz: 1, w: T.KAPI.w, h: T.KAPI.h }],
+      giris: [{ x: 0, z: r2(cit - 0.4) }, ...T.MERDIVEN.map(([x, z]) => ({ x, z, yan: true })), { x: 0, z: T.DIS_Z + 1.2 }, { x: 0, z: 10.2 }, { x: 0, z: 7.1 }],
+      ayakkabilik: [{ x0: 2.7, x1: 6.2, z: zd, yuz: 1 }, { x0: -6.2, x1: -2.7, z: zd, yuz: 1 }],
+      ayakTabela: [{ x: -4.45, y: 3.05, z: h.z0 + 0.06, ry: 0, o: 0.46 }, { x: 4.45, y: 3.05, z: h.z0 + 0.06, ry: 0, o: 0.46 }],
+      pano: [{ x: -4.4, y: 5.1, z: h.z0 + 0.16, ry: 0, o: 0.56 }, { x: 4.4, y: 5.1, z: h.z0 + 0.16, ry: 0, o: 0.56 }],
+      ozelKapi: ['avlu'],
+    };
+  }
   // iç tariften saf engelleri: fil ayakları yerleşimde ayrıca eklenir; burada tek parça sütunlar ve mahfillerin salona bakan kenarındaki sütunlar (istanbul-ic.js ile aynı kural)
   function otoEngel(t) {
     const W = t.odalar[0], out = [];
@@ -165,7 +180,7 @@
     mihrimahedirnekapi: klasik({ ad: 'Mihrimah Sultan Camii', tabela: ['MİHRİMAH SULTAN CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 28, kapi: [4.4, 6.4], yan: [3, 4.4], on: 4.6, maks: 140 }),
     rustempasa: klasik({ ad: 'Rüstem Paşa Camii', tabela: ['RÜSTEM PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4, 6], yan: [2.8, 4.2], on: 4.2, maks: 110 }),
     nusretiye: klasik({ ad: 'Nusretiye Camii', tabela: ['NUSRETİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 26, kapi: [4.2, 6.2], yan: [2.8, 4.4], on: 4.6, maks: 130 }),
-    ortakoy: klasik({ ad: 'Ortaköy Camii', uzunAd: 'Büyük Mecidiye Camii (Ortaköy)', tabela: ['BÜYÜK MECİDİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 20, kapi: [4, 6], yan: [2.6, 4.2], on: 4.2, maks: 90, d0: 6.6 }),   // küçük harim: ilk saf imamın hemen arkasından
+    ortakoy: klasik({ ad: 'Ortaköy Camii', uzunAd: 'Büyük Mecidiye Camii (Ortaköy)', tabela: ['BÜYÜK MECİDİYE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 20, kapi: [4, 6], yan: [2.6, 4.2], on: 4.2, maks: 90, d0: 6.6, ek: ortakoyDuzen() }),   // küçük harim: ilk saf imamın hemen arkasından
     mihrimah: klasik({ ad: 'Mihrimah Sultan Camii', uzunAd: 'Mihrimah Sultan Camii (Üsküdar)', tabela: ['MİHRİMAH SULTAN CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4.2, 6.2], yan: [2.8, 4.4], on: 4.4, maks: 110 }),
     semsipasa: klasik({ ad: 'Şemsi Paşa Camii', tabela: ['ŞEMSİ PAŞA CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 14, kapi: [3.2, 4.4], yan: [2.2, 3.4], on: 3.4, maks: 40, d0: 6, kafes: 2.6, ek: { minberL: 5 } }),
     yenivalide: klasik({ ad: 'Yeni Valide Camii', uzunAd: 'Yeni Valide Camii (Üsküdar)', tabela: ['YENİ VALİDE CAMİİ', 'CAMİ-İ ŞERİFİ'], W: 24, kapi: [4.2, 6.2], yan: [2.8, 4.4], on: 4.4, maks: 110 }),
@@ -185,6 +200,7 @@
   const yerel = (wx, wz) => { const dx = (wx - b.x) / b.o, dz = (wz - b.z) / b.o; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
   const yon = (fx, fz) => Math.atan2(fx * b.c + fz * b.s, -fx * b.s + fz * b.c);   // yerel bakış yönünden dünya yaw'ı (figürün önü +z)
   const tabanY = (ly) => b.taban + ly * b.o;
+  const ALT = C.alt || 0;   // avlu, harim döşemesinden aşağıdaysa güvenlik noktasının yüksekliği
 
   /* ---------------- vakitler ---------------- */
   const EZAN_VAKTI = { sabah: 'imsak', ogle: 'ogle', ikindi: 'ikindi', aksam: 'aksam', yatsi: 'yatsi' };
@@ -269,23 +285,25 @@
     const mGri = basic({ color: '#9aa2a8' }), mKoyu = basic({ color: '#2b3138' }), mCelik = basic({ color: '#c7ccd1' }), mBeyaz = basic({ color: '#eeeae2' });
     const mAhsap = basic({ color: '#7a5436' }), mAhsapK = basic({ color: '#5a3c26' }), mKirmizi = basic({ color: '#a3222b' });
     /* --- güvenlik noktası: dış kapı (z 51,3) ile şadırvan (z 62) arasında --- */
-    const zG = ZG;
+    const zG = ZG, gd = new THREE.Group(); gd.position.y = ALT; g.add(gd);
+    const kY = (...a) => { a[a.length - 3] += ALT; a[a.length - 2] += ALT; return a; };   // çarpışma kutusunun alt ve üst yüksekliği
+    { const g = gd;
     for (const sx of [-3.3, 3.3]) {   // kapı dedektörleri (geçiş ortadan, dron için geniş)
-      for (const px of [-0.8, 0.8]) { kutuM(0.32, 2.7, 0.7, sx + px, 0, zG, mCelik, g); Yd.kutu(b, sx + px, zG, 0.16, 0.35, 0, 2.7, 'guvenlik'); }
-      kutuM(1.95, 0.35, 0.7, sx, 2.7, zG, mCelik, g); Yd.kutu(b, sx, zG, 0.98, 0.35, 2.7, 3.05, 'guvenlik');
+      for (const px of [-0.8, 0.8]) { kutuM(0.32, 2.7, 0.7, sx + px, 0, zG, mCelik, g); Yd.kutu(b, ...kY(sx + px, zG, 0.16, 0.35, 0, 2.7, 'guvenlik')); }
+      kutuM(1.95, 0.35, 0.7, sx, 2.7, zG, mCelik, g); Yd.kutu(b, ...kY(sx, zG, 0.98, 0.35, 2.7, 3.05, 'guvenlik'));
       kutuM(0.5, 0.18, 0.05, sx, 2.78, zG + 0.36, basic({ color: '#2fbf5a' }), g);   // yeşil ışık
     }
     // X-ışını bandı ve masası
     const zX = zG + 0.6;   // bant kapıya paralel uzanır
     kutuM(4.2, 1.5, 1.7, 9.4, 0, zX, mGri, g); kutuM(1.0, 0.9, 1.2, 9.4 - 1.65, 0.35, zX, mKoyu, g); kutuM(1.0, 0.9, 1.2, 9.4 + 1.65, 0.35, zX, mKoyu, g);
     kutuM(2.4, 0.1, 1.3, 9.4 - 3.3, 0.95, zX, mGri, g); kutuM(0.9, 0.7, 0.2, 9.9, 1.5, zX + 0.75, mKoyu, g);   // sepet masası ve ekran
-    Yd.alan(b, 4.6, 11.5, zX - 0.85, zX + 0.85, 0, 1.5, 'guvenlik');
+    Yd.alan(b, ...kY(4.6, 11.5, zX - 0.85, zX + 0.85, 0, 1.5, 'guvenlik'));
     // güvenlik kulübesi
     kutuM(3.2, 2.9, 3.0, -8.6, 0, zG, basic({ color: '#e4e0d6' }), g); kutuM(3.6, 0.25, 3.4, -8.6, 2.9, zG, mKoyu, g);
     kutuM(2.0, 1.0, 0.05, -8.6, 1.3, zG + 1.53, basic({ color: '#8fb3c9' }), g);
     const kt = yazili(256, 48, (c, w, h) => { c.fillStyle = '#1f3a5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('GÜVENLİK', w / 2, h / 2 + 1); });
     { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.5), basic({ map: kt, side: THREE.FrontSide })); m.position.set(-8.6, 2.5, zG + 1.53); g.add(m); }
-    Yd.alan(b, -10.2, -7, zG - 1.5, zG + 1.5, 0, 3.15, 'guvenlik');
+    Yd.alan(b, ...kY(-10.2, -7, zG - 1.5, zG + 1.5, 0, 3.15, 'guvenlik'));
     // tabela
     const tb = yazili(512, 300, (c, w, h) => {
       c.fillStyle = '#14324a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a548'; c.lineWidth = 8; c.strokeRect(10, 10, w - 20, h - 20);
@@ -296,11 +314,12 @@
     });
     { const p = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.05), basic({ map: tb, side: THREE.FrontSide })); p.position.set(-14.5, 2.9, zG + 1.2); g.add(p);
       kutuM(5.4, 3.25, 0.12, -14.5, 1.27, zG + 1.12, mKoyu, g); for (const sx of [-2.4, 2.4]) kutuM(0.18, 1.3, 0.18, -14.5 + sx, 0, zG + 1.1, mKoyu, g);
-      Yd.alan(b, -17.3, -11.7, zG + 0.9, zG + 1.35, 0, 4.5, 'guvenlik'); }
+      Yd.alan(b, ...kY(-17.3, -11.7, zG + 0.9, zG + 1.35, 0, 4.5, 'guvenlik')); }
     // namaz vaktinde geçişi kapatan şerit bariyer
     const br = new THREE.Group(); br.position.set(0, 0, zG + 1.4); g.add(br); G.bariyer = br;
     for (const sx of [-2.4, 0, 2.4]) { kutuM(0.16, 1.05, 0.16, sx, 0, 0, mKoyu, br); kutuM(0.36, 0.06, 0.36, sx, 0, 0, mKoyu, br); }
     kutuM(4.8, 0.14, 0.04, 0, 0.88, 0, mKirmizi, br);
+    }
     /* --- ayakkabılık: son cemaat yerinin (narteks) dış duvarı boyunca, kapının iki yanında --- */
     const ay = yazili(512, 128, (c, w, h) => {
       c.fillStyle = '#6e4a2e'; c.fillRect(0, 0, w, h);
@@ -317,11 +336,11 @@
     }
     // ayakkabılık tabelası ve vakit panosu (narteksin iç duvarında, iç kapının iki yanı)
     const at = yazili(512, 96, (c, w, h) => { c.fillStyle = '#f2ede2'; c.fillRect(0, 0, w, h); c.fillStyle = '#5a3c26'; c.textAlign = 'center'; c.textBaseline = 'middle'; const y = 'Lütfen ayakkabılarınızı çıkarınız'; let f = 36; do { c.font = 'bold ' + f + 'px sans-serif'; } while (c.measureText(y).width > w - 36 && --f > 16); c.fillText(y, w / 2, h / 2); });
-    for (const q of C.ayakTabela) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), basic({ map: at, side: THREE.FrontSide })); p.position.set(q.x, q.y, q.z); p.rotation.y = q.ry; g.add(p); }
+    for (const q of C.ayakTabela) { const p = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.3), basic({ map: at, side: THREE.FrontSide })); p.position.set(q.x, q.y, q.z); p.rotation.y = q.ry; p.scale.setScalar(q.o || 1); g.add(p); }
     const pc = document.createElement('canvas'); pc.width = 512; pc.height = 256;
     const ptx = new THREE.CanvasTexture(pc); ptx.encoding = THREE.sRGBEncoding; G.pano = { c: pc, tx: ptx };
     for (const q of C.pano) {
-      const pg = new THREE.Group(); pg.position.set(q.x, q.y, q.z); pg.rotation.y = q.ry; g.add(pg);
+      const pg = new THREE.Group(); pg.position.set(q.x, q.y, q.z); pg.rotation.y = q.ry; pg.scale.setScalar(q.o || 1); g.add(pg);
       const p = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), basic({ map: ptx, side: THREE.FrontSide })); pg.add(p);
       kutuM(6.7, 3.5, 0.18, 0, -1.75, -0.12, mKoyu, pg);
     }
@@ -425,6 +444,7 @@
       s -= l;
     }
   }
+  const yolY = (w) => (C.yuk && w.z > C.disZ ? C.yuk(w.x, w.z) : 0.22);   // yürüyenin bastığı yer: içeride halının üstü, dışarıda sahanlık, merdiven, avlu
   const _q = Object.assign({}, CKP('AYAKTA'));
   function CKP(ad) { return window.CEMAAT_CEKIRDEK ? CEMAAT_CEKIRDEK.P[ad] : {}; }
   // bir kişinin şu anki hâli: { x, z, ly, fx, fz, poz, yurur } ya da null (görünmez)
@@ -451,7 +471,7 @@
     // cemaat
     const Y = yol(q), v = q.hiz * SL, varis = q.gel + q.yolU / v;
     if (t < q.gel) return null;
-    if (t < varis) { const w = yolda(Y, (t - q.gel) * v); return { x: w.x, z: w.z, ly: 0.22, fx: w.fx, fz: w.fz, poz: CK.yurumePozu(t - q.gel, q.hiz), yurur: true }; }
+    if (t < varis) { const w = yolda(Y, (t - q.gel) * v); return { x: w.x, z: w.z, ly: yolY(w), fx: w.fx, fz: w.fz, poz: CK.yurumePozu(t - q.gel, q.hiz), yurur: true }; }
     const r = { x: q.yer.x, z: q.yer.z, ly: 0.22, fx: f[0], fz: f[1] }, pl = e.pl, ez = CK.ezanSure(e.ad === 'cuma' ? 'ogle' : e.ad);
     if (t < e.K) {
       if (q.onceS && pl.onceS) {
@@ -477,7 +497,7 @@
     const ct = t - cikis, s = ct * v;
     if (s > q.yolU) return null;
     const w = yolda(Y.slice().reverse(), s);
-    return { x: w.x, z: w.z, ly: 0.22, fx: w.fx, fz: w.fz, poz: CK.yurumePozu(ct, q.hiz), yurur: true };
+    return { x: w.x, z: w.z, ly: yolY(w), fx: w.fx, fz: w.fz, poz: CK.yurumePozu(ct, q.hiz), yurur: true };
   }
   function tekDurum(q, sn) {
     const P = CK.P, f = L.f, r = { x: q.x, z: q.z, ly: 0.22, fx: f[0], fz: f[1] };
@@ -524,11 +544,11 @@
     liste.length = 0; aktifler.length = 0;
     const P = CK.P;
     for (const q of gorevliler) {
-      const r = { x: q.x, z: q.z, ly: 0, fx: q.f[0], fz: q.f[1], poz: P.AYAKTA };
+      const r = { x: q.x, z: q.z, ly: ALT, fx: q.f[0], fz: q.f[1], poz: P.AYAKTA };
       if (q.rol === 'kapi' && m.kapali && Math.hypot(lx, lz - ZG - 3) < 14) r.poz = Object.assign({}, P.AYAKTA, { uaR: 70, faR: 150, abR: 14, ywR: -10, hd: 0 });   // eliyle "bekleyin" der
       ekle(q, r, true);
     }
-    for (const q of sira) if (m.kapali || q.ac) ekle(q, { x: q.x, z: q.z, ly: 0, fx: q.f[0], fz: q.f[1], poz: Object.assign({}, P.AYAKTA, { hy: Math.sin(s.sn * 0.3 + q.z) * 20 }) }, true);
+    for (const q of sira) if (m.kapali || q.ac) ekle(q, { x: q.x, z: q.z, ly: ALT, fx: q.f[0], fz: q.f[1], poz: Object.assign({}, P.AYAKTA, { hy: Math.sin(s.sn * 0.3 + q.z) * 20 }) }, true);
     if (etk) for (const q of kisiler) ekle(q, durum(q, etk, s.sn), false);
     else { const v = vakitler(), dk = s.sn / 60, gece = dk < v.imsak - 30 || dk > v.yatsi + 90; for (const q of tekler) if (!gece || q.rol === 'okuyan') ekle(q, tekDurum(q, s.sn), false); }
     cizici.ciz(liste);
