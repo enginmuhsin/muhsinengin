@@ -86,7 +86,7 @@ const carpanYaz = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) ret
 function odulAlindi(v) {
   const u = uc, tur = v.tur, a = akis[akis.length - 1]; if (v.p) D.odul.parilti(tur, v.p, u.hiz);
   if (tur === 'altin') {                                                       // art arda alınan altınlar tek satırda birikir, sesi çalan müziğin notalarıyla incelir
-    Ses.cal('altin', Math.min(9, v.seri));
+    Ses.cal('altin', v.seri);
     if (a && a.altin && performance.now() - a.t < 900) { a.altin++; a.yazi = `+${a.altin * PUAN.altin} Altın`; a.t = performance.now(); } else { akisEkle(`+${PUAN.altin} Altın`, '#ffd23c'); akis[akis.length - 1].altin = 1; } return;
   }
   titret(tur === 'hazine' ? [30, 40, 60] : 18);
@@ -366,7 +366,7 @@ function osdCiz() {
   // üst orta: önce soru, sonra süre bölümü, sonra bildirim ya da ipucu; hangisi varsa sırayla alt alta
   // yatık telefonda kutular en üste, sol yazılarla düğmelerin arasına sığar: ufuk ve halkalar açık kalsın
   const kisa = !dar && H < 480, sol = k + genislik(`${ad} ×${carpan}`, font) + 14, sag = ustSol > sol + 160 ? ustSol - 12 : W - 390, bx = kisa ? (sol + sag) / 2 : W / 2, bw = kisa ? sag - sol : W - 40;
-  let y0 = dar ? ky + fs * 4.6 : kisa ? 10 : W < 1000 ? 66 : Math.max(20, H * .06); const orta = Math.max(kisa ? 66 : y0, H * .2);
+  let y0 = dar ? ky + fs * 4.6 : kisa ? 10 : W < 1000 || ustSol < W / 2 + 170 ? 66 : Math.max(20, H * .06); const orta = Math.max(kisa ? 66 : y0, H * .2);
   const soru = od.soru.find((q) => q.durum === 1);
   if (soru && !u.kirik && !(u.geriSar > 0)) y0 += soruKutusu(soru, y0, fs * (dar ? 1.35 : 1.6), yaz, bx, bw);
   if (od.sure && od.sure.durum === 1 && !u.kirik) y0 += sureKutusu(u, od.sure, y0, fs, yaz, bx, bw);
@@ -546,7 +546,7 @@ function isikTopla(u) {
   const o = u.od; if (u.geriSar > 0 || u.kirik || o.on.distanceToSquared(u.poz) > 200) return;
   for (let i = 0; i < P.isiklar.length; i++) {
     const q = P.isiklar[i]; if (q.alindi || Math.abs(q.s - u.s) > 6 || parcaUzak2(o.on, u.poz, q.p) > 2.6) continue;
-    D.isikSondur(i); o.say.isik++; u.dizi = u.zaman - u.isikSon < 1.6 ? Math.min(12, (u.dizi || 0) + 1) : 0; u.isikSon = u.zaman; Ses.cal('isik', Math.min(9, u.dizi));
+    D.isikSondur(i); o.say.isik++; u.dizi = u.zaman - u.isikSon < 1.6 ? (u.dizi || 0) + 1 : 0; u.isikSon = u.zaman; Ses.cal('isik', u.dizi);
   }
 }
 function dongu(simdi) {

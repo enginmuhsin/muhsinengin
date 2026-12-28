@@ -49,7 +49,7 @@ const Ses = (() => {
     const ana = g(1, c.destination), suzgec = c.createBiquadFilter(), kisma = g(1, ana), motor = c.createBiquadFilter(), ruzgar = c.createBiquadFilter();
     suzgec.type = 'lowpass'; suzgec.frequency.value = 20000; suzgec.Q.value = .5; suzgec.connect(kisma);
     motor.type = 'lowpass'; motor.frequency.value = 1300; ruzgar.type = 'bandpass'; ruzgar.Q.value = .7; ruzgar.frequency.value = 500;
-    n = { ana, suzgec, kisma, efekt: g(1.4, ana), kMotor: g(0, ana), kRuzgar: g(0, ana), ruzgar };
+    n = { ana, suzgec, kisma, efekt: g(1.15, ana), kMotor: g(0, ana), kRuzgar: g(0, ana), ruzgar };
     const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square'; o1.connect(motor); o2.connect(motor); motor.connect(n.kMotor); o1.start(); o2.start(); n.o1 = o1; n.o2 = o2;
     // rüzgâr: süzgeçten geçen hışırtı, hızla yükselir
     const t = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), q = t.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1;
@@ -73,7 +73,8 @@ const Ses = (() => {
       kayma = i < son ? i / t.sampleRate - .1 : 0; efekt = t;
     }).catch(() => { efektSozu = null; });
   }
-  const derece = (k) => { const d = (PARCA[calan && calan.ad] || PARCA.sinus).dizi, i = Math.max(0, Math.round(k)); return d[i % 5] + 12 * Math.floor(i / 5); };
+  // uzun serilerde ezgi en ince notada takılmaz: dokuzuncudan sonra beşinciye iner, yeniden çıkar
+  const derece = (k) => { const d = (PARCA[calan && calan.ad] || PARCA.sinus).dizi, q = Math.max(0, Math.round(k)), i = q <= 9 ? q : 5 + Math.abs((q - 9) % 8 - 4); return d[i % 5] + 12 * Math.floor(i / 5); };
   const TONLU = new Set(['elmas', 'hazine', 'yildiz', 'dogru', 'sayim', 'kalk', 'bitis', 'kupa', 'olmadi']);
   let uzunlar = [];
   // ad: YER'deki ses · k: çalan müziğin dizisinde kaçıncı nota (kapı, ışık, altın, elmas) · gec: gecikme (sn)
