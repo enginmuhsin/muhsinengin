@@ -600,6 +600,7 @@
   }
   T.adim = function (dt, p, KUTULAR) {
     if (!ARAC.length) return;
+    dt = dt > 0 ? Math.min(dt, 0.25) : 0;   // süre eksi ya da bozuk gelirse araçlar yerinde durur (28 Ara 2026, aşağıdaki nota bak)
     const once = T.binilen ? [T.binilen.x, T.binilen.y, T.binilen.z, T.binilen.yaw] : null;
     const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
     dengeT -= dt; if (dengeT <= 0) { dengeT = 0.5; dengele(kx, kz); }
@@ -658,9 +659,15 @@
         a.bekle = 0;
         const fazla = Math.min(a.d - s.L, 1); gec(a, c.s); s = c.s; a.d = c.d + fazla; a.i = 0; girdi(a, s);
       }
-      if (a.d >= s.L) a.d = s.L - 0.01;
+      /* 28 Ara 2026 (sahip: "gökyüzünde, bayağı yukarıda arabalar, trafik var"; 17 ve 23 Aralık'ta da görmüştü): ilk karede süre eksi
+         gelince araçlar şeridin başından yüzlerce birim geriye düşüyor, konumları da ilk parçanın doğrultusunda uzatılarak hesaplanıyordu.
+         Yokuş aşağı başlayan her sokakta bu uzantı göğe çıkar: arabalar havada, yollar boş. Araç artık şeridinin dışına çıkamaz:
+         uzaklık [0, L], parça içi oran [0, 1] arasında. Benzetme: tren rayın başından geriye kaçamaz, tampona dayanır. */
+      if (!(a.d >= 0)) { a.d = 0; a.v = 0; }
+      if (a.d >= s.L) a.d = Math.max(0, s.L - 0.01);
+      if (!(s.kum[a.i] <= a.d)) a.i = 0;
       while (a.i < s.kum.length - 2 && s.kum[a.i + 1] < a.d) a.i++;
-      const i = a.i, u = (a.d - s.kum[i]) / ((s.kum[i + 1] - s.kum[i]) || 1), A = s.p[i], B = s.p[i + 1];
+      const i = a.i, u = Math.max(0, Math.min(1, (a.d - s.kum[i]) / ((s.kum[i + 1] - s.kum[i]) || 1))), A = s.p[i], B = s.p[i + 1];
       a.x = A[0] + (B[0] - A[0]) * u; a.y = A[1] + (B[1] - A[1]) * u; a.z = A[2] + (B[2] - A[2]) * u;
       a.yaw = Math.atan2(-(B[2] - A[2]), B[0] - A[0]);
       // yalnız yakındaki araçlar çizilir: uzaktakiler zaten bir pikselden küçük (kasma düzeltmesi)
@@ -686,6 +693,25 @@
       for (let j = bas; j < KUTULAR.length; j++) KUTULAR[j].arac = true;
     }
     binis(p, once);
+  };
+  /* Çizilen trafiğin sınaması (28 Ara 2026): araç listesine değil ekran kartına giden konumlara bakar. Çizilen her araç kendi
+     şeridinin çizgisi üstünde mi? Eski denetimler aracın şeritteki yerine baktığı için havadaki arabaları görmüyordu.
+     Dönen: { cizilen, sapan, enUzak, enYuksek }; sapan 0 olmalı. testler/dron-ucus/trafik.test.mjs ve araclar/konsol-tarama.cjs kullanır. */
+  T.cizimDenetle = function () {
+    const r = { cizilen: 0, sapan: 0, enUzak: 0, enYuksek: -Infinity };
+    for (const M of Object.values(T.MESH || {})) {
+      const e = M.m.instanceMatrix.array;
+      for (let j = 0; j < M.m.count; j++) {
+        const x = e[j * 16 + 12], y = e[j * 16 + 13], z = e[j * 16 + 14], p = M.liste[M.renk[j]].s.p; let en = Infinity;
+        for (let i = 0; i + 1 < p.length && en > 1e-4; i++) {
+          const A = p[i], B = p[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], l2 = dx * dx + dy * dy + dz * dz || 1;
+          const u = Math.max(0, Math.min(1, ((x - A[0]) * dx + (y - A[1]) * dy + (z - A[2]) * dz) / l2));
+          en = Math.min(en, Math.hypot(x - A[0] - dx * u, y - A[1] - dy * u, z - A[2] - dz * u));
+        }
+        r.cizilen++; if (!(en < 0.05)) r.sapan++; if (!(en <= r.enUzak)) r.enUzak = en; if (y > r.enYuksek) r.enYuksek = y;
+      }
+    }
+    return r;
   };
   window.IST_TRAFIK = T;
 })();
