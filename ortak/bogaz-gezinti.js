@@ -157,9 +157,10 @@
     const x = -5.6; yansima(x, z, 3, .8);
     const N = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 2.5 + .5 * tohum(i + 3); N.push([x + cos(a) * r * 1.15, .28, z + sin(a) * r]); }
     cok(N.map((p) => [x + (p[0] - x) * 1.1, 0, z + (p[2] - z) * 1.1]), boya([128, 118, 104], .8, uzaklik(x, z))); cok(N, boya([176, 166, 148], 1, uzaklik(x, z)));
-    kutu(x + .5, z + .3, 2.6, 1.9, .28, 1.1, BEYAZ, .8, 0); cati(x + .5, z + .3, 2.6, 1.9, 1.38, .5, KIREMIT); onPencere(z - .66, x - .7, x + 1.7, 5, .55, .5, .45, 1, 1);
-    kutu(x - .7, z - .1, 1.15, 1.15, .28, 2.9, BEYAZ, .9, 0); onPencere(z - .7, x - 1.2, x - .2, 2, 1.7, .5, .4, 1, 1);
-    kutu(x - .7, z - .1, 1.5, 1.5, 3.18, .16, BEYAZ, .9); const q = kule(x - .7, z - .1, .46, .42, 3.34, .7, BEYAZ, 1); if (q) { kubbe(x - .7, z - .1, .5, 4.04, KURSUN, 1.05, .3); } bayrak(x - .7, 4.5, z - .1, .62);
+    // kuzeye bakıyoruz: gerçekte olduğu gibi uzun kenar Boğaz boyunca (Üsküdar'a bakar), kule güney uçta, bize yakın (28 Ara 2026)
+    kutu(x + .1, z + .6, 1.9, 2.6, .28, 1.1, BEYAZ, .8, 0); cati(x + .1, z + .6, 1.9, 2.6, 1.38, .5, KIREMIT); pencere(x + 1.06, z - .55, z + 1.8, 5, .55, .5, .45, 1, 1);
+    kutu(x, z - 1, 1.15, 1.15, .28, 2.9, BEYAZ, .9, 0); onPencere(z - 1.6, x - .5, x + .5, 2, 1.7, .5, .4, 1, 1); pencere(x + .58, z - 1.5, z - .5, 2, 1.7, .5, .4, 1, 1);
+    kutu(x, z - 1, 1.5, 1.5, 3.18, .16, BEYAZ, .9); const q = kule(x, z - 1, .46, .42, 3.34, .7, BEYAZ, 1); if (q) { kubbe(x, z - 1, .5, 4.04, KURSUN, 1.05, .3); } bayrak(x, 4.5, z - 1, .62);
   }
   function saray(z) {   // kıyı boyunca uzun, ortası yüksek beyaz saray
     const yan = -1, x = yan * (kiyi(z, yan) + 2.9), y = .36, yx = x + 1.6;

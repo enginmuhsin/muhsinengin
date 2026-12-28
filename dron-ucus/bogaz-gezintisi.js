@@ -7,10 +7,10 @@
    - TCG Anadolu hareketlidir: o bölümün noktaları geminin kendi eksenindedir, gemi nereye giderse dron yanında gider.
    - Gök İstanbul'un o anki saati ve havasıyla açılır; izleyen üstteki saat düğmesinden zamanı değiştirebilir (bogaz-gokyuzu.js).
    - Yalnız bu adresle açılınca yüklenir (index.html); simülatörün kendisine ve oradaki Gezinti düğmesine dokunmaz.
-   Bağlantılar: istanbul-gezinti.js → GEZINTI.film (adim, kamera, poz, her, parcalar); index.html → yukleKapat, sesGuncelle. */
+   Bağlantılar: istanbul-gezinti.js → GEZINTI.film (adim, kamera, poz, her, parca); index.html → yukleKapat, sesGuncelle. */
 (function () {
   'use strict';
-  const F = { parcalar: ['sultanin-yukselisi', 'bogazda-safak'], sessiz: false };
+  const F = { parca: 'sultanin-yukselisi', sessiz: false };   // tek parça: gezinti ondan uzun sürerse kendi üstüne yumuşakça bağlanıp sürer (28 Ara 2026, öğretmen: "gezintinin başından sonuna kadar ilk çalan parça çalmaya devam etsin")
   window.BOGAZ_GEZI = F;
   const I = () => window.ISTANBUL, D = () => window.IST_DENIZ, GOK = () => window.BOGAZ_GOK;
   const el = (id) => document.getElementById(id);
