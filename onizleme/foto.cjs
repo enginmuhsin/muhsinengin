@@ -29,7 +29,7 @@ const { chromium } = require('playwright'); const fs = require('node:fs');
     await s.locator('#basarilar').screenshot({ path: C + e.ad + '-vitrin.png' });
     // 4) arama: "tyt" yazıp Kitaplar'a git
     const ara = {};
-    for (const q of ['tyt', '10. sınıf', 'geometri soru bankası', 'branş denemesi', 'kitap']) {
+    for (const q of e.ad.endsWith('acik') ? ['tyt', '11. sınıf'] : ['tyt']) {
       await s.goto('about:blank'); await s.goto(K, { waitUntil: 'load' }); await s.waitForTimeout(600);
       await s.keyboard.press('/'); await s.waitForTimeout(500);
       await s.keyboard.type(q); await s.waitForTimeout(700);
