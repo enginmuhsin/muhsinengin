@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'fpv-muzik', tarih: '2026-12-28',
+      baslik: 'FPV Yarış: her parkurun kendi müziği',
+      metin: 'Giriş ekranında FPV Rehberi\'nin müziği çalıyor. Uçarken dronun sesi kısıldı; altı parça, geri sayım, altın, elmas ve bitiş sesleri geldi. Topladığın altınların sesi çalan müziğin notalarıyla yükselir. Müziği ve sesleri uçarken ayrı ayrı kapatabilirsin.',
+      adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
+    },
+    {
       id: 'bogaz-gece-isiklari', tarih: '2026-12-28',
       baslik: 'Maket İstanbul: Boğaz’ın tarihî yapıları gece ışıl ışıl',
       metin: 'Akşamı seç ve Boğaz’a çık: Ortaköy Camii beyaz ve altın, Dolmabahçe altın sarısı, Çırağan bembeyaz ışıkla parlıyor. Beylerbeyi, Küçüksu, Kuleli, Rumeli Hisarı, Kız Kulesi, kıyı camileri ve yalılar da aydınlandı; ışıkları suya yansıyor.',
