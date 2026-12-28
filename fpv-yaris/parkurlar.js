@@ -200,7 +200,7 @@ function parkurHazirla(ad) {
 /* ---------- Ödüller ve etkinlikler ----------
    Her aralık (iki kapının arası) bir iş görür. Yerler sabittir: iyi pilot ezberler, her uçuşta daha çok toplar.
      altin    : yoldan yana açılan yay üstünde beş altın
-     elmas    : yolun yanında tek elmas, ona götüren iki altın
+     elmas    : düzde yolun yanında, virajda dış yanda tek elmas; ona götüren iki altın
      turbo    : düz aralıkta turbo halkası ve ardında dizi altın (yalnız destekli kademelerde çizilir)
      soru     : yan yana iki halka; doğru yanıtın içinden geçilir (sorular.js)
      hazine   : her parkurda bir tane, yoldan en uzak ödül
@@ -225,10 +225,13 @@ function odulYerlestir(P) {
   { let en = 9, e = 1; for (let i = 1; i + 3 < n; i++) { const c = [0, 1, 2].filter((j) => is[i + j] === 'soru').length * 2 + Math.abs(i - n * .3) * .05; if (c < en) { en = c; e = i; } } P.zaman = { bas: e, son: e + 3, yol: K[e + 3].s - K[e].s }; }
   let yn = 1, mk = false; for (let i = 0; i < n; i++) {
     const a = K[i].s, L = K[i + 1].s - a, at = (t) => a + L * t, t = is[i];
-    // yay ve elmas virajın iç yanına konur: yol da oraya döner; düz aralıkta sırayla iki yana
+    // altın yayı virajın iç yanına konur: yol da oraya döner; düz aralıkta sırayla iki yana
     const don = P.yon(at(1)) - P.yon(at(0)); yn = Math.abs(don) > .12 ? (don > 0 ? -1 : 1) * ay : -yn;
     if (t === 'altin') for (let j = 0; j < 5; j++) { const q = .2 + j * .15; ek('altin', at(q), yn * o.yan * .72 * Math.sin((q - .05) / .9 * Math.PI)); }
-    else if (t === 'elmas') { ek('altin', at(.27), yn * o.yan * .7); ek('elmas', at(.5), yn * o.yan); ek('altin', at(.73), yn * o.yan * .7); }
+    else if (t === 'elmas') {
+      // virajda elmas dış yandadır: kapıdan düz çıkan dron yayın ortasında yoldan L·|dönüş|/8 kadar dışa açılır; elmas o yöndedir, sonra kapıya dönmek pilota kalır
+      const vir = Math.abs(don) > .12, y = vir ? -yn * Math.min(o.yan, Math.max(1, L * Math.abs(don) / 8)) : yn * o.yan; ek('altin', at(.27), y * .7); ek('elmas', at(.5), y); ek('altin', at(.73), y * .7);
+    }
     else if (t === 'turbo') { ek('turbo', at(.24), 0, 0, { yon: P.yon(at(.24)) }); for (let j = 0; j < 4; j++) ek('altin', at(.45 + j * .13), 0); }
     else if (t === 'hazine') { ek('altin', at(.25), yn * o.hazine[0] * .68, o.hazine[1] * .5); ek('hazine', at(.5), yn * o.hazine[0], o.hazine[1]); ek('altin', at(.75), yn * o.hazine[0] * .68, o.hazine[1] * .5); }
     else P.sorular.push({ i, s: at(.52), yon: P.yon(at(.52)), n: new V(-Math.sin(P.yon(at(.52))), 0, -Math.cos(P.yon(at(.52)))), r: o.soru[1], halka: [yer(at(.52), -o.soru[0] * ay), yer(at(.52), o.soru[0] * ay)] });   // halka[0] hep solda
