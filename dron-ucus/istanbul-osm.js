@@ -528,6 +528,7 @@
         if (GN && bn.tur !== 7) { const nk = Math.max(1, Math.floor((ust - y0 - 0.15) / KAT)), np = Math.floor(L / 0.7), ol = (yali ? 0.35 : 0.08) * GKAT * (DN ? 0.35 : 1);   // dönemde kandil ışığı: seyrek
           for (let k = 0; k < nk; k++) for (let j = 0; j < np; j++) if (rnd() < ol) { const u = (j + 0.5) / np; GN.ekle('pencere', a[0] + dx * u + nx * 0.04, y0 + 0.2 + (k + 0.5) * KAT, a[1] + dz * u + nz * 0.04, GN.pencereRengi(rnd)); } }
       }
+      if (window.IST_ISIK && !I.DONEM) IST_ISIK.bina(I, bn.tur, yali, p, y0, ust, cx, cz, A, dr, pencereU, KAT * 4);   // gece: kıyıdaki yalı, köşk ve camiler (istanbul-isik.js)
       // çatı
       let disbukey = n <= 8;
       if (disbukey) for (let i = 0; i < n; i++) {
@@ -627,6 +628,7 @@
   }
 
   function camiKur(sahne, kubbe, minare) {
+    if (window.IST_ISIK) IST_ISIK.camiler(I, kubbe, minare);   // gece: kıyı camileri
     const o = new THREE.Object3D();
     if (kubbe.length) {
       const km = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 8, 0, PI * 2, 0, PI / 2), new THREE.MeshStandardMaterial({ color: '#8f989e', roughness: 0.55, metalness: 0.25 }), kubbe.length);

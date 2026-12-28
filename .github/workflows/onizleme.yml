@@ -2,7 +2,7 @@
 name: Önizleme (Boğaz gezintisi)
 on:
   push:
-    branches: ['claude/onizleme-bogaz']
+    branches: ['claude/onizleme-bogaz-gece']
 permissions:
   contents: write
 jobs:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [acilis, tur, tur2, telefon, son, eski, tarama]
+        is: [tur2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,4 +30,4 @@ jobs:
           git config user.name onizleme
           git config user.email onizleme@users.noreply.github.com
           mkdir -p onizleme-cikti && cp cikti/* onizleme-cikti/ && git add onizleme-cikti && git commit -q -m "önizleme çıktısı: ${{ matrix.is }}"
-          for i in 1 2 3 4 5 6; do git push -q origin HEAD:claude/onizleme-bogaz && break; git pull -q --rebase origin claude/onizleme-bogaz; sleep $((RANDOM % 5 + 1)); done
+          for i in 1 2 3 4 5 6; do git push -q origin HEAD:claude/onizleme-bogaz-gece && break; git pull -q --rebase origin claude/onizleme-bogaz-gece; sleep $((RANDOM % 5 + 1)); done

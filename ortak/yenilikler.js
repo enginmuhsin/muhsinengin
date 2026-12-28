@@ -29,6 +29,12 @@
       adres: '/dron-ucus/?harita=istanbul&gezinti=bogaz', sayfalar: ['/dron-ucus/', '/istanbul/']
     },
     {
+      id: 'bogaz-gece-isiklari', tarih: '2026-12-28',
+      baslik: 'Maket İstanbul: Boğaz’ın tarihî yapıları gece ışıl ışıl',
+      metin: 'Akşamı seç ve Boğaz’a çık: Ortaköy Camii beyaz ve altın, Dolmabahçe altın sarısı, Çırağan bembeyaz ışıkla parlıyor. Beylerbeyi, Küçüksu, Kuleli, Rumeli Hisarı, Kız Kulesi, kıyı camileri ve yalılar da aydınlandı; ışıkları suya yansıyor.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'fpv-odul-kitap', tarih: '2026-12-28',
       baslik: 'FPV Yarış: altınlar, uçarak yanıtlanan sorular ve rekor kitabı',
       metin: 'Dronlar hızlandı, telefonda kollar parmağını izliyor. Yolda altın, elmas ve her parkurun gizli hazinesini topla, doğru yanıtın halkasından geç, süre bölümünü yetiştir. Yarı yardımlıda puan iki, Tam bağımsızda üç katı; bitirene kupa ve ayna parkurlar. En iyi uçuşların rekor kitabına yazılır.',
