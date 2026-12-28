@@ -1,0 +1,4 @@
+uçuş once {"durum":"ucus","y":1.29,"dustu":false}
+--- bina once 271 sn
+uçuş sonra {"durum":"ucus","y":1.29,"dustu":false}
+--- bina sonra 270 sn
