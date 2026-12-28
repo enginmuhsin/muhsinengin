@@ -1,0 +1,6 @@
+once-hafif açılış sn 108.217
+ilk kareler [{"kare":1616,"son":54733,"simdi":57465,"dt":-53.117},{"kare":74080,"son":1616,"simdi":74150,"dt":72.464},{"kare":107645,"son":74080,"simdi":108102,"dt":33.565},{"kare":108195,"son":107645,"simdi":108228,"dt":0.55}]
+açılışta {"cizilen":0,"goktekiler":0,"geriDusen":3782,"toplam":3782,"enYuksek":-1000000000,"denetim":null}
+gezintide {"cizilen":0,"goktekiler":0,"geriDusen":3782,"toplam":3782,"enYuksek":-1000000000,"denetim":null}
+gezintide {"cizilen":0,"goktekiler":0,"geriDusen":3782,"toplam":3782,"enYuksek":-1000000000,"denetim":null}
+gezintide {"cizilen":0,"goktekiler":0,"geriDusen":3782,"toplam":3782,"enYuksek":-1000000000,"denetim":null}

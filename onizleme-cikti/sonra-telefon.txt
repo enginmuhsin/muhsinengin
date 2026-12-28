@@ -1,0 +1,6 @@
+sonra-telefon açılış sn 81.064
+ilk kareler [{"kare":1802,"son":55454,"simdi":58313,"dt":-53.652},{"kare":71299,"son":1802,"simdi":71355,"dt":69.497},{"kare":80482,"son":71299,"simdi":80860,"dt":9.183},{"kare":81032,"son":80482,"simdi":81135,"dt":0.55}]
+açılışta {"cizilen":1228,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":22.8,"denetim":{"cizilen":1228,"sapan":0,"enUzak":0.000030477803921280165,"enYuksek":22.774860382080078}}
+gezintide {"cizilen":997,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":30.9,"denetim":{"cizilen":997,"sapan":0,"enUzak":0.00005727668755208402,"enYuksek":30.86417579650879}}
+gezintide {"cizilen":998,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":31.2,"denetim":{"cizilen":998,"sapan":0,"enUzak":0.00006178406225700018,"enYuksek":31.167343139648438}}
+gezintide {"cizilen":989,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":31.4,"denetim":{"cizilen":989,"sapan":0,"enUzak":0.00006235182268619869,"enYuksek":31.378725051879883}}

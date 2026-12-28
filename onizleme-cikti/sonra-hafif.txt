@@ -1,0 +1,6 @@
+sonra-hafif açılış sn 86.382
+ilk kareler [{"kare":1705,"son":55126,"simdi":58112,"dt":-53.421},{"kare":71336,"son":1705,"simdi":71423,"dt":69.63},{"kare":85935,"son":71336,"simdi":86222,"dt":14.599},{"kare":86352,"son":85935,"simdi":86439,"dt":0.417}]
+açılışta {"cizilen":1228,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":22.8,"denetim":{"cizilen":1228,"sapan":0,"enUzak":0.000030477803921280165,"enYuksek":22.774860382080078}}
+gezintide {"cizilen":997,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":30.9,"denetim":{"cizilen":997,"sapan":0,"enUzak":0.00006110603964718048,"enYuksek":30.864120483398438}}
+gezintide {"cizilen":998,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":31.2,"denetim":{"cizilen":998,"sapan":0,"enUzak":0.00007747667216109408,"enYuksek":31.167287826538086}}
+gezintide {"cizilen":989,"goktekiler":0,"geriDusen":0,"toplam":3782,"enYuksek":31.4,"denetim":{"cizilen":989,"sapan":0,"enUzak":0.00006049977452261138,"enYuksek":31.37870979309082}}
