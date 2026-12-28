@@ -1,0 +1,8 @@
+kare ms 10.1
+--- acilis-bilgisayargunduz 6 sn
+kare ms 11.1
+--- acilis-bilgisayargece 6 sn
+kare ms 5.0
+--- acilis-telgunduz 5 sn
+kare ms 4.8
+--- acilis-telgece 5 sn
