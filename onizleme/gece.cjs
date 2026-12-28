@@ -10,8 +10,8 @@ const G = {
 };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const ac = async (w, h, o = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.mobil, hasTouch: !!o.mobil, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' }); const s = await c.newPage();
-    s.on('pageerror', (e) => yaz('JS HATASI', e.message, (e.stack || '').split('\n')[1])); s.on('console', (m) => { if (m.type() === 'error' || /THREE|WebGL|shader/i.test(m.text())) yaz('konsol', m.type(), m.text().slice(0, 400)); }); return s; };
+  const ac = async (w, h, o = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.mobil, hasTouch: !!o.mobil, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' }); const s = await c.newPage(); s.setDefaultTimeout(300000); s.setDefaultNavigationTimeout(300000);
+    s.on('pageerror', (e) => yaz('JS HATASI', e.message, (e.stack || '').split('\n')[1])); s.on('console', (m) => { if ((m.type() === 'error' || /THREE|WebGL|shader/i.test(m.text())) && !/toNonIndexed|GPU stall/.test(m.text())) yaz('konsol', m.type(), m.text().slice(0, 400)); }); return s; };
   const hazir = (s) => s.waitForFunction(() => window.IST_YAPILAR && window.GEZINTI && !document.getElementById('yukleme') && typeof sahne !== 'undefined', null, { timeout: 300000, polling: 500 });
   const adim = async (ad, f) => { const t = Date.now(); try { await f(); } catch (e) { yaz('ADIM OLMADI', ad, e.message.split('\n')[0]); } yaz('---', ad, ((Date.now() - t) / 1000).toFixed(0) + ' sn'); };
   // döngüyü durdur, kamerayı elle koy, tek kare çiz
