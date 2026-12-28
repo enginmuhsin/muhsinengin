@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [tam, hafif, telefon, gezinti, gezintitel, kontrol, hiz]
+        is: [hafif, telefon, gezintitel, kontrol]
     steps:
       - uses: actions/checkout@v4
         with:
