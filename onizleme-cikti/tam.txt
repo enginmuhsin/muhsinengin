@@ -1,9 +1,9 @@
-tam_deniz çizim 1933 üçgen 7656684
-tam_meydan çizim 2107 üçgen 7886670
-tam_kasir çizim 2829 üçgen 11368409
-tam_kara çizim 1747 üçgen 6646021
-tam_avlu çizim 1766 üçgen 6651351
-tam_minare çizim 1377 üçgen 6212992
-tam_uzak çizim 1776 üçgen 7347230
-tam_ic çizim 3563 üçgen 13133320
---- tam 200 sn
+tam_deniz çizim 1543 üçgen 7201868
+tam_meydan çizim 1711 üçgen 7376691
+tam_kasir çizim 1516 üçgen 8308085
+tam_kara çizim 1277 üçgen 6304536
+tam_avlu çizim 1315 üçgen 6312750
+tam_minare çizim 1069 üçgen 5987275
+tam_uzak çizim 1377 üçgen 6954339
+tam_ic çizim 1810 üçgen 7429433
+--- tam 188 sn

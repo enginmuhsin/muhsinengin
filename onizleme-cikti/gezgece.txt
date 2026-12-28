@@ -1,0 +1,33 @@
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+hazır {"kutu":12,"tepe":"2.89","s0":"655.1","s1":"693.7","sure":"331"}
+gezgece 1 cami karede x 1.42 y 1.40..0.93 uzaklık 49.1 üçgen 6027497
+gezgece 2 cami karede x 4.36 y 1.84..0.38 uzaklık 34.8 üçgen 6382688
+gezgece 3 cami karede x -0.11 y 0.01..0.37 uzaklık 33.0 üçgen 8575387
+gezgece 4 cami karede x -0.08 y -0.02..0.37 uzaklık 30.7 üçgen 7172162
+gezgece 5 cami karede x -0.42 y -0.03..0.36 uzaklık 32.6 üçgen 6935034
+gezgece 6 cami karede x 1.44 y 0.74..0.13 uzaklık 32.9 üçgen 9146683
+ölçü {"adim":390,"kameraEnYakin":32.28,"nerede":[31.9,10.1],"dronEnYakin":24.81,"icindenGecme":0,"dustu":false}
+--- gezgece 258 sn

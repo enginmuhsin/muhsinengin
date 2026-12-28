@@ -1,0 +1,33 @@
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+konsol warning The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+hazır {"kutu":12,"tepe":"2.89","s0":"655.1","s1":"693.7","sure":"331"}
+geztelefon 1 cami karede x 4.02 y 1.25..0.86 uzaklık 47.6 üçgen 1352032
+geztelefon 2 cami karede x 11.55 y 0.88..-0.11 uzaklık 32.5 üçgen 1334136
+geztelefon 3 cami karede x -0.23 y -0.01..0.24 uzaklık 34.1 üçgen 1458175
+geztelefon 4 cami karede x -0.16 y -0.01..0.25 uzaklık 31.8 üçgen 1385597
+geztelefon 5 cami karede x -1.07 y -0.02..0.25 uzaklık 33.2 üçgen 1350114
+geztelefon 6 cami karede x 4.08 y 0.56..0.10 uzaklık 31.1 üçgen 1625522
+ölçü {"adim":390,"kameraEnYakin":30.42,"nerede":[-6.7,11],"dronEnYakin":24.81,"icindenGecme":0,"dustu":false}
+--- geztelefon 72 sn

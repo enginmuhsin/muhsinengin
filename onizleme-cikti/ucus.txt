@@ -1,9 +1,9 @@
---- aç 38 sn
+--- aç 43 sn
 kapi {"dustu":false,"itilme":0.029,"ic":false,"saygi":false}
---- kapi 84 sn
+--- kapi 104 sn
 tackapi {"dustu":false,"itilme":0.002,"ic":true,"saygi":true}
---- tackapi 79 sn
+--- tackapi 102 sn
 harim {"dustu":false,"itilme":0.001,"ic":true,"saygi":true}
---- harim 56 sn
+--- harim 70 sn
 rıhtım {"y":2.31,"taban":0.84,"yerde":false,"dustu":false,"zemin":0.4}
---- rıhtım 29 sn
+--- rıhtım 31 sn
