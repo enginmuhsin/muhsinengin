@@ -83,4 +83,6 @@ test('menüden seçilen parça bütün parkurlarda çalar, geçersiz kayıt park
 test('kapı ve altın sesleri çalan müziğin dizisinde yükselir', async () => {
   const s = kur(); s.Ses.ucus('macera'); await s.bekle(); const hiz = []; for (let i = 0; i < 10; i++) { s.Ses.cal('altin', i); hiz.push(s.kaynak.at(-1).playbackRate.value); }
   hiz.forEach((h, i) => { if (i) assert.ok(h > hiz[i - 1]); const y = Math.round(12 * Math.log2(h)); assert.ok(s.Ses.PARCA.kanyon.dizi.some((d) => (y - d) % 12 === 0), String(y)); });
+  const uzun = []; for (let i = 9; i < 26; i++) { s.Ses.cal('altin', i); uzun.push(s.kaynak.at(-1).playbackRate.value); }
+  assert.equal(Math.max(...uzun), hiz[9], 'uzun seride ses tizleşip gitmez'); uzun.forEach((h, i) => { if (i) assert.notEqual(h, uzun[i - 1], 'aynı nota üst üste çalmaz'); });
 });

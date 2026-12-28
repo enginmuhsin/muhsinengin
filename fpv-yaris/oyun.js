@@ -86,7 +86,7 @@ const carpanYaz = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) ret
 function odulAlindi(v) {
   const u = uc, tur = v.tur, a = akis[akis.length - 1]; if (v.p) D.odul.parilti(tur, v.p, u.hiz);
   if (tur === 'altin') {                                                       // art arda alınan altınlar tek satırda birikir, sesi çalan müziğin notalarıyla incelir
-    Ses.cal('altin', Math.min(9, v.seri));
+    Ses.cal('altin', v.seri);
     if (a && a.altin && performance.now() - a.t < 900) { a.altin++; a.yazi = `+${a.altin * PUAN.altin} Altın`; a.t = performance.now(); } else { akisEkle(`+${PUAN.altin} Altın`, '#ffd23c'); akis[akis.length - 1].altin = 1; } return;
   }
   titret(tur === 'hazine' ? [30, 40, 60] : 18);
@@ -546,7 +546,7 @@ function isikTopla(u) {
   const o = u.od; if (u.geriSar > 0 || u.kirik || o.on.distanceToSquared(u.poz) > 200) return;
   for (let i = 0; i < P.isiklar.length; i++) {
     const q = P.isiklar[i]; if (q.alindi || Math.abs(q.s - u.s) > 6 || parcaUzak2(o.on, u.poz, q.p) > 2.6) continue;
-    D.isikSondur(i); o.say.isik++; u.dizi = u.zaman - u.isikSon < 1.6 ? Math.min(12, (u.dizi || 0) + 1) : 0; u.isikSon = u.zaman; Ses.cal('isik', Math.min(9, u.dizi));
+    D.isikSondur(i); o.say.isik++; u.dizi = u.zaman - u.isikSon < 1.6 ? (u.dizi || 0) + 1 : 0; u.isikSon = u.zaman; Ses.cal('isik', u.dizi);
   }
 }
 function dongu(simdi) {
