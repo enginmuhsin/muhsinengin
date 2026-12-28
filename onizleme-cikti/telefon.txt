@@ -1,0 +1,10 @@
+once ortakoy 1456 1971631 123
+once dolmabahce 1236 1778956 123
+once ciragan 1194 1790324 123
+once bogaz2 3115 6017829 123
+--- once 91 sn
+sonra ortakoy 1459 1984831 129
+sonra dolmabahce 1239 1792156 129
+sonra ciragan 1197 1803524 129
+sonra bogaz2 3118 6031029 130
+--- sonra 107 sn
