@@ -7,7 +7,7 @@ const G = {
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ac = async (w, h, o = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || 1, isMobile: !!o.mobil, hasTouch: !!o.mobil, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' }); const s = await c.newPage(); s.setDefaultTimeout(300000);
-    s.on('pageerror', (e) => yaz('JS HATASI', e.message, (e.stack || '').split('\n')[1])); s.on('console', (m) => { if ((m.type() === 'error' || /denetim|WebGL|shader/i.test(m.text())) && !/toNonIndexed|GPU stall/.test(m.text())) yaz('konsol', m.type(), m.text().slice(0, 300)); }); return s; };
+    const G0 = new Map(); s.on('pageerror', (e) => { const k = e.message, n = (G0.get(k) || 0) + 1; G0.set(k, n); if (n === 1 || n % 100 === 0) yaz('JS HATASI', n, e.message, (e.stack || '').split('\n')[1]); }); s.on('console', (m) => { if ((m.type() === 'error' || /denetim|WebGL|shader/i.test(m.text())) && !/toNonIndexed|GPU stall/.test(m.text())) yaz('konsol', m.type(), m.text().slice(0, 300)); }); return s; };
   const hazir = (s) => s.waitForFunction(() => window.IST_YAPILAR && !document.getElementById('yukleme') && typeof sahne !== 'undefined', null, { timeout: 300000, polling: 500 });
   const adim = async (ad, f) => { const t = Date.now(); try { await f(); } catch (e) { yaz('ADIM OLMADI', ad, e.message.split('\n')[0]); } yaz('---', ad, ((Date.now() - t) / 1000).toFixed(0) + ' sn'); };
   const dondur = (s) => s.evaluate(() => { window.requestAnimationFrame = () => 0; });
@@ -25,7 +25,7 @@ const G = {
   if (is === 'ucus') {   // menüden başla, sahil boyunca dronu yol üstünde ilerlet (gerçek döngü), her durakta ekran
     const s = await ac(1366, 768); await adim('aç', async () => { await s.goto(YENI + 'dron-ucus/?harita=istanbul&kalite=hafif'); await hazir(s); await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(3000); await s.screenshot({ path: 'cikti/ucus_0_kalkis.jpg', type: 'jpeg', quality: 85 }); });
     for (const [i, x, z, yaw, ad] of [[1, 30.6, 46, 0, 'kennedy'], [2, 24, 74, 0.5, 'gulhane'], [3, 15.8, 100, 0.8, 'ahirkapi'], [4, 27, 9, -0.2, 'burun']]) await adim(ad, async () => {
-      await s.evaluate(([x, z, yaw]) => { const g = ISTANBUL.zemin(x, z); uc.poz.set(x, g.y + 0.9, z); uc.hiz.set(0, 0, 0); uc.yaw = yaw; uc._son = null; uc.dustu = false; kameraAni = true; uc.oto = { faz: 'tut', y: g.y + 0.9 }; }, [x, z, yaw]); await s.waitForTimeout(5000);
+      await s.evaluate(([x, z, yaw]) => { const g = ISTANBUL.zemin(x, z); uc.poz.set(x, g.y + 0.9, z); uc.hiz.set(0, 0, 0); uc.yaw = yaw; uc._son = null; uc.dustu = false; uc.yerde = false; uc.oto = null; kameraAni = true; document.getElementById('bOto').click(); }, [x, z, yaw]); await s.waitForTimeout(5000);
       yaz(ad, await s.evaluate(() => JSON.stringify({ durum, y: +uc.poz.y.toFixed(2), zemin: +ISTANBUL.zemin(uc.poz.x, uc.poz.z).y.toFixed(2), dustu: uc.dustu }))); await s.screenshot({ path: `cikti/ucus_${i}_${ad}.jpg`, type: 'jpeg', quality: 85 }); });
   }
   await b.close();

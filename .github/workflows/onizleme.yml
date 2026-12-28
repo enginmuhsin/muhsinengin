@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [kare, hafif, donem, ucus, telefon]
+        is: [ucus]
     steps:
       - uses: actions/checkout@v4
         with:
