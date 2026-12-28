@@ -1,0 +1,55 @@
+# Yalnız önizleme dalı: gerçek Chromium'da eski ve yeni Ortaköy Camii'ni yan yana çeker. main'e girmez.
+name: Önizleme (Ortaköy Camii)
+on:
+  push:
+    branches: ['claude/onizleme-ortakoy']
+permissions:
+  contents: write
+jobs:
+  cek:
+    if: "!contains(github.event.head_commit.message, 'önizleme çıktısı')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        is: [tam, once, hafif, gece, ucus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: yeni
+      - uses: actions/checkout@v4
+        with:
+          ref: 8ade2b227176727a477ff958fc23363b0cc3a792
+          path: eski
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - run: |
+          (cd yeni && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          (cd eski && python3 -m http.server 8766 >/dev/null 2>&1 &)
+          sleep 2
+          mkdir -p cikti
+          timeout 1000 node yeni/onizleme/ortakoy.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true
+          tail -60 cikti/*.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c-${{ matrix.is }}
+          path: cikti
+  yaz:
+    needs: cek
+    if: always() && !contains(github.event.head_commit.message, 'önizleme çıktısı')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: onizleme-cikti
+          merge-multiple: true
+      - run: |
+          git config user.name onizleme
+          git config user.email onizleme@users.noreply.github.com
+          git add onizleme-cikti && git commit -q -m "önizleme çıktısı" && git push -q
