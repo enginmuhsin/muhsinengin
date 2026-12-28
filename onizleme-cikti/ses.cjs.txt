@@ -1,0 +1,23 @@
+rehber: dosya/running düğme true null
+yarış menüsü (rehberden): dosya/running düğme true "{\"caliyor\":true,\"zaman\":1798455958958,\"konumlar\":{\"muhendislik\":8.700702947845805}}" davet false
+uçuş 1,2 sn: yok/suspended düğme false "{\"caliyor\":true,\"zaman\":1798455965176,\"konumlar\":{\"muhendislik\":10.96077097505669}}" | -26.8 dB, tepe 0.14, bağlam running, çalan sinus
+uçuş, perde 650 Hz sıra 0 -24.1 dB, tepe 0.17, bağlam running, çalan sinus
+müzik kapatıldı: -32.3 dB, tepe 0.16, bağlam running, çalan null Müzik: kapalı | 0
+ses de kapalı: -120.0 dB, tepe 0.00, bağlam running, çalan null Ses: kapalı
+ikisi açık: -25.6 dB, tepe 0.19, bağlam running, çalan sinus
+menüye dönüş: dosya/running düğme true "{\"caliyor\":true,\"zaman\":1798455965176,\"konumlar\":{\"muhendislik\":10.96077097505669}}" oyun bağlamı suspended
+inen: muhendislik.mp3, muhendislik.mp3, efekt.mp3, sinus.mp3
+rehbere dönüş: dosya/running düğme true "{\"caliyor\":true,\"zaman\":1798456017842,\"konumlar\":{\"muhendislik\":23.129954648526077}}" []
+ilk açılış: yok/yok düğme false null davet ♪Müziği açmak için dokun inen yok
+parkur seçince: dosya/running düğme true null inen muhendislik.mp3,efekt.mp3
+dinletme: yok/suspended düğme false "{\"caliyor\":true,\"zaman\":1798456052710,\"konumlar\":{\"muhendislik\":18.63013605442177}}" | -26.0 dB, tepe 0.18, bağlam running, çalan neon
+dinletme bitti: dosya/running düğme true "{\"caliyor\":true,\"zaman\":1798456052710,\"konumlar\":{\"muhendislik\":18.63013605442177}}" null
+[]
+telefon, ilk dokunuş Gözlüğü tak: -25.9 dB, tepe 0.19, bağlam running, çalan neon inen efekt.mp3, neon.mp3
+üst düğmeler 84–382 / 390
+müzik kapalıyken menü: yok/yok düğme false null Müzik kapalı []
+yatık []
+kare/4 sn, ses kapalı 9 null
+kare/4 sn, ses açık 6 kanyon
+kare/4 sn, ses kapalı 8 null
+kare/4 sn, ses açık 6 kanyon
