@@ -1,0 +1,4 @@
+  trafik (istanbul/index.html, masaüstü): 1224 araç çizildi, 0 tanesi yolunun dışında
+  trafik (istanbul/index.html, telefon): 1224 araç çizildi, 0 tanesi yolunun dışında
+
+37 sayfa × 2 ekran tarandı: 0 hata, 0 uyarı.
