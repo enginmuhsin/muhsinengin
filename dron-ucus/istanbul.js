@@ -305,18 +305,19 @@
     let wMax = 0, sw = 0, sh = 0;
     for (const D of DUZ) {
       const dd = Math.hypot(x - D[0], z - D[1]); if (dd >= D[3]) continue;
-      const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]), w = 1 - t * t * (3 - 2 * t);
+      const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]); let w = 1 - t * t * (3 - 2 * t);
+      if (D[5] && w > 0) w *= D[5](x, z, d);   // kıyı payı: düzlük sahil yoluna taşmasın
       if (w <= 0) continue;
       const v = w / ((1 - w) * (1 - w) + 1e-9);
       if (w > wMax) wMax = w; sw += v; sh += v * D[4];
     }
     return sw ? h * (1 - wMax) + wMax * sh / sw : h;
   }
-  // düzlükler: yapıların oturduğu yerler [x, z, iç yarıçap, dış yarıçap, yükseklik]
+  // düzlükler: yapıların oturduğu yerler [x, z, iç yarıçap, dış yarıçap, yükseklik, kıyı payı (isteğe bağlı): (x, z, kıyı uzaklığı) → 0..1]
   const DUZ = [];
   I.yukseklik = (x, z, su, d) => yukseklik(x, z, su, d);
   I.dogalYuk = (x, z) => yukseklik(x, z, I.suMu(x, z), kiyiUzak(x, z), true);
-  I.duzle = (x, z, ic, dis, y) => DUZ.push([x, z, ic, dis, y]);
+  I.duzle = (x, z, ic, dis, y, kiyi) => DUZ.push([x, z, ic, dis, y, kiyi]);
 
   /* ---------- yükseklik ızgarası ---------- */
   const H = { x0: 0, z0: 0, adim: 5, nx: 0, nz: 0, y: null, d: null, su: null };
@@ -879,7 +880,7 @@
       benzetme: 'Adı "çırağ" yani meşale, kandil sözcüğünden: burada eskiden geceleri kandillerle şenlikler yapılırdı.',
       soru: '"Çırağ" ne demek?', siklar: ['Meşale, kandil', 'Çırak', 'Bahçe'], dogru: 0 },
     { id: 'ortakoy', ad: 'Ortaköy Camii', yil: '1854–1856', r: 35,
-      metin: 'Sultan Abdülmecid yaptırdı; mimarı Nigoğos Balyan. Asıl adı Büyük Mecidiye Camii. Barok ve rokoko süslemeli neo-barok bir yapı: cephelerde duvara gömülü yivli sütunlar, iki sıra büyük kemerli pencere, önde iki katlı hünkâr kasrı, ince gövdeli iki minare.',
+      metin: 'Sultan Abdülmecid yaptırdı; mimarı Nigoğos Balyan. Asıl adı Büyük Mecidiye Camii. Barok ve rokoko süslemeli neo-barok bir yapı: cephelerde duvara gömülü yivli sütunlar, iki sıra büyük kemerli pencere, kara tarafında iki katlı hünkâr kasrı, ince gövdeli iki minare. Minarelerin ucunda klasik camilerdeki kurşun külah yok: basamak basamak incelen taş bir uç var.',
       benzetme: 'Tek kubbeli ve yüksek pencereli: içi bir fener gibi aydınlıktır, deniz ışığı duvarlarda oynar.',
       soru: 'Ortaköy Camii\'nin asıl adı?', siklar: ['Büyük Mecidiye', 'Yeni Cami', 'Nusretiye'], dogru: 0 },
     { id: 'kopru1', ad: '15 Temmuz Şehitler Köprüsü', yil: '1973', r: 70,
@@ -1156,6 +1157,7 @@
       const e = etiketYap(k.ad); e.position.set(y.x, y.yuk + 4, y.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
     }
     if (window.IST_INSAN) IST_INSAN.kur(I, sahne);   // kalabalık, balıkçılar, seyyar satıcılar, balık-ekmek tekneleri, güvercinler
+    if (window.IST_ISIK) try { IST_ISIK.kur(I, sahne); } catch (e) { console.warn('gece ışığı', e); }   // sarayların, köşklerin, camilerin gece aydınlatması ve sudaki yansıması
     if (window.IST_GECE) IST_GECE.kur(I, sahne);   // gece: pencereler, sokak lambaları, şerefeler (en sonda: ışıklar toplandıktan sonra)
     I.yakinlar = [];   // dronun çevresindeki ev ve ağaçlar (ana betiğin çarpışma dizilerine eklenir)
   };
