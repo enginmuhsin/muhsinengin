@@ -38,6 +38,10 @@
    dönüldüğünde "çalıyordu" bilgisi 15 dakikaya kadar geçerlidir (SITE_ICI_MS): müzik yine kaldığı yerden sürer.
    Chrome bunu dokunmadan yapar; Safari ilk dokunuşu bekler ("Müziği sürdürmek için dokun").
    Ziyaretçi düğmeyle kapattıysa (localStorage 'site-muzik' = '0') hiçbir sayfada kendiliğinden açılmaz.
+
+   MOLA: Kendi müziği olan bir bölüm başlayınca sayfa SiteMuzik.mola(true) der: müzik susar ama "çalıyordu" bilgisi ve
+   parçanın yeri korunur. mola(false) ile, ziyaretçi müziği kapatmadıysa, kaldığı yerden sürer (FPV Yarış: menü ve uçuş).
+   data-muzik-bekle: bu özelliği taşıyan düğmeye (ve o sayfada Enter'a) ilk dokunuş müziği başlatmaz; mola zaten gelecektir.
    ===================================================================== */
 (function () {
   'use strict';
@@ -146,10 +150,11 @@
   }
   // bu parçanın bu sekmede en son kaldığı yer (yoksa null: ilk kez çalınıyor, baştan başlar)
   function kayitliKonum() { var k = (oturumHam().konumlar || {})[TEMA]; return typeof k === 'number' ? k : null; }
+  var mola = false, molaCaliyordu = false;
   function oturumYaz() {
     var o = oturumHam(), konumlar = o.konumlar || {};
     if (mod === 'dosya') { var k = dosyaKonum(); if (k !== null) konumlar[TEMA] = k; }   // öbür parçaların yeri korunur
-    try { sessionStorage.setItem(OTURUM, JSON.stringify({ caliyor: running, zaman: Date.now(), konumlar: konumlar })); } catch (e) { /* sessizce geç */ }
+    try { sessionStorage.setItem(OTURUM, JSON.stringify({ caliyor: running || (mola && molaCaliyordu), zaman: Date.now(), konumlar: konumlar })); } catch (e) { /* sessizce geç */ }
   }
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -460,7 +465,7 @@
       davetiGizle(); arayuz(); duyur(running ? 'Müzik çalıyor' : '');
     });
   }
-  function durdur(sure) {
+  function durdur(sure, sessizce) {
     if (!running) return;
     sure = sure || SURE.kapanis;
     oturumYaz();                                       // parçanın kaldığı yer saklansın
@@ -469,7 +474,13 @@
     if (mod === 'sentez' && out) kaydir(out, 0, sure);
     mod = null;
     setTimeout(function () { if (!running && ac && ac.suspend) ac.suspend(); }, sure * 1000 + 200);
-    davetiGizle(); arayuz(); duyur('Müzik kapatıldı');
+    davetiGizle(); arayuz(); if (!sessizce) duyur('Müzik kapatıldı');
+  }
+  function molaVer(v) {
+    v = !!v; if (v === mola) return;
+    if (v) { molaCaliyordu = running; durdur(SURE.kapanis, true); mola = true; davetiGizle(); return; }
+    mola = false; bekliyor = false;
+    if (kapatildi()) arayuz(); else baslat({ sure: SURE.gecis });
   }
 
   /* ---------------- arayüz: düğme, davet ---------------- */
@@ -515,7 +526,7 @@
   }
   var davetZamani = null;
   function davetGoster(metin) {
-    if (davet || running || !bekliyor) return;
+    if (davet || running || mola || !bekliyor) return;
     davet = document.createElement('button'); davet.type = 'button'; davet.className = 'sm-davet';
     davet.innerHTML = '<span class="not" aria-hidden="true">♪</span><span>' + (metin || 'Müziği açmak için dokun') + '</span>';
     document.body.appendChild(davet);
@@ -536,7 +547,9 @@
   var OLAYLAR = ['touchend', 'click', 'pointerup', 'keydown'];
   function ilkDokunus(e) {
     if (dugme && e && dugme.contains(e.target)) return;      // düğmenin kendi işi var
-    if (!bekliyor || kapatildi()) return;
+    if (!bekliyor || mola || kapatildi()) return;
+    if (e && e.target && e.target.closest && e.target.closest('[data-muzik-bekle]')) return;
+    if (e && e.type === 'keydown' && e.key === 'Enter' && document.querySelector('[data-muzik-bekle]')) return;
     baslat(devamSecenek);
     if (ac && ac.state === 'running') { bekliyor = false; OLAYLAR.forEach(function (o) { document.removeEventListener(o, ilkDokunus, true); }); }
   }
@@ -548,7 +561,7 @@
     if (!baglam()) return;
     dosyaHazirla();
     if (ac.state === 'running') { baslat(devamSecenek); return; }
-    if (ac.resume) ac.resume().then(function () { if (ac.state === 'running' && bekliyor && !kapatildi()) baslat(devamSecenek); }, function () {});
+    if (ac.resume) ac.resume().then(function () { if (ac.state === 'running' && bekliyor && !mola && !kapatildi()) baslat(devamSecenek); }, function () {});
     setTimeout(function () { if (!running) davetGoster('Müziği sürdürmek için dokun'); }, 400);
   }
   // Bağlantıya tıklanınca ses SURE.cikis (0,6 sn) içinde kısılır; gezinme bu süre kadar bekletilip sonra yapılır.
@@ -605,7 +618,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bagla); else bagla();
 
   window.SiteMuzik = {
-    tema: TEMA, baslat: baslat, durdur: durdur,
+    tema: TEMA, baslat: baslat, durdur: durdur, mola: molaVer,
     durum: function () { return ac ? ac.state : 'yok'; },
     kaynak: function () { return mod || 'yok'; },                 // 'dosya' (kayıtlı müzik) | 'sentez' (yedek)
     // test ve dinleme için: müziği çevrimdışı bir ses bağlamında sn saniye boyunca üretir
