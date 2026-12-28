@@ -75,13 +75,13 @@ test('ayna parkur: kapılar, ışıklar, ödüller ve sorular sağ sol simetrik;
 });
 
 /* Toplayıcı pilot: önündeki ilk ödüle, sonra kapıya yönelir */
-function topla(P, kademe, tohum, secim = 'dogru') {
+function topla(P, kademe, tohum) {
   const r = tohumlu(tohum), olaylar = [], u = X.ucusKur(P, X.dronHazirla('yaris5'), { kademe, mod: 'aci' }, (a, v) => olaylar.push([a, v])), K = X.KADEME[kademe].tus, g = { gaz: 0, tirman: 0, yaw: 0, pitch: 0, roll: 0 }, kuy = [], b = new THREE.Vector3(), der = (a) => a * 180 / Math.PI; X.odulKur(u, r); let t = {}, z = 0, karar = 0, kalkti = false, kac = 0;
   while (z < 200 && !u.bitti && !u.kirik) {
     z += 1 / 60; for (const e of ['yaw', 'pitch', 'roll', 'tirman']) g[e] = X.tusYumusat(g[e], t[e] || 0, K[e], 1 / 60); for (let i = 0; i < 4 && !u.bitti && !u.kirik; i++) X.ucusAdim(u, g, X.ADIM); X.odulAdim(u, 1 / 60);
     b.set(0, 0, -1).applyQuaternion(u.q); kuy.push({ t: z, p: u.poz.clone(), vy: u.hiz.y, yon: Math.atan2(-b.x, -b.z) }); while (kuy.length > 1 && kuy[1].t <= z - .22) kuy.shift(); if (z < karar) continue; karar = z + .1;
     const q = kuy[0], k0 = P.kapilar[u.sira]; if (!k0) continue; let h = null; P.oduller.forEach((o, i) => { if (!u.od.alindi[i] && o.s > u.s + 4 && o.s < k0.s - 1 && (!h || o.s < h.s)) h = { s: o.s, m: o.p }; });
-    for (const s of u.od.soru) if (s.durum === 1 && s.yer.s > u.s + 4 && s.yer.s < k0.s) h = { s: s.yer.s, m: s.yer.halka[secim === 'dogru' ? s.dogru : 1 - s.dogru] };
+    for (const s of u.od.soru) if (s.durum === 1 && s.yer.s > u.s + 4 && s.yer.s < k0.s) h = { s: s.yer.s, m: s.yer.halka[s.dogru] };
     const m = h ? h.m : k0.merkez, e = der(X.sar(Math.atan2(-(m.x - q.p.x), -(m.z - q.p.z)) - q.yon)) + (r() - .5) * 4; if (Math.abs(k0.merkez.y - q.p.y) < .6) kalkti = true; t = { yaw: e > 5 ? -1 : e < -5 ? 1 : 0 }; if (kademe !== 'yardimli') { const d = m.y - q.p.y - q.vy * .3; t.tirman = d > .45 ? 1 : d < -.45 ? -1 : 0; } if (kalkti || z > 9) t.pitch = 1;
   }
   return { u, olaylar };
@@ -94,7 +94,14 @@ test('uçarken toplama: bütün parkurlar ve ayna hâlleri biter, altın elmas v
   }
   assert.ok(T.elmas >= 14 && T.hazine >= 5 && T.soru >= 14 && T.yildiz >= 4 && T.zaman >= 3 && T.turbo >= 14, JSON.stringify(T));
 });
-test('yanlış halka puan vermez, doğru yanıtı söyler', () => { const { u, olaylar } = topla(X.parkurHazirla('matematik'), 'yardimli', 5, 'yanlis'); assert.equal(u.od.say.soru, 0); assert.ok(u.od.say.soruY >= 1); assert.ok(olaylar.some(([a, v]) => a === 'yanlis' && v.d)); });
+test('soru halkaları: doğru halka puan verir, yanlış halka doğru yanıtı söyler, aradan geçmek boş sayılır', () => {
+  for (const ad of HEPSI) for (const secim of [0, 1, 'ara']) {
+    const P = X.parkurHazirla(ad), olaylar = [], u = X.ucusKur(P, X.dronHazirla('yaris5'), { kademe: 'yari', mod: 'aci' }, (a, v) => olaylar.push([a, v])), od = X.odulKur(u, tohumlu(7)), s = od.soru[0], q = s.yer; od.yildizlar = []; od.sure = { durum: 3 };
+    u.basladi = true; u.sayac = 0; u.sira = q.i + 1; u.s = q.s; const m = secim === 'ara' ? q.halka[0].clone().add(q.halka[1]).multiplyScalar(.5) : q.halka[secim]; od.on.copy(m).addScaledVector(q.n, -.4); u.poz.copy(m).addScaledVector(q.n, .4); X.odulAdim(u, 1 / 60);
+    const dogru = secim === s.dogru; assert.equal(od.say.soru, dogru ? 1 : 0, ad); assert.equal(od.say.soruY, secim !== 'ara' && !dogru ? 1 : 0, ad); const son = olaylar.at(-1); assert.equal(son[0], dogru ? 'odul' : secim === 'ara' ? 'sorukacti' : 'yanlis', ad); if (son[0] === 'yanlis') assert.equal(son[1].d, s.d);
+    u.poz.copy(m).addScaledVector(q.n, -.4); X.odulAdim(u, 1 / 60); u.poz.copy(m).addScaledVector(q.n, .4); X.odulAdim(u, 1 / 60); assert.equal(od.say.soru + od.say.soruY, secim === 'ara' ? 0 : 1, 'aynı soru iki kez sayılmaz');
+  }
+});
 test('kademe farkı: aynı uçuş Yardımlı ×1, Yarı ×2, Tam ×3; bitirme ödülü 500, 1500, 4000; yarım uçuşta bitirme ödülü yok', () => {
   const P = X.parkurHazirla('tarla'), kur = (k, bitti) => ({ P, ayar: { kademe: k }, bitti, sira: 5, sure: 999, kacanSay: 1, donusSay: 0, od: { say: { isik: 4, altin: 10, elmas: 2, hazine: 1, yildiz: 1, soru: 1, zaman: 1 } } }), ara = 500 + 20 + 250 + 300 + 500 + 300 + 250 + 400;
   for (const [k, c, b] of [['yardimli', 1, 500], ['yari', 2, 1500], ['tam', 3, 4000]]) { assert.equal(X.puanHesapla(kur(k, true)).toplam, ara * c + b); assert.equal(X.puanHesapla(kur(k, false)).toplam, ara * c); }
