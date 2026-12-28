@@ -1,0 +1,29 @@
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+süre 340.51281173894216
+--- aç 58 sn
+görüntü kopru-gece-1-15temmuz
+1-15temmuz ["72.0","15 Temmuz Şehitler Köprüsü"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 1-15temmuz 92 sn
+görüntü kopru-gece-2-tcg-anadolu
+2-tcg-anadolu ["81.3","TCG Anadolu"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 2-tcg-anadolu 91 sn
+görüntü kopru-gece-3-ortakoy
+3-ortakoy ["93.3","Ortaköy Camii"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 3-ortakoy 91 sn
+görüntü kopru-gece-4-kopru-alti
+4-kopru-alti ["100.3","(yazı yok)"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 4-kopru-alti 83 sn
+görüntü kopru-gece-5-fsm
+5-fsm ["118.3","Fatih Sultan Mehmet Köprüsü"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 5-fsm 68 sn
+görüntü kopru-gece-6-rumeli-hisari
+ADIM OLMADI 6-rumeli-hisari page.evaluate: Target page, context or browser has been closed
+--- 6-rumeli-hisari 56 sn
+ADIM OLMADI 7-yss page.evaluate: Target page, context or browser has been closed
+--- 7-yss 0 sn
+ADIM OLMADI 8-kucuksu page.evaluate: Target page, context or browser has been closed
+--- 8-kucuksu 0 sn
+ADIM OLMADI 9-donus-15temmuz page.evaluate: Target page, context or browser has been closed
+--- 9-donus-15temmuz 0 sn
+ADIM OLMADI 10-beylerbeyi page.evaluate: Target page, context or browser has been closed
+--- 10-beylerbeyi 0 sn
