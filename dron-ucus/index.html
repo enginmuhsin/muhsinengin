@@ -3205,9 +3205,13 @@ function sinirUygula(dt) {
   if (u.poz.y > SINIR.tavan) { u.poz.y = SINIR.tavan; if (u.hiz.y > 0) u.hiz.y = 0; }
 }
 let menuKare = 0;
+function kareSuresi(simdi, once) { const dt = (simdi - once) / 1000; return dt > 0.001 ? Math.min(0.05, dt) : 0.001; }   // saniye: en az 1, en çok 50 ms
 function dongu(simdi) {
   requestAnimationFrame(dongu);
-  const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi;
+  // 28 Ara 2026 (sahip, Boğaz gezintisi: "gökyüzünde, bayağı yukarıda arabalar var"): yavaş bilgisayarda harita kurulurken tarayıcının
+  // ilk karesinin saati, sayfanın saatinden saniyelerce geride kalabiliyor; süre eksi çıkınca bütün trafik geriye fırlıyordu.
+  // Süre artık hiçbir zaman eksi olamaz. Benzetme: kronometre geri sayarsa koşucu da geri geri koşar.
+  const dt = kareSuresi(simdi, son); son = simdi;
   if (durum === 'ucus' || (durum === 'sonuc' && uc)) {
     const gezinti = durum === 'ucus' && window.GEZINTI && GEZINTI.aktif;   // otomatik İstanbul gezintisi: fizik yerine rota
     if (gezinti) GEZINTI.adim(dt);
