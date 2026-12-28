@@ -46,6 +46,9 @@ jobs:
       - name: FPV yarışı testleri (parkurlar, matematik yazıları, klavyeyle uçuş)
         run: node --test testler/fpv-yaris/*.test.mjs
 
+      - name: Maket İstanbul trafiği (hiçbir araç yolundan ayrılıp göğe çıkmaz)
+        run: node --test testler/dron-ucus/*.test.mjs
+
       - name: Arama dizini güncel mi? (yalnız uyarı)
         run: node araclar/arama-dizini.mjs --denetle
 
