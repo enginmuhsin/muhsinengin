@@ -213,6 +213,26 @@
     for (let k = 1; k < n; k++) { const u = k / n, x = A[0] + (B[0] - A[0]) * u, z = A[2] + (B[2] - A[2]) * u, r = I.zemin(x, z), kb = I.kopruYuzey ? I.kopruYuzey(x, z) : null;
       if (A[1] + (B[1] - A[1]) * u - Math.max(r.su ? 0.4 : r.y, kb == null ? -1e9 : kb) > 0.6) return true; }
     return false; };
+  // 28 Ara 2026 (havadaki arabalar): iki otoyol ucu arasındaki uzun bağlantı dümdüz bir çizgiydi; Çamlıca'nın güneyinde 420 m boyunca
+  // yerden 14 m yüksekte, altında yol olmadan geçiyordu. İki ucu da yerdeyse bağlantı araziye yatar ve altına asfalt serilir (bagYolCiz).
+  const BAG_YOL = [];
+  function bagla(A, B, kopru) {
+    if (!kopru) return yereYatir([A, B]);
+    const yerde = (q) => q[1] - I.zemin(q[0], q[2]).y < 0.6;
+    if (Math.hypot(B[0] - A[0], B[2] - A[2]) < 3 || !yerde(A) || !yerde(B)) return [A, B];
+    const p = yereYatir([A, B]); BAG_YOL.push(p); return p;
+  }
+  function bagYolCiz(sahne) {
+    const P = [], ix = [], G2 = 0.75, cizili = [];
+    for (const p of BAG_YOL) {
+      const O = p[0], S = p[p.length - 1]; if (cizili.some(([a, b]) => Math.hypot(a[0] - O[0], a[2] - O[2]) + Math.hypot(b[0] - S[0], b[2] - S[2]) < 2)) continue; cizili.push([O, S]);   // yan yana iki şeride tek yol
+      const l = Math.hypot(S[0] - O[0], S[2] - O[2]) || 1, nx = -(S[2] - O[2]) / l * G2, nz = (S[0] - O[0]) / l * G2;
+      p.forEach(([x, y, z], i) => { const n = P.length / 3; for (const k of [-1, 1]) P.push(x + nx * k, Math.max(y - 0.03, I.zemin(x + nx * k, z + nz * k).y + 0.05), z + nz * k); if (i) ix.push(n - 2, n - 1, n, n - 1, n + 1, n); });
+    }
+    if (!ix.length) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#4a4d52', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.receiveShadow = true; sahne.add(m);
+  }
   function agKur() {
     const C = 6, G = new Map(), an = (x, z) => Math.floor(x / C) * 100003 + Math.floor(z / C);
     const yon = (A, B) => { const dx = B[0] - A[0], dz = B[2] - A[2], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
@@ -249,7 +269,7 @@
       for (const c of aday.values()) {
         const hedef = c.s.p[c.i];
         if (c.dd < 0.5) a.devam.push({ s: c.s, d: c.s.kum[c.i], duz: c.duz });
-        else { const k = serit(a.kopru || c.s.kopru ? [E, hedef] : yereYatir([E, hedef])); k.v = a.v; k.devam = [{ s: c.s, d: c.s.kum[c.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: c.duz }); baglanti++; }
+        else { const k = serit(bagla(E, hedef, a.kopru || c.s.kopru)); k.v = a.v; k.devam = [{ s: c.s, d: c.s.kum[c.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: c.duz }); baglanti++; }
       }
     }
     // ikinci tur: hâlâ devamı olmayan uçlar biraz daha uzağa bakar (otoyol ucu 60 m, cadde 12 m): ileri yönde en yakın şerit
@@ -269,7 +289,7 @@
           if (!en || d < en.d) en = { b, i, d };
         }
       }
-      if (en) { const k = serit(a.kopru || en.b.kopru ? [E, en.b.p[en.i]] : yereYatir([E, en.b.p[en.i]])); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: 1 }); baglanti++; }
+      if (en) { const k = serit(bagla(E, en.b.p[en.i], a.kopru || en.b.kopru)); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; a.devam.push({ s: k, d: 0, duz: 1 }); baglanti++; }
     }
     // Sapaklar (14 Ara 2026): eskiden araç yalnız şeridin sonunda başka şeride geçebiliyordu. Ana cadde kavşakta bitmeden
     // devam ediyorsa ondan yan sokağa hiç girilemiyordu; yan sokaktan caddeye çıkılıyor ama girilmiyordu, sokaklar boşalıyordu.
@@ -288,7 +308,7 @@
         }
       }
       for (const [a, c] of en) {
-        const k = serit(a.kopru || b.kopru ? [a.p[c.j], S] : yereYatir([a.p[c.j], S])); k.v = a.v; k.devam = [{ s: b, d: 0, duz: 1 }]; k.baglanti = true;
+        const k = serit(bagla(a.p[c.j], S, a.kopru || b.kopru)); k.v = a.v; k.devam = [{ s: b, d: 0, duz: 1 }]; k.baglanti = true;
         (a.sapak = a.sapak || []).push({ d: a.kum[c.j], s: k, duz: c.duz });
       }
     }
@@ -307,14 +327,15 @@
         }
       }
       if (!en) return null;
-      const k = serit(a.kopru || en.b.kopru ? [E, en.b.p[en.i]] : yereYatir([E, en.b.p[en.i]])); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; return k;
+      const k = serit(bagla(E, en.b.p[en.i], a.kopru || en.b.kopru)); k.v = a.v; k.devam = [{ s: en.b, d: en.b.kum[en.i], duz: 1 }]; k.baglanti = true; return k;
     };
     // devamı olmayanlar: çift yönlüde U dönüşü (eşine ya da karşı şeride), tek yönlüde sanal dönüş şeridi (yalnız yakında, gözün önünde)
     for (const a of SERIT) {
       if (a.es) { a.donus = a.es; continue; }
       const t = tersSerit(a); if (t) { a.donus = t; continue; }
       if (a.devam.length) continue;
-      const p = a.p.slice().reverse(), q = p.map((pt, i) => { const A = p[Math.max(0, i - 1)], B = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [pt[0] - (B[2] - A[2]) / l * 0.55, pt[1], pt[2] + (B[0] - A[0]) / l * 0.55]; });
+      const yana = a.kopru ? 0.3 : 0.55;   // viyadükte dönüş şeridi tablanın kenarından taşmasın (araç boşlukta gidiyordu)
+      const p = a.p.slice().reverse(), q = p.map((pt, i) => { const A = p[Math.max(0, i - 1)], B = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [pt[0] - (B[2] - A[2]) / l * yana, pt[1], pt[2] + (B[0] - A[0]) / l * yana]; });
       a.donus = serit(q); a.donus.v = a.v; a.donus.donus = a; a.donus.devam = []; a.cikmaz = true;
     }
     akisKur();
@@ -476,7 +497,7 @@
       const s = { p, kum, L, v, kopru: !!y.kopru, yog: y.yog };
       SERIT.push(s);
     }
-    agKur();
+    agKur(); bagYolCiz(sahne);
     // araçlar: yalnız iyi (ağa bağlı) şeritlerde doğar; kuyulara düşen pay iyi şeritlere dağıtılır, toplam araç sayısı aynı kalır
     const ara0 = (s) => (s.kopru ? 6.5 : 10) / s.yog, uzun = SERIT.filter((s) => s.L >= 20);   // kısa bağlantı şeritlerinde araç doğmaz
     const pay = (l) => l.reduce((t, s) => t + s.L / ara0(s), 0), olcek = pay(uzun.filter((s) => s.iyi)) / (pay(uzun) || 1) || 1;
