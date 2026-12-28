@@ -383,7 +383,7 @@ function soruKutusu(q, y, px, yaz) {
 function sureKutusu(u, z, y, fs, yaz) {
   const yol = Math.max(0, P.kapilar[P.zaman.son].s - u.s), kalan = Math.max(.05, z.kalan), g = yol / kalan * 3.6, yeter = u.hiz.length() * 3.6 >= g, w = Math.min(W - 40, fs * 21), x = W / 2 - w / 2, r = kalan < 2.5 ? '#ff8a6a' : '#7dffb0';
   og.fillStyle = 'rgba(8,12,20,.66)'; og.fillRect(x, y, w, fs * 2.9); og.fillStyle = r; og.fillRect(x, y + fs * 2.9 - 5, w * Math.min(1, z.kalan / z.T), 5);
-  og.font = `700 ${fs * 1.05}px ui-monospace, Consolas, monospace`; yaz(`${trs(yol, 0)} m ÷ ${trs(kalan, 1)} s`, W / 2, y + 5, 'center', '#ffffff'); yaz(`en az ${trs(Math.min(199, g), 0)} km/sa`, W / 2, y + 5 + fs * 1.2, 'center', yeter ? '#7dffb0' : '#ffb45e'); return fs * 2.9 + 8;
+  og.font = `700 ${fs * 1.05}px ui-monospace, Consolas, monospace`; yaz(`${trs(yol, 0)} m ÷ ${trs(kalan, 1)} s`, W / 2, y + 5, 'center', '#ffffff'); yaz(g > 90 ? 'süre bitiyor' : `en az ${trs(g, 0)} km/sa`, W / 2, y + 5 + fs * 1.2, 'center', yeter ? '#7dffb0' : '#ffb45e'); return fs * 2.9 + 8;
 }
 
 /* ---------- Ses: motor uğultusu + kapı bip ---------- */
