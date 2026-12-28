@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'fpv-odul-kitap', tarih: '2026-12-28',
+      baslik: 'FPV Yarış: altınlar, uçarak yanıtlanan sorular ve rekor kitabı',
+      metin: 'Dronlar hızlandı, telefonda kollar parmağını izliyor. Yolda altın, elmas ve her parkurun gizli hazinesini topla, doğru yanıtın halkasından geç, süre bölümünü yetiştir. Yarı yardımlıda puan iki, Tam bağımsızda üç katı; bitirene kupa ve ayna parkurlar. En iyi uçuşların rekor kitabına yazılır.',
+      adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
+    },
+    {
       id: 'fpv-kademe-parkur', tarih: '2026-12-28', oneri: true,
       baslik: 'FPV Yarış: kolay kontrol, üç kademe ve beş yeni parkur',
       metin: 'Klavyeyle uçmak artık kolay: Yardımlı kademede yalnız yönü ve hızı sen verirsin, alışınca Yarı yardımlı ve Tam bağımsız kademeye geçersin. Yeni parkurlar: Sinüs Ovası, Kayıp Kanyon, Yüzen Adalar, Kristal Tünel ve Neon Yörünge. Eski parkurlar ve rekorların duruyor.',

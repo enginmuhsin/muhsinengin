@@ -341,7 +341,7 @@ function osdCiz() {
   yaz(`${String(Math.floor(sure / 60)).padStart(2, '0')}:${trs(sure % 60, 2).padStart(5, '0')}`, W - k, ky, 'right');
   yaz(`KAPI ${Math.max(0, Math.min(u.sira - 1, P.kapilar.length - 2))}/${P.kapilar.length - 2}`, W - k, ky + fs * 1.3, 'right', '#ffd27a');
   og.font = `800 ${fs * 1.35}px ui-monospace, Consolas, monospace`; yaz(binlik(puanGoster), W - k, ky + fs * 2.7, 'right', '#fff3b0'); og.font = font;
-  { let y = ky + fs * 4.5; for (let i = akis.length - 1; i >= 0; i--) { const a = akis[i], q = (simdi - a.t) / 1500; if (q > 1) { akis.splice(i, 1); continue; } og.globalAlpha = q > .7 ? (1 - q) / .3 : 1; yaz(a.yazi, W - k, y, 'right', a.renk); y += fs * 1.3; } og.globalAlpha = 1; }
+  { let y = ky + fs * 4.5 + (dar ? 104 : 0); for (let i = akis.length - 1; i >= 0; i--) { const a = akis[i], q = (simdi - a.t) / 1500; if (q > 1) { akis.splice(i, 1); continue; } og.globalAlpha = q > .7 ? (1 - q) / .3 : 1; yaz(a.yazi, W - k, y, 'right', a.renk); y += fs * 1.3; } og.globalAlpha = 1; }
   const kx = kollarAcik() && W < 1200 ? 168 : k;                                // dokunmatik kolların altında kalmasın
   const irt = `İRT ${trs(Math.max(0, u.poz.y), 1)}m`, hizY = `${Math.round(u.hiz.length() * 3.6)} km/sa`, hr = u.turbo > 0 ? '#5fe4ff' : undefined;
   if (W - 2 * kx < 230) { yaz(irt, W / 2, H - k - fs * 2.3, 'center'); yaz(hizY, W / 2, H - k - fs, 'center', hr); } else { yaz(irt, kx, H - k - fs); yaz(hizY, W - kx, H - k - fs, 'right', hr); }
