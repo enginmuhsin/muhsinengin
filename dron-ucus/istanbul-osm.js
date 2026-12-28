@@ -272,7 +272,7 @@
   }
   // yarımada sahil yolu mu: ana cadde, eski şehir bölgesinde, noktalarının çoğu denize 170 m'den yakın
   function sahilYolu(y) {
-    if (y._sahil == null) { const B0 = I.BOLGELER[0]; let n = 0; if (y.sinif === 1) for (const q of y.p) if (q[0] > B0.x0 && q[0] < B0.x1 && q[1] > B0.z0 && q[1] < B0.z1 && I.kiyiUzak(q[0], q[1]) < 17) n++; y._sahil = n * 2 > y.p.length; }
+    if (y._sahil == null) { const B0 = I.BOLGELER[0]; let n = 0; if (y.sinif === 1 && !I.DONEM) for (const q of y.p) if (q[0] > B0.x0 && q[0] < B0.x1 && q[1] > B0.z0 && q[1] < B0.z1 && I.kiyiUzak(q[0], q[1]) < 17) n++; y._sahil = n * 2 > y.p.length; }
     return y._sahil;
   }
   // yolu 5 m'de bir örnekler; her örnekte sağ (n yönü) ve sol yarım genişlik: { x, z, nx, nz, sag, sol, dSag, dSol }
