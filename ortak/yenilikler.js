@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'fpv-kademe-parkur', tarih: '2026-12-28', oneri: true,
+      baslik: 'FPV Yarış: kolay kontrol, üç kademe ve beş yeni parkur',
+      metin: 'Klavyeyle uçmak artık kolay: Yardımlı kademede yalnız yönü ve hızı sen verirsin, alışınca Yarı yardımlı ve Tam bağımsız kademeye geçersin. Yeni parkurlar: Sinüs Ovası, Kayıp Kanyon, Yüzen Adalar, Kristal Tünel ve Neon Yörünge. Eski parkurlar ve rekorların duruyor.',
+      adres: '/fpv-yaris/', sayfalar: ['/fpv-yaris/', '/dron/']
+    },
+    {
       id: 'haftanin-sorulari-2026-H53', tarih: '2026-12-27',
       baslik: 'Haftanın Soruları: Puanları farklı turnuva ve Dik kesişen iki kiriş',
       metin: 'Bu haftanın iki olimpiyat sorusu yayında: matematikte "Puanları farklı turnuva", geometride "Dik kesişen iki kiriş" (★★★, lise). İpuçlarına bakarak çözmeyi dene; çözümler 3 Ocak Pazar akşamı yayımlanacak. Geçen haftanın iki sorusunun çözümleri de artık arşivde.',
