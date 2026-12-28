@@ -1,0 +1,33 @@
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+süre 330.9660822187747 ilk kare trafik {"cizilen":1061,"sapan":0,"enUzak":0.000027917899404717407,"enYuksek":20.968982696533203}
+--- aç 30 sn
+görüntü boy-014
+{"t":"16.6","arac":1209,"sapan":0,"enUzak":0,"dronY":9.8}
+--- t 14 16 sn
+görüntü boy-048
+{"t":"50.5","arac":1276,"sapan":0,"enUzak":0,"dronY":7.6}
+--- t 48 18 sn
+görüntü boy-082
+{"t":"84.4","arac":1025,"sapan":0,"enUzak":0,"dronY":7.6}
+--- t 82 13 sn
+görüntü boy-116
+{"t":"118.3","arac":797,"sapan":0,"enUzak":0,"dronY":11.5}
+--- t 116 10 sn
+görüntü boy-150
+{"t":"151.9","arac":436,"sapan":0,"enUzak":0,"dronY":55.7}
+--- t 150 6 sn
+görüntü boy-184
+{"t":"186.2","arac":189,"sapan":0,"enUzak":0,"dronY":12.3}
+--- t 184 4 sn
+görüntü boy-218
+{"t":"220.0","arac":697,"sapan":0,"enUzak":0,"dronY":28.2}
+--- t 218 29 sn
+görüntü boy-252
+{"t":"253.9","arac":906,"sapan":0,"enUzak":0,"dronY":14.7}
+--- t 252 29 sn
+görüntü boy-286
+{"t":"287.8","arac":1043,"sapan":0,"enUzak":0,"dronY":7.4}
+--- t 286 18 sn
+görüntü boy-319
+{"t":"321.7","arac":1237,"sapan":0,"enUzak":0,"dronY":7.8}
+--- t 319 13 sn
