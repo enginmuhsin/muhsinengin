@@ -1,0 +1,170 @@
+[
+ {
+  "ekran": "bilgisayar-acik",
+  "dogrudan": {
+   "hakkimda": true,
+   "kitaplar": true,
+   "ust": 12,
+   "tasma": 0
+  },
+  "vitrinMadde": 11,
+  "ara": {
+   "tyt": [
+    "Kitaplar"
+   ],
+   "git": {
+    "hakkimda": true,
+    "kitaplar": true,
+    "ust": 12
+   },
+   "11. sınıf": [
+    "Kitaplar"
+   ]
+  },
+  "eski": {
+   "hakkimda": true,
+   "kitaplar": false,
+   "ust": 25
+  },
+  "axe": [],
+  "hata": []
+ },
+ {
+  "ekran": "bilgisayar-koyu",
+  "dogrudan": {
+   "hakkimda": true,
+   "kitaplar": true,
+   "ust": 12,
+   "tasma": 0
+  },
+  "vitrinMadde": 11,
+  "ara": {
+   "tyt": [
+    "Kitaplar"
+   ],
+   "git": {
+    "hakkimda": true,
+    "kitaplar": true,
+    "ust": 12
+   }
+  },
+  "eski": {
+   "hakkimda": true,
+   "kitaplar": false,
+   "ust": 25
+  },
+  "axe": [],
+  "hata": []
+ },
+ {
+  "ekran": "telefon-acik",
+  "dogrudan": {
+   "hakkimda": true,
+   "kitaplar": true,
+   "ust": 66,
+   "tasma": 0
+  },
+  "vitrinMadde": 11,
+  "ara": {
+   "tyt": [
+    "Kitaplar"
+   ],
+   "git": {
+    "hakkimda": true,
+    "kitaplar": true,
+    "ust": 66
+   },
+   "11. sınıf": [
+    "Kitaplar"
+   ]
+  },
+  "eski": {
+   "hakkimda": true,
+   "kitaplar": false,
+   "ust": 25
+  },
+  "axe": [],
+  "hata": []
+ },
+ {
+  "ekran": "telefon-koyu",
+  "dogrudan": {
+   "hakkimda": true,
+   "kitaplar": true,
+   "ust": 66,
+   "tasma": 0
+  },
+  "vitrinMadde": 11,
+  "ara": {
+   "tyt": [
+    "Kitaplar"
+   ],
+   "git": {
+    "hakkimda": true,
+    "kitaplar": true,
+    "ust": 66
+   }
+  },
+  "eski": {
+   "hakkimda": true,
+   "kitaplar": false,
+   "ust": 25
+  },
+  "axe": [],
+  "hata": []
+ },
+ {
+  "ekran": "telefon-320",
+  "dogrudan": {
+   "hakkimda": true,
+   "kitaplar": true,
+   "ust": 66,
+   "tasma": 0
+  },
+  "vitrinMadde": 11,
+  "ara": {
+   "tyt": [
+    "Kitaplar"
+   ],
+   "git": {
+    "hakkimda": true,
+    "kitaplar": true,
+    "ust": 66
+   }
+  },
+  "eski": {
+   "hakkimda": true,
+   "kitaplar": false,
+   "ust": 24
+  },
+  "axe": [],
+  "hata": []
+ },
+ {
+  "ekran": "tablet",
+  "dogrudan": {
+   "hakkimda": true,
+   "kitaplar": true,
+   "ust": 67,
+   "tasma": 0
+  },
+  "vitrinMadde": 11,
+  "ara": {
+   "tyt": [
+    "Kitaplar"
+   ],
+   "git": {
+    "hakkimda": true,
+    "kitaplar": true,
+    "ust": 12
+   }
+  },
+  "eski": {
+   "hakkimda": true,
+   "kitaplar": false,
+   "ust": 100
+  },
+  "axe": [],
+  "hata": []
+ }
+]
