@@ -1,0 +1,17 @@
+--- açılış sayfasından 53 sn
+[true,"aksam","17:55"]
+--- gece 16 sn
+görüntü tur-dolmabahce
+--- dolmabahce 78 sn
+görüntü tur-ciragan
+--- ciragan 69 sn
+görüntü tur-ortakoy
+--- ortakoy 63 sn
+görüntü tur-rumeli
+--- rumeli 40 sn
+görüntü tur-kuleli
+--- kuleli 70 sn
+görüntü tur-beylerbeyi
+--- beylerbeyi 46 sn
+görüntü tur-sisli-ortakoy
+--- sisli gece 58 sn
