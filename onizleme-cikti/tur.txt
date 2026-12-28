@@ -1,0 +1,24 @@
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+görüntü tur-yukleniyor
+[{"faz":"yol","t":0.75,"s":6.757935406405146,"durak":null,"duraklat":false},"14:35",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":2.7777777777777777,"ryon":347},"14:357° bulutlu"]
+--- tıklama 36 sn
+ses düğmesi gizli mi true müzik düğmesi Müziği kapat
+müzik ["sultanin-yukselisi.mp3 çaldı"]
+--- müzik 8 sn
+görüntü tur-baslangic
+--- başlangıç 11 sn
+görüntü tur-dolmabahce
+[{"faz":"yol","t":47.25,"s":424.1231267871491,"durak":"Dolmabahçe Sarayı","duraklat":false},"14:36",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":2.7777777777777777,"ryon":347},"14:367° bulutlu"]
+--- tur-dolmabahce 50 sn
+görüntü tur-tcg-anadolu
+[{"faz":"yol","t":75.25,"s":627.3903271914364,"durak":"TCG Anadolu","duraklat":false},"14:37",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":2.7777777777777777,"ryon":347},"14:377° bulutlu"]
+--- tur-tcg-anadolu 41 sn
+görüntü tur-ortakoy
+[{"faz":"yol","t":86,"s":690.2066051008435,"durak":"Ortaköy Camii","duraklat":false},"14:37",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":2.7777777777777777,"ryon":347},"14:377° bulutlu"]
+--- tur-ortakoy 38 sn
+görüntü tur-rumeli-hisari
+[{"faz":"yol","t":121.25,"s":1213.7139705306042,"durak":"Rumeli Hisarı","duraklat":false},"14:38",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":2.7777777777777777,"ryon":347},"14:387° bulutlu"]
+--- tur-rumeli-hisari 28 sn
+görüntü tur-beylerbeyi
+[{"faz":"yol","t":289.25,"s":5208.865285420533,"durak":"Beylerbeyi Sarayı","duraklat":false},"14:39",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":2.7777777777777777,"ryon":347},"14:397° bulutlu"]
+--- tur-beylerbeyi 51 sn
