@@ -1,0 +1,37 @@
+# Yalnız önizleme dalında: müzikli FPV yarışının gerçek Chromium denemesi ve dinleme videosu. Ana dala birleştirilmez.
+name: Önizleme
+on:
+  push:
+    branches: ['claude/onizleme-**']
+permissions:
+  contents: write
+concurrency:
+  group: onizleme-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Araçlar
+        run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Deneme
+        run: |
+          npx --yes http-server@14.1.1 . -p 8765 -s -c-1 &
+          sleep 5
+          rm -rf onizleme-cikti; mkdir -p onizleme-cikti
+          for b in $(cat onizleme/calistir.txt); do node onizleme/$b > onizleme-cikti/$b.txt 2>&1 & done; wait $(jobs -p | tail -n +2) || true
+      - name: Yükle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f onizleme-cikti
+          git commit -q -m "Önizleme çıktıları"
+          git push -q
