@@ -208,10 +208,10 @@ function girdiOku(dt) {
     if (yard) {
       if (L.aktif) { girdi.tirman = kolEgri(L.y, 1.2, .2); girdi.yaw = kolEgri(L.x, 1.3, .14); }
       if (S.aktif) {                                                             // başparmak çember çizer: yana yatarken ileri itiş azalmasın
-        girdi.yaw = kolEgri(S.x, 1.35, .12); girdi.pitch = a < 65 ? m : a < 100 ? m * (100 - a) / 35 : a > 130 ? S.y : 0;
+        girdi.yaw = kolEgri(S.x, ...KADEME.yardimli.kol); girdi.pitch = a < 65 ? m : a < 100 ? m * (100 - a) / 35 : a > 130 ? S.y : 0;
       }
     } else if (ayar.kademe === 'yari') {
-      if (L.aktif) { girdi.yaw = kolEgri(L.x, 1.3, .12); girdi.tirman = kolEgri(L.y, 1.15, .16); }
+      if (L.aktif) { girdi.yaw = kolEgri(L.x, ...KADEME.yari.kol); girdi.tirman = kolEgri(L.y, 1.15, .16); }
       if (S.aktif) { girdi.roll = kolEgri(S.x, 1.25, .14); girdi.pitch = kolEgri(S.y, 1, .06); }
     } else {
       if (L.aktif) girdi.yaw = L.x; if (akro) { if (L.aktif || L.y > -1) girdi.gaz = (L.y + 1) / 2; } else if (L.aktif) girdi.tirman = Math.abs(L.y) < .18 ? 0 : L.y;
