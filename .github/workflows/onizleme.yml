@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [once-gunduz, once-gece, sonra-gunduz, sonra-gece, sonra-tel, muzik-film, muzik-menu, denet-gunduz, eski, tarama]
+        is: [muzik-film, muzik-menu, sonra-telgece, yazilar, tarama]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

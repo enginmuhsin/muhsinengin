@@ -90,8 +90,8 @@ const { chromium } = require('playwright'), is = process.argv[2], KOK = process.
     for (const [t, n] of [[79, '2-tcg-anadolu'], [91, '3-ortakoy'], [116, '4-fsm'], [168, '5-yss'], [292, '6-beylerbeyi']]) await adim(n, async () => { await atla(s, t - 6); await bekle(s, t); await cek(s, is + '-' + n); yaz(n, 'denetim', await s.evaluate(DENET), 'trafik sapan', await s.evaluate(() => IST_TRAFIK.cizimDenetle().sapan)); });
   }
   // ---- 28 Ara akşam: Kız Kulesi'nin yönü ve tek parça müzik ----
-  if (/^(once|sonra)-(gunduz|gece|tel)$/.test(is)) {
-    const tel = is.endsWith('tel'), z = is.endsWith('gece') ? 'gece' : 'gunduz', s = await ac(tel ? 390 : 1366, tel ? 844 : 768, tel ? { mobil: 1, dpr: 1.25 } : {});
+  if (/^(once|sonra)-(gunduz|gece|tel|telgece)$/.test(is)) {
+    const tel = /-tel/.test(is), z = is.endsWith('gece') ? 'gece' : 'gunduz', s = await ac(tel ? 390 : 1366, tel ? 844 : 768, tel ? { mobil: 1, dpr: 1.25 } : {});
     await adim('açılış', async () => { await s.goto(KOK); await s.waitForTimeout(2500); yaz('sürüm', await s.evaluate(async () => (await (await fetch('dron-ucus/sw.js', { cache: 'no-store' })).text()).match(/ucus-v\d+/)[0])); if (tel) await s.evaluate(() => document.getElementById('bogaz').scrollIntoView({ block: 'center' })); await s.evaluate((g) => { window.requestAnimationFrame = () => 0; window.__bogazSahne({ s: 6, saat: Date.parse(g ? '2026-12-28T18:30:00Z' : '2026-12-28T10:00:00Z') }); }, z === 'gece'); await s.waitForTimeout(500); await cek(s, is + '-0-acilis'); const kb = await s.$('#bogaz'); if (kb) await kb.screenshot({ path: `cikti/${is}-0-cizim.jpg`, type: 'jpeg', quality: 90 }); });
     await adim('aç', async () => { await s.goto(KOK + 'dron-ucus/?harita=istanbul&gezinti=bogaz', { waitUntil: 'commit' }); await hazir(s); await s.evaluate((z) => { BOGAZ_GOK.sec(z, true); BOGAZ_GOK.hava = null; BOGAZ_GOK.hemen(); }, z); });
     const T = await s.evaluate(() => { const y = BOGAZ_GEZI.yol, k = y.durak.filter((d) => d.b.ad === 'Kız Kulesi'); return [y.saniye(k[0].s0), y.saniye(k[0].s1), y.sure]; }); yaz('kule zamanı', JSON.stringify(T));

@@ -10,12 +10,12 @@ const kok = new URL('../../', import.meta.url), oku = (y) => readFileSync(new UR
 const THREE = createRequire(import.meta.url)('../../ortak/kutuphane/three-r128.min.js');
 const PARCA = oku('dron-ucus/bogaz-gezintisi.js').match(/const F = \{ parca: '([^']+)'/)[1];
 
-function kur({ sure = 255, film = null, DT = 0.05 } = {}) {
+function kur({ sure = 255, film = null, DT = 0.05, acilis = 0 } = {}) {   // acilis: dosyanın açılması kaç saniye sürer (yavaş ağ, yavaş bilgisayar)
   const sesler = [], baslayan = [], olay = {};
   class Audio {
     constructor() { this.paused = true; this.ended = false; this.volume = 1; this.currentTime = 0; this.duration = NaN; sesler.push(this); }
-    set src(v) { this._s = v; this.duration = NaN; this.ended = false; this.paused = true; } get src() { return this._s; }
-    play() { if (this.paused) { this.paused = false; this.duration = sure; if (this.currentTime === 0) baslayan.push(this._s.replace(/^muzik\/|\.mp3$/g, '')); } return Promise.resolve(); }
+    set src(v) { this._s = v; this.acik = t + acilis; this.duration = NaN; this.ended = false; this.paused = true; } get src() { return this._s; }
+    play() { if (this.paused) { this.paused = false; if (this.currentTime === 0) baslayan.push(this._s.replace(/^muzik\/|\.mp3$/g, '')); } return Promise.resolve(); }
     pause() { this.paused = true; }
   }
   const document = { hidden: false, readyState: 'loading', addEventListener: (ad, f) => { olay[ad] = f; }, getElementById: () => null, querySelectorAll: () => [], querySelector: () => null };
@@ -29,7 +29,7 @@ function kur({ sure = 255, film = null, DT = 0.05 } = {}) {
   const yuru = (sn, sayma) => { for (let i = 0; i < Math.round(sn / DT); i++) {
     t += DT; if (!document.hidden) G.her(Math.min(DT, 0.05), { x: (t * 3.3) % 1000, y: 8, z: 0 });
     let duyulan = 0;
-    for (const a of sesler) if (!a.paused) { a.currentTime += DT; if (a.currentTime >= a.duration) { a.paused = true; a.ended = true; if (a.onended) a.onended(); } else duyulan += a.volume; }
+    for (const a of sesler) if (!a.paused && t >= a.acik) { a.duration = sure; a.currentTime += DT; if (a.currentTime >= a.duration) { a.paused = true; a.ended = true; if (a.onended) a.onended(); } else duyulan += a.volume; }
     if (!sayma && duyulan < 0.02) sessizlik += DT;
   } };
   return { G, sesler, baslayan, yuru, gizle(v) { document.hidden = v; olay.visibilitychange(); }, tur(v) { turda = v; G.aktif = v; }, sessiz: () => sessizlik, calan: () => sesler.filter((a) => !a.paused).map((a) => a.src) };
@@ -44,6 +44,11 @@ test('açılış sayfasındaki gezinti: baştan sona tek parça, parça kısaysa
 
 test('yavaş bilgisayarda (saniyede 4 kare) da parça ara vermeden bağlanır', () => {
   const m = kur({ film: film(), DT: 0.25 }); m.yuru(3, true); m.yuru(340); assert.deepEqual([...new Set(m.baslayan)], [PARCA]); assert.ok(m.sessiz() < 0.3, `sessizlik ${m.sessiz()} sn`);
+});
+
+test('dosya geç açılsa da (4 sn) bağlanırken ses çukuru olmaz: parça önden hazırlanır, eskisi yenisi başlayana kadar kısılmaz', () => {
+  const m = kur({ film: film(), acilis: 4 }); m.yuru(8, true); m.yuru(332); assert.equal(m.baslayan.length, 2); assert.ok(m.sessiz() < 0.2, `sessizlik ${m.sessiz()} sn`);
+  const n = kur({ sure: 77, acilis: 4 }); n.tur(true); n.yuru(8, true); n.yuru(400); assert.equal(new Set(n.baslayan).size, 1); assert.ok(n.sessiz() < 0.2, `sessizlik ${n.sessiz()} sn`);
 });
 
 test('açılış sayfasındaki gezinti: sesi kapatıp açmak, sekmeden çıkıp dönmek ve yeniden izlemek parçayı değiştirmez', () => {

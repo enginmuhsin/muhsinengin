@@ -53,10 +53,13 @@
     for (const p of L) { r -= p.agirlik || 1; if (r < 0) return p; }
     return L[L.length - 1];
   }
+  let hazir = null;   // sıradaki için öbür öğede önden açılan parça
+  function onden(p) { const o = oyn[1 - aktifO]; if (!p || hazir === p.id || !o.paused) return; o.preload = 'auto'; o.src = 'muzik/' + p.id + '.mp3'; hazir = p.id; }
   function cal(p, yine) {   // yine: aynı parça bir kez daha, sonu başına binerek
     if (!p || (p.id === calan && !yine)) return;
     const yeni = oyn[1 - aktifO];
-    yeni.src = 'muzik/' + p.id + '.mp3'; yeni.volume = 0; yeni.currentTime = 0;
+    if (hazir !== p.id) yeni.src = 'muzik/' + p.id + '.mp3'; hazir = null;
+    yeni.volume = 0; yeni.currentTime = 0;
     const s = yeni.play(); if (s && s.catch) s.catch((e) => { if (G.film && e && e.name === 'NotAllowedError') { filmEngel = true; G.film.sesEngel(true); } });
     aktifO = 1 - aktifO; calan = p.id; calmaSure = 0; gecis = 0;
     yeni.onended = () => { if (oyn[aktifO] !== yeni) return; calan = null; if (document.hidden) arkaPlanSonraki(); };   // bitince sıradakini seç
@@ -84,15 +87,19 @@
   /* Boğaz gezintileri baştan sona tek parçayla sürer (28 Ara 2026, öğretmen: "gezintinin başından sonuna kadar ilk çalan parça çalmaya
      devam etsin. Müziği değiştirme."). Açılış sayfasındaki gezintinin parçası bellidir (film.parca); menüdeki "Boğaz turu"nda ilk seçilen
      parça tur bitene kadar kalır, listeden elle seçilen parça onun yerine geçer. Parça turdan kısaysa bitmeden baştan başlar: son
-     BAGLA saniyesi kendi girişinin altında söner, arada sessizlik kalmaz. */
+     BAGLA saniyesi kendi girişinin altında söner, arada sessizlik kalmaz. Yavaş bilgisayarda ya da ağda geç açılmasın diye 15 sn önceden hazırlanır. */
   const BAGLA = 5.5;
   let turParca = null, sustu = false;
   const turda = () => !G.film && G.bogazda();
   const bitiyor = (sn) => { const o = oyn[aktifO]; return !!calan && o.duration > 0 && o.duration - o.currentTime < sn; };
   const turParcasi = (tur) => (secili !== 'oto' ? parcaSec() : PARCA.find((p) => p.id === (turParca = turParca || parcaSec(tur).id)));
-  // geçiş gerçek saatle ölçülür: yavaş bilgisayarda oyunun kare süresi kısaltılır, onunla geçiş uzar, parça bağlanırken ses çukurlaşırdı
+  // geçiş gerçek saatle ölçülür (yavaş bilgisayarda oyunun kare süresi kısaltılır, onunla geçiş uzardı) ve yeni parça gerçekten çalmaya
+  // başlayınca ilerler: o ana kadar eskisi kısılmaz, arada ses çukuru olmaz
   let gecisSaat = 0;
-  const gercekDt = () => { const n = performance.now(), d = Math.min(0.5, Math.max(0, (n - (gecisSaat || n)) / 1000)); gecisSaat = n; return d; };
+  const gecisIlerle = () => {   // 2,5 sn yumuşak geçiş
+    const n = performance.now(), d = Math.min(0.5, Math.max(0, (n - (gecisSaat || n)) / 1000)); gecisSaat = n;
+    if (oyn[aktifO].currentTime > 0 || oyn[1 - aktifO].paused) gecis = Math.min(1, gecis + d / 2.5);
+  };
   function muzikAdim(dt, tur) {
     const seviye = seviyeHesap();
     if (seviye <= 0) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); if (turda()) sustu = true; else calan = null; return; }   // turda kapatıp açınca parça kaldığı yerden sürer
@@ -102,9 +109,9 @@
     // Yer değişince parça hemen kesilmez: en az 150 sn çalar (çoğu parça böylece sonuna kadar dinlenir).
     // Kuytu bir yere girince 15 sn yeter: gizli bir kapıdan girince müziğin de değişmesi keşfi hissettirir.
     const esik = istenen === 'kuytu' ? 15 : 150;
-    if (turda()) { if (!calan) calanTur = istenen; cal(turParcasi(tur), bitiyor(BAGLA)); }
+    if (turda()) { if (!calan) calanTur = istenen; const p = turParcasi(tur); if (bitiyor(BAGLA + 15) && p.id === calan) onden(p); cal(p, bitiyor(BAGLA)); }
     else if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && calmaSure > esik)) { calanTur = istenen; cal(parcaSec(tur)); }
-    gecis = Math.min(1, gecis + gercekDt() / 2.5);   // 2,5 sn yumuşak geçiş
+    gecisIlerle();
     const a = oyn[aktifO], b = oyn[1 - aktifO];
     a.volume = Math.min(1, seviye * gecis);
     b.volume = Math.max(0, Math.min(1, seviye * (1 - gecis)));
@@ -117,8 +124,11 @@
   function filmMuzikAdim() {
     const f = G.film;
     if (f.sessiz) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); return; }
-    if ((!calan || bitiyor(BAGLA)) && !(filmCaldi && f.sonParca())) { cal(PARCA.find((p) => p.id === f.parca), true); filmCaldi = true; }
-    gecis = Math.min(1, gecis + gercekDt() / 2.5);
+    if (!(filmCaldi && f.sonParca())) {
+      const p = PARCA.find((q) => q.id === f.parca);
+      if (!calan || bitiyor(BAGLA)) { cal(p, true); filmCaldi = true; } else if (bitiyor(BAGLA + 15)) onden(p);
+    }
+    gecisIlerle();
     const a = oyn[aktifO], b = oyn[1 - aktifO];
     a.volume = FILM_SES * gecis; b.volume = Math.max(0, Math.min(b.volume, FILM_SES * (1 - gecis)));
     if (gecis >= 1 && !b.paused) b.pause();
