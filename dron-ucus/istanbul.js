@@ -1157,6 +1157,7 @@
       const e = etiketYap(k.ad); e.position.set(y.x, y.yuk + 4, y.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
     }
     if (window.IST_INSAN) IST_INSAN.kur(I, sahne);   // kalabalık, balıkçılar, seyyar satıcılar, balık-ekmek tekneleri, güvercinler
+    if (window.IST_ISIK) try { IST_ISIK.kur(I, sahne); } catch (e) { console.warn('gece ışığı', e); }   // sarayların, köşklerin, camilerin gece aydınlatması ve sudaki yansıması
     if (window.IST_GECE) IST_GECE.kur(I, sahne);   // gece: pencereler, sokak lambaları, şerefeler (en sonda: ışıklar toplandıktan sonra)
     I.yakinlar = [];   // dronun çevresindeki ev ve ağaçlar (ana betiğin çarpışma dizilerine eklenir)
   };

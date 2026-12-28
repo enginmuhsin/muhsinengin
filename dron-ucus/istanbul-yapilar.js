@@ -1799,6 +1799,7 @@
       if (!IC_LI.has(id) && AD[id] !== 'cami') try { otoKutu(dis, id, AD[id], KUTULAR); } catch (e) { console.warn('oto kutu', id, e); }
       const b = I.birlestir(dis); sahne.add(b);
       if (bayrak) I.bayrak = b.children.find((c) => c.material === bayrak.material);
+      if (window.IST_ISIK) try { IST_ISIK.yapi(I, id, AD[id], y, dis, b, M); } catch (e) { console.warn('gece ışığı', id, e); }   // tarihî yapının gece aydınlatması (istanbul-isik.js)
       let yuk = 0;
       for (const [w, h, d, lx, lz] of kati) {
         const c = Math.cos(y.aci), sn = Math.sin(y.aci);

@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'bogaz-gece-isiklari', tarih: '2026-12-28',
+      baslik: 'Maket İstanbul: Boğaz’ın tarihî yapıları gece ışıl ışıl',
+      metin: 'Akşamı seç ve Boğaz’a çık: Ortaköy Camii beyaz ve altın, Dolmabahçe altın sarısı, Çırağan bembeyaz ışıkla parlıyor. Beylerbeyi, Küçüksu, Kuleli, Rumeli Hisarı, Kız Kulesi, kıyı camileri ve yalılar da aydınlandı; ışıkları suya yansıyor.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/istanbul/']
+    },
+    {
       id: 'ortakoy-asli', tarih: '2026-12-28',
       baslik: 'Ortaköy Camii aslına benzedi',
       metin: 'Maket İstanbul\'daki Ortaköy Camii, fotoğraflarından ölçülerek baştan yapıldı: kademeli taş minare uçları, dalgalı barok cepheler, hünkâr kasrı ve avlunun iki kollu merdiveni. Haritadan Ortaköy Camii\'ne git, minarenin ucuna kadar yüksel, sonra avludan içeri gir.',
