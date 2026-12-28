@@ -42,12 +42,13 @@ const KADEME = {
   yardimli: {
     ad: 'Yardımlı', hiz: 14.3, geri: 4, donus: rad(92), yanIvme: 12, egim: rad(50), kv: 4.6, ivme: 15, fren: 17, tirman: 4.6, alcal: 4, yanHiz: 0, izle: 1, govde: [12, 7], hizaUz: 13, yakin: [2.2, 5], uzak: [1.65, 8], donYavas: .2, isk: [13, 4.1, .6],
     virajIvme: 7,                                                          // yol büküldükçe dron kendiliğinden v = √(a·R) hızına iner (a: bu yanal ivme)
+    kol: [1.15, .08],                                                       // kol: dokunmatik dönüş kolunun eğrisi ve ortadaki boşluğu
     tus: { yaw: [.35, .5], pitch: [.8, .3], roll: [.45, .45], tirman: [.7, .3] },
   },
   yari: {
-    ad: 'Yarı yardımlı', hiz: 15.4, geri: 5.5, donus: rad(76), yanIvme: 14, egim: rad(50), kv: 4.4, ivme: 12, fren: 15, tirman: 4, alcal: 3.4, yanHiz: 7, izle: .92, govde: [11, 6.5], hizaUz: 50, virajIvme: 6.5,
+    ad: 'Yarı yardımlı', hiz: 14.8, geri: 5.5, donus: rad(76), yanIvme: 14, egim: rad(50), kv: 4.4, ivme: 12, fren: 15, tirman: 4, alcal: 3.4, yanHiz: 7, izle: .92, govde: [11, 6.5], hizaUz: 50, virajIvme: 6.5,
     yumusa: 2.7, yumusaT: 5.5, yumusaY: 1.8, viraj: .3,                       // dönüş ve tırmanış kapı hizasında hafifçe yumuşar; dönerken hız biraz düşer
-    hak: 3, korumaK: 1.5,
+    hak: 3, korumaK: 1.5, kol: [1, .06],
     tus: { yaw: [.32, .55], pitch: [.65, .6], roll: [.45, .6], tirman: [.45, .5] },
   },
   tam: { ad: 'Tam bağımsız', tus: { yaw: [.2, 1.1], pitch: [.4, 1.3], roll: [.4, 1], tirman: [.5, .6] } },
