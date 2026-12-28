@@ -1,6 +1,9 @@
-ADIM OLMADI serbest uçuş page.evaluate: ReferenceError: IHA is not defined
---- serbest uçuş 1 sn
-ADIM OLMADI Boğaz turu page.evaluate: ReferenceError: GEZINTI is not defined
---- Boğaz turu 0 sn
-ADIM OLMADI tur bitti page.evaluate: ReferenceError: GEZINTI is not defined
---- tur bitti 0 sn
+serbest uçuş {"kuruldu":true,"hava":4,"kara":10,"deniz":4,"isaret":0}
+görüntü denet-gece-1-serbest
+--- serbest uçuş 239 sn
+görüntü denet-gece-2-bogaz-turu
+Boğaz turu {"kuruldu":true,"hava":0,"kara":0,"deniz":0,"isaret":0} ilerleme 3.1%
+--- Boğaz turu 159 sn
+serbest uçuş {"kuruldu":true,"hava":4,"kara":8,"deniz":4,"isaret":0}
+görüntü denet-gece-3-geri-geldi
+--- tur bitti 36 sn
