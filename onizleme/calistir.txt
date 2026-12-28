@@ -1,2 +1,1 @@
-foto2.cjs
-olc.cjs
+profil.cjs
