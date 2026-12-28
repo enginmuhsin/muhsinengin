@@ -56,7 +56,7 @@
   // ışıklandırılmayanlar: çatı denizi (Kapalıçarşı), anıt meydanı, fenerler ve kendi gösterisi olan kule
   const YOK = { kapalicarsi: 1, hipodrom: 1, camlicakule: 1, yoros: 1 };
   // geceye katılmayan malzemeler (yeşillik, su, kaya, demir)
-  const HARIC = ['cimen', 'cimenD', 'selvi', 'cinar', 'kutuk', 'yesil', 'havuz', 'kaya', 'koyu', 'doseme', 'asfalt', 'kablo'];
+  const HARIC = ['cimen', 'cimenD', 'selvi', 'cinar', 'kutuk', 'yesil', 'havuz', 'kaya', 'koyu', 'doseme', 'asfalt', 'kablo', 'okKoyu', 'okDoseme'];
 
   /* ---------- parçaları tanı: her köşeye ışığın nereden geldiği yazılır ----------
      aIsik (4 × Int16): [tür, taban (dm), boy (dm), çarpan (binde)]
@@ -141,6 +141,50 @@
     return sonuc;
   }
 
+  /* Tek ağ hâlinde gelen yapı (bütün parçaları malzeme başına birleşmiş model, ör. fotoğraftan ölçülen Ortaköy Camii): kutu ve
+     silindir yoktur; her üçgenin ışığı yerinden, yüzünün yönünden ve malzemesinden çıkarılır. */
+  const adBul = (M, m) => Object.keys(M).find((k) => M[k] === m) || '';
+  function tekAg(b, P, y, M) {
+    const c = Math.cos(y.aci), sn = Math.sin(y.aci), s = y.olcek, U = [], { eks } = P;
+    for (const mesh of b.children) {   // üçgen merkezleri, yerel metre
+      if (!mesh.isMesh || mesh.geometry.index) continue; const ad = adBul(M, mesh.material); if (HARIC.includes(ad)) continue;
+      const p = mesh.geometry.attributes.position.array, N = mesh.geometry.attributes.normal.array, n = p.length / 9, T = new Float32Array(n * 6);
+      for (let i = 0; i < n; i++) {
+        let mx = 1e9, Mx = -1e9, my = 1e9, My = -1e9, X = 0, Y = 0, Z = 0, mz = 1e9;
+        for (let j = 0; j < 3; j++) { const o = i * 9 + j * 3, qx = p[o] - y.x, qz = p[o + 2] - y.z, lx = (qx * c - qz * sn) / s, ly = (p[o + 1] - y.taban) / s, lz = (qx * sn + qz * c) / s; X += lx / 3; Y += ly / 3; Z += lz / 3; if (lx < mx) mx = lx; if (lx > Mx) Mx = lx; if (ly < my) my = ly; if (ly > My) My = ly; if (lz < mz) mz = lz; }
+        T.set([X, Y, Z, mx, Mx, My], i * 6);
+      }
+      U.push({ mesh, ad, T, n, N, kursun: /kursun/i.test(ad) });
+    }
+    const eksen = (x, z, k) => eks.find((e) => Math.hypot(e.x - x, e.z - z) < e.r * k), gez = (f) => { for (const u of U) for (let i = 0; i < u.n; i++) f(u, u.T[i * 6], u.T[i * 6 + 1], u.T[i * 6 + 2], i); };
+    // kubbe: minare dışındaki en yüksek kurşun; eteği, yarıçapın en büyük olduğu yer
+    const K = { x: 0, z: 0, tepe: -1e9, R: 0, y0: 0 };
+    gez((u, x, yy, z) => { if (u.kursun && yy > K.tepe && !eksen(x, z, 2.2)) { K.tepe = yy; K.x = x; K.z = z; } });
+    gez((u, x, yy, z) => { if (!u.kursun || yy < K.tepe * 0.55 || eksen(x, z, 2.2)) return; const h = Math.hypot(x - K.x, z - K.z); if (h > K.R && h < K.tepe * 0.42) { K.R = h; K.y0 = yy; } });
+    const ust = K.y0 * 0.84;   // kasnağın oturduğu çatı
+    for (const e of eks) { e.alt = 0; gez((u, x, yy, z) => { const h = Math.hypot(e.x - x, e.z - z); if (yy > e.alt && yy < e.s[0] * 0.6 && h > e.r * 1.6 && h < e.r * 3.4) e.alt = yy; }); }
+    // yansıma için cephe dilimleri: 3 m'lik her dilimin ön yüzü ve yüksekliği
+    const dl = new Map();
+    for (const u of U) if (!u.kursun) for (let i = 0; i < u.n; i++) {
+      const [x, yy, z, mx, Mx, My] = u.T.subarray(i * 6, i * 6 + 6); if (yy < 1 || yy > ust + 1 || eksen(x, z, 1.6)) continue;
+      for (let k = Math.floor(mx / 3); k <= Math.floor((Mx - 0.01) / 3); k++) { let d = dl.get(k); if (!d) dl.set(k, d = { x0: k * 3, x1: k * 3 + 3, y0: 0, y1: 0, z0: 1e9, z1: -1e9 }); d.y1 = Math.max(d.y1, Math.min(My, ust)); d.z0 = Math.min(d.z0, z); d.z1 = Math.max(d.z1, z); }
+    }
+    const kaba = [...dl.values()].filter((q) => q.y1 > 3).sort((a, d) => a.x0 - d.x0).map((q) => Object.assign(q, { w: 3, d: q.z1 - q.z0, h: q.y1, cx: q.x0 + 1.5, cz: (q.z0 + q.z1) / 2 }));
+    const kutup = { t: 1, w: K.R * 2, d: K.R * 2, h: K.tepe - K.y0, cx: K.x, cz: K.z, y0: K.y0, y1: K.tepe };
+    const aglar = U.map((u) => {
+      const A = new Int16Array(u.n * 12), yivli = /yiv/i.test(u.ad);
+      for (let i = 0; i < u.n; i++) {
+        const x = u.T[i * 6], yy = u.T[i * 6 + 1], z = u.T[i * 6 + 2], e = eksen(x, z, 1.6); let t = 0, a = 0, h = ust, w = 1000;
+        if (e && yy > e.alt - 0.5) { t = 2; a = e.alt; h = e.s[0]; w = e.s[e.s.length - 1] * 10; }
+        else if (u.kursun) { if (yy > K.y0 - 0.6 && Math.hypot(x - K.x, z - K.z) < K.R + 1) { t = 1; a = K.y0; h = kutup.h; } else t = 5; }
+        else { if (yy > ust) { a = ust; h = Math.max(4, K.y0 - ust); } else if (yy < 0) w = 420; if (yivli) w = -w; }
+        for (let j = 0; j < 3; j++) A.set([t, Math.round(a * 10), Math.round(h * 10), Math.round(w)], i * 12 + j * 4);
+      }
+      u.mesh.geometry.setAttribute('aIsik', new THREE.BufferAttribute(A, 4)); return u.mesh;
+    });
+    P.L0 = [kutup]; return { aglar, K: { kaba, kat: [0], tepe: ust } };
+  }
+
   /* ---------- gece malzemesi ---------- */
   const lin = (r) => new THREE.Color(r).convertSRGBToLinear();
   const VS_BAS = 'attribute vec4 aIsik; varying vec4 isA; varying vec3 isP, isN; uniform vec3 isO; uniform vec3 isK;\n';
@@ -181,7 +225,7 @@
       }
       return 1.0 - exp(-r * isS.x);   // projektör dibinde taşmasın: beyaza yumuşak yaklaşır
     }\n`;
-  const HUCRE = { sarayCephe: [2, 2], ortakoyDuvar: [2, 2], kuleliCephe: [2, 2], garCephe: [2, 2], camiDuvar: [6, 3], ayasofyaCephe: [8, 2], kasnak: [1, 1], ayasofyaKasnak: [1, 1] };
+  const HUCRE = { sarayCephe: [2, 2], ortakoyDuvar: [2, 2], kuleliCephe: [2, 2], garCephe: [2, 2], camiDuvar: [6, 3], ayasofyaCephe: [8, 2], kasnak: [1, 1], ayasofyaKasnak: [1, 1], okResim: [1, 1], okSebeke: [1, 1] };   // okResim, okSebeke: Ortaköy'ün fotoğraftan ölçülen modeli
   function geceMalz(m, U, hucre) {
     const g = m.clone(); g.emissive = new THREE.Color(0); g.emissiveMap = null; g.emissiveIntensity = 1;
     const H = { value: new THREE.Vector2(hucre ? hucre[0] : 0, hucre ? hucre[1] : 0) };
@@ -201,14 +245,15 @@
   L.yapi = function (I, id, tur, y, dis, b, M) {
     if (I.DONEM || YOK[id] || tur === 'fener' || !(I.ctx && I.ctx.GECE)) return;
     const A = Object.assign({}, GENEL[tur === 'cami' ? 'cami' : tur === 'saray' ? 'saray' : 'diger'], AYAR[id]);
-    const P = parcalar(dis, y), K = siniflandir(P, id, tur, M), aglar = kosele(b, P.L0, y);
+    const P = parcalar(dis, y); let K, aglar;
+    if (P.eks.length && P.L0.length < 24 && P.L0.some((q) => q.n > 3000)) ({ K, aglar } = tekAg(b, P, y, M)); else { K = siniflandir(P, id, tur, M); aglar = kosele(b, P.L0, y); }
     const U = { isO: { value: new THREE.Vector3(y.x, y.taban, y.z) }, isK: { value: new THREE.Vector3(Math.cos(y.aci), Math.sin(y.aci), y.olcek) },
       isCephe: { value: lin(A.cephe) }, isKubbe: { value: lin(A.kubbe) }, isMinare: { value: lin(A.minare) }, isIc: { value: lin(A.ic) }, isKule: { value: lin(A.kule || A.cephe) },
       isS: { value: new THREE.Vector4(1.05 * A.guc, A.ara, A.icOran, 0) } };
     const haric = new Set(HARIC.map((k) => M[k])), onb = new Map();
     for (const mesh of aglar) {
       const m = mesh.material; if (haric.has(m) || !m.isMeshStandardMaterial || m.transparent) continue;
-      let g = onb.get(m); if (!g) { const ad = Object.keys(M).find((k) => M[k] === m); onb.set(m, g = geceMalz(m, U, HUCRE[ad])); }
+      let g = onb.get(m); if (!g) { const ad = adBul(M, m); onb.set(m, g = geceMalz(m, U, HUCRE[ad])); }
       DEGIS.push([mesh, m, g]);
     }
     L.yapilar.push(id);
