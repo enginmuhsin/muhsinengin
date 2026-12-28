@@ -51,7 +51,8 @@ function kitapCiz() {
     <h2>Bugüne kadar</h2><div class="olcumler k-say">${[['Biten uçuş', S.ucus], ['Altın', S.altin], ['Elmas', S.elmas], ['Kayan yıldız', S.yildiz], ['Doğru yanıt', top ? `${S.soru}/${top}` : 0], ['Uçulan yol', trs(S.yol / 1000, 1) + ' km']].map(([a, b]) => `<div><b>${typeof b === 'number' ? binlik(b) : b}</b><small>${a}</small></div>`).join('')}</div>
     <p class="bilgi">Kayıtlar yalnız bu cihazda durur.</p>`;
 }
-function kitapAc() { kitapCiz(); $('kitap').hidden = false; $('kitap').scrollTop = 0; $('kKapat').focus(); }
-function kitapKapat() { $('kitap').hidden = true; const b = $('kitapAc'); if (durum === 'menu' && b) b.focus(); }
+function kitapAc() { kitapCiz(); $('kitap').hidden = false; $('menu').inert = true;   // Tab arkadaki menüye kaçmasın
+  $('kitap').scrollTop = 0; $('kKapat').focus(); }
+function kitapKapat() { $('kitap').hidden = true; $('menu').inert = false; const b = $('kitapAc'); if (durum === 'menu' && b) b.focus(); }
 
 if (typeof module !== 'undefined') module.exports = { RUTBE, rutbeBul, kitapPuani };

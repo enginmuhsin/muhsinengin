@@ -67,7 +67,7 @@ function parkurKur(ad) {
 function ucusBaslat() {
   secimYaz(); fz = dronHazirla(ayar.sablon); parkurKur(parkurAdi()); D.sifirla(); D.yardimGoster(ayar.kademe !== 'tam');
   const n = (oku('fpvYaris.ucus') || {}); n[ayar.kademe] = (n[ayar.kademe] || 0) + 1; yazK('fpvYaris.ucus', n); acemi = n[ayar.kademe] <= 4;
-  uc = ucusKur(P, fz, { kademe: ayar.kademe, mod: ayar.mod, ilk: n[ayar.kademe] <= 2 }, olay); uc.isikSon = 0; D.odul.kur(odulKur(uc)); akis.length = 0; puanGoster = 0;
+  uc = ucusKur(P, fz, { kademe: ayar.kademe, mod: ayar.mod, ilk: n[ayar.kademe] <= 2 }, olay); uc.isikSon = 0; D.odul.azHareket = azHareket; D.odul.kur(odulKur(uc)); akis.length = 0; puanGoster = 0;
   kolBirak.forEach((f) => f()); if (akroMu()) kollar.kolSol.y = -1; kolBirak[0]();
   girdi.gaz = girdi.tirman = girdi.yaw = girdi.pitch = girdi.roll = 0; for (const k in yum) yum[k] = 0; birikim = 0; gazKoluOrta = false; flas = 0; karart = 0;
   durum = 'ucus'; document.body.classList.add('ucusta'); document.body.classList.toggle('ucustam', ayar.kademe === 'tam'); $('menu').hidden = true; $('sonuc').hidden = true; $('ust').hidden = false; $('turtle').hidden = true;

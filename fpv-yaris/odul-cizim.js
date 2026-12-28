@@ -55,7 +55,7 @@ function odulCiz(P, grup) {
   const RENK = { altin: '#ffd23c', elmas: '#9fe9ff', hazine: hR, yildiz: '#ffe27a', soru: '#7dffb0', turbo: '#19d3ff', miknatis: '#ff7a8c', zaman: '#7dffb0' };
   let od = null, son = [];
   return {
-    grup: g,
+    grup: g, azHareket: false,                                                   // cihazda "hareketi azalt" açıksa hız çizgileri çizilmez
     // uçuş başında çağrılır; od: oduller.js'in kurduğu durum
     kur(yeni) { od = yeni; son = od ? od.soru.map(() => -1) : []; if (od) od.soru.forEach((s, j) => sr[j].D.forEach((d, i) => { yazYanit(d, s.yanit[i]); d.m.material.color.copy(lin(d.r)); })); tp.fill(-999); to.fill(0); },
     parilti(tur, p, hiz) { sac(p, RENK[tur] || '#ffffff', tur === 'altin' ? 8 : tur === 'isik' ? 0 : 26, tur === 'altin' ? 2.4 : 4.5, _p3.copy(hiz).multiplyScalar(.75)); },
@@ -70,7 +70,7 @@ function odulCiz(P, grup) {
       const y = od && od.yildiz; yz.visible = !!y; if (y) { yz.position.copy(y.p); yz.rotation.y = P.yon(y.s); yz.children[0].rotation.z = t * 2.2; const a = kuyruk.geometry.attributes.position; if ((ki++ & 1) === 0) { for (let j = 0; j < KN; j++) if (Math.hypot(a.getX(j) - kam.position.x, a.getY(j) - kam.position.y, a.getZ(j) - kam.position.z) < 4.5) a.setY(j, -999);   // kuyruk görüşü kapatmasın
         const k = (ki >> 1) % KN; a.setXYZ(k, y.p.x + (Math.random() - .5) * .4, y.p.y + (Math.random() - .5) * .4, y.p.z + (Math.random() - .5) * .4); a.needsUpdate = true; } kuyruk.visible = true; } else if (kuyruk.visible) { kuyruk.geometry.attributes.position.array.fill(-999); kuyruk.geometry.attributes.position.needsUpdate = true; kuyruk.visible = false; }
       let canli = false; for (let i = 0; i < N; i++) if (to[i] > 0) { canli = true; to[i] -= dt; if (to[i] <= 0) { tp[i * 3 + 1] = -999; continue; } for (let k = 0; k < 3; k++) { tp[i * 3 + k] += tv[i * 3 + k] * dt; tv[i * 3 + k] *= 1 - dt * 1.5; } } tane.visible = canli; if (canli) tg.attributes.position.needsUpdate = true;
-      const v = u && u.ayar.kademe !== 'tam' ? u.hiz.length() : 0, op = u && !u.kirik ? Math.max(0, Math.min(.55, (v - 11) / 12)) + (u.turbo > 0 ? .3 : 0) : 0; cizgi.visible = op > .02; if (cizgi.visible) { cizgi.material.opacity = Math.min(.8, op); cizgi.position.copy(kam.position); cizgi.quaternion.copy(kam.quaternion); const uz = .25 + v * .09; for (let i = 0; i < CN; i++) { const c = cz[i]; c[2] += v * dt * 1.6; if (c[2] > -1) c[2] -= 26; cp[i * 6] = cp[i * 6 + 3] = c[0]; cp[i * 6 + 1] = cp[i * 6 + 4] = c[1]; cp[i * 6 + 2] = c[2]; cp[i * 6 + 5] = c[2] - uz; } cg.attributes.position.needsUpdate = true; }
+      const v = u && u.ayar.kademe !== 'tam' ? u.hiz.length() : 0, op = u && !u.kirik && !this.azHareket ? Math.max(0, Math.min(.55, (v - 11) / 12)) + (u.turbo > 0 ? .3 : 0) : 0; cizgi.visible = op > .02; if (cizgi.visible) { cizgi.material.opacity = Math.min(.8, op); cizgi.position.copy(kam.position); cizgi.quaternion.copy(kam.quaternion); const uz = .25 + v * .09; for (let i = 0; i < CN; i++) { const c = cz[i]; c[2] += v * dt * 1.6; if (c[2] > -1) c[2] -= 26; cp[i * 6] = cp[i * 6 + 3] = c[0]; cp[i * 6 + 1] = cp[i * 6 + 4] = c[1]; cp[i * 6 + 2] = c[2]; cp[i * 6 + 5] = c[2] - uz; } cg.attributes.position.needsUpdate = true; }
     },
   };
 }
