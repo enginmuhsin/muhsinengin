@@ -1,13 +1,14 @@
 /* =====================================================================
    FPV YARIŞ GÖZLÜĞÜ — sayfa (fpv-yaris/oyun.js)
    Menü, girdiler (klavye, kumanda, dokunmatik), gözlük kamerası, OSD, ses, sonuç ekranı, kayıtlar.
-   Sıra: hesap.js (dron laboratuvarı) → parkurlar.js → ucus.js → dunyalar.js → oyun.js
+   Sıra: hesap.js (dron laboratuvarı) → parkurlar.js → ucus.js → oduller.js → dunyalar.js → odul-cizim.js → kitap.js → oyun.js
 
    Kayıtlar yalnız ziyaretçinin tarayıcısında durur (localStorage):
      fpvYaris.<parkur>.<dron>            en iyi süre, Tam bağımsız kademe (ilk günden beri aynı anahtar)
      fpvYaris.<parkur>.<dron>.<kademe>   en iyi süre, yardimli ve yari
      fpvYaris.yildiz.<kademe>            { parkur: yıldız }
-     fpvYaris.secim, fpvYaris.kollar     son seçimler
+     fpvYaris.kitap                      rekor kitabı (kitap.js)
+     fpvYaris.secim, fpvYaris.kollar     son seçimler; ayna hâlinin parkur adı '-ayna' ile biter
    ===================================================================== */
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -15,10 +16,16 @@ const trs = (x, b) => Number(x).toLocaleString('tr-TR', { minimumFractionDigits:
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const yazK = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-const ayar = { sablon: 'yaris5', parkur: 'matematik', kademe: 'yardimli', mod: 'aci', video: 'dijital', tilt: 25, ekGecikme: 0, kollar: 'oto' };
+const ayar = { sablon: 'yaris5', parkur: 'matematik', kademe: 'yardimli', mod: 'aci', video: 'dijital', tilt: 25, ekGecikme: 0, kollar: 'oto', ayna: false, gozluk: 'beyaz' };
 { const k = oku('fpvYaris.kollar'); if (k === 'oto' || k === 'acik' || k === 'kapali') ayar.kollar = k;
-  const s = oku('fpvYaris.secim') || {}; if (KADEME[s.kademe]) ayar.kademe = s.kademe; if (PARKURLAR[s.parkur]) ayar.parkur = s.parkur; if (SABLONLAR[s.sablon]) ayar.sablon = s.sablon; if (s.mod === 'akro') ayar.mod = 'akro'; }
-const secimYaz = () => yazK('fpvYaris.secim', { kademe: ayar.kademe, parkur: ayar.parkur, sablon: ayar.sablon, mod: ayar.mod });
+  const s = oku('fpvYaris.secim') || {}; if (KADEME[s.kademe]) ayar.kademe = s.kademe; if (PARKURLAR[s.parkur]) ayar.parkur = s.parkur; if (SABLONLAR[s.sablon]) ayar.sablon = s.sablon; if (s.mod === 'akro') ayar.mod = 'akro'; ayar.ayna = s.ayna === true; if (typeof s.gozluk === 'string') ayar.gozluk = s.gozluk; }
+const secimYaz = () => yazK('fpvYaris.secim', { kademe: ayar.kademe, parkur: ayar.parkur, sablon: ayar.sablon, mod: ayar.mod, ayna: ayar.ayna, gozluk: ayar.gozluk });
+const yildizlariOku = (kademe) => (oku('fpvYaris.yildiz') || {})[kademe] || {};
+const parkurAdi = () => (ayar.ayna && aynaAcik(ayar.parkur) ? ayar.parkur + AYNA : ayar.parkur);   // kilitliyse normal hâli
+// gözlük yazısının rengi: gümüş ve altın, o kupayı kazanınca açılır
+const GOZLUK = { beyaz: ['Beyaz', '#f4f7ff'], gumus: ['Gümüş', '#a9d4ff', 'yari'], altin: ['Altın', '#ffd35a', 'tam'] };
+const gozlukAcik = (k) => !!GOZLUK[k] && (!GOZLUK[k][2] || kupaSay(GOZLUK[k][2]) > 0);
+const osdRenk = () => GOZLUK[gozlukAcik(ayar.gozluk) ? ayar.gozluk : 'beyaz'][1];
 const rekorAnahtar = (parkur, sablon, kademe) => `fpvYaris.${parkur}.${sablon}` + (kademe === 'tam' ? '' : '.' + kademe);
 const akroMu = () => ayar.kademe === 'tam' && ayar.mod === 'akro';
 
@@ -43,7 +50,8 @@ let durum = 'menu', sesAcik = true, klavyeGezinme = false;
 
 /* ---------- 3B sahne ---------- */
 const tuval = $('sahne'), osd = $('osd'), og = osd.getContext('2d');
-const renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { document.querySelector('.giris').textContent = 'Bu tarayıcı 3B görüntüyü açamıyor (WebGL kapalı ya da desteklenmiyor). Başka bir tarayıcı ya da cihaz dene.'; throw e; }
 renderer.outputEncoding = THREE.sRGBEncoding;
 const sahne = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(100, 1, 0.08, 1500);
 const isiklar = { gok: new THREE.HemisphereLight('#ffffff', '#666666', .8), gunes: new THREE.DirectionalLight('#ffffff', 1) }; sahne.add(isiklar.gok, isiklar.gunes);
@@ -56,18 +64,37 @@ function parkurKur(ad) {
 
 /* ---------- Uçuş ---------- */
 function ucusBaslat() {
-  secimYaz(); fz = dronHazirla(ayar.sablon); parkurKur(ayar.parkur); D.sifirla(); D.yardimGoster(ayar.kademe !== 'tam');
-  uc = ucusKur(P, fz, { kademe: ayar.kademe, mod: ayar.mod }, olay); uc.isik = 0; uc.isikSon = 0;
-  girdi.gaz = girdi.tirman = girdi.yaw = girdi.pitch = girdi.roll = 0; for (const k in yum) yum[k] = 0; birikim = 0; gazKoluOrta = false; flas = 0; karart = 0;
+  secimYaz(); fz = dronHazirla(ayar.sablon); parkurKur(parkurAdi()); D.sifirla(); D.yardimGoster(ayar.kademe !== 'tam');
   const n = (oku('fpvYaris.ucus') || {}); n[ayar.kademe] = (n[ayar.kademe] || 0) + 1; yazK('fpvYaris.ucus', n); acemi = n[ayar.kademe] <= 4;
+  uc = ucusKur(P, fz, { kademe: ayar.kademe, mod: ayar.mod, ilk: n[ayar.kademe] <= 2 }, olay); uc.isikSon = 0; D.odul.kur(odulKur(uc)); akis.length = 0; puanGoster = 0;
+  girdi.gaz = girdi.tirman = girdi.yaw = girdi.pitch = girdi.roll = 0; for (const k in yum) yum[k] = 0; birikim = 0; gazKoluOrta = false; flas = 0; karart = 0;
   durum = 'ucus'; document.body.classList.add('ucusta'); $('menu').hidden = true; $('sonuc').hidden = true; $('ust').hidden = false; $('turtle').hidden = true;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   kollarUygula(); boyut(); sesBaslat();
 }
 let flas = 0, karart = 0, acemi = true;
 const YON_YAZI = { '-1': 'solda: ←', 0: 'karşıda: ↑', 1: 'sağda: →' };
+// ekranın yanında akan kısa kazanç yazıları
+const akis = []; let puanGoster = 0;
+const KAZANC = { altin: 'Altın', elmas: 'Elmas', hazine: 'Hazine', yildiz: 'Kayan yıldız', soru: 'Doğru yanıt', zaman: 'Süre bölümü' };
+function akisEkle(yazi, renk) { akis.push({ yazi, renk, t: performance.now() }); if (akis.length > 4) akis.shift(); }
+function odulAlindi(v) {
+  const u = uc, tur = v.tur; if (v.p) D.odul.parilti(tur, v.p, u.hiz);
+  if (tur === 'altin') { bip(7, 784 * Math.pow(2, Math.min(12, v.seri) / 12)); if (akis.length && akis[akis.length - 1].altin && performance.now() - akis[akis.length - 1].t < 900) { const a = akis[akis.length - 1]; a.altin++; a.yazi = `+${a.altin * PUAN.altin} Altın`; a.t = performance.now(); } else { akisEkle(`+${PUAN.altin} Altın`, '#ffd23c'); akis[akis.length - 1].altin = 1; } return; }
+  if (tur === 'turbo') { bip(8); bildir('TURBO!', 900); return; }
+  if (tur === 'miknatis') { bip(9); bildir('Mıknatıs: altınlar sana gelir', 1500); return; }
+  bip(tur === 'hazine' ? 2 : 9); akisEkle(`+${binlik(v.puan)} ${KAZANC[tur]}`, { elmas: '#8fe6ff', hazine: '#ffb04a', yildiz: '#ffe27a', soru: '#7dffb0', zaman: '#7dffb0' }[tur]);
+  if (tur === 'hazine') bildir(`Hazineyi buldun: ${HAZINE[P.taban]}`, 2200); else if (tur === 'soru') bildir(`Doğru! ${v.s.m} = ${v.s.d}`.replace(/^(Doğru! Hangisi asal sayı) = /, 'Doğru! Asal olan: ').replace('Asal olan: ', ''), 1500); else if (tur === 'zaman') bildir(`Yetiştin! ${trs(v.kalan, 1)} s kala`, 1600);
+}
 function olay(ad, v) {
   const u = uc;
+  if (ad === 'odul') return odulAlindi(v);
+  if (ad === 'yanlis') { bip(6); return bildir(v.m.startsWith('Hangisi') ? `${v.d} asal, ${v.y} değil` : `${v.m} = ${v.d}`, 2200); }
+  if (ad === 'soru' || ad === 'sorukacti') return;
+  if (ad === 'zaman') { bip(5); return bildir(`${ZAMAN_AD[P.taban]}! Üç kapıyı ${trs(v.T, 0)} saniyede geç`, 1900); }
+  if (ad === 'zamanbitti') return bildir('Süre doldu, uçuşa devam', 1100);
+  if (ad === 'yildizgeldi') { bip(9); return bildir('Kayan yıldız! Peşinden git, yakala', 1800); }
+  if (ad === 'yildizgitti') return;
   if (ad === 'kapi') {
     flas = 1; bip(u.bitti ? 2 : 1);
     if (u.bitti) { bildir('BİTİŞ!', 1200); setTimeout(() => { if (uc === u) sonuc(true); }, 900); }
@@ -325,7 +352,6 @@ function bip(tur, frekans) {
 
 /* ---------- Sonuç ---------- */
 const yildizYaz = (n) => '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
-const yildizlariOku = (kademe) => (oku('fpvYaris.yildiz') || {})[kademe] || {};
 function sonuc(basarili) {
   if (durum !== 'ucus') return;
   durum = 'sonuc'; sesSus(); kollarUygula();

@@ -40,14 +40,15 @@ const TIP = {
    çıkma süresi (s): kısa dokunuş küçük düzeltme, uzun basış büyük hareket olur. */
 const KADEME = {
   yardimli: {
-    ad: 'Yardımlı', hiz: 9.6, geri: 3, donus: rad(105), yanIvme: 7.4, egim: rad(34), kv: 3.2, ivme: 7, fren: 9, tirman: 3.4, alcal: 3, yanHiz: 0, izle: 1,
-    tus: { yaw: [.45, .45], pitch: [.7, .5], roll: [.45, .45], tirman: [.7, .3] },
+    ad: 'Yardımlı', hiz: 14.3, geri: 4, donus: rad(92), yanIvme: 12, egim: rad(50), kv: 4.6, ivme: 15, fren: 17, tirman: 4.6, alcal: 4, yanHiz: 0, izle: 1, govde: [12, 7], hizaUz: 13, yakin: [2.2, 5], uzak: [1.65, 8], donYavas: .2, isk: [13, 4.1, .6],
+    virajIvme: 7,                                                          // yol büküldükçe dron kendiliğinden v = √(a·R) hızına iner (a: bu yanal ivme)
+    tus: { yaw: [.35, .5], pitch: [.8, .3], roll: [.45, .45], tirman: [.7, .3] },
   },
   yari: {
-    ad: 'Yarı yardımlı', hiz: 11, geri: 4.5, donus: rad(82), yanIvme: 11, egim: rad(38), kv: 2.2, ivme: 6, fren: 7, tirman: 3, alcal: 2.6, yanHiz: 5.5, izle: .82,
-    yumusa: 2.6, yumusaT: 8, yumusaY: 1.8, viraj: .28,                       // dönüş ve tırmanış kapı hizasında hafifçe yumuşar; dönerken hız biraz düşer
+    ad: 'Yarı yardımlı', hiz: 15.4, geri: 5.5, donus: rad(76), yanIvme: 14, egim: rad(50), kv: 4.4, ivme: 12, fren: 15, tirman: 4, alcal: 3.4, yanHiz: 7, izle: .92, govde: [11, 6.5], hizaUz: 50, virajIvme: 6.5,
+    yumusa: 2.7, yumusaT: 5.5, yumusaY: 1.8, viraj: .3,                       // dönüş ve tırmanış kapı hizasında hafifçe yumuşar; dönerken hız biraz düşer
     hak: 3, korumaK: 1.5,
-    tus: { yaw: [.35, .7], pitch: [.5, 1.1], roll: [.45, .7], tirman: [.4, .6] },
+    tus: { yaw: [.32, .55], pitch: [.65, .6], roll: [.45, .6], tirman: [.45, .5] },
   },
   tam: { ad: 'Tam bağımsız', tus: { yaw: [.2, 1.1], pitch: [.4, 1.3], roll: [.4, 1], tirman: [.5, .6] } },
 };
@@ -94,9 +95,31 @@ function ucusKur(P, f, ayar, olay) {
     gaz: 0, gazK: 0, soc: 1, Vh: Voc(1), I: 0, zaman: 0, integ: 0, T: 0,
     sira: 0, basladi: false, sure: 0, bitti: false, ters: false, kirik: false, yerde: true, sonKapi: -1,
     maksHiz: 0, hizTop: 0, hizSay: 0, egimTop: 0, temasSay: 0,
-    gecmis: [], sayac: 3.2,
-    s: Math.max(P.bas, k0.s - 10), yolUzak: 0, tarama: 0, vH: 0, donT: 9, elleY: 0, yKilit: null, kacanSay: 0, donusSay: 0, geriSar: 0, hak: K.hak || 0, temasT: 0, ardisik: 0, yavasla: 1, takili: 0, takYer: bas.clone(),
+    gecmis: [], sayac: ayar.kademe === 'tam' ? 3.2 : 2.2,
+    s: Math.max(P.bas, k0.s - 10), yolUzak: 0, tarama: 0, vH: 0, donT: 9, elleY: 0, yKilit: null, kacanSay: 0, donusSay: 0, geriSar: 0, hak: K.hak || 0, temasT: 0, turbo: 0, ardisik: 0, yavasla: 1, tempo: ayar.ilk && ayar.kademe === 'yardimli' ? .86 : 1, temiz: 0, takili: 0, takYer: bas.clone(),
   };
+}
+/* Önümüzdeki virajda tutulabilecek hız: R yarıçaplı yayda merkezcil ivme v²/R'dir, a'yı aşmasın diye v ≤ √(a·R).
+   Viraj d metre ilerideyse arada fren yapılabilir: v² ≤ a·R + 2·f·d. */
+const TURBO = 1.4;                                                           // turbo halkasından sonra düzlük hızı çarpanı
+const _egr = [3, 8, 14, 21, 30];
+function virajHizi(P, s, a) {
+  let v2 = 1e4; for (const d of _egr) { const k = Math.abs(sar(P.yon(s + d + 3) - P.yon(s + d - 3))) / 6; if (k > .004) v2 = Math.min(v2, a / k + 14 * Math.max(0, d - 4)); }
+  return Math.sqrt(v2);
+}
+// dönülen yandaki en yakın açılı hedef (kapı dahil); dönülmüyorsa buruna en yakın olan. Aday listesi saniyede 20 kez yenilenir.
+const _hs = { e: null, uz: 1e9 };
+function hedefSec(u, psi, yan, eK, uzK) {
+  const o = u.od; if (!u.aday || u.zaman - u.adayT > .05) {
+    u.adayT = u.zaman; const L = u.aday = []; u.P.oduller.forEach((q, i) => { if (!o.alindi[i] && q.tur !== 'altin' && q.s > u.s && q.s < u.s + 24) L.push(q.p); });
+    for (const q of o.soru) if (q.durum === 1 && q.yer.s > u.s && q.yer.s < u.s + 30) L.push(q.yer.halka[0], q.yer.halka[1]);
+  }
+  _hs.e = eK; _hs.uz = uzK; let en = eK !== null && (!yan || eK * yan > 0) ? Math.abs(eK) : 9; const fx = -Math.sin(psi), fz = -Math.cos(psi);
+  for (const p of u.aday) {
+    const dx = p.x - u.poz.x, dz = p.z - u.poz.z, on = dx * fx + dz * fz; if (on < 2.5) continue; const e = sar(Math.atan2(-dx, -dz) - psi), a = Math.abs(e);
+    if (a > .75 || (yan && e * yan <= 0) || a >= en) continue; en = a; _hs.e = e; _hs.uz = Math.hypot(dx, dz);
+  }
+  return _hs;
 }
 /* ---------- Destekli kademelerin uçuş bilgisayarı ----------
    Pilotun isteği → istenen hız → istenen ivme → gövdenin eğimi ve itki. Çıktı: gövde dönüş hızı (hedef) ve gaz. */
@@ -113,46 +136,50 @@ function destekliKontrol(u, g, dt, Tmaks, hedef) {
   }
   // --- dönüş ---
   const don = -g.yaw; let w;                                                 // + sola
+  // yumuşak hizalanma pilotun döndüğü yandaki ilk hedefe göredir: kapı, elmas ya da soru halkası. Hedefi hep pilot seçer.
+  const eKapi = e, uKapi = uz; if (u.od) { const h = hedefSec(u, psi, Math.abs(don) > .06 ? Math.sign(don) : 0, e, uz); e = h.e; uz = h.uz; }
   if (yard) {
     if (Math.abs(don) > .06) {
       u.donT = 0; w = don * Math.min(K.donus, K.yanIvme / Math.max(Math.abs(vF), 1.5));
-      if (e !== null && uz > 2.5) {
-        if (e * don > 0 && Math.abs(e) < rad(40)) w = Math.sign(don) * Math.min(Math.abs(w), 2.4 * Math.abs(e) + rad(7));   // kapı hizasına gelirken yumuşa
-        else if (e * don <= 0 && Math.abs(e) < rad(9)) w *= .3;                                                              // hizadan çıkarken acele etme
-      }
+      if (e !== null && uz > 2.5 && uz < K.hizaUz) {                         // yalnız kapıya yakınken: uzaktayken dron serbestçe yan tarafa (ödüllere) gidebilir
+        if (e * don > 0 && Math.abs(e) < rad(40)) w = Math.sign(don) * Math.min(Math.abs(w), K.yakin[0] * Math.abs(e) + rad(K.yakin[1]));     // kapı hizasına gelirken yumuşa
+        else if (e * don <= 0 && Math.abs(e) < rad(9)) w *= .35;                                                             // hizadan çıkarken acele etme
+      } else if (e !== null && e * don > 0 && Math.abs(e) < rad(30)) w = Math.sign(don) * Math.min(Math.abs(w), K.uzak[0] * Math.abs(e) + rad(K.uzak[1]));
     } else {
       u.donT += dt; w = 0;
       if (e !== null && u.donT < 1.4 && Math.abs(e) < rad(14) && uz > 2.5 && vF > 2) w = sinirla(1.5 * e, -rad(13), rad(13));    // yalnız az önce döndüyse son düzeltme
     }
   } else {
     w = don * Math.min(K.donus, K.yanIvme / Math.max(Math.abs(vF), 1.5));
-    if (e !== null && uz > 2.5 && e * don > 0 && Math.abs(e) < rad(30)) w = Math.sign(don) * Math.min(Math.abs(w), K.yumusa * Math.abs(e) + rad(K.yumusaT));   // yarı yardım: yalnız hafif yumuşama
+    if (e !== null && uz > 2.5 && uz < K.hizaUz && e * don > 0 && Math.abs(e) < rad(30)) w = Math.sign(don) * Math.min(Math.abs(w), K.yumusa * Math.abs(e) + rad(K.yumusaT));   // yarı yardım: yalnız hafif yumuşama
   }
+  e = eKapi; uz = uKapi;
   // --- istenen hız ---
   let vH = 0, vRh = 0; const il = g.pitch;
   if (il > .05) {
-    vH = K.hiz * hk * il;
+    vH = K.hiz * hk * il * (u.turbo > 0 ? TURBO : 1);
     if (yard) {
-      vH *= (1 - .38 * Math.abs(don)) * u.yavasla;
+      vH *= (1 - K.donYavas * Math.abs(don)) * u.yavasla * u.tempo;
       if (e !== null) {
         const ae = Math.abs(der(e)); vH *= ae < 22 ? 1 : ae > 70 ? .4 : 1 - .6 * (ae - 22) / 48;
-        if (dn > 0 && dn < 15) {                                             // bu gidişle kapıyı ıskalayacaksa yavaşla (yönü yine pilot verir)
+        if (dn > 0 && dn < K.isk[0]) {                                             // bu gidişle kapıyı ıskalayacaksa yavaşla (yönü yine pilot verir)
           const c = fx * k.n.x + fz * k.n.z, yan = -((k.merkez.x - u.poz.x) * k.sag.x + (k.merkez.z - u.poz.z) * k.sag.z);
           const varis = c > .2 ? yan + (fx * k.sag.x + fz * k.sag.z) / c * dn : 99;
-          if (Math.abs(varis) > k.w * .8) vH = Math.min(vH, Math.max(2.6, dn * .55));
+          if (Math.abs(varis) > k.w * .8) vH = Math.min(vH, Math.max(K.isk[1], dn * K.isk[2]));
         }
       }
     }
   } else if (il < -.05) vH = K.geri * il;
   if (!yard) { vRh = g.roll * K.yanHiz; if (K.viraj) vH *= 1 - K.viraj * Math.abs(don); }
-  const adim = (vH > u.vH ? K.ivme : K.fren) * dt; u.vH += sinirla(vH - u.vH, -adim, adim);
+  if (vH > 5 && u.yolUzak < 9) vH = Math.min(vH, virajHizi(P, u.s, K.virajIvme) * (yard ? u.yavasla * u.tempo : 1));
+  const adim = (vH > u.vH ? K.ivme * (u.turbo > 0 ? 1.6 : 1) : K.fren) * dt; u.vH += sinirla(vH - u.vH, -adim, adim);
   // --- istenen ivme: hız hatası + hava direncinin karşılığı + virajın merkezcil ivmesi (v·ω) ---
   const vm = u.hiz.length(), sur = 0.5 * f.rho * f.CdA * vm / f.m + f.kLin;
   let aF = K.kv * (u.vH - vF) + sur * vF, aR = K.kv * (vRh - vR) + sur * vR - K.izle * vF * w;
   const aM = G * Math.tan(K.egim), am = Math.hypot(aF, aR); if (am > aM) { aF *= aM / am; aR *= aM / am; }
   if (u.yerde) { aF = 0; aR = 0; w *= .5; }
   const thH = -Math.atan2(aF, G), phH = -Math.atan2(aR, Math.hypot(aF, G));
-  const dTh = sinirla(8 * (thH - th), -5, 5), dPh = sinirla(8 * (phH - ph), -5, 5);
+  const [gk, gm] = K.govde, dTh = sinirla(gk * (thH - th), -gm, gm), dPh = sinirla(gk * (phH - ph), -gm, gm);
   const cT = Math.cos(th), sT = Math.sin(th), cP = Math.cos(ph), sP = Math.sin(ph);
   hedef.set(dTh * cP + w * cT * sP, -dTh * sP + w * cT * cP, dPh - w * sT);
   // --- yükseklik ---
@@ -183,7 +210,7 @@ function destekliKontrol(u, g, dt, Tmaks, hedef) {
 /* ---------- Bir fizik adımı ---------- */
 function ucusAdim(u, girdi, dt) {
   const { f, P, ayar } = u, destekli = ayar.kademe !== 'tam';
-  u.zaman += dt;
+  u.zaman += dt; if (u.turbo > 0) u.turbo -= dt;
   if (u.sayac > 0) { u.sayac -= dt; if (u.sayac > 0) return; }
   if (u.geriSar > 0) { u.geriSar -= dt; if (u.basladi && !u.bitti) u.sure += dt; if (u.geriSar <= 0) geriAl(u); return; }
   const olcek = u.soc > 0 ? Math.pow(u.Vh / 3.85, 2) : 0, Tmaks = f.Ttoplam * olcek, W = f.m * G;
@@ -388,6 +415,7 @@ function kapiKontrol(u) {
     if (gecti) {
       if (u.sira === 0) u.basladi = true;
       u.sonKapi = u.sira; u.sira++; u.kacti = false; u.ardisik = 0; u.yavasla = 1;
+      if (++u.temiz % 3 === 0) u.tempo = Math.min(1, u.tempo + .07);                                // art arda üç temiz kapı: dron yeniden hızlanır
       if (u.sira === P.kapilar.length) u.bitti = true;
       u.olay('kapi', k);
     } else if ((u.basladi || u.ayar.kademe !== 'tam') && Math.hypot(x, y) < 20) kacir(u, 'kapi');
@@ -406,6 +434,7 @@ function geriAl(u) {
   P.nokta(s, u.poz); u.hiz.set(0, 0, 0); u.w.set(0, 0, 0); u.q.setFromAxisAngle(EKSEN_Y, P.yon(s));
   u.vH = 0; u.integ = 0; u.donT = 9; u.elleY = 0; u.yKilit = null; u.s = s; u.yolUzak = 0; u.yerde = false; u.ters = false; u.kacti = false; u.tunelde = false;
   u.onceki.copy(u.poz); u.gecmis.length = 0; u.geriSar = 0;
+  u.temiz = 0; u.tempo = Math.max(.7, u.tempo - .11);                         // kapı kaçıran pilota dron biraz sakinleşir
   u.ardisik++; u.yavasla = u.ardisik > 2 ? .5 : u.ardisik > 1 ? .7 : 1;
   u.olay('alindi', kapiYonu(u));
 }
@@ -432,7 +461,7 @@ function carp(u, ne, v) {
 
 /* ---------- Yıldızlar ----------
    1: parkuru bitir. 2: hiç kapı kaçırmadan ve R'ye basmadan bitir. 3: hedef sürenin altında bitir. */
-const HEDEF_HIZ = { yardimli: 7, yari: 8, tam: 9.5 };                        // m/s: hedef süre = S ile B arasındaki yol / hedef hız
+const HEDEF_HIZ = { yardimli: 10, yari: 10.5, tam: 9.5 };                        // m/s: hedef süre = S ile B arasındaki yol / hedef hız
 const hedefSure = (P, kademe) => (P.kapilar[P.kapilar.length - 1].s - P.kapilar[0].s) / (HEDEF_HIZ[kademe] * (1.06 - .06 * P.p.zorluk));
 function yildizHesapla(u) { return u.bitti ? 1 + (u.kacanSay + u.donusSay === 0 ? 1 : 0) + (u.sure <= hedefSure(u.P, u.ayar.kademe) ? 1 : 0) : 0; }
 
