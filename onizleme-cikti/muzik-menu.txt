@@ -1,13 +1,10 @@
---- aç 47 sn
-menüdeki tur parçalar atlas-turkiye, bogazda-safak bakış 92 sessiz bakış 0
-   1 [["atlas-turkiye",1.6,210,0.55],["bogazda-safak",0,0,0]]
-   4 [["atlas-turkiye",4.8,210,0.44],["bogazda-safak",1.5,175,0.11]]
-   7 [["atlas-turkiye",7.9,210,0.22],["bogazda-safak",4.6,175,0.33]]
-   11 [["bogazda-safak",8.3,175,0.55]]
-   174 [["bogazda-safak",2.1,175,0],["bogazda-safak",171.6,175,0.55]]
-   179 [["bogazda-safak",6.4,175,0.22],["bogazda-safak",174.8,175,0.33]]
-   183 [["bogazda-safak",10.8,175,0.44]]
-   346 [["bogazda-safak",173.3,175,0.55],["bogazda-safak",2.5,175,0]]
-   351 [["bogazda-safak",7.7,175,0.22]]
---- tur 403 sn
-ilerleme 5.1%
+--- aç 48 sn
+menüdeki tur parçalar dervisin-teslimi, atlas-turkiye bakış 96 sessiz bakış 0
+   1 [["dervisin-teslimi",1.7,225,0.55],["atlas-turkiye",0,0,0]]
+   4 [["dervisin-teslimi",4.8,225,0.44],["atlas-turkiye",1.4,210,0.11]]
+   7 [["dervisin-teslimi",7.7,225,0.22],["atlas-turkiye",4.4,210,0.33]]
+   11 [["atlas-turkiye",7.8,210,0.55]]
+   211 [["atlas-turkiye",2.1,210,0],["atlas-turkiye",208.2,210,0.55]]
+   215 [["atlas-turkiye",6.6,210,0.22]]
+--- tur 402 sn
+ilerleme 5.2%
