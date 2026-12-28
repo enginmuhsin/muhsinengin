@@ -1,24 +1,28 @@
 dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
---- aç 39 sn
-baş parçalar sultanin-yukselisi bakış 22 sessiz bakış 0
-   2 [["sultanin-yukselisi",3.8,255,0.6]]
---- ilk 40 sn 41 sn
-gece seçilince parçalar sultanin-yukselisi bakış 8 sessiz bakış 0
-   2 [["sultanin-yukselisi",46,255,0.6]]
-kar ve gündüz seçilince parçalar sultanin-yukselisi bakış 8 sessiz bakış 0
-   2 [["sultanin-yukselisi",62.8,255,0.6]]
---- zaman 34 sn
+--- aç 34 sn
+baş parçalar sultanin-yukselisi bakış 10 sessiz bakış 0
+   1 [["sultanin-yukselisi",3.8,255,0.6]]
+--- ilk 12 sn 13 sn
+gece seçilince parçalar sultanin-yukselisi bakış 12 sessiz bakış 0
+   1 [["sultanin-yukselisi",17.5,255,0.6]]
+kar ve gündüz seçilince parçalar sultanin-yukselisi bakış 12 sessiz bakış 0
+   1 [["sultanin-yukselisi",33.9,255,0.6]]
+--- zaman 33 sn
 kapalıyken []
-açınca parçalar sultanin-yukselisi bakış 5 sessiz bakış 0
-   2 [["sultanin-yukselisi",79.6,255,0.6]]
---- ses kapat aç 16 sn
-son parçalar sultanin-yukselisi bakış 117 sessiz bakış 0
-   1 [["sultanin-yukselisi",88.7,255,0.6]]
-   165 [["sultanin-yukselisi",252.1,255,0.6],["sultanin-yukselisi",1.2,255,0]]
-   167 [["sultanin-yukselisi",254.6,255,0.36],["sultanin-yukselisi",3.7,255,0.24]]
-   170 [["sultanin-yukselisi",6.3,255,0.48]]
---- sona kadar 332 sn
-[{"faz":"yol","t":71.5,"s":578.9264617959972,"durak":"15 Temmuz Şehitler Köprüsü","duraklat":false},"13:06",{"ad":"kar yağışlı","derece":3,"bulut":1,"yagmur":0,"kar":0.7,"sis":0,"ruzgar":2.7777777777777777,"ryon":30},"13:06"]
-son sahne parçalar sultanin-yukselisi bakış 12 sessiz bakış 0
-   2 [["sultanin-yukselisi",170.8,255,0.6]]
---- son sahne 20 sn
+açınca parçalar sultanin-yukselisi bakış 7 sessiz bakış 0
+   1 [["sultanin-yukselisi",50.3,255,0.6]]
+--- ses kapat aç 14 sn
+bağlanma parçalar sultanin-yukselisi bakış 202 sessiz bakış 0
+   1 [["sultanin-yukselisi",58.9,255,0.6]]
+   193 [["sultanin-yukselisi",251.5,255,0.6],["sultanin-yukselisi",1,255,0]]
+   194 [["sultanin-yukselisi",252.4,255,0.48],["sultanin-yukselisi",1.9,255,0.12]]
+   195 [["sultanin-yukselisi",253.4,255,0.36],["sultanin-yukselisi",2.9,255,0.24]]
+   196 [["sultanin-yukselisi",254.3,255,0.24],["sultanin-yukselisi",3.8,255,0.36]]
+   197 [["sultanin-yukselisi",4.7,255,0.48]]
+--- bağlanana kadar 205 sn
+son bölüm parçalar sultanin-yukselisi bakış 15 sessiz bakış 0
+   1 [["sultanin-yukselisi",15.5,255,0.6]]
+[{"faz":"son","t":340.7112919096254,"s":5570.332308508744,"durak":"Kız Kulesi","duraklat":false},"13:06",{"ad":"kar yağışlı","derece":3,"bulut":1,"yagmur":0,"kar":0.7,"sis":0,"ruzgar":2.7777777777777777,"ryon":30},"13:06"]
+son sahne parçalar sultanin-yukselisi bakış 17 sessiz bakış 0
+   1 [["sultanin-yukselisi",48.8,255,0.6]]
+--- sona atla 60 sn
