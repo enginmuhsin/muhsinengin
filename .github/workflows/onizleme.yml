@@ -9,18 +9,18 @@ jobs:
   cek:
     if: "!contains(github.event.head_commit.message, 'önizleme çıktısı')"
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        is: [canli]
+        is: [bina, binahafif, donem]
     steps:
       - uses: actions/checkout@v4
         with:
           path: yeni
       - uses: actions/checkout@v4
         with:
-          ref: 8ade2b227176727a477ff958fc23363b0cc3a792
+          ref: 4f6feee1b03c7e007267f55374432195a0418da1
           path: eski
       - uses: actions/setup-node@v4
         with:

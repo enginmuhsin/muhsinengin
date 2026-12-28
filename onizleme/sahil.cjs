@@ -38,5 +38,11 @@ const G = {
     await adim('uçuş', async () => { await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(4000); await s.evaluate(() => { const x = 30.6, z = 46, g = ISTANBUL.zemin(x, z); uc.poz.set(x, g.y + 0.9, z); uc.hiz.set(0, 0, 0); uc.yaw = 0; uc._son = null; uc.dustu = false; uc.yerde = false; uc.oto = null; kameraAni = true; }); await s.waitForTimeout(6000); yaz('uçuş', await s.evaluate(() => JSON.stringify({ durum, y: +uc.poz.y.toFixed(2), dustu: uc.dustu }))); await s.screenshot({ path: 'cikti/canli_ucus.jpg', type: 'jpeg', quality: 85 }); });
     await dondur(s); for (const g of ['deniz', 'yol', 'ust']) await adim('kare ' + g, () => kare(s, G[g], 1600, 900, 'canli_' + g));
   }
+  if (is === 'bina' || is === 'binahafif') {   // yol kenarındaki binalar: aynı kameradan önce ve sonra; sonra kısa uçuş
+    const KB = { ucus: { K: [30.6, 1.9, 48.5], H: [29.9, 1.0, 36], f: 62 }, ust: { K: [38, 16, 50], H: [28, 0, 48], f: 55 }, ahirkapi: { K: [33, 5, 84], H: [26, 0.6, 58], f: 55 }, cankurtaran: { K: [-8, 9, 152], H: [-20, 0, 133], f: 55 }, cibali: { K: [-206, 12, -122], H: [-216, 0, -117], f: 60 } };
+    for (const [on, KOK] of [['once', ESKI], ['sonra', YENI]]) { const s = await ac(1600, 900); await adim(is + ' ' + on, async () => { await s.goto(KOK + 'dron-ucus/?harita=istanbul&kalite=' + (is === 'bina' ? 'tam' : 'hafif')); await hazir(s); await s.waitForTimeout(6000);
+      if (is === 'bina') { await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(4000); await s.evaluate(() => { const x = 30.6, z = 46, g = ISTANBUL.zemin(x, z); uc.poz.set(x, g.y + 0.9, z); uc.hiz.set(0, 0, 0); uc.yaw = 0; uc._son = null; uc.dustu = false; uc.yerde = false; uc.oto = null; kameraAni = true; }); await s.waitForTimeout(5000); yaz('uçuş', on, await s.evaluate(() => JSON.stringify({ durum, y: +uc.poz.y.toFixed(2), dustu: uc.dustu }))); await s.screenshot({ path: `cikti/bina_${on}_canliaci.jpg`, type: 'jpeg', quality: 88 }); }
+      await dondur(s); for (const g of Object.keys(KB)) await kare(s, KB[g], 1600, 900, `${is}_${on}_${g}`); }); await s.close(); }
+  }
   await b.close();
 })().catch((e) => { console.log('ÇÖKTÜ', e.message); process.exit(1); });
