@@ -28,5 +28,33 @@ const ON = { deniz: G.deniz, minare: { K: [-24, 38, 40], H: [-11.2, 31, 20.7], f
     for (const [ad, l, sn] of [['kapi', [[0, 1.8, 40], [0, 2.0, 24]], 8], ['tackapi', [[0, 2.0, 24], [0, 2.1, 17]], 8], ['harim', [[0, 2.1, 17], [0, 2.8, 6.5]], 8]]) await adim(ad, async () => { yaz(ad, await git(l, sn)); await s.screenshot({ path: `cikti/ucus_${ad}.jpg`, type: 'jpeg', quality: 85 }); });
     await adim('rıhtım', async () => { await s.evaluate(() => { const y = IST_YAPILAR.YER.ortakoy, c = Math.cos(y.aci), n = Math.sin(y.aci), a = 4, d = -12; uc.poz.set(y.x + (a * c + d * n) * y.olcek, y.taban + 1.5, y.z + (-a * n + d * c) * y.olcek); uc.hiz.set(0, 0, 0); uc._son = null; uc.dustu = false; uc.oto = null; kameraAni = true; document.getElementById('bOto').click(); }); await s.waitForTimeout(9000); yaz('rıhtım', await s.evaluate(() => JSON.stringify({ y: +uc.poz.y.toFixed(2), taban: +IST_YAPILAR.YER.ortakoy.taban.toFixed(2), yerde: uc.yerde, dustu: uc.dustu, zemin: +zeminY(uc.poz.x, uc.poz.z, uc.poz.y).toFixed(2) }))); await s.screenshot({ path: 'cikti/ucus_rihtim.jpg', type: 'jpeg', quality: 85 }); });
   }
+  // Boğaz gezintisi caminin yanından: saat elle ilerletilir (50 ms), gezinti baştan oynatılır; kameranın ve dronun camiye uzaklığı her adımda ölçülür
+  const GEZ = { gezgunduz: ['gunduz', 1280, 720, {}, '&kalite=tam'], gezgece: ['gece', 1280, 720, {}, '&kalite=tam'], geztelefon: ['gunduz', 412, 915, { mobil: 1, dpr: 1 }, ''] };
+  if (GEZ[is]) { const [zaman, w, h, o, ek] = GEZ[is], s = await ac(w, h, o); await adim(is, async () => {
+    await s.goto(YENI + 'dron-ucus/?harita=istanbul&gezinti=bogaz' + ek);
+    await s.waitForFunction(() => window.BOGAZ_GEZI && BOGAZ_GEZI.yol && window.GEZINTI && GEZINTI.aktif, null, { timeout: 300000, polling: 300 }); await s.waitForTimeout(1500);
+    yaz('hazır', await s.evaluate((zaman) => {
+      let sahte = performance.now(); performance.now = () => sahte; const kuyruk = []; window.requestAnimationFrame = (f) => { kuyruk.push(f); return kuyruk.length; };
+      window.__CIZ = renderer.render.bind(renderer); renderer.render = () => { };
+      window.__ADIM = () => { sahte += 50; for (const f of kuyruk.splice(0)) f(sahte); };
+      BOGAZ_GOK.sec(zaman, true); BOGAZ_GEZI.baslat();
+      const D = BOGAZ_GEZI.yol.durak.find((d) => /Ortaköy/.test(d.b.ad)); window.__OR = { d: D, enK: 1e9, enD: 1e9, ic: 0, n: 0 };
+      const y = IST_YAPILAR.YER.ortakoy, kutu = KUTULAR.filter((k) => /cami/i.test(k.ad || '') && Math.hypot((k.x0 + k.x1) / 2 - y.x, (k.z0 + k.z1) / 2 - y.z) < 14);
+      window.__OR.uz = (p) => { let e = 1e9; for (const k of kutu) { const a = Math.max(k.x0 - p.x, 0, p.x - k.x1), b = Math.max(k.y0 - p.y, 0, p.y - k.ust), c = Math.max(k.z0 - p.z, 0, p.z - k.z1); e = Math.min(e, Math.hypot(a, b, c)); } return e; };
+      return JSON.stringify({ kutu: kutu.length, tepe: Math.max(...kutu.map((k) => k.ust)).toFixed(2), s0: D.s0.toFixed(1), s1: D.s1.toFixed(1), sure: BOGAZ_GEZI.yol.sure.toFixed(0) });
+    }, zaman));
+    // hedef yay uzunluğuna kadar (parça parça: tarayıcı donmasın)
+    const git = async (hedef) => { for (;;) { const r = await s.evaluate((h) => { const O = window.__OR, Y = BOGAZ_GEZI.yol, t = Date.now(); while (Y.s < O.d.s0 + h && Date.now() - t < 5000) { __ADIM(); if (Y.s > O.d.s0 - 60) { const k = O.uz(kamera.position), d = O.uz(BOGAZ_GEZI.poz()); if (k < O.enK) { O.enK = k; O.yerK = [Y.s - O.d.s0, kamera.position.y]; } O.enD = Math.min(O.enD, d); if (k < 0.3 || d < 0.3) O.ic++; O.n++; } } return Y.s >= O.d.s0 + h; }, hedef); if (r) return; } };
+    const boy = await s.evaluate(() => __OR.d.s1 - __OR.d.s0); let i = 0;
+    for (const h of [-22, -6, boy * 0.3, boy * 0.65, boy, boy + 16]) { await git(h); i++; const r = await s.evaluate(() => { const y = IST_YAPILAR.YER.ortakoy; const p = new THREE.Vector3(y.x, 6, y.z).project(kamera), m = new THREE.Vector3(y.x, y.taban + 11.2, y.z).project(kamera); renderer.setRenderTarget(null); __CIZ(sahne, kamera); return { u: renderer.domElement.toDataURL('image/jpeg', 0.9), b: `cami karede x ${p.x.toFixed(2)} y ${p.y.toFixed(2)}..${m.y.toFixed(2)} uzaklık ${kamera.position.distanceTo(new THREE.Vector3(y.x, 5, y.z)).toFixed(1)}`, c: renderer.info.render.triangles }; });
+      fs.writeFileSync(`cikti/${is}_${i}.jpg`, Buffer.from(r.u.split(',')[1], 'base64')); yaz(is, i, r.b, 'üçgen', r.c); }
+    yaz('ölçü', await s.evaluate(() => { const O = __OR; return JSON.stringify({ adim: O.n, kameraEnYakin: +O.enK.toFixed(2), nerede: O.yerK.map((v) => +v.toFixed(1)), dronEnYakin: +O.enD.toFixed(2), icindenGecme: O.ic, dustu: uc.dustu }); }));
+    await s.screenshot({ path: `cikti/${is}_ekran.jpg`, type: 'jpeg', quality: 85 }).catch((e) => yaz('ekran olmadı', e.message.split('\n')[0]));
+  }); }
+  // canlı site: sürüm ve cami
+  if (is === 'canli') { const s = await ac(1600, 1000), K = 'https://muhsinengin.com/'; await adim('canli', async () => {
+    yaz('sw', (await (await s.request.get(K + 'dron-ucus/sw.js?' + Date.now())).text()).match(/ucus-v\d+/)[0], 'ortakoy.js', (await s.request.get(K + 'dron-ucus/istanbul-ortakoy.js')).status());
+    await s.goto(K + 'dron-ucus/?harita=istanbul&kalite=tam'); await hazir(s); await s.waitForTimeout(6000); await dondur(s); yaz('yeni cami yüklü', await s.evaluate(() => !!window.IST_ORTAKOY));
+    for (const g of ['deniz', 'kara', 'minare']) await kare(s, G[g], 1600, 1000, 'canli_' + g); await kare(s, G.deniz, 1600, 1000, 'canli_gece', 'aksam'); }); }
   await b.close();
 })().catch((e) => { console.log('ÇÖKTÜ', e.message); process.exit(1); });
