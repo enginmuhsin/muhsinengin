@@ -11,7 +11,7 @@ concurrency:
 jobs:
   foto:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,11 +25,12 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Görüntüler
         run: |
-          git worktree add -q /tmp/eski f177e8bbf076af662240f11e84da984634633d47
-          npx --yes http-server@14.1.1 . -p 8765 -s -c-1 &
-          npx --yes http-server@14.1.1 /tmp/eski -p 8766 -s -c-1 &
-          sleep 8
-          for b in ${BETIK:-olc.cjs}; do node onizleme/$b; done
+          git worktree add -q /tmp/kok/eski f177e8bbf076af662240f11e84da984634633d47
+          git worktree add -q --detach /tmp/kok/yeni HEAD
+          npx --yes http-server@14.1.1 /tmp/kok -p 8765 -s -c-1 &
+          sleep 6
+          rm -rf onizleme-cikti; mkdir -p onizleme-cikti
+          for b in $(cat onizleme/calistir.txt); do node onizleme/$b || true; done
       - name: Görüntüleri önizleme dalına yükle
         run: |
           git config user.name "github-actions[bot]"

@@ -1,6 +1,6 @@
 // Telefon ölçümü: benzetilmiş telefon ekranı + yavaşlatılmış işlemci; karenin hangi parçası ne kadar sürüyor?
 const { chromium } = require('playwright'), fs = require('fs'); const C = 'onizleme-cikti'; fs.mkdirSync(C, { recursive: true }); const rapor = []; const yaz = (...a) => { const s = a.join(' '); console.log(s); rapor.push(s); };
-const YERLER = (process.env.YERLER || 'eski=http://localhost:8766/fpv-yaris/,yeni=http://localhost:8765/fpv-yaris/').split(',').map((s) => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; });
+const YERLER = (process.env.YERLER || 'eski=http://localhost:8765/eski/fpv-yaris/,yeni=http://localhost:8765/yeni/fpv-yaris/').split(',').map((s) => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; });
 (async () => {
   const t = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   for (const [ad, url] of YERLER) for (const [ek, vp] of [['dik', { width: 412, height: 780 }], ['yatay', { width: 892, height: 360 }]]) for (const p of ek === 'dik' ? ['matematik', 'fantastik'] : ['matematik', 'macera', 'fantastik', 'bilimkurgu', 'orman']) {
