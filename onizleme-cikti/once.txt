@@ -1,5 +1,5 @@
-once_deniz çizim 2144 üçgen 8168599
-once_minare çizim 1981 üçgen 7859029
-once_meydan çizim 2333 üçgen 8652992
-once_gece_deniz çizim 2153 üçgen 8205103
---- once 84 sn
+once_deniz çizim 2142 üçgen 8125507
+once_minare çizim 1973 üçgen 7823341
+once_meydan çizim 2331 üçgen 8610236
+once_gece_deniz çizim 2149 üçgen 8125507
+--- once 137 sn

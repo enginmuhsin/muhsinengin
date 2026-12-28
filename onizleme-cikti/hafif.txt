@@ -1,5 +1,5 @@
 kademe hafif
-telefon_deniz çizim 1178 üçgen 2106090
-telefon_avlu çizim 1086 üçgen 1761812
-telefon_minare çizim 954 üçgen 1744130
---- telefon 44 sn
+telefon_deniz çizim 1178 üçgen 2081306
+telefon_avlu çizim 1086 üçgen 1742152
+telefon_minare çizim 954 üçgen 1727158
+--- telefon 50 sn
