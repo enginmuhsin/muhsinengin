@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'kiz-kulesi-asli', tarih: '2026-12-28',
+      baslik: 'Kız Kulesi aslına benzedi',
+      metin: 'Maket İstanbul\'daki Kız Kulesi, gerçek fotoğraflarından ölçülerek baştan yapıldı: taş kule, beyaz ahşap fener katı, kurşun kubbe, altın alem, mazgallı avlu, kırmızı beyaz küçük fener ve iskele. Boğaz\'a çık, kulenin çevresinde dön; akşamı seçince ışıklarını da görürsün.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/istanbul/']
+    },
+    {
       id: 'fpv-muzik', tarih: '2026-12-28',
       baslik: 'FPV Yarış: her parkurun kendi müziği',
       metin: 'Giriş ekranında FPV Rehberi\'nin müziği çalıyor. Uçarken dronun sesi kısıldı; altı parça, geri sayım, altın, elmas ve bitiş sesleri geldi. Topladığın altınların sesi çalan müziğin notalarıyla yükselir. Müziği ve sesleri uçarken ayrı ayrı kapatabilirsin.',

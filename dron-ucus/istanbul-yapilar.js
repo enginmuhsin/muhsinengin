@@ -217,7 +217,8 @@
     kara.forEach((y, i) => { const k = kok(i), r2 = Math.max(y.r, 10) ** 2, t = top.get(k) || [0, 0]; t[0] += r2 * y.taban; t[1] += r2; top.set(k, t); });
     kara.forEach((y, i) => { const t = top.get(kok(i)); y.taban = t[0] / t[1]; });
     for (const [id, y] of Object.entries(YER)) {
-      if (y.su || y.x == null) continue;
+      if (y.x == null) continue;
+      if (y.su) { I.duzle(y.x, y.z, 9, 12, 0.06); continue; }   // Kız Kulesi: haritadaki küçük adacık (0,4) rıhtımın içinden taşmasın
       const r = Math.max(y.r, 10); I.duzle(y.x, y.z, r, r * 1.6 + 8, y.taban, kiyiPayi(id, y)); y.bosQ = I.bosBirak(y.x, y.z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([y.x, y.z, y.r * 1.25 + 3, id]);
     }
     // Tüneller (17 Ara 2026, öğretmen: "Tüneli de yap"): Beylerbeyi'de sahil yolu (Abdullahağa Caddesi) sarayın bahçesinin
@@ -1796,6 +1797,7 @@
       if (!IC_LI.has(id) && AD[id] !== 'cami' && !yapi.tekAg) try { otoKutu(dis, id, AD[id], KUTULAR); } catch (e) { console.warn('oto kutu', id, e); }
       const b = I.birlestir(dis); sahne.add(b);
       if (bayrak) I.bayrak = b.children.find((c) => c.material === bayrak.material);
+      if (bayrak && yapi.bayrakGece && I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([bayrak.material, yapi.bayrakGece]);   // projektörün vurduğu bayrak gece de kırmızı
       if (window.IST_ISIK) try { IST_ISIK.yapi(I, id, AD[id], y, dis, b, M); } catch (e) { console.warn('gece ışığı', id, e); }   // tarihî yapının gece aydınlatması (istanbul-isik.js)
       let yuk = 0;
       for (const [w, h, d, lx, lz, dip] of kati) {   // dip: kutunun altı (yazılmazsa yapının altı)

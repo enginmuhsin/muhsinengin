@@ -327,13 +327,13 @@
     // taş dolgu: rıhtımla su arasında eğimli moloz, üstünde iri kaya sıraları
     const D = yeni ? TASU : ESK, Q = yeni ? RIH : PAR, ox = -1, oz = 4;
     const isin = (P, a) => { let en = 0; const dx = Math.cos(a), dz = Math.sin(a); for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], ex = q[0] - p[0], ez = q[1] - p[1], de = dx * ez - dz * ex; if (Math.abs(de) < 1e-9) continue; const px = p[0] - ox, pz = p[1] - oz, t = (px * ez - pz * ex) / de, s = (px * dz - pz * dx) / de; if (t > 0 && s >= 0 && s <= 1) en = Math.max(en, t); } return en; };
-    const N = T.tam ? 120 : 72, y0 = yeni ? DISZ - 0.12 : ZEM - 0.1, y1 = -2.1, nk = (a, r, y) => [ox + Math.cos(a) * r, y, oz + Math.sin(a) * r];
+    const N = T.tam ? 120 : 72, y0 = yeni ? DISZ - 0.12 : ZEM - 0.1, y1 = -1.98, nk = (a, r, y) => [ox + Math.cos(a) * r, y, oz + Math.sin(a) * r];
     isikla(KARANLIK, () => {
       for (let i = 0; i < N; i++) { const a = i / N * 2 * PI, b = (i + 1) / N * 2 * PI, a0 = isin(Q, a), a1 = isin(D, a), b0 = isin(Q, b), b1 = isin(D, b); if (a1 - a0 < 0.4 && b1 - b0 < 0.4) continue; levha(nk(b, b1, y1), nk(a, a1, y1), nk(a, a0 - 0.2, y0), nk(b, b0 - 0.2, y0), 'kkKaya'); }
-      const sira = T.tam ? [[0.55, 0.95, 0.78], [1.45, 1.05, 0.76], [2.45, 1.35, 0.7], [3.6, 2.2, 0.58]] : [[0.7, 1.6, 1.1], [2.1, 2.1, 1.0]];
+      const sira = T.tam ? [[0.6, 0.85, 0.82], [1.6, 1.0, 0.78], [2.6, 1.35, 0.7], [3.7, 2.2, 0.58]] : [[0.8, 1.45, 1.15], [2.2, 2.0, 1.0]];
       for (const [ic, ad, by] of sira) for (let a = R() * 0.05; a < 2 * PI;) {
         const r1 = isin(D, a), r0 = isin(Q, a); const r = r1 - ic - (R() - 0.5) * 0.6; a += ad * (0.75 + R() * 0.5) / Math.max(12, r1);
-        if (r - 0.9 < r0) continue; const f = (r1 - r) / Math.max(1, r1 - r0), y = y1 + (y0 - y1) * f + 0.12, s = by * (0.75 + R() * 0.6), g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, U = [];
+        if (r - 0.9 < r0) continue; const f = (r1 - r) / Math.max(1, r1 - r0), y = y1 + (y0 - y1) * f + 0.16, s = by * (0.75 + R() * 0.6), g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, U = [];
         for (let i = 0; i < p.count; i++) U.push(p.getX(i) * 0.48 + 0.5, p.getY(i) * 0.48 + 0.5); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
         T.ek(g, 'kkResim', new THREE.Matrix4().compose(new THREE.Vector3(...nk(a, r, y)), new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 6, R() * 6, R() * 6)), new THREE.Vector3(s * (0.9 + R() * 0.4), s * (0.55 + R() * 0.25), s * (0.8 + R() * 0.4))), ic < 0.6 && R() < 0.5 ? 'kayaYosun' : R() < 0.4 ? 'kayaAcik' : 'kaya');
       }
@@ -439,6 +439,8 @@
     M.kkTas = S({ color: '#ffffff', roughness: 0.95, map: tas }); M.kkResim = S({ color: '#ffffff', roughness: 0.78, map: res }); M.kkKursun = S({ color: '#ffffff', roughness: 0.52, metalness: 0.2, map: kur });
     M.kkKiremit = S({ color: '#ffffff', roughness: 0.86, map: kir }); M.kkBeton = S({ color: '#ffffff', roughness: 0.94, map: bet }); M.kkKaya = S({ color: '#ffffff', roughness: 0.97, map: kay });
     M.kkKorkuluk = S({ color: '#ffffff', roughness: 0.6, map: kor, alphaTest: 0.32, side: THREE.DoubleSide });
+    // çevre ışığının yerden gelen payı çimen yeşilidir; kulenin altı deniz ve açık renk rıhtım: konsolun altı ve gölgeli beyaz yüzler yeşile çalmasın
+    M.kkResim.color.setRGB(1.04, 0.965, 1.07); M.kkBeton.color.setRGB(1.03, 0.98, 1.03); M.kkKursun.color.setRGB(1.12, 1.07, 1.1);
   };
   O.GECE = [['kkTas', 0.3], ['kkResim', 0.28], ['kkKursun', 0.18], ['kkKiremit', 0.16], ['kkKorkuluk', 0.16], ['kkBeton', 0.12]];
   // gece aydınlatmasında (istanbul-isik.js) kulesi, suru ve kubbesiyle suya düşen yansıma
@@ -454,7 +456,7 @@
     if (!eski) {   // direkte Türk bayrağı: hafif dalgalı
       const doku = typeof bayrakDokusu === 'function' ? bayrakDokusu() : null, bg = new THREE.PlaneGeometry(2.85, 1.9, 12, 2), p = bg.attributes.position;
       for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 1.425) / 2.85; p.setZ(i, Math.sin(u * 7.2) * 0.17 * u); p.setY(i, p.getY(i) - u * u * 0.28); } bg.translate(1.425, 0, 0); bg.computeVertexNormals();
-      bayrak = new THREE.Mesh(bg, new THREE.MeshStandardMaterial(doku ? { map: doku, side: THREE.DoubleSide, roughness: 0.9 } : { color: '#e30a17', side: THREE.DoubleSide, roughness: 0.9 }));
+      bayrak = new THREE.Mesh(bg, new THREE.MeshStandardMaterial(doku ? { map: doku, emissiveMap: doku, emissive: '#ffffff', emissiveIntensity: 0, side: THREE.DoubleSide, roughness: 0.9 } : { color: '#e30a17', emissive: '#e30a17', emissiveIntensity: 0, side: THREE.DoubleSide, roughness: 0.9 }));
       bayrak.position.set(KX + 0.12, SU + 32.0, KZ + 0.1); bayrak.rotation.y = -0.5; bayrak.userData.ayri = true; g.add(bayrak);
     }
     g.userData.isik = { ag, kaba: [kaba(KX - H, KX + H, 0, 15.4, KZ - H, KZ + H), kaba(-13.3, 4.1, 0, 7.9, -6.9, 8.9)], kubbe: eski ? null : { t: 1, w: 7.4, d: 7.4, h: 4.6, cx: KX, cz: KZ, y0: 18.6 + SU, y1: 23.2 + SU }, tepe: 15.4 };
@@ -471,7 +473,7 @@
       k(-3, 15, -15.9, -14.8, -1.1, 0); k(14, 15, -15.9, 18, -1.1, 0); k(-19.6, -18.2, -10.4, 17, -1.1, 0); k(-17, -5, 20.4, 22.2, -1.1, 0); k(-5, 10, 21.6, 23.6, -1.1, 0); k(-13.6, -8.4, -15, -13, -1.1, 0);
     } else k(-19, 15, -15.5, 21, -3, ZEM);
     const D = yeni ? TASU : ESK; k(Math.min(...D.map((p) => p[0])) + 2, Math.max(...D.map((p) => p[0])) - 2, Math.min(...D.map((p) => p[1])) + (yeni ? 8 : 3), Math.max(...D.map((p) => p[1])) - 2, -3, -1.6);
-    return { g, ucgen: n, kati, bayrak, tekAg: true, iz: [[-15.3 + KX, 5 + KX, -9 + KZ, 12.6 + KZ]] };
+    return { g, ucgen: n, kati, bayrak, bayrakGece: 0.6, tekAg: true, iz: [[-15.3 + KX, 5 + KX, -9 + KZ, 12.6 + KZ]] };
   };
   window.IST_KIZKULESI = O;
 })();

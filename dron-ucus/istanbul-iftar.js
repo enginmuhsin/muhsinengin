@@ -24,7 +24,7 @@
   const TOP_LL = [41.0270, 28.9847];   // Tophane sahili, Nusretiye Camii'nin deniz tarafı (maketteki yer yaklaşık)
   const GOZCU = [   // gözcü yerleri: yakından uzağa
     { ad: 'Sarayburnu', ll: [41.0163, 28.9862] },
-    { ad: 'Kız Kulesi', ll: [41.02111, 29.00406] },
+    { ad: 'Kız Kulesi', ll: [41.02114, 29.00366] },
     { ad: 'Üsküdar İskelesi', ll: [41.0268, 29.0148] },
     { ad: 'Kadıköy sahili', ll: [40.9932, 29.0268] },
   ];

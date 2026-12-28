@@ -76,7 +76,7 @@
     // buz beyazı ışık. Eski huzme düz renkli iki koniydi, yandan iki beyaz kama gibi duruyordu (28 Ara 2026).
     const y = Y.kizkulesi, [x, h, z] = donustur(y, K.KULE.x, K.SEYIR + 0.9, K.KULE.z);
     const huzme = new THREE.Group(); huzme.position.set(x, h, z);
-    const BOY = 64, g = new THREE.CylinderGeometry(0.1, 2.1, BOY, 28, 1, true); g.translate(0, -BOY / 2, 0); g.rotateZ(PI / 2);   // dibi fenerde, huzme +x yönünde
+    const BOY = 64, g = new THREE.CylinderGeometry(0.1, 2.1, BOY, 56, 1, true); g.translate(0, -BOY / 2, 0); g.rotateZ(PI / 2);   // dibi fenerde, huzme +x yönünde
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: `varying float vU, vD; varying vec3 vN, vV; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vU = position.x / ${BOY.toFixed(1)}; vN = normalMatrix * normal; vV = -p.xyz; vD = length(p.xyz); gl_Position = projectionMatrix * p; }`,
       fragmentShader: `varying float vU, vD; varying vec3 vN, vV; void main() {

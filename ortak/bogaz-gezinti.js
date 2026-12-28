@@ -171,7 +171,7 @@
     const q = kule(x, zk, .63, .63, 2.77, .72, BEYAZ, 1);
     if (q) { g.fillStyle = boya(camRenk(1), 1, q.d * .5); for (const k of [-.42, -.06, .32]) g.fillRect(q.x + k * q.k, q.alt - .58 * q.k, .16 * q.k, .36 * q.k); }
     kubbe(x, zk, .68, 3.49, KURSUN, .98, .3); kule(x, zk, .32, .28, 3.98, .24, KURSUN, .3); kutu(x, zk, .72, .72, 4.2, .07, DEMIR, .4); kule(x, zk, .1, .1, 4.27, .26, BEYAZ, 1);
-    const uz = uzaklik(x, zk); hat([x, 4.5, zk], [x, 6.05, zk], .06, boya(BEYAZ, 1, uz, 1)); hat([x, 6.05, zk], [x, 6.75, zk], .1, boya([222, 176, 78], 1, uz, .6)); bayrak(x, 5.05, zk, .42);
+    const uz = uzaklik(x, zk); hat([x, 4.5, zk], [x, 6.05, zk], .06, boya(BEYAZ, 1, uz, 1)); hat([x, 6.05, zk], [x, 6.72, zk], .07, boya([222, 176, 78], 1, uz, .6)); bayrak(x, 5.05, zk, .42);
     // doğudaki giriş yapısı: beyaz ahşap, kiremit çatı
     kutu(x + 1, zk + .85, .86, 3.02, .26, .68, BEYAZ, .85, 0); cati(x + 1, zk + .85, .9, 3.1, .94, .26, KIREMIT); pencere(x + 1.44, zk - .5, zk + .25, 3, .5, .3, .55, 0, 1); pencere(x + 1.44, zk + 1.45, zk + 2.2, 3, .5, .3, .55, 0, 1); onPencere(zk - .67, x + .7, x + 1.3, 1, .4, .36, .4, 0, 0);
   }
