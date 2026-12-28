@@ -15,7 +15,10 @@ const G = {
   const hazir = (s) => s.waitForFunction(() => window.IST_YAPILAR && window.GEZINTI && !document.getElementById('yukleme') && typeof sahne !== 'undefined', null, { timeout: 300000, polling: 500 });
   const adim = async (ad, f) => { const t = Date.now(); try { await f(); } catch (e) { yaz('ADIM OLMADI', ad, e.message.split('\n')[0]); } yaz('---', ad, ((Date.now() - t) / 1000).toFixed(0) + ' sn'); };
   // döngüyü durdur, kamerayı elle koy, tek kare çiz
-  const dondur = (s) => s.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  const dondur = async (s) => {   // gecede birkaç kare işlesin (köprü ışıkları yansın), sonra döngüyü durdur
+    await s.evaluate(() => { ayar.zaman = 'aksam'; zamanUygula(); window.__say = 0; const eski = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => eski((t) => { window.__say++; f(t); }); });
+    await s.waitForFunction(() => window.__say >= 8, null, { timeout: 120000, polling: 300 }).catch(() => yaz('kare sayısı az'));
+    await s.evaluate(() => { window.requestAnimationFrame = () => 0; }); };
   const kare = (s, q, w, h, zaman, tekrar) => s.evaluate(({ q, w, h, zaman, tekrar }) => {
     if (ayar.zaman !== zaman) ayar.zaman = zaman; zamanUygula();
     let k = q.K, H = q.H; if (q.id) { const y = IST_YAPILAR.YER[q.id], c = Math.cos(y.aci), n = Math.sin(y.aci), d = ([lx, ly, lz]) => [y.x + (lx * c + lz * n) * y.olcek, (y.taban || 0) + ly * y.olcek, y.z + (-lx * n + lz * c) * y.olcek]; k = d(q.k); H = d(q.h); }
@@ -32,21 +35,21 @@ const G = {
 
   if (is === 'tam' || is === 'hafif' || is === 'telefon') {
     const [w, h, o, kal] = is === 'telefon' ? [412, 915, { mobil: 1, dpr: 2 }, 'hafif'] : [1600, 900, {}, is];
-    const gor = is === 'telefon' ? ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz2'] : is === 'hafif' ? ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz'] : Object.keys(G);
+    const gor = is === 'telefon' ? ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz2'] : is === 'hafif' ? ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz'] : ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz', 'bogaz2', 'beylerbeyi'];
     await Promise.all([['once', ESKI], ['sonra', YENI]].map(async ([on, KOK]) => { const s = await ac(w, h, o); await adim(on, async () => { await s.goto(KOK + 'dron-ucus/?harita=istanbul&kalite=' + kal); await hazir(s); await s.waitForTimeout(1500); await dondur(s); await s.evaluate((d) => renderer.setPixelRatio(d), o.dpr || 1); for (const g of gor) { const r = await kare(s, G[g], w, h, 'aksam', 0); kaydet(`${is}-${on}-${g}`, r); yaz(on, g, r.cagri, r.ucgen, r.prog); } }); await s.context().close(); }));
   }
   if (is === 'hiz') {   // aynı makinede dönüşümlü ölçüm: eski, yeni, eski, yeni…
     const s1 = await ac(1280, 720), s2 = await ac(1280, 720);
     await adim('yükle', async () => { await s1.goto(ESKI + 'dron-ucus/?harita=istanbul&kalite=hafif'); await hazir(s1); await dondur(s1); await s2.goto(YENI + 'dron-ucus/?harita=istanbul&kalite=hafif'); await hazir(s2); await dondur(s2); });
     const T = {};
-    for (let tur = 0; tur < 3; tur++) await adim('tur ' + tur, async () => { for (const g of ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz', 'bogaz2', 'bogaz3']) for (const [on, s] of tur % 2 ? [['sonra', s2], ['once', s1]] : [['once', s1], ['sonra', s2]]) { const r = await kare(s, G[g], 854, 480, 'aksam', 3); ((T[g] = T[g] || {})[on] = T[g][on] || []).push(...r.S); T[g][on + 'C'] = [r.cagri, r.ucgen, r.prog]; } });
+    for (let tur = 0; tur < 2; tur++) await adim('tur ' + tur, async () => { for (const g of ['ortakoy', 'dolmabahce', 'bogaz']) for (const [on, s] of tur % 2 ? [['sonra', s2], ['once', s1]] : [['once', s1], ['sonra', s2]]) { const r = await kare(s, G[g], 854, 480, 'aksam', 3); ((T[g] = T[g] || {})[on] = T[g][on] || []).push(...r.S); T[g][on + 'C'] = [r.cagri, r.ucgen, r.prog]; } });
     for (const g in T) yaz('HIZ', g, 'önce', med(T[g].once).toFixed(0), 'sonra', med(T[g].sonra).toFixed(0), 'ms (yazılımla çizim)', 'çizim/üçgen/program', T[g].onceC.join('/'), '→', T[g].sonraC.join('/'));
   }
   if (is === 'gezinti' || is === 'gezintitel') {
     const mob = is === 'gezintitel', [w, h] = mob ? [412, 915] : [1366, 768], s = await ac(w, h, mob ? { mobil: 1, dpr: 1.5 } : {});
     await adim('aç', async () => { await s.goto(YENI + 'dron-ucus/?harita=istanbul'); await hazir(s); await s.evaluate(() => document.querySelector('[data-zaman=aksam]').click()); await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(4000); yaz(await s.evaluate(() => durum)); await s.evaluate(() => GEZINTI.baslat('bogaz')); await s.waitForTimeout(5000); });
     const yolu = await s.evaluate(() => { const y = GEZINTI._dene('bogaz'); return { L: y.L, d: y.duraklar.map((d) => [(d.k && (d.k.id || d.k.ad)) || "?", d.s0, d.s1]) }; }).catch((e) => (yaz(e.message.split('\n')[0]), null)); yaz(JSON.stringify(yolu));
-    if (yolu) for (const [ad, s0, s1] of yolu.d) await adim('gezinti ' + ad, async () => { await s.evaluate((q) => { GEZINTI._dene('bogaz').s = q; }, s0 + (s1 - s0) * 0.3); await s.waitForTimeout(mob ? 5000 : 7000); await s.screenshot({ path: `cikti/${is}-${String(ad).replace(/[^\wçğıöşüÇĞİÖŞÜ]+/g, '_')}.jpg`, type: 'jpeg', quality: 86, timeout: 90000 }); });
+    if (yolu) for (const [ad, s0, s1] of yolu.d.filter((d) => ['dolmabahce', 'ciragan', 'ortakoy', 'kuleli', 'beylerbeyi'].includes(d[0]))) await adim('gezinti ' + ad, async () => { await s.evaluate((q) => { GEZINTI._dene('bogaz').s = q; }, s0 + (s1 - s0) * 0.3); await s.waitForTimeout(mob ? 5000 : 7000); await s.screenshot({ path: `cikti/${is}-${String(ad).replace(/[^\wçğıöşüÇĞİÖŞÜ]+/g, '_')}.jpg`, type: 'jpeg', quality: 86, timeout: 90000 }); });
   }
   if (is === 'kontrol') {
     const s = await ac(1366, 768);

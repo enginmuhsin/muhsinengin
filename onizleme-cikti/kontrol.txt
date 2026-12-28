@@ -1,6 +1,0 @@
-[["ayasofya","sultanahmet","topkapi","suleymaniye","yenicami","galata","kizkulesi","dolmabahce","ciragan","ortakoy","beylerbeyi","kuleli","rumelihisari","anadoluhisari","haydarpasa","beyazit","fatih","yavuzselim","sehzade","beyazitcami","nuruosmaniye","laleli","mihrimah","semsipasa","yenivalide","atikvalide","cinili","nusretiye","kilicalipasa","ayairini","kucukayasofya","mihrimahedirnekapi","rustempasa","selimiye","kucuksu","hidiv","camlica"],{"cami":40,"kosk":16,"yali":354}]
---- gece/gündüz geçişi 37 sn
-[1632,0,{"cami":0,"kosk":0,"yali":0}]
---- dönem 1632 29 sn
-durum ucus
---- kazan 15 sn
