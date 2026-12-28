@@ -1,0 +1,29 @@
+acilis-bilgisayar ölçü {"filo":[159,153,591,270],"bogaz":[706,153,549,270],"parkur":[722,555,533,533],"tasma":0,"header":1108}
+görüntü acilis-bilgisayar
+görüntü acilis-bilgisayar-ustunde
+görüntü acilis-bilgisayar-tam
+görüntü acilis-bilgisayar-gece
+görüntü acilis-bilgisayar-batim
+acilis-bilgisayar kare ms 10.1
+--- acilis-bilgisayar 8 sn
+acilis-genis ölçü {"filo":[436,153,591,270],"bogaz":[983,153,549,270],"parkur":[999,555,533,533],"tasma":0,"header":1108}
+görüntü acilis-genis
+acilis-genis kare ms 9.9
+--- acilis-genis 5 sn
+acilis-koyu ölçü {"filo":[159,153,591,270],"bogaz":[706,153,549,270],"parkur":[722,555,533,533],"tasma":0,"header":1108}
+görüntü acilis-koyu
+görüntü acilis-koyu-gece
+görüntü acilis-koyu-batim
+acilis-koyu kare ms 10.2
+--- acilis-koyu 6 sn
+acilis-tablet ölçü {"filo":[-4,153,479,190],"bogaz":[431,153,441,190],"parkur":[447,595,425,425],"tasma":52,"header":1159}
+görüntü acilis-tablet
+acilis-tablet kare ms 3.9
+--- acilis-tablet 4 sn
+acilis-telefon ölçü {"filo":[26,96,364,190],"bogaz":[26,967,364,190],"parkur":[26,1157,364,273],"tasma":0,"header":1370}
+görüntü acilis-telefon
+görüntü acilis-telefon-gece
+görüntü acilis-telefon-batim
+acilis-telefon kare ms 4.5
+acilis-telefon kare ms (4 kat yavaş işlemci) 21.3
+--- acilis-telefon 6 sn
