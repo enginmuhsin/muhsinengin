@@ -331,7 +331,8 @@
         return;
       }
       if (pandantif > 0) { kalem(g, 0, ust, cw, ch * 0.05, t.zemin, t.rib, t.merkez); g.fillStyle = t.koyu; g.fillRect(0, ch - ch * 0.04, cw, ch * 0.04); }
-      pencere(g, cw * 0.22, ust * 0.12, cw * 0.56, ust * 0.8, true, false);
+      if (t.sagir) { g.strokeStyle = t.altin; g.lineWidth = cw * 0.03; g.strokeRect(cw * 0.2, ust * 0.16, cw * 0.6, ust * 0.68); g.strokeStyle = t.rib; g.lineWidth = cw * 0.012; g.strokeRect(cw * 0.27, ust * 0.23, cw * 0.46, ust * 0.54); }   // sağır (penceresiz) kasnak: çerçeveli pano
+      else pencere(g, cw * 0.22, ust * 0.12, cw * 0.56, ust * 0.8, true, false);
       g.fillStyle = t.rib; g.fillRect(0, 0, cw * 0.06, ust); g.fillRect(cw * 0.94, 0, cw * 0.06, ust);
     });
   }
@@ -435,6 +436,20 @@
       galeri: [[-L / 2, L / 2, ic - 3.7, ic, o.galH || 6]],
       mihrap: { x: 0, a: 0 }, minber: { x: o.minber || 5, a: 0 }, mahfil: o.mahfil || [-ic * 0.6, -2], avize: o.avize || [ic * 0.55, 4.5],
     }, o.ek);
+  }
+
+  // Ortaköy'de harimin önünde revak değil, hünkâr kasrının altındaki kapalı giriş holü var; yan kapı yok. Avludan merdivenle çıkılıp taçkapıdan hole,
+  // oradan harime girilir (ölçüler istanbul-ortakoy.js'te; harim ve kapısı klasikTarif'teki yerinde kalır).
+  function ortakoyGiris() {
+    const T = window.IST_ORTAKOY; if (!T) return {};
+    const h = T.HOL, ic = 9.1, HK = [4, 6];
+    const harim = { x0: -ic, x1: ic, z0: -ic, z1: ic, H: 16, R: 8.5, kasnak: 2.75, pandantif: 0.55, oran: 1.0, pencere: 20, kubbe: { zemin: '#f2eee6', rib: '#b08a3a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a', sagir: true },
+      kapilar: [{ duvar: '+z', t: 0, w: HK[0], h: HK[1] }] };
+    return {
+      odalar: [harim, { x0: -h.x, x1: h.x, z0: h.z0, z1: h.z1, H: h.H, hali: 'tas', kapilar: [{ duvar: '-z', t: 0, w: HK[0], h: HK[1] }, { duvar: '+z', t: 0, w: T.KAPI.w, h: T.KAPI.h }] }],
+      gecitler: [{ eksen: 'z', t: 0, n0: ic + 0.05, n1: h.z0 - 0.05, w: HK[0], h: HK[1], dis: 0 }, { eksen: 'z', t: 0, n0: h.z1 + 0.05, n1: T.DIS_Z + 0.03, w: T.KAPI.w, h: T.KAPI.h, dis: 0 }],
+      avlu: false, yuksek: true, kabukTam: true, ekKutu: T.ekKutu,
+    };
   }
 
   /* ---------------- cami tarifleri (yerel metre; −z kıble) ---------------- */
@@ -541,8 +556,8 @@
     nusretiye: klasikTarif({ ad: 'Nusretiye Camii', W: 26, h: 22, R: 10, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 28, minber: 4.2, mahfil: [-8, -2], avize: [7, 4.4],
       kubbe: { zemin: '#f4efe4', rib: '#b08a3a', merkez: '#3a5670', altin: '#d0ab4e', koyu: '#4a3a2a' }, ek: { hali: ['#8c2830', '#a2363a', '#d8b862'] } }),
     // Ortaköy: kare harim tek kubbe; geniş ve yüksek pencereler, içerisi deniz ışığıyla aydınlık
-    ortakoy: klasikTarif({ ad: 'Ortaköy Camii', W: 20, h: 16, R: 9, kapi: [4, 6], yan: [2.6, 4.2], pencere: 20, minber: 3.6, mahfil: [-6.8, -5.6], avize: [5, 4],
-      kubbe: { zemin: '#f2eee6', rib: '#b08a3a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a' }, ek: { stil: 'pembe', kible: 'pembe', B: 6.07, hali: ['#93282e', '#ab3a36', '#dcbc62'] } }),
+    ortakoy: klasikTarif({ ad: 'Ortaköy Camii', W: 20, h: 16, R: 9, kapi: [4, 6], yan: [2.6, 4.2], pencere: 20, minber: 3.6, mahfil: [-6.4, -5.6, 5], avize: [5, 4],
+      kubbe: { zemin: '#f2eee6', rib: '#b08a3a', merkez: '#3c6a86', altin: '#c9a548', koyu: '#4a3a2a' }, ek: Object.assign({ stil: 'pembe', kible: 'pembe', B: 6.07, hali: ['#93282e', '#ab3a36', '#dcbc62'] }, ortakoyGiris()) }),
     // Mihrimah Sultan, Üsküdar: kubbe kıble ve iki yanda yarım kubbelerle genişler; dört ayak
     mihrimah: klasikTarif({ ad: 'Mihrimah Sultan Camii (Üsküdar)', W: 24, h: 15, R: 6, yarim: 3, filR: 1.6, kapi: [4.2, 6.2], yan: [2.8, 4.4], pencere: 20, minber: 4.2, mahfil: [-8, -2], avize: [5.5, 4],
       kubbe: { zemin: '#f2ebdd', rib: '#9a2c24', merkez: '#26405f', altin: '#c9a548', koyu: '#3a2a22' }, ek: { hali: ['#8e1f27', '#a3262f', '#d7b25a'] } }),
@@ -668,8 +683,8 @@
       g.add(agYap(Td, mOdaDuvar));
       // zemin: halı
       const W = od.x1 - od.x0, Dd = od.z1 - od.z0;
-      const hd = t.hali === 'saray' ? haliSaray() : t.hali === 'tas' ? tasZemin() : haliDoku(...t.hali);
-      if (t.hali === 'tas') hd.repeat.set(W / 8, Dd / 8); else if (t.hali !== 'saray') hd.repeat.set(W / 4, Dd / 4.8);
+      const ht = od.hali || t.hali, hd = ht === 'saray' ? haliSaray() : ht === 'tas' ? tasZemin() : haliDoku(...ht);
+      if (ht === 'tas') hd.repeat.set(W / 8, Dd / 8); else if (ht !== 'saray') hd.repeat.set(W / 4, Dd / 4.8);
       if (t.haliAci) { hd.center.set(0.5, 0.5); hd.rotation = -t.haliAci * PI / 180; }
       // Halı toprağın yalnız 4–6 cm üstündeydi; uzaktaki zemine yatık bakınca toprak halının içinden yanıp sönüyordu
       // (kullanıcı, 17 Ara 2026: "iç detaylar eklediğin bir çok cami zemini uzaktan bakınca yanıp sönüyor gibi duruyor").
@@ -677,7 +692,8 @@
       let ust = 0;
       if (I && I.zemin) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const [wx, wz] = donus(b, od.x0 + W * i / 8, od.z0 + Dd * j / 8); ust = Math.max(ust, (I.zemin(wx, wz).y - b.taban) / b.o); }
       const hy = Math.max(0.22, ust + 0.12);
-      const hm = basic({ map: hd, side: THREE.FrontSide }); hm.polygonOffset = true; hm.polygonOffsetFactor = -4; hm.polygonOffsetUnits = -8;
+      const hm = basic({ map: hd, side: THREE.FrontSide }); hm.polygonOffset = !t.yuksek;   // döşemesi topraktan yüksekse çekme gerekmez (ince duvarın dışından görünürdü)
+      hm.polygonOffsetFactor = -4; hm.polygonOffsetUnits = -8;
       const hali = new THREE.Mesh(new THREE.PlaneGeometry(W, Dd), hm);
       hali.rotation.x = -PI / 2; hali.position.set((od.x0 + od.x1) / 2, hy, (od.z0 + od.z1) / 2); g.add(hali);
       // tavan (kubbe deliği saydam)
@@ -707,7 +723,7 @@
     }
     b.tepe = tepe;
     // dış kabuğun çatı üstündeki parçalarının (kasnak, ağırlık kuleleri, kaideler) aşağı bakan yüzleri içeriden görünmesin
-    for (const od of t.odalar) {
+    if (!t.kabukTam) for (const od of t.odalar) {   // kabukTam: kabuğun içeriye sarkan parçası yok, silme altları kesilmesin (Ortaköy)
       const [wx, wz] = donus(b, (od.x0 + od.x1) / 2, (od.z0 + od.z1) / 2);
       KAPI_A.push(new THREE.Vector4(wx, b.taban + (od.H + 7) * b.o, wz, Math.atan2(b.s, b.c)));
       KAPI_B.push(new THREE.Vector4((od.x1 - od.x0) / 2 * b.o, 7.3 * b.o, (od.z1 - od.z0) / 2 * b.o, 1));
@@ -910,11 +926,11 @@
     }
     // müezzin mahfili: sütunlar üstünde korkuluklu yükselti
     if (t.mahfil) {
-      const [mx, mz] = t.mahfil, my = 3.2;
-      const dm = new THREE.Mesh(new THREE.BoxGeometry(7, 0.5, 4.5), mTas); dm.position.set(mx, my - 0.25, mz); g.add(dm);
-      for (const [px, pz] of [[-3.2, -2], [0, -2], [3.2, -2], [-3.2, 2], [0, 2], [3.2, 2]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, my - 0.5, 8), mBeyaz); c.position.set(mx + px, (my - 0.5) / 2, mz + pz); g.add(c); }
-      for (const [w, d, px, pz] of [[7, 0.15, 0, -2.2], [7, 0.15, 0, 2.2], [0.15, 4.5, -3.5, 0], [0.15, 4.5, 3.5, 0]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d), mAltin); r.position.set(mx + px, my + 0.5, mz + pz); g.add(r); }
-      alan(b, mx - 3.5, mx + 3.5, mz - 2.25, mz + 2.25, my - 2, my, 'mahfil');
+      const [mx, mz, mw = 7] = t.mahfil, my = 3.2, mo = mw / 7;   // mw: küçük harimde dar mahfil (duvarın dışına taşmasın)
+      const dm = new THREE.Mesh(new THREE.BoxGeometry(mw, 0.5, 4.5), mTas); dm.position.set(mx, my - 0.25, mz); g.add(dm);
+      for (const [px, pz] of [[-3.2, -2], [0, -2], [3.2, -2], [-3.2, 2], [0, 2], [3.2, 2]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, my - 0.5, 8), mBeyaz); c.position.set(mx + px * mo, (my - 0.5) / 2, mz + pz); g.add(c); }
+      for (const [w, d, px, pz] of [[mw, 0.15, 0, -2.2], [mw, 0.15, 0, 2.2], [0.15, 4.5, -mw / 2, 0], [0.15, 4.5, mw / 2, 0]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, 1, d), mAltin); r.position.set(mx + px, my + 0.5, mz + pz); g.add(r); }
+      alan(b, mx - mw / 2, mx + mw / 2, mz - 2.25, mz + 2.25, my - 2, my, 'mahfil');
     }
     // avize: kubbenin altında alçakta asılı büyük halka, kandiller ve zincirler
     if (t.avize) {
@@ -1497,7 +1513,7 @@
     }
     // dış kabukta kapı delikleri
     while (KAPI_A.length < 24 && KAPI_A.length) { KAPI_A.push(new THREE.Vector4(0, -1e5, 0, 0)); KAPI_B.push(new THREE.Vector4(0, 0, 0, 0)); }
-    if (Y.M) for (const k of ['camiDuvar', 'nis', 'ahsap', 'ayasofya', 'ayasofyaCephe', 'ayasofyaKasnak', 'kasnak', 'mermer', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem']) kapiKes(Y.M[k]);
+    if (Y.M) for (const k of ['camiDuvar', 'nis', 'ahsap', 'ayasofya', 'ayasofyaCephe', 'ayasofyaKasnak', 'kasnak', 'mermer', 'tas', 'tasKoyu', 'beyaz', 'kursun', 'altin', 'tugla', 'sarayCephe', 'galata', 'cam', 'krem', ...((window.IST_ORTAKOY || {}).KES || [])]) kapiKes(Y.M[k]);
     if (S) sarnicKur(sahne);
   };
   IC.icMekan = function (p) {
