@@ -1,0 +1,28 @@
+sürüm ucus-v120
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+İstanbul saati 28.12.2026 17:51:19 [{"faz":"yol","t":3,"s":27.71880776502816,"durak":null,"duraklat":false},"17:51",{"ad":"bulutlu","derece":7,"bulut":0.9,"yagmur":0,"kar":0,"sis":0,"ruzgar":1.3611111111111112,"ryon":343},"17:517° "] müzik ["sultanin-yukselisi.mp3 çaldı"]
+--- aç 53 sn
+{"t":66.5,"yazi":"15 Temmuz Şehitler Köprüsü","kopruKarede":"6/6"} denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 15 Temmuz 66 43 sn
+{"t":68.3,"yazi":"15 Temmuz Şehitler Köprüsü","kopruKarede":"6/6"} denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 15 Temmuz 68 7 sn
+{"t":70.5,"yazi":"15 Temmuz Şehitler Köprüsü","kopruKarede":"6/6"} denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+görüntü canli2-tel-1-15temmuz
+--- 15 Temmuz 70 18 sn
+{"t":73.5,"yazi":"15 Temmuz Şehitler Köprüsü","kopruKarede":"6/6"} denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 15 Temmuz 72.5 4 sn
+görüntü canli2-tel-2-tcg-anadolu
+2-tcg-anadolu denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0} trafik sapan 0
+--- 2-tcg-anadolu 35 sn
+görüntü canli2-tel-3-ortakoy
+3-ortakoy denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0} trafik sapan 0
+--- 3-ortakoy 34 sn
+görüntü canli2-tel-4-fsm
+4-fsm denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0} trafik sapan 0
+--- 4-fsm 30 sn
+görüntü canli2-tel-5-yss
+5-yss denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0} trafik sapan 0
+--- 5-yss 11 sn
+görüntü canli2-tel-6-beylerbeyi
+6-beylerbeyi denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0} trafik sapan 0
+--- 6-beylerbeyi 37 sn
