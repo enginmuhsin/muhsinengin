@@ -1,21 +1,21 @@
 sürüm ucus-v121
 görüntü sonra-gunduz-0-acilis
---- açılış 4 sn
+--- açılış 6 sn
 dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
---- aç 32 sn
+--- aç 55 sn
 kule zamanı [20.481786224455107,29.29292127631458,340.9612919096254]
 görüntü sonra-gunduz-1-ilk-gecis
 [{"faz":"yol","t":23.981786224455107,"s":213.9057305119958,"durak":"Kız Kulesi","duraklat":false},"13:06",null,"13:06"]
---- 1-ilk-gecis 58 sn
+--- 1-ilk-gecis 103 sn
 görüntü sonra-gunduz-2-ilk-gecis
 [{"faz":"yol","t":28.637353750384843,"s":242.18859030166405,"durak":"Kız Kulesi","duraklat":false},"13:06",null,"13:06"]
---- 2-ilk-gecis 54 sn
+--- 2-ilk-gecis 94 sn
 görüntü sonra-gunduz-3-son-sahne
 [{"faz":"son","t":340.4612919096254,"s":5570.332308508744,"durak":"Kız Kulesi","duraklat":false},"13:06",null,"13:06"]
---- 3-son-sahne 50 sn
+--- 3-son-sahne 84 sn
 görüntü sonra-gunduz-4-ustten
---- 4-ustten 8 sn
+--- 4-ustten 12 sn
 görüntü sonra-gunduz-5-uskudardan
---- 5-uskudardan 18 sn
+--- 5-uskudardan 27 sn
 görüntü sonra-gunduz-6-genis
---- 6-genis 14 sn
+--- 6-genis 21 sn
