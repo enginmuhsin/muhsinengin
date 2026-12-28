@@ -1211,6 +1211,7 @@
     while (t0 > -yan - 160 && yer(t0) < hT - 0.8) t0 -= 2;
     while (t1 < L + yan + 160 && yer(t1) < hT - 0.8) t1 += 2;
     const TL = t1 - t0;
+    (I.KOPRU_TABLA = I.KOPRU_TABLA || []).push({ x: A[0], z: A[1], ux, uz, t0, t1, g: gen / 2 });   // çizilen tablanın dikdörtgeni (istanbul-otoyol.js)
     parca(TL, 0.9 * KL, gen, (t0 + t1) / 2, 0, hT - 0.9 * KL, M.kopru);
     parca(TL, 0.06, gen * 0.86, (t0 + t1) / 2, 0, hT + 0.0, M.asfalt);
     parca(TL, 0.08, 0.25, (t0 + t1) / 2, 0, hT, M.kopru);   // orta refüj
