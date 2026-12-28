@@ -1,0 +1,9 @@
+serbest uçuş {"kuruldu":true,"hava":4,"kara":10,"deniz":4,"isaret":0}
+görüntü denet-gunduz-1-serbest
+--- serbest uçuş 129 sn
+görüntü denet-gunduz-2-bogaz-turu
+Boğaz turu {"kuruldu":true,"hava":0,"kara":0,"deniz":0,"isaret":0} ilerleme 4.5%
+--- Boğaz turu 148 sn
+serbest uçuş {"kuruldu":true,"hava":4,"kara":9,"deniz":4,"isaret":0}
+görüntü denet-gunduz-3-geri-geldi
+--- tur bitti 18 sn
