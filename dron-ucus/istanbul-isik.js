@@ -148,7 +148,7 @@
     { vec3 q = position - isO; isP = vec3(q.x * isK.x - q.z * isK.y, q.y, q.x * isK.y + q.z * isK.x) / isK.z;
       isN = vec3(normal.x * isK.x - normal.z * isK.y, normal.y, normal.x * isK.y + normal.z * isK.x); isA = aIsik; }`;
   const FS_BAS = `varying vec4 isA; varying vec3 isP, isN; uniform vec3 isCephe, isKubbe, isMinare, isIc, isKule; uniform vec4 isS; uniform vec2 isH;
-    float isDus(float h, float b) { return 1.0 / (1.0 + pow(max(h, 0.0) / b, 1.6)); }   // yukarı çıktıkça sönen ışık
+    float isDus(float h, float b) { float x = max(h, 0.0) / b; return 1.0 / (1.0 + x * sqrt(x)); }   // yukarı çıktıkça sönen ışık
     float isRas(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 isikHesap(vec3 alb, vec2 uv) {
       float t = floor(isA.x + 0.5), taban = isA.y * 0.1, boy = isA.z * 0.1, k = isA.w * 0.001; vec3 N = normalize(isN); bool yuvar = k < 0.0; k = abs(k);   // yuvarlak kule: yelpaze izi yok
@@ -167,7 +167,7 @@
         float h = isP.y - taban;
         if (t > 4.5 && t < 5.5) k = 0.75;
         vec2 yon = vec2(-N.z, N.x); float yl = length(yon), u = yl > 0.05 ? dot(isP.xz, yon / yl) : 0.0;
-        float w = 0.8 + 0.17 * max(h, 0.0), q = 3.14159 * w / isS.y, m = yuvar ? 0.0 : 0.9 * exp(-q * q);   // yelpaze: yukarıda birbirine karışır
+        float w = 0.8 + 0.17 * max(h, 0.0), q = 3.14159 * w / isS.y, m = yuvar ? 0.0 : 0.9 / (1.0 + q * q * (1.0 + 0.6 * q * q));   // yelpaze: yukarıda birbirine karışır
         float e = 0.10 + 0.90 * isDus(h, clamp(boy * 0.36, 2.4, 9.0));
         e *= 1.0 + m * cos(6.28318 * u / isS.y); e *= mix(0.55, 1.0, smoothstep(0.0, 0.9, h));
         e = mix(e, 0.06 + 0.14 * isDus(h, 3.0), smoothstep(0.35, 0.8, ust)); e += alt * 0.4;
@@ -259,15 +259,16 @@
         void main() {
           vec2 F = position.xz, K = cameraPosition.xz, d = normalize(K - F + 1e-4); if (aY.y > 0.5) F += vec2(-d.y, d.x) * aY.x;
           float D = distance(K, F), yc = max(cameraPosition.y, 0.3); d = (K - F) / max(D, 1e-3);
-          float s0 = D * aH.x / (aH.x + yc) * 0.92, s1 = D * aH.y / (aH.y + yc), s = mix(s0, min(D * 0.97, s1 * 1.45 + 0.4), position.y);
+          float s0 = D * aH.x / (aH.x + yc) * 0.7, s1 = D * aH.y / (aH.y + yc), s = mix(s0, min(D * 0.97, s1 * 1.45 + 0.4), position.y);
           vec3 p = vec3(F.x + d.x * s, 0.035, F.y + d.y * s);
-          vC = aC; vS = vec4(s, D, yc, aY.z); vY = aH.z; vH = aH.xy; vP = p.xz; vK = vec3(d, distance(cameraPosition, p));
+          float q = max(1.0 - s / D, 0.02); vC = aC; vS = vec4(D * q, aY.z * q, q, yc);   // şerit bakana doğru daralır: q ile oranlanınca kenarları her yerde aynı yumuşaklıkta kalır
+          vY = aH.z; vH = aH.xy; vP = p.xz; vK = vec3(d, distance(cameraPosition, p));
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
       extensions: { derivatives: true },
       fragmentShader: `varying float vY; varying vec3 vC; varying vec4 vS; varying vec2 vH, vP; varying vec3 vK; uniform float zaman;
         void main() {
-          float s = vS.x, D = vS.y, yc = vS.z, kalan = max(D - s, 0.05), g = 1.0 / (1.0 + vK.z * 0.012);
+          float D = vS.x / vS.z, us = vS.y / vS.z, yc = vS.w, kalan = max(distance(cameraPosition.xz, vP), 0.05), s = max(D - kalan, 0.0), g = 1.0 / (1.0 + vK.z * 0.012);
           float t = zaman;
           vec2 w = vP + 0.35 * vec2(sin(vP.y * 1.1 + t * 0.6), sin(vP.x * 0.9 - t * 0.5)), fp = fwidth(vP); float fb = max(fp.x, fp.y) + 1e-4;
           #define DALGA(ax, az, hiz) sin(w.x * ax + w.y * az + t * hiz) * clamp(1.8 - fb * length(vec2(ax, az)) * 1.2, 0.0, 1.0)   // uzakta piksele sığmayan dalga söner: titremez
@@ -275,13 +276,13 @@
           // dalganın yüzü eğilince yansıma yukarı ya da aşağı kayar: şerit kırık kırık uzar
           float h = yc * s / kalan; h *= 1.0 + 0.16 * n * g;
           float yk = clamp((h - vH.x) / max(vH.y - vH.x, 0.01), 0.0, 2.0);
-          float isik = (0.35 + 0.9 / (1.0 + pow(yk / 0.5, 1.6))) * (1.0 - smoothstep(0.8, 1.42, yk)) * smoothstep(vH.x * 0.72 - 0.01, vH.x + 0.02, h + 0.02);
+          float isik = 0.35 + 0.9 / (1.0 + pow(yk / 0.5, 1.6)), uc = (1.0 - smoothstep(0.7, 1.42, yk)) * smoothstep(vH.x * 0.62 - 0.02, vH.x * 1.12 + 0.01, h);
           float parca = 0.35 + 1.1 * smoothstep(-0.8, 1.9, n);
           float cosA = yc / max(vK.z, 0.01), fr = mix(0.16, 0.85, pow(1.0 - clamp(cosA, 0.0, 1.0), 3.0));
-          float u = vS.w + n * 0.06 * vY, kenar = smoothstep(0.0, vY, u) * smoothstep(1.0, 1.0 - vY, u);
+          float u = us + n * 0.09 * vY, kenar = smoothstep(0.0, vY, u) * (1.0 - smoothstep(1.0 - vY, 1.0, u));
           float sis = 1.0 - smoothstep(120.0, 1100.0, vK.z);
-          vec3 r = vC * isik * parca * fr * kenar * sis * 0.5;
-          vec3 q = pow(clamp(r, 0.0, 1.0), vec3(0.4545)) * 0.72; gl_FragColor = vec4(q, 0.85 * max(q.r, max(q.g, q.b)));   // ışığın düştüğü yerde suyun mavisi çekilir: altın altın kalır
+          vec3 r = vC * isik * parca * fr * 0.5;
+          vec3 q = pow(clamp(r, 0.0, 1.0), vec3(0.4545)) * 0.74 * uc * kenar * sis; gl_FragColor = vec4(q, 0.85 * max(q.r, max(q.g, q.b)));   // ışığın düştüğü yerde suyun mavisi çekilir: altın altın kalır
         }`,
     });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.visible = false; mesh.userData.dinamik = true; mesh.name = 'gece-yansima';
