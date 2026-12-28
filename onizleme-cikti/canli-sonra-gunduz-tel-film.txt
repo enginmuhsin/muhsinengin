@@ -1,0 +1,19 @@
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning [.WebGL-0x3a8c00f72200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x3a8c00f72200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x3a8c00f72200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x3a8c00f72200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+kule zamanı [20.481786224455107,29.29292127631458,340.51281173894216] kademe hafif
+adım 231
+görüntü sonra-gunduz-tel-film-1
+{"ucgen":1855782,"cizim":676,"doku":138}
+--- 1 19 sn
+adım 240
+görüntü sonra-gunduz-tel-film-2
+{"ucgen":1154722,"cizim":361,"doku":138}
+--- 2 15 sn
+adım 240
+görüntü sonra-gunduz-tel-film-3-son
+{"ucgen":1506284,"cizim":553,"doku":146}
+--- 3-son 18 sn
