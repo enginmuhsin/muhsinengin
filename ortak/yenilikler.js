@@ -23,7 +23,7 @@
 
   var YENILIKLER = [
     {
-      id: 'kiz-kulesi-asli', tarih: '2026-12-28',
+      id: 'kiz-kulesi-asli', tarih: '2026-12-29',
       baslik: 'Kız Kulesi aslına benzedi',
       metin: 'Maket İstanbul\'daki Kız Kulesi, gerçek fotoğraflarından ölçülerek baştan yapıldı: taş kule, beyaz ahşap fener katı, kurşun kubbe, altın alem, mazgallı avlu, kırmızı beyaz küçük fener ve iskele. Boğaz\'a çık, kulenin çevresinde dön; akşamı seçince ışıklarını da görürsün.',
       adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/istanbul/']
