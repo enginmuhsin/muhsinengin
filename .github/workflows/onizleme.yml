@@ -52,4 +52,4 @@ jobs:
       - run: |
           git config user.name onizleme
           git config user.email onizleme@users.noreply.github.com
-          git add onizleme-cikti && git commit -q -m "önizleme çıktısı" && git push -q
+          git add onizleme-cikti && git commit -q -m "önizleme çıktısı" && git pull -q --rebase -X theirs origin claude/onizleme-gece && git push -q
