@@ -1,0 +1,9 @@
+tam_deniz çizim 1944 üçgen 7696952
+tam_meydan çizim 2118 üçgen 7919546
+tam_kasir çizim 2831 üçgen 11406721
+tam_kara çizim 1749 üçgen 6694749
+tam_avlu çizim 1768 üçgen 6709151
+tam_minare çizim 1379 üçgen 6281376
+tam_uzak çizim 1778 üçgen 7425358
+tam_ic çizim 3565 üçgen 13215648
+--- tam 124 sn

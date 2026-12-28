@@ -1,0 +1,5 @@
+gece_deniz çizim 1952 üçgen 7655588
+gece_kara çizim 1757 üçgen 6644699
+gece_minare çizim 1384 üçgen 6211824
+gunbatimi_meydan çizim 2116 üçgen 7885542
+--- gece 149 sn
