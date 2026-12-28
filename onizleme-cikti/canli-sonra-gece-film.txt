@@ -1,0 +1,27 @@
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.error Failed to load resource: the server responded with a status of 429 (Too Many Requests)
+konsol.warning [.WebGL-0x3cdc008f2900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x3cdc008f2900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x3cdc008f2900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x3cdc008f2900]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+konsol.error Failed to load resource: the server responded with a status of 429 (Too Many Requests)
+kule zamanı [20.481786224455107,29.29292127631458,340.51281173894216] kademe hafif
+adım 231
+görüntü sonra-gece-film-1
+{"ucgen":2252963,"cizim":1190,"doku":140}
+--- 1 21 sn
+adım 240
+görüntü sonra-gece-film-2
+{"ucgen":1492749,"cizim":527,"doku":140}
+--- 2 18 sn
+adım 240
+görüntü sonra-gece-film-3-son
+{"ucgen":1826782,"cizim":846,"doku":194}
+--- 3-son 22 sn
+görüntü sonra-gece-film-4-yakin
+--- 4-yakin 17 sn
+görüntü sonra-gece-film-5-kubbe
+--- 5-kubbe 19 sn
+görüntü sonra-gece-film-6-genis
+--- 6-genis 16 sn
