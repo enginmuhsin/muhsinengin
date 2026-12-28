@@ -164,6 +164,13 @@
     };
   }
 
+  // nokta Topkapı'nın avlu dikdörtgenlerinden birinde mi (sahil yolunun asfaltı, surun dışındaki gerçek binalara göre daralırken sorulur)
+  Y.topkapiAvlusunda = function (x, z) {
+    const y = YER.topkapi; if (!y || y.x == null) return false;
+    const c = Math.cos(y.aci), sn = Math.sin(y.aci), dx = (x - y.x) / y.olcek, dz = (z - y.z) / y.olcek, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+    return TOPKAPI_ALAN.some(([x0, z0, x1, z1]) => lx > x0 && lx < x1 && lz < z0 && lz > z1);
+  };
+
   Y.yerAyir = function (I_) {
     I = I_;
     // zaman yolculuğu: o yıl henüz yapılmamış simge yapılar kurulmaz (istanbul-donem.js); yerleri boş kalır, x tanımsız

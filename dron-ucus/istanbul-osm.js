@@ -242,6 +242,63 @@
     return d;
   }
   const DOKULAR = [];
+  /* 28 Ara 2026 (sahip: "binayı da düzelt", Topkapı surlarının önü): ana cadde her yerde 22 m genişlikte çiziliyordu, binaların
+     tabanı ise gerçek yerinde. Sahil yolunda gerçek yol 10 m kadar; bu yüzden asfalt binaların altına 2-5 m giriyordu. Yarımada'yı
+     çevreleyen sahil yolunda asfaltın iki kenarı artık en yakın duvara göre ayrı ayrı çekiliyor: bina yerinde kalır, önünde kaldırım kalır.
+     Benzetme: duvara dayanan halının kenarını kıvırmak. */
+  const YOL_PAY = 0.3, YOL_ENAZ = 0.35, DH_ = 4;   // duvarla asfalt arası 3 m; asfaltın bir yanı en az 3,5 m
+  let DUVARLAR = null;   // ızgara: hücre → [ax, az, bx, bz, taban]
+  // Bu noktaya bina dikilmeyecek mi? Topkapı'nın geniş boş dairesi harita boyandıktan sonra avlularının dikdörtgenlerine iner ve
+  // surun dışındaki binalar geri gelir (camiCevresi); burada o son hâle göre karar verilir.
+  function bosKalir(p, cx, cz) {
+    if (I.binaEngel && I.binaEngel(p)) return true;
+    if (!I.bosMu(cx, cz)) return false;
+    const D = (I.YAPI_DAIRE || []).filter((d) => Math.hypot(d[0] - cx, d[1] - cz) < d[2]), Y = window.IST_YAPILAR;
+    if (!D.length || !Y || !Y.topkapiAvlusunda || !Y.cevreli('topkapi') || D.some((d) => d[3] !== 'topkapi')) return true;
+    return Y.topkapiAvlusunda(cx, cz) || p.some((q) => Y.topkapiAvlusunda(q[0], q[1]));
+  }
+  function duvarlar() {
+    if (DUVARLAR) return DUVARLAR; DUVARLAR = new Map(); const B0 = I.BOLGELER[0];
+    coz().bina.forEach((bn, bi) => {
+      const p = bn.p; if (p.length < 3 || bn.tur === 7) return; const [cx, cz] = merkez(p);   // 7: sundurma, duvarı yok
+      if (cx < B0.x0 || cx > B0.x1 || cz < B0.z0 || cz > B0.z1 || !binaTut(bn, bi)) return;
+      if (bosKalir(p, cx, cz)) return;   // simge yapı alanı: bu bina dikilmiyor
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const a = p[j], b = p[i], k = [a[0], a[1], b[0], b[1], p];
+        for (let u = Math.floor(Math.min(a[0], b[0]) / DH_); u <= Math.floor(Math.max(a[0], b[0]) / DH_); u++) for (let v = Math.floor(Math.min(a[1], b[1]) / DH_); v <= Math.floor(Math.max(a[1], b[1]) / DH_); v++) { const q = u * 100003 + v; let l = DUVARLAR.get(q); if (!l) DUVARLAR.set(q, l = []); l.push(k); }
+      }
+    });
+    return DUVARLAR;
+  }
+  // yarımada sahil yolu mu: ana cadde, eski şehir bölgesinde, noktalarının çoğu denize 170 m'den yakın
+  function sahilYolu(y) {
+    if (y._sahil == null) { const B0 = I.BOLGELER[0]; let n = 0; if (y.sinif === 1) for (const q of y.p) if (q[0] > B0.x0 && q[0] < B0.x1 && q[1] > B0.z0 && q[1] < B0.z1 && I.kiyiUzak(q[0], q[1]) < 17) n++; y._sahil = n * 2 > y.p.length; }
+    return y._sahil;
+  }
+  // yolu 5 m'de bir örnekler; her örnekte sağ (n yönü) ve sol yarım genişlik: { x, z, nx, nz, sag, sol, dSag, dSol }
+  function yolKenari(y) {
+    if (y._kenar) return y._kenar; const hw = YOL[y.sinif][0] / 2, D = duvarlar(), P = [], R = hw + 0.45;
+    y.p.forEach((a, i) => { const b = y.p[i + 1]; if (!b) { P.push(a); return; } const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5)); for (let k = 0; k < n; k++) P.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); });
+    return (y._kenar = P.map(([x, z], i) => {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L;
+      let dSag = R, dSol = R;
+      for (let u = Math.floor((x - R) / DH_); u <= Math.floor((x + R) / DH_); u++) for (let v = Math.floor((z - R) / DH_); v <= Math.floor((z + R) / DH_); v++) for (const k of D.get(u * 100003 + v) || []) {
+        const ex = k[2] - k[0], ez = k[3] - k[1], t = Math.max(0, Math.min(1, ((x - k[0]) * ex + (z - k[1]) * ez) / (ex * ex + ez * ez || 1))), qx = k[0] + ex * t - x, qz = k[1] + ez * t - z, d = Math.hypot(qx, qz);
+        if (d >= R) continue;
+        const ic = O.icinde(k[4], x, z), yan = (qx * nx + qz * nz) * (ic ? -1 : 1);   // yolun ortası binanın içindeyse duvar öbür yanda sayılır
+        if (yan >= 0) dSag = Math.min(dSag, ic ? 0 : d); else dSol = Math.min(dSol, ic ? 0 : d);
+      }
+      const g = (d) => Math.max(YOL_ENAZ, Math.min(hw, d - YOL_PAY));
+      return { x, z, nx, nz, sag: g(dSag), sol: g(dSol), dSag, dSol };
+    }));
+  }
+  // sahil yolunu değişen genişlikle boyar; ek: kaldırım payı
+  function sahilYoluBoya(x, y, ek) {
+    const K = yolKenari(y), w = (g, d) => ek ? Math.max(g, Math.min(g + ek, d - 0.03)) : g;
+    x.beginPath(); K.forEach((q, i) => { const s = w(q.sag, q.dSag); x[i ? 'lineTo' : 'moveTo'](q.x + q.nx * s, q.z + q.nz * s); }); for (let i = K.length - 1; i >= 0; i--) { const q = K[i], s = w(q.sol, q.dSol); x.lineTo(q.x - q.nx * s, q.z - q.nz * s); } x.closePath(); x.fill();
+    for (const q of K) { x.beginPath(); x.arc(q.x, q.z, Math.min(w(q.sag, q.dSag), w(q.sol, q.dSol)), 0, PI * 2); x.fill(); }   // dönemeç ve uçlar yuvarlak
+  }
+  O.yolKenari = (y) => (sahilYolu(y) ? yolKenari(y) : null);   // sınama için
   function yolBoya(x, yollar) {
     const yolCiz = (p) => { x.beginPath(); x.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) x.lineTo(p[i][0], p[i][1]); };
     x.lineCap = 'round'; x.lineJoin = 'round';
@@ -250,14 +307,16 @@
       let [w, dolgu, kenar] = YOL[s];
       if (D) { w *= s <= 2 ? 0.5 : s <= 4 ? 0.7 : 0.85; dolgu = D.dolgu[s - 1]; kenar = s <= 3 ? D.kenar : null; }
       const liste = yollar.filter((y) => y.sinif === s);
-      if (kenar) { x.strokeStyle = kenar; x.lineWidth = w + 0.45; for (const y of liste) { yolCiz(y.p); x.stroke(); } }
-      x.strokeStyle = dolgu; x.lineWidth = w; for (const y of liste) { yolCiz(y.p); x.stroke(); }
+      const dar = (y) => !D && s === 1 && sahilYolu(y);
+      if (kenar) { x.strokeStyle = x.fillStyle = kenar; x.lineWidth = w + 0.45; for (const y of liste) { if (dar(y)) { sahilYoluBoya(x, y, 0.225); continue; } yolCiz(y.p); x.stroke(); } }
+      x.strokeStyle = x.fillStyle = dolgu; x.lineWidth = w; for (const y of liste) { if (dar(y)) { sahilYoluBoya(x, y, 0); continue; } yolCiz(y.p); x.stroke(); }
     }
     if (D) return;
     // şerit çizgileri: ana caddelerde kesik beyaz
     x.setLineDash([0.9, 1.1]); x.strokeStyle = 'rgba(235,232,220,0.85)'; x.lineWidth = 0.07;
     for (const y of yollar) if (y.sinif <= 2) {
-      if (y.tek) { for (const o of [-0.25, 0.25]) { yolCiz(kaydir(y.p, o * YOL[y.sinif][0])); x.stroke(); } }
+      if (y.tek && sahilYolu(y)) { for (const o of [0.5, -0.5]) { yolCiz(yolKenari(y).map((q) => { const s = o > 0 ? q.sag : -q.sol; return [q.x + q.nx * s * 0.5, q.z + q.nz * s * 0.5]; })); x.stroke(); } }
+      else if (y.tek) { for (const o of [-0.25, 0.25]) { yolCiz(kaydir(y.p, o * YOL[y.sinif][0])); x.stroke(); } }
       else { yolCiz(y.p); x.stroke(); }
     }
     x.setLineDash([]);
@@ -420,6 +479,9 @@
     });
     const d = new THREE.CanvasTexture(c); d.encoding = THREE.sRGBEncoding; d.wrapS = THREE.RepeatWrapping; d.anisotropy = 4; return d;
   }
+  // Sarayburnu–Ahırkapı: 11 m yüksek deniz surunun hemen arkasındaki üç adsız bina (OSM 1338593491, 1338593488 ve İncili Köşk
+  // kalıntısının güneyindeki). Haritada boyları yok, rastgele 3–5 kat çıkıyordu; surun üstünden görünmedikleri için 2 kat sayılır.
+  const SUR_ARKASI = [[29.3, 36.9], [27.2, 59.8], [24.6, 68.5]];
   const DUK_U = 0.85;   // bir dükkânın genişliği (maket m)
   let EVLER_SON = null;   // trafik şeritleri binalardan kaçınsın diye (trafikYollari)
   O.kur = function (I_, sahne, EVLER, AGACLAR) {
@@ -480,6 +542,7 @@
       const bogaz = !!(bolge.ad && bolge.ad.startsWith('Boğaz'));
       const yali = bogaz && !bn.h && A < 9 && bn.tur !== 2 && bn.tur !== 4 && bn.tur !== 5 && bn.tur !== 9 && bn.tur !== 7 && I.kiyiUzak(cx, cz) < 4;
       let hr = bn.h, kat = 0;
+      if (!hr && !DN && SUR_ARKASI.some((q) => Math.hypot(q[0] - cx, q[1] - cz) < 1)) hr = 6.4;
       if (DN) { hr = 0; kat = han ? 2 : A < 0.5 ? 1 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 2); }   // 1–3 katlı ahşap konak
       else if (!hr) {
         if (bn.tur === 6) kat = 2;
@@ -813,7 +876,9 @@
       for (const r of runs) {
         if (r.length < 2) continue;   // kısa bağlantı yolları da kalsın: yol ağı kopmasın (araç yalnız 20 m+ şeritte doğar)
         const derin = tunelDerin(r, ADIM);
-        const pts = (o) => kaydir(r.map((q) => [q[0], q[1]]), o).map(([x, z], i) => [x, I.zemin(x, z).y + 0.04 - derin[i], z]);
+        // sahil yolunda asfalt duvarın önünde daralıyorsa şerit de orada içeri gelir: araba kaldırıma çıkmaz (araba yarı genişliği 1 m + pay)
+        const kn = sahilYolu(y) ? yolKenari(y) : null, dar = kn && r.map((q) => { let en = null, ed = 1e9; for (const k of kn) { const d = Math.hypot(k.x - q[0], k.z - q[1]); if (d < ed) { ed = d; en = k; } } return en; });
+        const pts = (o) => (dar ? r.map((q, i) => kaydir(r.slice(Math.max(0, i - 1), i + 2), Math.sign(o) * Math.min(Math.abs(o), Math.max(0.12, (o > 0 ? dar[i].sag : dar[i].sol) - 0.14)))[i ? 1 : 0]) : kaydir(r.map((q) => [q[0], q[1]]), o)).map(([x, z], i) => [x, I.zemin(x, z).y + 0.04 - derin[i], z]);
         tunelAgzi(r, derin, w);
         // şerit, kıyıda yolun ortasından yana kayınca suya düşebilir (denetim, 17 Ara 2026: "Araba suda"): orada bölünür
         const ekle = (l, yg) => { for (const q of kuruBol(l)) I.YOLLAR.push({ pts: q, yog: yg }); };
