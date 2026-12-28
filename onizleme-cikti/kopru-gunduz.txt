@@ -1,0 +1,32 @@
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+süre 340.51281173894216
+--- aç 46 sn
+görüntü kopru-gunduz-1-15temmuz
+1-15temmuz ["72.0","15 Temmuz Şehitler Köprüsü"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 1-15temmuz 71 sn
+görüntü kopru-gunduz-2-tcg-anadolu
+2-tcg-anadolu ["81.3","TCG Anadolu"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 2-tcg-anadolu 70 sn
+görüntü kopru-gunduz-3-ortakoy
+3-ortakoy ["93.3","Ortaköy Camii"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 3-ortakoy 72 sn
+görüntü kopru-gunduz-4-kopru-alti
+4-kopru-alti ["100.3","(yazı yok)"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 4-kopru-alti 65 sn
+görüntü kopru-gunduz-5-fsm
+5-fsm ["118.3","Fatih Sultan Mehmet Köprüsü"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 5-fsm 50 sn
+görüntü kopru-gunduz-6-rumeli-hisari
+6-rumeli-hisari ["128.3","Rumeli Hisarı"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 6-rumeli-hisari 41 sn
+görüntü kopru-gunduz-7-yss
+7-yss ["170.0","Yavuz Sultan Selim Köprüsü"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 7-yss 16 sn
+görüntü kopru-gunduz-8-kucuksu
+8-kucuksu ["257.3","Küçüksu Kasrı"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 8-kucuksu 30 sn
+görüntü kopru-gunduz-9-donus-15temmuz
+9-donus-15temmuz ["286.3","(yazı yok)"] denetim {"kuruldu":false,"hava":0,"kara":0,"deniz":0,"isaret":0}
+--- 9-donus-15temmuz 46 sn
+ADIM OLMADI 10-beylerbeyi page.waitForFunction: Target page, context or browser has been closed
+--- 10-beylerbeyi 34 sn
