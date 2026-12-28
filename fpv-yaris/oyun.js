@@ -33,6 +33,7 @@ const akroMu = () => ayar.kademe === 'tam' && ayar.mod === 'akro';
    dokunmatiği birkaç yoldan anlarız; yine de görünmezse menüden "Her zaman göster" seçilebilir. */
 let dokunmatikVar = matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
 const kollarAcik = () => ayar.kollar === 'acik' || (ayar.kollar === 'oto' && dokunmatikVar);
+let ustSol = 0;                                                              // üst düğmelerin sol kenarı (px)
 function kollarUygula() {
   const goster = durum === 'ucus' && kollarAcik();
   const genis = innerWidth >= 1200; $('kolSol').hidden = $('kolSag').hidden = !goster; $('alanSol').hidden = $('alanSag').hidden = !goster || genis;
@@ -41,7 +42,7 @@ function kollarUygula() {
   const y = ayar.kademe === 'yardimli';
   $('kolSol').querySelector('span').textContent = akroMu() ? 'gaz · dönüş' : 'yükseklik · dönüş';
   $('kolSag').querySelector('span').textContent = y ? 'ilerle · dön' : 'ileri · yana';
-  tusPaneli();
+  tusPaneli(); ustSol = $('ust').hidden ? 0 : $('ust').getBoundingClientRect().left;
 }
 addEventListener('pointerdown', (e) => { klavyeGezinme = false; if (!dokunmatikVar && (e.pointerType === 'touch' || e.pointerType === 'pen')) { dokunmatikVar = true; kollarUygula(); } }, { passive: true });
 addEventListener('touchstart', () => { if (!dokunmatikVar) { dokunmatikVar = true; kollarUygula(); } }, { passive: true });
@@ -363,27 +364,29 @@ function osdCiz() {
   if (u.sayac > 0) { og.font = `800 ${fs * 4}px Bricolage, Arial`; yaz(String(Math.ceil(u.sayac - 0.2)) === '0' ? 'KALK!' : String(Math.max(1, Math.ceil(u.sayac - 0.2))), W / 2, H * 0.32, 'center', '#ffb04a'); }
   const FS = (b) => `700 ${b}px Onest, Arial`, serit = (s, y, px, renk, zem) => { const b = sigdir(s, px, FS, W - 40), w = genislik(s, FS(b)); og.font = FS(b); og.fillStyle = zem; og.fillRect(W / 2 - w / 2 - 14, y - 6, w + 28, b + 14); yaz(s, W / 2, y, 'center', renk); return b + 20; };
   // üst orta: önce soru, sonra süre bölümü, sonra bildirim ya da ipucu; hangisi varsa sırayla alt alta
-  let y0 = dar ? ky + fs * 4.6 : W < 1000 ? 66 : Math.max(20, H * .06); const orta = Math.max(y0, H * .2);
+  // yatık telefonda kutular en üste, sol yazılarla düğmelerin arasına sığar: ufuk ve halkalar açık kalsın
+  const kisa = !dar && H < 480, sol = k + genislik(`${ad} ×${carpan}`, font) + 14, sag = ustSol > sol + 160 ? ustSol - 12 : W - 390, bx = kisa ? (sol + sag) / 2 : W / 2, bw = kisa ? sag - sol : W - 40;
+  let y0 = dar ? ky + fs * 4.6 : kisa ? 10 : W < 1000 ? 66 : Math.max(20, H * .06); const orta = Math.max(kisa ? 66 : y0, H * .2);
   const soru = od.soru.find((q) => q.durum === 1);
-  if (soru && !u.kirik && !(u.geriSar > 0)) y0 += soruKutusu(soru, y0, fs * (dar ? 1.35 : 1.6), yaz);
-  if (od.sure && od.sure.durum === 1 && !u.kirik) y0 += sureKutusu(u, od.sure, y0, fs, yaz);
-  if (od.miknatis > 0 || u.turbo > 0) { const q = u.turbo > 0 ? ['TURBO', u.turbo / 2.2, '#19d3ff'] : ['MIKNATIS', od.miknatis / 9, '#ff7a8c'], w = 120, x = W / 2 - w / 2, y = H - k - (dar ? 200 : fs * 2.9); og.font = font; yaz(q[0], W / 2, y - fs * 1.25, 'center', q[2]); og.fillStyle = 'rgba(8,12,20,.6)'; og.fillRect(x, y, w, 7); og.fillStyle = q[2]; og.fillRect(x, y, w * Math.max(0, q[1]), 7); }
+  if (soru && !u.kirik && !(u.geriSar > 0)) y0 += soruKutusu(soru, y0, fs * (dar ? 1.35 : 1.6), yaz, bx, bw);
+  if (od.sure && od.sure.durum === 1 && !u.kirik) y0 += sureKutusu(u, od.sure, y0, fs, yaz, bx, bw);
+  if (od.miknatis > 0 || u.turbo > 0) { const q = u.turbo > 0 ? ['TURBO', u.turbo / 2.2, '#19d3ff'] : ['MIKNATIS', od.miknatis / 9, '#ff7a8c'], w = 120, x = W / 2 - w / 2, y = H - k - (dar ? 200 : $('ucusTus').hidden ? fs * 2.9 : fs * 1.5 + 96); og.font = font; yaz(q[0], W / 2, y - fs * 1.25, 'center', q[2]); og.fillStyle = 'rgba(8,12,20,.6)'; og.fillRect(x, y, w, 7); og.fillStyle = q[2]; og.fillRect(x, y, w * Math.max(0, q[1]), 7); }
   const yb = Math.max(orta, y0 + 6);
   if (simdi < bildirimSon) serit(bildirimYazi, yb, fs * 1.25, '#ffe1b0', 'rgba(8,12,20,.5)');
   else { const s = ipucu(); if (s) serit(s, yb, fs * 1.25, '#ffffff', 'rgba(20,46,110,.72)'); }
   if (u.statik && u.kirik) { og.font = `800 ${fs * 2}px ui-monospace, monospace`; yaz(analog ? 'SİNYAL YOK' : 'BAĞLANTI KESİLDİ', W / 2, H / 2 - fs, 'center', '#ffffff'); }
 }
 // Soru: üstte işlem, altında sol (mavi) ve sağ (turuncu) halkanın yanıtı. Döndürdüğü sayı kapladığı yükseklik.
-function soruKutusu(q, y, px, yaz) {
-  const F = (b) => `800 ${b}px Bricolage, Onest, Arial`; let s = q.m.endsWith('toplamı') || /[a-zıüşö]$/.test(q.m) ? q.m + '?' : q.m + ' = ?'; const b = sigdir(s, px, F, W - 60);
-  const c = px * .95, a = '◀ ' + q.yanit[0], z = q.yanit[1] + ' ▶'; let w = genislik(s, F(b)); const wa = genislik(a, F(c)), wz = genislik(z, F(c)), ar = 26; w = Math.max(w, 2 * Math.max(wa, wz) + ar) + 32;
-  const h = b + c + 26; og.fillStyle = 'rgba(8,12,20,.66)'; og.fillRect(W / 2 - w / 2, y, w, h); og.font = F(b); yaz(s, W / 2, y + 8, 'center', '#ffffff'); og.font = F(c); yaz(a, W / 2 - ar / 2, y + b + 14, 'right', '#8fb7ff'); yaz(z, W / 2 + ar / 2, y + b + 14, 'left', '#ffb45e'); return h + 8;
+function soruKutusu(q, y, px, yaz, x0, en) {
+  const F = (b) => `800 ${b}px Bricolage, Onest, Arial`; let s = q.m.endsWith('toplamı') || /[a-zıüşö]$/.test(q.m) ? q.m + '?' : q.m + ' = ?'; const b = sigdir(s, px, F, en - 24);
+  const c = px * .95, a = '◀ ' + q.yanit[0], z = q.yanit[1] + ' ▶'; let w = genislik(s, F(b)); const wa = genislik(a, F(c)), wz = genislik(z, F(c)), ar = 26; w = Math.max(w, 2 * Math.max(wa, wz) + ar) + 24;
+  const h = b + c + 26; og.fillStyle = 'rgba(8,12,20,.66)'; og.fillRect(x0 - w / 2, y, w, h); og.font = F(b); yaz(s, x0, y + 8, 'center', '#ffffff'); og.font = F(c); yaz(a, x0 - ar / 2, y + b + 14, 'right', '#8fb7ff'); yaz(z, x0 + ar / 2, y + b + 14, 'left', '#ffb45e'); return h + 8;
 }
 // Süre bölümü: kalan yol ÷ kalan süre = gereken en az hız
-function sureKutusu(u, z, y, fs, yaz) {
-  const yol = Math.max(0, P.kapilar[P.zaman.son].s - u.s), kalan = Math.max(.05, z.kalan), g = yol / kalan * 3.6, yeter = u.hiz.length() * 3.6 >= g, w = Math.min(W - 40, fs * 21), x = W / 2 - w / 2, r = kalan < 2.5 ? '#ff8a6a' : '#7dffb0';
+function sureKutusu(u, z, y, fs, yaz, x0, en) {
+  const yol = Math.max(0, P.kapilar[P.zaman.son].s - u.s), kalan = Math.max(.05, z.kalan), g = yol / kalan * 3.6, yeter = u.hiz.length() * 3.6 >= g, w = Math.min(en, fs * 21), x = x0 - w / 2, r = kalan < 2.5 ? '#ff8a6a' : '#7dffb0';
   og.fillStyle = 'rgba(8,12,20,.66)'; og.fillRect(x, y, w, fs * 2.9); og.fillStyle = r; og.fillRect(x, y + fs * 2.9 - 5, w * Math.min(1, z.kalan / z.T), 5);
-  og.font = `700 ${fs * 1.05}px ui-monospace, Consolas, monospace`; yaz(`${trs(yol, 0)} m ÷ ${trs(kalan, 1)} s`, W / 2, y + 5, 'center', '#ffffff'); yaz(g > 90 ? 'süre bitiyor' : `en az ${trs(g, 0)} km/sa`, W / 2, y + 5 + fs * 1.2, 'center', yeter ? '#7dffb0' : '#ffb45e'); return fs * 2.9 + 8;
+  og.font = `700 ${fs * 1.05}px ui-monospace, Consolas, monospace`; yaz(`${trs(yol, 0)} m ÷ ${trs(kalan, 1)} s`, x0, y + 5, 'center', '#ffffff'); yaz(g > 90 ? 'süre bitiyor' : `en az ${trs(g, 0)} km/sa`, x0, y + 5 + fs * 1.2, 'center', yeter ? '#7dffb0' : '#ffb45e'); return fs * 2.9 + 8;
 }
 
 /* ---------- Ses: motor uğultusu + kapı bip ---------- */
