@@ -281,6 +281,7 @@
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), kamP = new THREE.Vector3(), kamH = new THREE.Vector3();
   let duraklat = false, yakinDurak = null, bitisT = 0, ilkKare = true;
   G.film = null;
+  G.bogazda = () => G.aktif && (!!G.film || !!(yol && yol.rota === 'bogaz'));   // iki Boğaz gezintisinden biri sürüyor mu (açılış sayfasındaki ve menüdeki "Boğaz turu"): denetim filosu gizlenir
   G.baslat = function (rotaAd) {
     if (typeof uc === 'undefined' || !uc || durum !== 'ucus') return;
     yolKur(rotaAd);

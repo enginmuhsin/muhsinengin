@@ -831,7 +831,11 @@
   const GORUS = 450;   // bu uzaklığın ötesindeki araçlar çizilmez (işlerini yine yaparlar)
   // 23 Ara 2026 (sahip, akıllı tahtada öğrencilerle: "Bayraktar TB3 ile gezerken havadaki arabaları gördüm"):
   // denetim filosu yalnız yöneticinin cihazında görünür; öğrencilerde ve İHA uçarken araçlar ve işaretler gizlenir, tarama sürer.
-  const goster = () => GORUN && !!(window.IHA && IHA.yonetici && IHA.yonetici()) && !(window.IHA && IHA.aktif);
+  // 28 Ara 2026 (sahip: "Boğaz gezintisi esnasında denetim araçları görünmesin. Ne hava, ne kara, ne deniz"): iki Boğaz gezintisinde de
+  // araçlar, tarama ışınları ve kırmızı bulgu işaretleri çizilmez, "hata buldu" bildirimi çıkmaz. Menüdeki "Boğaz turu"nda tarama arkada
+  // sürer, tur bitince hepsi geri gelir. Açılış sayfasındaki gezintide (GEZINTI.film) rapor paneli de olmadığı için filo hiç kurulmaz.
+  const bogazda = () => !!(window.GEZINTI && GEZINTI.bogazda && GEZINTI.bogazda());
+  const goster = () => GORUN && !!(window.IHA && IHA.yonetici && IHA.yonetici()) && !(window.IHA && IHA.aktif) && !bogazda();
   DN.gosterilir = goster;
   function aracCiz(v, p) {
     const m = v.m; if (!m) return;
@@ -873,6 +877,7 @@
   }
   let GORUN = true, hazirAsama = 0, bekleme = 3, sonBildirim = -99, sira = 0;
   DN.adim = function (dt, p) {
+    if (window.GEZINTI && GEZINTI.film) return;
     if (hazirAsama < 4) {   // kurulum kare kare: ilk saniyelerde uçuşu takılmasın diye
       bekleme -= dt; if (bekleme > 0) return;
       if (!I) { I = window.ISTANBUL; sahne = I && I.ctx && I.ctx.sahne; if (!sahne || !I.KUTULAR) { I = null; return; } }
@@ -905,7 +910,7 @@
   function yeniBulgu(o) {
     if (DUGME) DUGME.textContent = 'Denetim (' + BULGU.length + ')';
     const P = SON_P;
-    if (zaman - sonBildirim > 40 && P && Math.hypot(o.x - P.x, o.z - P.z) < 160 && typeof bildir === 'function') { sonBildirim = zaman; bildir(o.arac + ' bir hata buldu: ' + bulguYazi(o), 4200); }
+    if (zaman - sonBildirim > 40 && !bogazda() && P && Math.hypot(o.x - P.x, o.z - P.z) < 160 && typeof bildir === 'function') { sonBildirim = zaman; bildir(o.arac + ' bir hata buldu: ' + bulguYazi(o), 4200); }
   }
 
   /* ================= DENETİM MERKEZİ (panel) ================= */
