@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'ortakoy-asli', tarih: '2026-12-28',
+      baslik: 'Ortaköy Camii aslına benzedi',
+      metin: 'Maket İstanbul\'daki Ortaköy Camii, fotoğraflarından ölçülerek baştan yapıldı: kademeli taş minare uçları, dalgalı barok cepheler, hünkâr kasrı ve avlunun iki kollu merdiveni. Haritadan Ortaköy Camii\'ne git, minarenin ucuna kadar yüksel, sonra avludan içeri gir.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/istanbul/']
+    },
+    {
       id: 'bogaz-gezintisi', tarih: '2026-12-28',
       baslik: 'Boğaz gezintisi: arkana yaslan ve izle',
       metin: 'Ana sayfadaki yeni Boğaz görseline dokununca Maket İstanbul\'da beş buçuk dakikalık müzikli bir gezinti başlar: Kız Kulesi, Dolmabahçe, TCG Anadolu, Ortaköy, üç köprü, hisarlar, Kuleli ve Beylerbeyi. Gezinti İstanbul\'un o anki saati ve havasıyla açılır; istersen gündüzü, gün batımını ya da geceyi seçersin.',
