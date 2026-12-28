@@ -209,7 +209,7 @@
       if (e.target === pencere) { kapat(); return; }
       var a = e.target.closest && e.target.closest('a[role=option]');
       if (!a) return;
-      if (a.dataset.grup) { var d = document.getElementById(a.dataset.grup); if (d && d.tagName === 'DETAILS') d.open = true; }
+      if (a.dataset.grup) { var d = document.getElementById(a.dataset.grup); if (d && d.tagName === 'DETAILS') for (; d; d = d.parentElement.closest('details')) d.open = true; }
       if (a.getAttribute('href').charAt(0) === '#') kapat(true);
     });
     pencere.addEventListener('close', function () { document.documentElement.classList.remove('arama-acik'); if (acan && !pencere.dataset.atla) acan.focus(); delete pencere.dataset.atla; });

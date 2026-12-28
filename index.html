@@ -487,10 +487,28 @@ body > .sm-davet.gor { transform: none; }
 .hk-liste { list-style: none; margin: 0 0 var(--b2); padding: 0; border-top: var(--kalem-kalin) solid var(--metin); }
 .hk-liste li { padding: 7px 0 6px; border-bottom: var(--kalem-ince) solid var(--cetvel); line-height: 1.5; text-wrap: pretty; }
 .hk-liste strong { font-weight: 700; color: var(--murekkep); }
-/* Kitap kapağı: küçük, sağa yaslı; ince cetvel çerçeve, gölge ve yuvarlama yok */
-.kitap-kapak { float: right; width: 120px; height: auto; margin: 4px 0 var(--b2) var(--b3); border: var(--kalem-ince) solid var(--cetvel); }
+/* Kitap rafları: kapaklar kalın kalem çizgisinin üstünde durur, adı ve bilgisi altındadır. Kart, gölge ve yuvarlama yok. */
+.raf-baslik { margin: var(--b3) 0 var(--b2); font: 600 1.1875rem/1.3 var(--serif); }
+.raf { list-style: none; margin: 0 0 var(--b3); padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.raf > li { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
+.kitap-yuz { display: block; padding: 0 var(--b2); border-bottom: var(--kalem-kalin) solid var(--metin); }
+.kitap-kapak { display: block; width: 100%; height: auto; border: var(--kalem-ince) solid var(--cetvel); border-bottom: 0; }
+.kitap-ad { padding: var(--b1) var(--b2) 0; font-weight: 700; color: var(--murekkep); }
+.kitap-bilgi { padding: 2px var(--b2) 0; font-size: .875rem; color: var(--kursun); }
+.hakkimda-ic .raf-sirada { margin: 0; padding: var(--b2) 0; border-top: var(--kalem-ince) solid var(--cetvel); }
+.raf-sirada .me-rozet { margin-right: var(--b1); }
 .hk-ic::after { content: ""; display: block; clear: both; }
-@media (max-width: 400px) { .kitap-kapak { width: 96px; margin-left: var(--b2); } }
+@media (max-width: 560px) {
+  .kitap-yuz { padding: 0 var(--b1); }
+  .kitap-ad { padding: var(--b1) var(--b1) 0; font-size: .9375rem; }
+  .kitap-bilgi { padding: 2px var(--b1) 0; font-size: .8125rem; }
+}
+/* TASLAK (yayından önce silinecek): kapağı henüz gelmeyen kitapların yer tutucusu */
+.kapak-yer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 210 / 297; padding: 4px; text-align: center;
+  border: 2px dashed var(--kursun); border-bottom: 0; color: var(--kursun); font: 600 .8125rem/1.3 var(--yazi); }
+.kapak-eski { position: relative; display: block; }
+.kapak-eski::after { content: "eski kapak, yenisi gelecek"; position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; background: var(--kirmizi); color: var(--kagit); font: 700 .75rem/1.3 var(--yazi); text-align: center; }
+/* /TASLAK */
 /* Hakkımda'nın son satırı: katlanır değil, cetvel çizgisinin altında */
 .hakkimda-ic .hk-iletisim { margin: var(--b3) 0 0; padding-top: var(--b2); border-top: var(--kalem-ince) solid var(--cetvel); }
 .hakkimda-ic a { color: var(--murekkep); text-decoration-thickness: from-font; text-underline-offset: 3px; }
@@ -627,7 +645,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
       <li><strong>Ürün tasarımı</strong> · saat, zekâ oyunu, web</li>
       <li><strong>Dron</strong> tasarımı ve uygulamaları</li>
       <li><strong>SASMO</strong> Dünya Finali · Taşkent, Aralık 2026</li>
-      <li><strong>9. Sınıf Matematik</strong> Soru Bankası yazarı (yayına hazırlanıyor)</li>
+      <li><strong>6 soru bankası</strong> yazarı · TYT, AYT, geometri ve 9, 10, 11. sınıf matematik</li>
     </ul>
     <button type="button" class="basari-tumu" aria-controls="basarilar" aria-expanded="false" hidden><span class="ik-alt">Tümünü gör (11)</span><span class="basari-tumu-ok" aria-hidden="true"></span></button>
     <a class="hakkimda-bag" href="#hakkimda" data-grup="hakkimda"><span class="ik-alt">Hakkımda</span><span class="ik-ok" aria-hidden="true"></span></a>
@@ -673,9 +691,47 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
     </ul>
     <p>UAMO'da danışman öğretmen olarak özel onur belgesiyle ödüllendirildim.</p>
     </div></details>
-    <details class="hk-bolum"><summary><h3>Kitaplar</h3><span class="hk-ok" aria-hidden="true"></span></summary><div class="hk-ic">
-    <img class="kitap-kapak" src="ortak/soru-bankasi-kapak.webp" width="120" height="170" loading="lazy" decoding="async" alt="9. Sınıf Matematik Yeni Nesil Soru Bankası kapağı">
-    <p>Matematik kitapları yazıyorum. Türkiye Yüzyılı Maarif Modeli 9. sınıf matematik öğretim programına uygun "9. Sınıf Matematik Yeni Nesil Soru Bankası" büyük ölçüde tamamlandı ve yayına hazırlanıyor: 7 tema, 65 test ve 780 soru. Sorular görselli ve bağlam temelli; her bölümün ilk testi adım adım çözümlü ve her soru programdaki öğrenme çıktılarıyla birebir eşleştirildi.</p>
+    <details class="hk-bolum" id="kitaplar"><summary><h3>Kitaplar</h3><span class="hk-ok" aria-hidden="true"></span></summary><div class="hk-ic">
+    <p>Matematik ve geometri kitapları yazıyorum. Üniversiteye hazırlık için TYT, AYT ve geometri soru bankalarını, Türkiye Yüzyılı Maarif Modeli'ne göre de 9, 10 ve 11. sınıf matematik soru bankalarını hazırladım.</p>
+    <h4 class="raf-baslik" id="rafYks">Üniversiteye hazırlık</h4>
+    <ul class="raf" role="list" aria-labelledby="rafYks">
+      <li>
+        <span class="kitap-yuz"><span class="kapak-yer">kapak gelecek</span></span>
+        <span class="kitap-ad">TYT Soru Bankası</span>
+        <span class="kitap-bilgi">test ve soru sayısı gelecek</span>
+      </li>
+      <li>
+        <span class="kitap-yuz"><span class="kapak-yer">kapak gelecek</span></span>
+        <span class="kitap-ad">AYT Soru Bankası</span>
+        <span class="kitap-bilgi">test ve soru sayısı gelecek</span>
+      </li>
+      <li>
+        <span class="kitap-yuz"><span class="kapak-yer">kapak gelecek</span></span>
+        <span class="kitap-ad">Geometri Soru Bankası</span>
+        <span class="kitap-bilgi">test ve soru sayısı gelecek</span>
+      </li>
+    </ul>
+    <h4 class="raf-baslik" id="rafMaarif">Lise matematik · Maarif Modeli</h4>
+    <ul class="raf" role="list" aria-labelledby="rafMaarif">
+      <li>
+        <span class="kitap-yuz"><span class="kapak-eski"><img class="kitap-kapak" src="ortak/soru-bankasi-kapak.webp" width="240" height="339" loading="lazy" decoding="async" alt="9. Sınıf Matematik Yeni Nesil Soru Bankası kapağı"></span></span>
+        <span class="kitap-ad">9. Sınıf Matematik Yeni Nesil Soru Bankası</span>
+        <span class="kitap-bilgi">7 tema · 65 test · 780 soru</span>
+        <span class="kitap-bilgi">Yayına hazırlanıyor</span>
+      </li>
+      <li>
+        <span class="kitap-yuz"><span class="kapak-yer">kapak gelecek</span></span>
+        <span class="kitap-ad">10. Sınıf Matematik Soru Bankası</span>
+        <span class="kitap-bilgi">test ve soru sayısı gelecek</span>
+      </li>
+      <li>
+        <span class="kitap-yuz"><span class="kapak-yer">kapak gelecek</span></span>
+        <span class="kitap-ad">11. Sınıf Matematik Soru Bankası</span>
+        <span class="kitap-bilgi">test ve soru sayısı gelecek</span>
+      </li>
+    </ul>
+    <p>9. sınıf kitabında sorular görselli ve bağlam temelli; her bölümün ilk testi adım adım çözümlü ve her soru programdaki öğrenme çıktılarıyla birebir eşleştirildi.</p>
+    <p class="raf-sirada"><span class="me-rozet yakinda">Çok yakında</span> <strong>Branş denemeleri</strong> de geliyor.</p>
     </div></details>
     <details class="hk-bolum"><summary><h3>Ürün tasarımı</h3><span class="hk-ok" aria-hidden="true"></span></summary><div class="hk-ic">
     <p>Saat ve endüstriyel ürün tasarımı yapıyorum; zekâ oyunları, web siteleri ve eğitim araçları da tasarladığım ürünler arasında. Fikirden ilk çizime, oradan prototipe kadar her aşamada matematik ve geometri işin içinde.</p>
@@ -1040,10 +1096,10 @@ document.querySelectorAll(".yaz[data-k]").forEach((a) => {
   }));
   document.addEventListener("click", (e) => { if (!e.target.closest(".sekme-grup")) kapat(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const a = sekmeler.find((b) => b.getAttribute("aria-expanded") === "true"); if (a) { kapat(); a.focus(); } } });
-  const grubuAc = (id) => { const d = document.getElementById(id); if (d && d.tagName === "DETAILS") d.open = true; };
+  const grubuAc = (id) => { let d = document.getElementById(id); if (!d || d.tagName !== "DETAILS") return; const ic = d.parentElement.closest("details"); for (; d; d = d.parentElement.closest("details")) d.open = true; return ic; };
   document.querySelectorAll("[data-grup]").forEach((a) => a.addEventListener("click", () => { grubuAc(a.dataset.grup); kapat(); }));
   document.querySelectorAll("[data-tumu-ac]").forEach((a) => a.addEventListener("click", () => { document.querySelectorAll("details.bag-grup").forEach((d) => d.open = true); kapat(); }));
-  if (location.hash) grubuAc(location.hash.slice(1));
+  if (location.hash && grubuAc(location.hash.slice(1))) document.getElementById(location.hash.slice(1)).scrollIntoView();   // kapalı bölümün içindeki bölüm (#kitaplar): açılınca oraya kaydır
   // Telefon menüsü: aç/kapa, bağlantıya basınca kapan, Esc ile kapan, açıkken sayfa kaymasın
   const mb = document.querySelector(".mc-menu"), menu = document.getElementById("anaMenu");
   const menuKapat = () => { menu.classList.remove("acik"); mb.setAttribute("aria-expanded", "false"); document.documentElement.classList.remove("menu-acik"); };
