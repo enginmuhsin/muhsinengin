@@ -250,8 +250,12 @@ figcaption a { color: var(--murekkep); }
 .saat-cip[aria-pressed="true"] { color: var(--kirmizi); }
 @keyframes saatDon { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .saat-ikon::after { animation: none; } }
+/* Sağ sütun: üstte Boğaz gezintisi (ortak/bogaz-gezinti.js; soldaki manzarayla aynı hizada ve boyda), altında FPV parkuru */
+.pencereler { align-self: stretch; min-width: 0; display: flex; flex-direction: column; }
+.bogaz-kutu { position: relative; margin: 0 -72px 0 -28px; }
+#bogaz { display: block; width: 100%; height: clamp(190px, 23vw, 270px); }
 /* FPV parkuru penceresi (ortak/fpv-parkur.js): ismin yanında, kenarları defterin karelerinde çözülür */
-.parkur-kutu { position: relative; margin: 0 -72px 0 -12px; }
+.parkur-kutu { position: relative; margin: auto -72px auto -12px; }
 #parkur { display: block; width: 100%; aspect-ratio: 1 / 1; max-height: 600px; }
 @media (max-width: 760px) { #parkur { aspect-ratio: 4 / 3; } }
 .parkur-git { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
@@ -508,7 +512,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
 @media (max-width: 760px) {
   body { font-size: 17px; }
   .acilis { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 36px; }
-  .parkur-kutu { margin: 0 -20px 0 -34px; }
+  .bogaz-kutu, .parkur-kutu { margin: 0 -20px 0 -34px; }
   .proje > a, .proje > div { grid-template-columns: 48px minmax(0, 1fr); padding: 16px 4px; }
   .proje svg, .proje .ikon { width: 44px; height: 44px; }
   .adres, .durum { grid-row: auto; grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
@@ -629,10 +633,16 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
     <a class="hakkimda-bag" href="#hakkimda" data-grup="hakkimda"><span class="ik-alt">Hakkımda</span><span class="ik-ok" aria-hidden="true"></span></a>
     <p class="tanitim-ek tanitim-not">Buradaki araçlar ücretsizdir ve öğrenciden kişisel bilgi istemez.</p>
   </div>
-  <figure class="cizim-kutu parkur-kutu">
-    <canvas id="parkur" role="img" aria-label="Bir FPV yarış dronunun gözünden uçuş: düzgün çokgen biçimli kapılardan geçen, yanında dönen Platon cisimleri ve matematik simgeleri olan, ufukta sinüs tepeleri bulunan bir parkur."></canvas>
-    <a class="parkur-git" href="fpv-yaris/"><span>FPV parkurunda uç ›</span></a>
-  </figure>
+  <div class="pencereler">
+    <figure class="cizim-kutu bogaz-kutu">
+      <canvas id="bogaz" role="img" aria-label="Bir dronun arkasından Boğaz'da süzülüş: Kız Kulesi, kıyıda yalılar, bir saray ve cami, TCG Anadolu, vapur, asma köprü ve hisar. Renkler İstanbul'un o anki saatine göre değişir."></canvas>
+      <a class="manzara-git" href="dron-ucus/?harita=istanbul&amp;gezinti=bogaz"><span>Boğaz gezintisini izle ›</span></a>
+    </figure>
+    <figure class="cizim-kutu parkur-kutu">
+      <canvas id="parkur" role="img" aria-label="Bir FPV yarış dronunun gözünden uçuş: düzgün çokgen biçimli kapılardan geçen, yanında dönen Platon cisimleri ve matematik simgeleri olan, ufukta sinüs tepeleri bulunan bir parkur."></canvas>
+      <a class="parkur-git" href="fpv-yaris/"><span>FPV parkurunda uç ›</span></a>
+    </figure>
+  </div>
 </header>
 
 <details class="hakkimda" id="hakkimda">
@@ -1051,6 +1061,7 @@ document.querySelectorAll(".yaz[data-k]").forEach((a) => {
 </script>
 <script src="ortak/filo.js"></script>
 <script src="ortak/fpv-parkur.js" defer></script>
+<script src="ortak/bogaz-gezinti.js" defer></script>
 <script>
 /* İsmin üstündeki sahne: gün boyunca değişen, tek kaçış noktalı bir şehir ve doğa manzarası.
    - Gün döngüsü: ziyaretçinin gerçek saatinden başlar, yaklaşık 2 dakikada bir gün geçer.
