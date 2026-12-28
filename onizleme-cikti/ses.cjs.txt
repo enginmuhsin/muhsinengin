@@ -1,0 +1,12 @@
+rehber: dosya/running düğme true null
+yarış menüsü (rehberden): dosya/running düğme true "{\"caliyor\":true,\"zaman\":1798454996963,\"konumlar\":{\"muhendislik\":12.24174603174603}}" davet false
+uçuş 1,2 sn: yok/suspended düğme false "{\"caliyor\":true,\"zaman\":1798455001016,\"konumlar\":{\"muhendislik\":14.53954648526077}}" | -26.8 dB, tepe 0.14, bağlam running, çalan sinus
+uçuş, perde 650 Hz sıra 0 -23.5 dB, tepe 0.36, bağlam running, çalan sinus
+müzik kapatıldı: -34.9 dB, tepe 0.17, bağlam running, çalan null Müzik: kapalı | 0
+ses de kapalı: -120.0 dB, tepe 0.00, bağlam running, çalan null Ses: kapalı
+ikisi açık: -25.6 dB, tepe 0.19, bağlam running, çalan sinus
+menüye dönüş: dosya/running düğme true "{\"caliyor\":true,\"zaman\":1798455001016,\"konumlar\":{\"muhendislik\":14.53954648526077}}" oyun bağlamı suspended
+inen: muhendislik.mp3, muhendislik.mp3, efekt.mp3, sinus.mp3
+ÇÖKTÜ page.evaluate: Execution context was destroyed, most likely because of a navigation
+    at site (/home/runner/work/muhsinengin/muhsinengin/onizleme/ses.cjs:9:25)
+    at /home/runner/work/muhsinengin/muhsinengin/onizleme/ses.cjs:19:124

@@ -1,0 +1,5 @@
+ÇÖKTÜ page.evaluate: TypeError: g is not a function
+    at eval (eval at evaluate (:234:30), <anonymous>:4:40)
+    at UtilityScript.evaluate (<anonymous>:236:17)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/muhsinengin/muhsinengin/onizleme/video.cjs:17:23
