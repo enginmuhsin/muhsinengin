@@ -68,6 +68,7 @@ const Ses = (() => {
   /* ---------- kısa sesler ---------- */
   function hazirla() {
     if (efektSozu || !sesAcik || !kur()) return;
+    if (!ucusta && !dinleniyor) uyut(.1);                 // menüdeyken ses bağlamı boşuna çalışmasın
     efektSozu = indir(KOK + 'efekt.mp3').then((t) => {
       const d = t.getChannelData(0), son = Math.floor(t.sampleRate * .24); let i = 0; while (i < son && Math.abs(d[i]) < .25) i++;   // 0,1. saniyedeki işaret vuruşu
       kayma = i < son ? i / t.sampleRate - .1 : 0; efekt = t;
