@@ -487,12 +487,14 @@ body > .sm-davet.gor { transform: none; }
 .hk-liste { list-style: none; margin: 0 0 var(--b2); padding: 0; border-top: var(--kalem-kalin) solid var(--metin); }
 .hk-liste li { padding: 7px 0 6px; border-bottom: var(--kalem-ince) solid var(--cetvel); line-height: 1.5; text-wrap: pretty; }
 .hk-liste strong { font-weight: 700; color: var(--murekkep); }
+#kitaplar { scroll-margin-top: var(--b2); }
+@media (max-width: 760px) { #kitaplar { scroll-margin-top: 66px; } }   /* telefonda sabit üst çubuk 60 px */
 /* Kitap rafları: kapaklar kalın kalem çizgisinin üstünde durur, adı ve bilgisi altındadır. Kart, gölge ve yuvarlama yok. */
 .raf-baslik { margin: var(--b3) 0 var(--b2); font: 600 1.1875rem/1.3 var(--serif); }
 .raf { list-style: none; margin: 0 0 var(--b3); padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .raf > li { display: flex; flex-direction: column; min-width: 0; line-height: 1.4; }
 .kitap-yuz { display: block; padding: 0 var(--b2); border-bottom: var(--kalem-kalin) solid var(--metin); }
-.kitap-kapak { display: block; width: 100%; height: auto; border: var(--kalem-ince) solid var(--cetvel); border-bottom: 0; }
+.kitap-kapak { display: block; width: 100%; height: auto; aspect-ratio: 210 / 297; object-fit: cover; border: var(--kalem-ince) solid var(--cetvel); border-bottom: 0; }
 .kitap-ad { padding: var(--b1) var(--b2) 0; font-weight: 700; color: var(--murekkep); }
 .kitap-bilgi { padding: 2px var(--b2) 0; font-size: .875rem; color: var(--kursun); }
 .hakkimda-ic .raf-sirada { margin: 0; padding: var(--b2) 0; border-top: var(--kalem-ince) solid var(--cetvel); }
@@ -503,11 +505,12 @@ body > .sm-davet.gor { transform: none; }
   .kitap-ad { padding: var(--b1) var(--b1) 0; font-size: .9375rem; }
   .kitap-bilgi { padding: 2px var(--b1) 0; font-size: .8125rem; }
 }
+@media (max-width: 350px) { .raf { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--b2); } }   /* çok dar telefonda "Matematik" sütuna sığmıyor */
 /* TASLAK (yayından önce silinecek): kapağı henüz gelmeyen kitapların yer tutucusu */
 .kapak-yer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 210 / 297; padding: 4px; text-align: center;
   border: 2px dashed var(--kursun); border-bottom: 0; color: var(--kursun); font: 600 .8125rem/1.3 var(--yazi); }
 .kapak-eski { position: relative; display: block; }
-.kapak-eski::after { content: "eski kapak, yenisi gelecek"; position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; background: var(--kirmizi); color: var(--kagit); font: 700 .75rem/1.3 var(--yazi); text-align: center; }
+.kapak-eski::after { content: "eski kapak"; position: absolute; left: 0; right: 0; bottom: 0; padding: 4px; background: var(--kirmizi); color: var(--kagit); font: 700 .75rem/1.3 var(--yazi); text-align: center; }
 /* /TASLAK */
 /* Hakkımda'nın son satırı: katlanır değil, cetvel çizgisinin altında */
 .hakkimda-ic .hk-iletisim { margin: var(--b3) 0 0; padding-top: var(--b2); border-top: var(--kalem-ince) solid var(--cetvel); }
@@ -716,7 +719,7 @@ footer .dip-bag { display: inline-flex; flex-wrap: wrap; gap: 6px 24px; }
       <li>
         <span class="kitap-yuz"><span class="kapak-eski"><img class="kitap-kapak" src="ortak/soru-bankasi-kapak.webp" width="240" height="339" loading="lazy" decoding="async" alt="9. Sınıf Matematik Yeni Nesil Soru Bankası kapağı"></span></span>
         <span class="kitap-ad">9. Sınıf Matematik Yeni Nesil Soru Bankası</span>
-        <span class="kitap-bilgi">7 tema · 65 test · 780 soru</span>
+        <span class="kitap-bilgi">7&nbsp;tema · 65&nbsp;test · 780&nbsp;soru</span>
         <span class="kitap-bilgi">Yayına hazırlanıyor</span>
       </li>
       <li>
