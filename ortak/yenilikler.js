@@ -23,6 +23,24 @@
 
   var YENILIKLER = [
     {
+      id: 'ortakoy-asli', tarih: '2026-12-28',
+      baslik: 'Ortaköy Camii aslına benzedi',
+      metin: 'Maket İstanbul\'daki Ortaköy Camii, fotoğraflarından ölçülerek baştan yapıldı: kademeli taş minare uçları, dalgalı barok cepheler, hünkâr kasrı ve avlunun iki kollu merdiveni. Haritadan Ortaköy Camii\'ne git, minarenin ucuna kadar yüksel, sonra avludan içeri gir.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/istanbul/']
+    },
+    {
+      id: 'bogaz-gezintisi', tarih: '2026-12-28',
+      baslik: 'Boğaz gezintisi: arkana yaslan ve izle',
+      metin: 'Ana sayfadaki yeni Boğaz görseline dokununca Maket İstanbul\'da beş buçuk dakikalık müzikli bir gezinti başlar: Kız Kulesi, Dolmabahçe, TCG Anadolu, Ortaköy, üç köprü, hisarlar, Kuleli ve Beylerbeyi. Gezinti İstanbul\'un o anki saati ve havasıyla açılır; istersen gündüzü, gün batımını ya da geceyi seçersin.',
+      adres: '/dron-ucus/?harita=istanbul&gezinti=bogaz', sayfalar: ['/dron-ucus/', '/istanbul/']
+    },
+    {
+      id: 'maket-istanbul-sahil-yolu', tarih: '2026-12-28',
+      baslik: 'Maket İstanbul: Sarayburnu sahil yolu denizin kıyısına indi',
+      metin: 'Ahırkapı ile Sarayburnu arasındaki sahil yolu artık gerçekteki gibi denizin hemen yanında. Topkapı Sarayı tepede duruyor, arada ağaçlı yamaç ve surlar var. Kıyı boyunca alçaktan uçup saraya denizden bakabilirsin.',
+      adres: '/dron-ucus/?harita=istanbul', sayfalar: ['/dron-ucus/', '/dron/']
+    },
+    {
       id: 'fpv-odul-kitap', tarih: '2026-12-28',
       baslik: 'FPV Yarış: altınlar, uçarak yanıtlanan sorular ve rekor kitabı',
       metin: 'Dronlar hızlandı, telefonda kollar parmağını izliyor. Yolda altın, elmas ve her parkurun gizli hazinesini topla, doğru yanıtın halkasından geç, süre bölümünü yetiştir. Yarı yardımlıda puan iki, Tam bağımsızda üç katı; bitirene kupa ve ayna parkurlar. En iyi uçuşların rekor kitabına yazılır.',

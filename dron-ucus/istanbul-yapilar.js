@@ -139,6 +139,33 @@
     kopru3: { a: [41.20624, 29.10448], b: [41.19970, 29.11887], kule: 322, tabla: 70, gen: 59, yan: 378, tip: 'karma' },
   };
 
+  // Topkapı'nın avluları (yerel metre: x0, z0, x1, z1): bina dikilmeyecek alanlar ve sarayın düz zemini
+  const TOPKAPI_ALAN = [[-80, 165, 80, 15], [-70, 20, 76, -130], [-134, -6, -60, -232], [-56, -125, 86, -234], [-64, -228, 4, -296], [4, -228, 38, -276]];
+  /* Kıyı payı (28 Ara 2026, öğretmen: "Sarayburnu'ndaki sahil şeridi uçurum gibi olmuş ... orası neredeyse denize yakın bir seviyede
+     olması gerekiyor"): yapıların düzlüğü daire biçiminde; Topkapı'nınki (yarıçapı 370 m) 33 m yükseklikle kıyıya kadar uzanıyor, Kennedy
+     Caddesi deniz kenarında uçurumun tepesinden geçiyordu. Şimdi düzlük kıyıya yaklaştıkça söner: ilk 46 m (rıhtım ve sahil yolu) doğal
+     kıyı seviyesinde kalır, yamaç 200 m içeride sarayın düzüne ulaşır (gerçek arazide de tepeye bu kadarda çıkılır). Sultanahmet, Küçük
+     Ayasofya ve Rüstem Paşa'nın düzlükleri de sahil yolunu 5-16 m kaldırıyordu; onlarda yalnız yapının dışındaki şerit iner.
+     Avluların içi eskisi gibi düzdür. Sarayın denize en yakın (kuzeydoğu) köşesinde yamaca yer yok: orada zemin surun içinden iner,
+     aradaki farkı surların temeli (temelle) istinat duvarı gibi tutar, üstünü topkapi() içindeki taş teras örter. */
+  const KIYI_PAY = { topkapi: [4.6, 20], sultanahmet: [12.5, 22], kucukayasofya: [4.6, 6.6], rustempasa: [4.6, 7] };   // kıyıdan uzaklık (birim = 10 m): [sahil biter, düzlük başlar]
+  const yum = (t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+  const TOPKAPI_DUZ = [[-80, 165, 80, 15], [-70, 20, 76, -120], [-134, -6, -60, -232], [-56, -118, 62, -214], [-64, -228, 4, -278], [0, -210, 20, -258]];   // zemini düz kalan yer (kuzeydoğuda surdan içeride)
+  function kiyiPayi(id, y) {
+    if (!KIYI_PAY[id]) return undefined;
+    const [alt, ust] = KIYI_PAY[id], sahil = (d) => yum((d - alt) / (ust - alt));
+    if (id !== 'topkapi') return (x, z, d) => sahil(d);
+    const c = Math.cos(y.aci), sn = Math.sin(y.aci);
+    const uzak = (A, lx, lz) => { let u = 1e9; for (const [x0, z0, x1, z1] of A) u = Math.min(u, Math.hypot(Math.max(x0 - lx, 0, lx - x1), Math.max(z1 - lz, 0, lz - z0))); return u * y.olcek; };
+    return (x, z, d) => {
+      const k = sahil(d); if (k >= 1) return 1;
+      const dx = (x - y.x) / y.olcek, dz = (z - y.z) / y.olcek, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+      const duz = 1 - yum(uzak(TOPKAPI_DUZ, lx, lz) / 1.6);
+      const etek = 0.4 * (1 - yum(uzak(TOPKAPI_ALAN, lx, lz) / 4)) * yum((d - alt) / 3);   // surun dibinde yumuşak toprak eteği
+      return Math.max(k, duz, etek);
+    };
+  }
+
   Y.yerAyir = function (I_) {
     I = I_;
     // zaman yolculuğu: o yıl henüz yapılmamış simge yapılar kurulmaz (istanbul-donem.js); yerleri boş kalır, x tanımsız
@@ -181,7 +208,7 @@
     kara.forEach((y, i) => { const t = top.get(kok(i)); y.taban = t[0] / t[1]; });
     for (const [id, y] of Object.entries(YER)) {
       if (y.su || y.x == null) continue;
-      const r = Math.max(y.r, 10); I.duzle(y.x, y.z, r, r * 1.6 + 8, y.taban); y.bosQ = I.bosBirak(y.x, y.z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([y.x, y.z, y.r * 1.25 + 3, id]);
+      const r = Math.max(y.r, 10); I.duzle(y.x, y.z, r, r * 1.6 + 8, y.taban, kiyiPayi(id, y)); y.bosQ = I.bosBirak(y.x, y.z, y.r * 1.25 + 3); (I.YAPI_DAIRE = I.YAPI_DAIRE || []).push([y.x, y.z, y.r * 1.25 + 3, id]);
     }
     // Tüneller (17 Ara 2026, öğretmen: "Tüneli de yap"): Beylerbeyi'de sahil yolu (Abdullahağa Caddesi) sarayın bahçesinin
     // altından tünelle geçer. Saray alanı yolu kesmesin: bu dairenin içinde saray alanına giren yol yerin altına iner.
@@ -891,6 +918,8 @@
     sur(g, -60, -232, -60, -294, 8, 3, 0, M.tas); sur(g, -60, -294, 4, -294, 8, 3, 0, M.tas); sur(g, 4, -294, 36, -274, 8, 3, 0, M.tas); sur(g, 36, -274, 36, -232, 8, 3, 0, M.tas);
     kutu(g, 60, 3, 34, -28, 0, -258, M.tasKoyu); kutu(g, 59, 0.2, 33, -28, 3, -258, M.mermer);   // seki ve mermer döşeme
     cimen(-58, -277, 2, -291);   // Lale Bahçesi
+    // kuzeydoğu terası: denize bakan surun içindeki taş set (zemin surun içinden kıyıya iner, bkz. kiyiPayi)
+    for (const [x0, z0, x1, z1] of [[3, -232, 36, -274], [54, -138, 79, -232], [20, -210, 54, -232], [60, -112, 72, -138]]) kutu(g, x1 - x0, 0.3, z0 - z1, (x0 + x1) / 2, -0.12, (z0 + z1) / 2, M.tasKoyu);
     // havuz
     kutu(g, 12, 0.4, 6.4, -24, 3, -250, M.havuz);
     for (const [w, d, x, z] of [[13.4, 0.7, -24, -246.5], [13.4, 0.7, -24, -253.5], [0.7, 6.4, -30.35, -250], [0.7, 6.4, -17.65, -250]]) kutu(g, w, 0.7, d, x, 3, z, M.mermer);
@@ -922,7 +951,7 @@
       g,
       kati: [[32, 20, 15, 0, 150], [24, 15, 10, 0, 20], [9, 57, 9, -63, -63], [18, 17, 34, -54, -42], [18, 14, 132, 59, -55], [22, 12, 9, 0, -131], [20, 13, 14, 0, -146],
         [14, 14, 52, 61, -196], [32, 14, 18, -20, -218], [60, 3, 34, -28, -258], [26, 12, 12, 20, -262], [22, 27, 22, -80, -122]],
-      alanlar: [[-80, 165, 80, 15], [-70, 20, 76, -130], [-134, -6, -60, -232], [-56, -125, 86, -234], [-64, -228, 4, -296], [4, -228, 38, -276]],
+      alanlar: TOPKAPI_ALAN,
     };
   }
 
@@ -1076,6 +1105,7 @@
     while (t0 > -yan - 160 && yer(t0) < hT - 0.8) t0 -= 2;
     while (t1 < L + yan + 160 && yer(t1) < hT - 0.8) t1 += 2;
     const TL = t1 - t0;
+    (I.KOPRU_TABLA = I.KOPRU_TABLA || []).push({ x: A[0], z: A[1], ux, uz, t0, t1, g: gen / 2 });   // çizilen tablanın dikdörtgeni (istanbul-otoyol.js)
     parca(TL, 0.9 * KL, gen, (t0 + t1) / 2, 0, hT - 0.9 * KL, M.kopru);
     parca(TL, 0.06, gen * 0.86, (t0 + t1) / 2, 0, hT + 0.0, M.asfalt);
     parca(TL, 0.08, 0.25, (t0 + t1) / 2, 0, hT, M.kopru);   // orta refüj
