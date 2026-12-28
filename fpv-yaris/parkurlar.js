@@ -202,9 +202,9 @@ function parkurHazirla(ad) {
      altin    : yoldan yana açılan yay üstünde beş altın
      elmas    : düzde yolun yanında, virajda dış yanda tek elmas; ona götüren iki altın
      turbo    : düz aralıkta turbo halkası ve ardında dizi altın (yalnız destekli kademelerde çizilir)
-     soru     : yan yana iki halka; doğru yanıtın içinden geçilir (sorular.js)
+     soru     : yan yana iki halka; doğru yanıtın içinden geçilir (oduller.js)
      hazine   : her parkurda bir tane, yoldan en uzak ödül
-   Ayrıca: miknatis (bir tane), zaman (üç kapılık süre bölümü). Kayan yıldızın yeri uçuşta seçilir (odul.js). */
+   Ayrıca: miknatis (bir tane), zaman (üç kapılık süre bölümü). Kayan yıldızın yeri uçuşta seçilir (oduller.js). */
 const ODUL = {   // yan: elmasın yoldan uzaklığı, hazine: [yana, yukarı], soru: halkaların yana uzaklığı ve yarıçapı
   matematik: { yan: 2.5, hazine: [3.7, 1.2], soru: [2.7, 1.5] }, tarla: { yan: 2.6, hazine: [4, 1.3], soru: [2.7, 1.5] }, macera: { yan: 2.6, hazine: [3.9, 1.5], soru: [2.7, 1.5] }, fantastik: { yan: 2.6, hazine: [3.8, 1.4], soru: [2.7, 1.5] },
   tunel: { yan: 1.9, hazine: [2.3, 1], soru: [1.85, 1.25] }, bilimkurgu: { yan: 2.3, hazine: [3.2, 1.3], soru: [2.4, 1.4] }, orman: { yan: 2.1, hazine: [2.6, 1.2], soru: [2.2, 1.3] },
