@@ -1,0 +1,39 @@
+# Yalnız önizleme dalı: gerçek Chromium'da ekran görüntüsü alır. main'e girmez.
+name: Önizleme (Kız Kulesi)
+on:
+  push:
+    branches: ['claude/onizleme-kiz-kulesi']
+permissions:
+  contents: write
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        is: [canli-muzik, canli-acilis, canli-sonra-gunduz-film, canli-sonra-gece-film, canli-sonra-gunduz-tel-film, canli-sonra-gece-tel-film, canli-serbest, canli-serbest-gece, canli-sonra-gunduz-foto, canli-sonra-gece-foto]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          mkdir -p cikti
+          case "${{ matrix.is }}" in
+            tarama) node araclar/konsol-tarama.cjs > cikti/tarama.txt 2>&1 || true;;
+            mufettis) timeout 600 node araclar/istanbul-mufettis/mufettis.cjs --cikti cikti/muf --res 2 > cikti/mufettis.txt 2>&1 || true; cp cikti/muf/rapor.md cikti/mufettis-rapor.md || true; rm -rf cikti/muf;;
+            canli-*) for i in $(seq 1 24); do V=$(curl -s https://muhsinengin.com/dron-ucus/sw.js | grep -o 'ucus-v[0-9]*' | head -1); K=$(curl -s -o /dev/null -w '%{http_code}' https://muhsinengin.com/dron-ucus/istanbul-kizkulesi.js); C=$(for f in 'dron-ucus/|istanbul-kizkulesi' 'dron-ucus/istanbul-yapilar.js|bayrakGece' 'dron-ucus/istanbul.js|4000, 24, 28' 'dron-ucus/bogaz-gezintisi.js|w: 0.97' 'dron-ucus/istanbul-surpriz.js|BOY = 64' 'dron-ucus/istanbul-isik.js|hazirAg' 'ortak/yenilikler.js|kiz-kulesi-asli'; do curl -s "https://muhsinengin.com/${f%%|*}" | grep -q "${f##*|}" && echo -n 1 || echo -n 0; done); echo "$i $V $K $C"; [ "$V $K $C" = 'ucus-v122 200 1111111' ] && break; sleep 10; done > cikti/${{ matrix.is }}-surum.txt; curl -sI https://muhsinengin.com/dron-ucus/ | grep -i 'age\|cache\|server' >> cikti/${{ matrix.is }}-surum.txt; KOK=https://muhsinengin.com/ timeout 560 node onizleme/cek.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true;;
+            once*) KOK=https://muhsinengin.com/ timeout 560 node onizleme/cek.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true;;
+            *) timeout 560 node onizleme/cek.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true;;
+          esac
+      - run: |
+          git config user.name onizleme
+          git config user.email onizleme@users.noreply.github.com
+          mkdir -p onizleme-cikti && cp cikti/* onizleme-cikti/ && git add onizleme-cikti && git commit -q -m "önizleme çıktısı: ${{ matrix.is }}"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do git push -q origin HEAD:claude/onizleme-kiz-kulesi && break; git pull -q --rebase origin claude/onizleme-kiz-kulesi; sleep $((RANDOM % 5 + 1)); done
