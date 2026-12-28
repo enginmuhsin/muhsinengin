@@ -1,0 +1,23 @@
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning [.WebGL-0x37ac015a6200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x37ac015a6200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x37ac015a6200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x37ac015a6200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+--- aç 64 sn
+1
+{"yakin":0.466,"kam":[73.7,3.1,-25.3],"dron":[186,6.5,-66],"gorunur":true,"mod":0}
+görüntü serbest-1
+--- 1 30 sn
+1
+{"yakin":0.888,"kam":[166.8,6,-55.5],"dron":[160,5,-48],"gorunur":true,"mod":0}
+görüntü serbest-2
+--- 2 29 sn
+1
+{"yakin":1.327,"kam":[164.4,8.8,-45.9],"dron":[171,13.4,-44],"gorunur":true,"mod":0}
+görüntü serbest-3
+--- 3 30 sn
+{"kutu":101,"n":607,"bosluk":2,"fazla":41,"B":[[-0.6,0.3,0.59,0.11],[-0.3,0.3,0.8,0.11]],"F":[[-3,-2.7,0.87,1.39],[-3,-2.4,0.5,1.07],[-2.7,-2.7,0.55,1.07],[-2.7,-2.4,0.17,1.07],[-1.5,-1.8,0.13,1.19],[-1.5,-1.5,0.13,1.19],[-1.5,-1.2,0.13,1.19],[-1.5,-0.9,0.13,1.19],[-1.5,-0.6,0.13,1.19],[-1.2,-1.5,0.8,1.19],[-1.2,-1.2,0.8,1.19],[-0.3,-2.1,0.13,1.19],[0,-2.1,0.13,1.19],[0,-1.8,0.13,1.19],[0,-0.6,0.13,2.41],[0,-0.3,2.41,3.28],[0,0.3,2.41,3.28],[0,0.6,1.15,3.28],[0,0.9,0.13,2.41],[0.3,-2.1,0.13,1.19],[0.3,-1.8,0.13,1.19],[0.3,-0.3,3.35,3.81],[0.3,0.9,0.13,2.41],[0.6,-1.5,0.8,1.19],[0.6,-1.2,0.8,1.19],[0.6,-0.9,0.8,1.19],[0.6,0,4.09,5.8],[0.6,0.9,0.13,2.41],[0.9,-1.8,0.84,1.19],[0.9,-1.5,0.82,1.19],[0.9,-1.2,0.8,1.19],[0.9,-0.3,3.26,3.81],[0.9,0.3,3.41,3.81],[0.9,0.6,2.41,3.28],[0.9,0.9,0.13,2.41],[1.2,-0.6,0.88,2.41],[1.2,0.6,0.8,2.41],[1.2,0.9,0.13,2.41],[1.8,0.6,0.13,0.86],[2.1,-1.2,0.13,0.8]],"zemin":[[0,true],[0,true]]}
+--- çarpışma 3 sn
+{"enYakin":10.81,"kim":"konteyner","degen":0,"sure":"20 dk"}
+--- gemi 4 sn
