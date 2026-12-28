@@ -228,7 +228,7 @@
         } x.moveTo(50, m + u * 63); x.lineTo(50, m + u * 75); }, 2.1);
       }
     });
-    karo('kasirAlt', (w, h) => kafes(w, h, ['#8f806c', '#5d5447'])); karo('pencereKafes', (w, h) => kafes(w, h, ['#1d1f20', '#0f1011']));
+    karo('kasirAlt', (w, h) => kafes(w, h, ['#b3a182', '#85765d'])); karo('pencereKafes', (w, h) => kafes(w, h, ['#1d1f20', '#0f1011']));
     // sağır (kör) pencere: kıble ortası, mihrap arkası
     karo('sagirPencere', (w, h) => { tas(w, h, '#d9cdb2'); for (let y = 0; y < h; y += 34) { x.fillStyle = GOLGE + '0.13)'; x.fillRect(0, y, w, 1.2); for (let X = (y / 34 % 2) * 30; X < w; X += 62) x.fillRect(X, y, 1.2, 34); } const g = x.createLinearGradient(0, 0, 0, w * 0.5); g.addColorStop(0, GOLGE + '0.35)'); g.addColorStop(1, GOLGE + '0)'); x.fillStyle = g; x.fillRect(0, 0, w, w * 0.5); });
     // kasır üst pencere: kahverengi ahşap kanat, üç sıra ikişer cam
@@ -360,15 +360,15 @@
         yaprak(0.22, 0.86, 0.9, 30.97);                      // konsollar arasındaki uzun akantus
       });
     }
-    for (const [a, y] of [[PI, 26.3], [0, 26.3], [PI / 2, 19.5], [-PI / 2, 19.5]]) T.icinde(yer(0, 0, 0, a), () => kutu(0.09, 0.62, 0.05, 0, y, 0.918, 'okKoyu'));
+    for (const [a, y] of [[PI, 26.3], [0, 26.3], [PI / 2, 19.5], [-PI / 2, 19.5]]) T.icinde(yer(0, 0, 0, a), () => levha('petekKapi', 0.13, 0.7, 0, y, 0.95));
     // petek: kapısı balkona açılır; iki çelenk bilezik, arasında düz taş
     const P0 = 0.835;
     torna([[0.9, S], [0.9, S + 0.12], [P0 + 0.005, S + 0.2], [0.82, 40.1], [0.86, 40.16]], 0, 0, 0, tr, seg);
-    celenk(0.86, 0.1, 26, 0, 40.27, 0, tr, 64); torna([[0.86, 40.36], [0.8, 40.42], [0.8, 40.96], [0.85, 41.0]], 0, 0, 0, tr, seg);
+    celenk(0.86, 0.1, 26, 0, 40.27, 0, tr, 64); torna([[0.86, 40.16], [0.79, 40.2], [0.79, 40.33], [0.86, 40.36], [0.8, 40.42], [0.8, 40.96], [0.85, 41.0]], 0, 0, 0, tr, seg);
     celenk(0.845, 0.095, 26, 0, 41.08, 0, tr, 64);
     for (const a of [PI, 0]) T.icinde(yer(0, 0, 0, a), () => kemerLevha('petekKapi', 0.68, 1.95, 0.34, 0, S + 0.1, P0 + 0.03));
     // yapraklı alçak omuz
-    torna([[0.84, 41.14], [0.79, 41.2], [0.77, 41.32], [0.68, 41.5], [0.52, 41.64], [0.46, 41.69]], 0, 0, 0, tr, 48, (a, y) => 1 + 0.07 * Math.cos(a * 12) * Math.max(0, Math.min(1, (y - 41.16) * 8)) * Math.max(0, Math.min(1, (41.69 - y) * 8)));
+    torna([[0.85, 41.0], [0.78, 41.03], [0.78, 41.12], [0.84, 41.14], [0.79, 41.2], [0.77, 41.32], [0.68, 41.5], [0.52, 41.64], [0.46, 41.69]], 0, 0, 0, tr, 48, (a, y) => 1 + 0.07 * Math.cos(a * 12) * Math.max(0, Math.min(1, (y - 41.16) * 8)) * Math.max(0, Math.min(1, (41.69 - y) * 8)));
     // disk ve boyun → büyük taş koni → disk ve boyun → küçük taş koni
     torna([[0.46, 41.69], [0.36, 41.76], [0.29, 41.88], [0.3, 41.94], [0.37, 41.99], [0.3, 42.06], [0.24, 42.14], [0.26, 42.24], [0.36, 42.33], [0.455, 42.39], [0.455, 42.43], [0.43, 42.62], [0.362, 43.72], [0.345, 43.82], [0.3, 43.87], [0.23, 43.88], [0.17, 43.99], [0.19, 44.09], [0.262, 44.14], [0.2, 44.21], [0.165, 44.29], [0.2, 44.4], [0.29, 44.47], [0.292, 44.51], [0.275, 44.62], [0.228, 45.16], [0.2, 45.22], [0.1, 45.23]], 0, 0, 0, tr, 20);
     // alem: altın halkalar, top, ince boğumlar, hilal
@@ -683,7 +683,7 @@
     const seb = A.tuval(512, 256, sebekeCiz);
     for (const d of [tas, trav, yiv, kur, res, seb]) d.anisotropy = 4;
     M.okTas = S({ color: '#e6e3da', roughness: 0.86, map: tas }); M.okTrav = S({ color: '#e2dfd7', roughness: 0.88, map: trav }); M.okYiv = S({ color: '#e9e4d9', roughness: 0.86, map: yiv });
-    M.okPembe = S({ color: '#ffffff', roughness: 0.92, map: pem }); M.okBeyaz = S({ color: '#d6d0c4', roughness: 0.8 }); M.okKusak = S({ color: '#cdb07d', roughness: 0.85 }); M.okKursun = S({ color: '#ffffff', roughness: 0.6, metalness: 0.12, map: kur });
+    M.okPembe = S({ color: '#ffffff', roughness: 0.92, map: pem }); M.okBeyaz = S({ color: '#d9d8d4', roughness: 0.84, map: tas }); M.okKusak = S({ color: '#cdb07d', roughness: 0.85 }); M.okKursun = S({ color: '#ffffff', roughness: 0.6, metalness: 0.12, map: kur });
     M.okAltin = S({ color: '#e6b545', roughness: 0.38, metalness: 0.35 }); M.okResim = S({ color: '#ebe9e3', roughness: 0.8, map: res, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     M.okSebeke = S({ color: '#ffffff', roughness: 0.6, map: seb, alphaTest: 0.45, side: THREE.DoubleSide }); M.okKoyu = S({ color: '#5d646a', roughness: 0.7 });
     M.okDoseme = S({ color: '#d9d4c9', roughness: 0.88, map: tas, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
