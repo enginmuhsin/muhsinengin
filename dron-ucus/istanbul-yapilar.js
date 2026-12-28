@@ -25,7 +25,10 @@
     // kıyıya değiyordu. Ölçek 1,6 kata indi, merkez OSM izinin merkezinden 12 m içeride: kıyıya 45 m kalıyor.
     yenicami:     { lat: 41.01692, lon: 28.97205, olcek: 0.16, r: 10, yon: 148, bolge: 0.16 },   // içi gezilir: avlu kapısı açık, harim ibadete açık
     galata:       { lat: 41.0256, lon: 28.9742, olcek: 0.25, r: 6 },
-    kizkulesi:    { lat: 41.0211, lon: 29.0041, olcek: 0.26, r: 0, su: true },
+    // Kız Kulesi (28 Ara 2026, öğretmen: "Uzun kenarının Üsküdar sahiline bakması gerekiyor. Dikine bakıyor."): yönsüzdü, uzun kenarı doğu-batı
+    // duruyordu. OpenStreetMap bina izinde (yol 103821245, 18 × 9 m) uzun kenar 171°-351° doğrultusunda, geniş cephe 81°'ye, Salacak kıyısına
+    // bakıyor; kule güney uçta, alçak yapı kuzeyinde. yon: Üsküdar'a bakan geniş cephenin yönü.
+    kizkulesi:    { lat: 41.0211, lon: 29.0041, olcek: 0.26, r: 0, su: true, yon: 81 },
     dolmabahce:   { lat: 41.0390, lon: 29.0000, olcek: 0.12, r: 40, kiyi: 7, bolge: 0.12, buyut: 1.5 },
     ciragan:      { lat: 41.04427, lon: 29.01515, olcek: 0.15, r: 22, kiyi: 7, bolge: 0.15, buyut: 1.2 },
     // Ortaköy (28 Ara 2026): yönü OpenStreetMap bina izinden, kıble cephesi 142° (güneydoğu). Eskiden kıyıya dik (≈188°) duruyordu; köprüyle ve

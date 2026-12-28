@@ -53,8 +53,8 @@
     for (const p of L) { r -= p.agirlik || 1; if (r < 0) return p; }
     return L[L.length - 1];
   }
-  function cal(p) {
-    if (!p || p.id === calan) return;
+  function cal(p, yine) {   // yine: aynı parça bir kez daha, sonu başına binerek
+    if (!p || (p.id === calan && !yine)) return;
     const yeni = oyn[1 - aktifO];
     yeni.src = 'muzik/' + p.id + '.mp3'; yeni.volume = 0; yeni.currentTime = 0;
     const s = yeni.play(); if (s && s.catch) s.catch((e) => { if (G.film && e && e.name === 'NotAllowedError') { filmEngel = true; G.film.sesEngel(true); } });
@@ -70,7 +70,7 @@
     if (G.film) return;
     const seviye = seviyeHesap();
     if (seviye <= 0) return;
-    cal(parcaSec(calanTur === 'secim' ? null : calanTur));
+    cal(turda() ? turParcasi(calanTur) : parcaSec(calanTur === 'secim' ? null : calanTur));
     oyn[aktifO].volume = Math.min(1, seviye); gecis = 1;   // döngü yokken yumuşak geçiş yapılamaz, doğrudan başlar
   }
   document.addEventListener('visibilitychange', () => {
@@ -81,31 +81,44 @@
     if (!b.paused) b.pause();
     a.volume = Math.min(1, seviyeHesap()); gecis = 1;
   });
+  /* Boğaz gezintileri baştan sona tek parçayla sürer (28 Ara 2026, öğretmen: "gezintinin başından sonuna kadar ilk çalan parça çalmaya
+     devam etsin. Müziği değiştirme."). Açılış sayfasındaki gezintinin parçası bellidir (film.parca); menüdeki "Boğaz turu"nda ilk seçilen
+     parça tur bitene kadar kalır, listeden elle seçilen parça onun yerine geçer. Parça turdan kısaysa bitmeden baştan başlar: son
+     BAGLA saniyesi kendi girişinin altında söner, arada sessizlik kalmaz. */
+  const BAGLA = 5.5;
+  let turParca = null, sustu = false;
+  const turda = () => !G.film && G.bogazda();
+  const bitiyor = (sn) => { const o = oyn[aktifO]; return !!calan && o.duration > 0 && o.duration - o.currentTime < sn; };
+  const turParcasi = (tur) => (secili !== 'oto' ? parcaSec() : PARCA.find((p) => p.id === (turParca = turParca || parcaSec(tur).id)));
+  // geçiş gerçek saatle ölçülür: yavaş bilgisayarda oyunun kare süresi kısaltılır, onunla geçiş uzar, parça bağlanırken ses çukurlaşırdı
+  let gecisSaat = 0;
+  const gercekDt = () => { const n = performance.now(), d = Math.min(0.5, Math.max(0, (n - (gecisSaat || n)) / 1000)); gecisSaat = n; return d; };
   function muzikAdim(dt, tur) {
     const seviye = seviyeHesap();
-    if (seviye <= 0) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); calan = null; return; }
+    if (seviye <= 0) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); if (turda()) sustu = true; else calan = null; return; }   // turda kapatıp açınca parça kaldığı yerden sürer
     calmaSure += dt;
+    if (sustu) { sustu = false; const o = oyn[aktifO]; if (calan && o.paused && !o.ended) { const s = o.play(); if (s && s.catch) s.catch(() => { }); } }
     const istenen = secili === 'oto' ? (tur || 'genel') : 'secim';
     // Yer değişince parça hemen kesilmez: en az 150 sn çalar (çoğu parça böylece sonuna kadar dinlenir).
     // Kuytu bir yere girince 15 sn yeter: gizli bir kapıdan girince müziğin de değişmesi keşfi hissettirir.
     const esik = istenen === 'kuytu' ? 15 : 150;
-    if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && calmaSure > esik)) { calanTur = istenen; cal(parcaSec(tur)); }
-    gecis = Math.min(1, gecis + dt / 2.5);   // 2,5 sn yumuşak geçiş
+    if (turda()) { if (!calan) calanTur = istenen; cal(turParcasi(tur), bitiyor(BAGLA)); }
+    else if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && calmaSure > esik)) { calanTur = istenen; cal(parcaSec(tur)); }
+    gecis = Math.min(1, gecis + gercekDt() / 2.5);   // 2,5 sn yumuşak geçiş
     const a = oyn[aktifO], b = oyn[1 - aktifO];
     a.volume = Math.min(1, seviye * gecis);
     b.volume = Math.max(0, Math.min(1, seviye * (1 - gecis)));
     if (gecis >= 1 && !b.paused) b.pause();
   }
-  /* Yalnız gezinti sayfası: parçalar listedeki sırayla çalar, biri biterken öbürüne yumuşak geçer. Tarayıcı sayfaya dokunulmadan
+  /* Yalnız gezinti sayfası: tek parça (film.parca) çalar, biterken kendi başına yumuşakça bağlanır. Tarayıcı sayfaya dokunulmadan
      ses başlatmaya izin vermezse gezinti yine sürer; ekrandaki "Müziği aç" düğmesi ya da ilk dokunuş müziği başlatır (dene). */
   const FILM_SES = 0.6;
-  let filmSira = 0, filmEngel = false;
-  function filmMuzikAdim(dt) {
+  let filmCaldi = false, filmEngel = false;
+  function filmMuzikAdim() {
     const f = G.film;
     if (f.sessiz) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); return; }
-    const o = oyn[aktifO], bitiyor = calan && o.duration > 0 && o.duration - o.currentTime < 3.5;
-    if ((!calan || bitiyor) && !(filmSira && f.sonParca())) { cal(PARCA.find((p) => p.id === f.parcalar[filmSira % f.parcalar.length])); filmSira++; }
-    gecis = Math.min(1, gecis + dt / 2.5);
+    if ((!calan || bitiyor(BAGLA)) && !(filmCaldi && f.sonParca())) { cal(PARCA.find((p) => p.id === f.parca), true); filmCaldi = true; }
+    gecis = Math.min(1, gecis + gercekDt() / 2.5);
     const a = oyn[aktifO], b = oyn[1 - aktifO];
     a.volume = FILM_SES * gecis; b.volume = Math.max(0, Math.min(b.volume, FILM_SES * (1 - gecis)));
     if (gecis >= 1 && !b.paused) b.pause();
@@ -115,14 +128,14 @@
       const a = oyn[aktifO]; if (!G.film || G.film.sessiz || !calan || !a.paused || a.ended) return;
       const s = a.play(); if (s && s.then) s.then(() => { filmEngel = false; G.film.sesEngel(false); }).catch(() => { });
     },
-    bastan() { filmSira = 0; calan = null; },
+    bastan() { filmCaldi = false; calan = null; },
   };
   G.muzikKademe = () => KADEME[kademe][0];
   // oyun kolundan: parça değiştir (yön: +1 sonraki, −1 önceki) ve açık / kısık / kapalı
   G.muzikSonraki = function (yon) {
     if (kademe === 2) { kademe = 0; }
     if (secili !== 'oto') { const i = PARCA.findIndex((p) => p.id === secili); secili = PARCA[(i + (yon || 1) + PARCA.length) % PARCA.length].id; }
-    calan = null; calmaSure = 0;
+    calan = turParca = null; calmaSure = 0;
     dugmeYaz(); const s = $('mzSec'); if (s) s.value = secili;
     return secili === 'oto' ? 'yere göre seçiliyor' : (PARCA.find((p) => p.id === secili) || {}).ad;
   };
@@ -292,7 +305,7 @@
     $('gezSec').hidden = true; $('gezCubuk').hidden = false; $('gezBilgi').hidden = true;
     $('gezRota').textContent = ROTA[rotaAd].ad;
     if (kademe === 2) { kademe = 0; dugmeYaz(); }   // gezintide müzik açılır (sonra kapatılabilir)
-    calan = null;
+    calan = turParca = null; sustu = false;
     document.body.classList.add('gezinti');
   };
   G.bitir = function (sessiz) {
@@ -385,7 +398,7 @@
     return false;
   }
   G.her = function (dt, p) {
-    if (G.film) { G.film.her(dt, p); filmMuzikAdim(dt); return; }
+    if (G.film) { G.film.her(dt, p); filmMuzikAdim(); return; }
     let tur = 'genel';
     const ist = I();
     kuytuSaat += dt; if (kuytuSaat > 0.5) { kuytuSaat = 0; kuytuMu = kuytuBak(p, ist); }   // yarım saniyede bir bakmak yeter
