@@ -132,9 +132,18 @@ function yolFormul(p) {
   return { yolX, yolY, uzun: 18 + (p.kapi + 1) * p.ara };
 }
 
+/* ---------- Ayna hâli ----------
+   Aynı parkurun sağ sol ters çevrilmişi: sağa dönülen yerde sola dönülür. Sinüste yansıma x = −A·sin θ = A·sin(−θ)'dır. */
+const AYNA = '-ayna', tabanAd = (ad) => ad.replace(/-ayna$/, ''), aynaMi = (ad) => /-ayna$/.test(ad);
+function parkurTanim(ad) {
+  const p = PARKURLAR[tabanAd(ad)]; if (!p || !aynaMi(ad)) return p; const q = Object.assign({}, p, { ayna: true, ad: p.ad + ' · ayna' });
+  if (p.yol === 'sinus') q.A = -p.A; else if (p.yol === 'formul') q.A = [-p.A[0], p.A[1], -p.A[2], p.A[3], p.A[4]]; else q.parcalar = p.parcalar.map(([L, don, ...k]) => [L, -don, ...k]);
+  return q;
+}
+
 /* ---------- Parkuru hazırla ---------- */
 function parkurHazirla(ad) {
-  const p = PARKURLAR[ad], V = THREE.Vector3; const P = { ad, p, tema: p.tema, kapilar: [], engeller: [], agaclar: [], koridor: null, isiklar: [] };
+  const p = parkurTanim(ad), V = THREE.Vector3; const P = { ad, taban: tabanAd(ad), ayna: !!p.ayna, p, tema: p.tema, kapilar: [], engeller: [], agaclar: [], koridor: null, isiklar: [] };
   if (p.yol === 'formul') {
     const { yolX, yolY, uzun } = yolFormul(p); P.yolX = yolX; P.yolY = yolY; P.bas = -12; P.uzunluk = uzun;
     P.nokta = (s, o) => o.set(yolX(s), yolY(s), -s);
@@ -144,9 +153,9 @@ function parkurHazirla(ad) {
       P.kapilar.push({ s, merkez: new V(x, y, z), n, sag: new V(n.z, 0, -n.x), tip: 'dik', w: KAPI_W / 2, h: KAPI_H / 2, ilkSon: i === 0 || i === p.kapi - 1 });
     }
     // ağaçlar: parkurun iki yanında (çarpışmalı); tohumlu olduğu için her uçuşta aynı yerde
-    let tohum = ad === 'orman' ? 21 : 9; const rnd = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647, n = ad === 'orman' ? 260 : 150;
+    const orman = P.taban === 'orman'; let tohum = orman ? 21 : 9; const rnd = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647, n = orman ? 260 : 150;
     for (let k = 0; k < n; k++) {
-      const s = -20 + rnd() * (uzun + 40), yan = (rnd() < 0.5 ? -1 : 1) * (p.agacUzak + rnd() * (ad === 'orman' ? 14 : 40));
+      const s = -20 + rnd() * (uzun + 40), yan = (rnd() < 0.5 ? -1 : 1) * (p.agacUzak + rnd() * (orman ? 14 : 40));
       const x = yolX(s) + yan, z = -s, sc = 0.8 + rnd() * 1.1, don = rnd() * 6;
       P.agaclar.push({ x, z, s: sc, don });
     }
@@ -183,7 +192,49 @@ function parkurHazirla(ad) {
     const a = P.kapilar[i].s, b = P.kapilar[i + 1].s, m = Math.max(2, Math.round((b - a) / 5));
     for (let j = 1; j < m; j++) { const s = a + (b - a) * j / m; P.isiklar.push({ s, p: P.nokta(s, new V()) }); }
   }
+  odulYerlestir(P);
+  P.isiklar = P.isiklar.filter((q) => !P.sorular.some((r) => Math.abs(r.s - q.s) < 7));   // soruda ortadaki ışık yanıtı ele vermesin, şaşırtmasın
   return P;
+}
+
+/* ---------- Ödüller ve etkinlikler ----------
+   Her aralık (iki kapının arası) bir iş görür. Yerler sabittir: iyi pilot ezberler, her uçuşta daha çok toplar.
+     altin    : yoldan yana açılan yay üstünde beş altın
+     elmas    : yolun yanında tek elmas, ona götüren iki altın
+     turbo    : düz aralıkta turbo halkası ve ardında dizi altın (yalnız destekli kademelerde çizilir)
+     soru     : yan yana iki halka; doğru yanıtın içinden geçilir (sorular.js)
+     hazine   : her parkurda bir tane, yoldan en uzak ödül
+   Ayrıca: miknatis (bir tane), zaman (üç kapılık süre bölümü). Kayan yıldızın yeri uçuşta seçilir (odul.js). */
+const ODUL = {   // yan: elmasın yoldan uzaklığı, hazine: [yana, yukarı], soru: halkaların yana uzaklığı ve yarıçapı
+  matematik: { yan: 2.5, hazine: [3.7, 1.2], soru: [2.7, 1.5] }, tarla: { yan: 2.6, hazine: [4, 1.3], soru: [2.7, 1.5] }, macera: { yan: 2.6, hazine: [3.9, 1.5], soru: [2.7, 1.5] }, fantastik: { yan: 2.6, hazine: [3.8, 1.4], soru: [2.7, 1.5] },
+  tunel: { yan: 1.9, hazine: [2.3, 1], soru: [1.85, 1.25] }, bilimkurgu: { yan: 2.3, hazine: [3.2, 1.3], soru: [2.4, 1.4] }, orman: { yan: 2.1, hazine: [2.6, 1.2], soru: [2.2, 1.3] },
+};
+function odulYerlestir(P) {
+  const o = ODUL[P.taban], V = THREE.Vector3, K = P.kapilar, n = K.length - 1, ay = P.ayna ? -1 : 1;   // ay: aynada yanlar da yer değiştirir
+  const yer = (s, yan, y = 0) => { const q = P.nokta(s, new V()), a = P.yon(s); q.x += Math.cos(a) * yan * ay; q.z -= Math.sin(a) * yan * ay; q.y += y; return q; };
+  const ek = (tur, s, yan, y, k) => P.oduller.push(Object.assign({ tur, s, p: yer(s, yan, y) }, k)); P.oduller = []; P.sorular = []; P.zaman = null;
+  const bukum = (i) => { let t = 0; for (let s = K[i].s; s < K[i + 1].s; s += 2) t += Math.abs(P.yon(s + 2) - P.yon(s)); return t; }, is = Array(n).fill(null);
+  const duz = [...Array(n).keys()].sort((a, b) => bukum(a) - bukum(b) || a - b);
+  const sec = (tur, kosul) => { const i = duz.find((j) => !is[j] && kosul(j)); if (i !== undefined) is[i] = tur; return i; };
+  // iki soru: biri ilk yarıda, biri ikinci yarıda; önünde en az iki kapı olsun ki soru okunup düşünülebilsin
+  const s1 = sec('soru', (j) => j >= 2 && j < n * .52), s2 = sec('soru', (j) => j >= n * .52 && j < n - 1 && j - s1 > 2);
+  sec('turbo', (j) => j >= 1 && j < n * .5); sec('turbo', (j) => j >= n * .5); if (n > 13) sec('turbo', (j) => j >= 1);
+  sec('hazine', (j) => j >= n * .45 && j < n - 1);
+  for (let i = 0, k = 0; i < n; i++) if (!is[i]) is[i] = k++ % 2 ? 'elmas' : 'altin';
+  // süre bölümü: soru içermeyen art arda üç aralık (yoksa en az çakışan)
+  { let en = 9, e = 1; for (let i = 1; i + 3 < n; i++) { const c = [0, 1, 2].filter((j) => is[i + j] === 'soru').length * 2 + Math.abs(i - n * .3) * .05; if (c < en) { en = c; e = i; } } P.zaman = { bas: e, son: e + 3, yol: K[e + 3].s - K[e].s }; }
+  let yn = 1, mk = false; for (let i = 0; i < n; i++) {
+    const a = K[i].s, L = K[i + 1].s - a, at = (t) => a + L * t, t = is[i];
+    // yay ve elmas virajın iç yanına konur: yol da oraya döner; düz aralıkta sırayla iki yana
+    const don = P.yon(at(1)) - P.yon(at(0)); yn = Math.abs(don) > .12 ? (don > 0 ? -1 : 1) * ay : -yn;
+    if (t === 'altin') for (let j = 0; j < 5; j++) { const q = .2 + j * .15; ek('altin', at(q), yn * o.yan * .72 * Math.sin((q - .05) / .9 * Math.PI)); }
+    else if (t === 'elmas') { ek('altin', at(.27), yn * o.yan * .7); ek('elmas', at(.5), yn * o.yan); ek('altin', at(.73), yn * o.yan * .7); }
+    else if (t === 'turbo') { ek('turbo', at(.24), 0, 0, { yon: P.yon(at(.24)) }); for (let j = 0; j < 4; j++) ek('altin', at(.45 + j * .13), 0); }
+    else if (t === 'hazine') { ek('altin', at(.25), yn * o.hazine[0] * .68, o.hazine[1] * .5); ek('hazine', at(.5), yn * o.hazine[0], o.hazine[1]); ek('altin', at(.75), yn * o.hazine[0] * .68, o.hazine[1] * .5); }
+    else P.sorular.push({ i, s: at(.52), yon: P.yon(at(.52)), n: new V(-Math.sin(P.yon(at(.52))), 0, -Math.cos(P.yon(at(.52)))), r: o.soru[1], halka: [yer(at(.52), -o.soru[0] * ay), yer(at(.52), o.soru[0] * ay)] });   // halka[0] hep solda
+    if (!mk && i >= 1 && is[i + 1] === 'altin') { mk = true; ek('miknatis', at(.88), 0); }
+  }
+  P.oduller.sort((a, b) => a.s - b.s);
 }
 // yolun, p noktasına en yakın yeri. Yakın çevrede aranır; dron yoldan uzaklaşınca arada bir bütün yol taranır.
 const _yk = { x: 0, y: 0, z: 0, set(a, b, c) { this.x = a; this.y = b; this.z = c; return this; } };
@@ -195,4 +246,4 @@ function yolYakin(P, p, s0, genis) {
   return { s: sE, d: Math.sqrt(en) };
 }
 
-if (typeof module !== 'undefined') module.exports = { PARKURLAR, PARKUR_SIRA, parkurHazirla, yolYakin, cokgenKose, kemerKose, agizda, kenarUzak, icAci, KAPI_W, KAPI_H, CUBUK };
+if (typeof module !== 'undefined') module.exports = { PARKURLAR, PARKUR_SIRA, AYNA, tabanAd, aynaMi, parkurTanim, parkurHazirla, yolYakin, cokgenKose, kemerKose, agizda, kenarUzak, icAci, KAPI_W, KAPI_H, CUBUK };
