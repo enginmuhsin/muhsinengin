@@ -47,7 +47,7 @@
     topkapi: { cephe: '#ffcf88', kubbe: '#e8e2cf', minare: SICAK, ic: '#ffb050', icOran: 0.2, guc: 0.95, ara: 7 },
     galata: { cephe: '#ffd596', kubbe: '#ffe6bd', minare: SICAK, ic: '#ffb452', icOran: 1, guc: 1.15, ara: 5 },
     // Tarihî Yarımada: duvarlar sıcak, kurşun kubbeler ay ışığı gibi serin; Yeni Cami baştan sona altın
-    ayasofya: { cephe: '#ffc48a', kubbe: '#f2dcc0', minare: '#fff0d2', ic: '#ffb050', icOran: 0.7, guc: 1.0, ara: 9 },
+    ayasofya: { cephe: '#ffe2c6', kubbe: '#f2dcc0', minare: '#fff0d2', ic: '#ffb050', icOran: 0.7, guc: 0.9, ara: 9 },
     sultanahmet: { cephe: '#ffcb80', kubbe: '#cfdcf2', minare: '#ffd48c', ic: '#ffb050', icOran: 0.8, guc: 1.0, ara: 8 },
     suleymaniye: { cephe: '#fff0d2', kubbe: '#dbe6f0', minare: '#ffe9c4', ic: '#ffb050', icOran: 0.8, guc: 1.0, ara: 8 },
     yenicami: { cephe: '#ffc873', kubbe: '#ffd99c', minare: '#ffd083', ic: '#ffb050', icOran: 0.8, guc: 1.1, ara: 6 },
@@ -132,7 +132,7 @@
         for (let i = 0; i < q.n; i++, o++) {
           let ww = w;
           if (q.nx != null || q.nz != null) { const nx = N[o * 3], nz = N[o * 3 + 2], lx = nx * c - nz * sn, lz = nx * sn + nz * c; ww = 330 + 870 * Math.max(0, lx * (q.nx || 0) + lz * (q.nz || 0)); }
-          if (t === 0 && q.tip === 'CylinderGeometry' && q.w > 0.4 && Math.abs(q.w - q.d) < 0.2) ww = -Math.abs(ww);
+          if ((t === 0 || t === 6) && q.tip === 'CylinderGeometry' && q.w > 0.4 && Math.abs(q.w - q.d) < 0.2) ww = -Math.abs(ww);
           A[o * 4] = t; A[o * 4 + 1] = ta; A[o * 4 + 2] = th; A[o * 4 + 3] = ww;
         }
       });
