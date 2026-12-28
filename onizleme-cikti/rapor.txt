@@ -1,0 +1,18 @@
+kitap Esc ile kapandı: true durum menu
+ayna seçildi: matematik-ayna Yardımlı kademe, Sinüs Ovası · ayna, Yarış 5 inç (6S) hata []
+ilk açılış: ayna kilitli true true Sinüs Ovası parkurunu Yarı yardımlı ya da Tam bağımsız kademede bitirince ayna hâli açılır: sağı solu ters, puanı ayrı. []
+telefon taşma menü 0
+telefon taşma kitap 0 hata []
+telefon-ucus 13 37.1 true []
+telefon-dik 16 47.7 true []
+telefon-zaman 6 17.5 false []
+matematik yardimli elmas kapı 13 32.6 true matematik 14 çizim, 15741 üçgen hata []
+macera yardimli hazine kapı 13 37.2 true macera 13 çizim, 20600 üçgen hata []
+fantastik yari yildiz kapı 16 44.3 true fantastik 16 çizim, 88151 üçgen hata []
+tunel yardimli elmas kapı 8 22.4 false tunel 38 çizim, 34528 üçgen hata []
+bilimkurgu yari turbo kapı 18 63.0 true bilimkurgu 19 çizim, 58030 üçgen hata []
+tarla yardimli soru kapı 12 41.9 true tarla 11 çizim, 11418 üçgen hata []
+orman yari hazine kapı 14 48.3 true orman 14 çizim, 16802 üçgen hata []
+matematik yari soru kapı 13 31.7 true matematik-ayna 14 çizim, 15789 üçgen hata []
+ÇÖKTÜ page.waitForFunction: Timeout 60000ms exceeded.
+    at /home/runner/work/muhsinengin/muhsinengin/onizleme/foto2.cjs:25:369
