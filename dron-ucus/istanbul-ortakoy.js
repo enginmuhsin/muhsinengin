@@ -368,9 +368,9 @@
     celenk(0.845, 0.095, 26, 0, 41.08, 0, tr, 64);
     for (const a of [PI, 0]) T.icinde(yer(0, 0, 0, a), () => kemerLevha('petekKapi', 0.68, 1.95, 0.34, 0, S + 0.1, P0 + 0.03));
     // yapraklı alçak omuz
-    torna([[0.85, 41.0], [0.78, 41.03], [0.78, 41.12], [0.84, 41.14], [0.79, 41.2], [0.77, 41.32], [0.68, 41.5], [0.52, 41.64], [0.46, 41.69]], 0, 0, 0, tr, 48, (a, y) => 1 + 0.07 * Math.cos(a * 12) * Math.max(0, Math.min(1, (y - 41.16) * 8)) * Math.max(0, Math.min(1, (41.69 - y) * 8)));
+    torna([[0.85, 41.0], [0.78, 41.03], [0.78, 41.12], [0.84, 41.14], [0.7, 41.17], [0.645, 41.2], [0.635, 41.3], [0.59, 41.44], [0.51, 41.58], [0.42, 41.67], [0.4, 41.69]], 0, 0, 0, tr, 48, (a, y) => 1 + 0.07 * Math.cos(a * 12) * Math.max(0, Math.min(1, (y - 41.16) * 8)) * Math.max(0, Math.min(1, (41.69 - y) * 8)));
     // disk ve boyun → büyük taş koni → disk ve boyun → küçük taş koni
-    torna([[0.46, 41.69], [0.36, 41.76], [0.29, 41.88], [0.3, 41.94], [0.37, 41.99], [0.3, 42.06], [0.24, 42.14], [0.26, 42.24], [0.36, 42.33], [0.455, 42.39], [0.455, 42.43], [0.43, 42.62], [0.362, 43.72], [0.345, 43.82], [0.3, 43.87], [0.23, 43.88], [0.17, 43.99], [0.19, 44.09], [0.262, 44.14], [0.2, 44.21], [0.165, 44.29], [0.2, 44.4], [0.29, 44.47], [0.292, 44.51], [0.275, 44.62], [0.228, 45.16], [0.2, 45.22], [0.1, 45.23]], 0, 0, 0, tr, 20);
+    torna([[0.4, 41.69], [0.36, 41.76], [0.29, 41.88], [0.3, 41.94], [0.37, 41.99], [0.3, 42.06], [0.24, 42.14], [0.26, 42.24], [0.36, 42.33], [0.455, 42.39], [0.455, 42.43], [0.43, 42.62], [0.362, 43.72], [0.345, 43.82], [0.3, 43.87], [0.23, 43.88], [0.17, 43.99], [0.19, 44.09], [0.262, 44.14], [0.2, 44.21], [0.165, 44.29], [0.2, 44.4], [0.29, 44.47], [0.292, 44.51], [0.275, 44.62], [0.228, 45.16], [0.2, 45.22], [0.1, 45.23]], 0, 0, 0, tr, 20);
     // alem: altın halkalar, top, ince boğumlar, hilal
     torna([[0.17, 45.2], [0.185, 45.24], [0.13, 45.29], [0.17, 45.34], [0.12, 45.39], [0.185, 45.47], [0.165, 45.56], [0.07, 45.66], [0.055, 45.74], [0.095, 45.79], [0.05, 45.84], [0.085, 45.9], [0.045, 45.95], [0.075, 46.01], [0.035, 46.06], [0.03, 46.2]], 0, 0, 0, 'okAltin', 10);
     hilal(0, 46.38, 0, 0.19, 0.035);
@@ -682,11 +682,11 @@
     const res = A.tuval(1024 * kat, 1024 * kat, (x) => { x.scale(kat, kat); x.fillStyle = '#d3c6ab'; x.fillRect(0, 0, 1024, 1024); resimCiz(x); });
     const seb = A.tuval(512, 256, sebekeCiz);
     for (const d of [tas, trav, yiv, kur, res, seb]) d.anisotropy = 4;
-    M.okTas = S({ color: '#e6e3da', roughness: 0.86, map: tas }); M.okTrav = S({ color: '#e2dfd7', roughness: 0.88, map: trav }); M.okYiv = S({ color: '#e9e4d9', roughness: 0.86, map: yiv });
-    M.okPembe = S({ color: '#ffffff', roughness: 0.92, map: pem }); M.okBeyaz = S({ color: '#d9d8d4', roughness: 0.84, map: tas }); M.okKusak = S({ color: '#cdb07d', roughness: 0.85 }); M.okKursun = S({ color: '#ffffff', roughness: 0.6, metalness: 0.12, map: kur });
-    M.okAltin = S({ color: '#e6b545', roughness: 0.38, metalness: 0.35 }); M.okResim = S({ color: '#ebe9e3', roughness: 0.8, map: res, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    M.okTas = S({ color: '#eadfd6', roughness: 0.86, map: tas }); M.okTrav = S({ color: '#e5dbd8', roughness: 0.88, map: trav }); M.okYiv = S({ color: '#ecdfd6', roughness: 0.86, map: yiv });
+    M.okPembe = S({ color: '#ffffff', roughness: 0.92, map: pem }); M.okBeyaz = S({ color: '#dfd6d2', roughness: 0.84, map: tas }); M.okKusak = S({ color: '#cdb07d', roughness: 0.85 }); M.okKursun = S({ color: '#ffffff', roughness: 0.6, metalness: 0.12, map: kur });
+    M.okAltin = S({ color: '#e6b545', roughness: 0.38, metalness: 0.35 }); M.okResim = S({ color: '#eee4de', roughness: 0.8, map: res, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     M.okSebeke = S({ color: '#ffffff', roughness: 0.6, map: seb, alphaTest: 0.45, side: THREE.DoubleSide }); M.okKoyu = S({ color: '#5d646a', roughness: 0.7 });
-    M.okDoseme = S({ color: '#d9d4c9', roughness: 0.88, map: tas, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+    M.okDoseme = S({ color: '#dcd1c8', roughness: 0.88, map: tas, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
   };
   // gece ışığında malzemelerin payı (camiler gibi projektörle aydınlatılır; pencereler dokunun koyuluğuyla karanlık kalır)
   O.GECE = [['okTas', 0.32], ['okTrav', 0.3], ['okYiv', 0.32], ['okPembe', 0.24], ['okBeyaz', 0.28], ['okKusak', 0.24], ['okKursun', 0.16], ['okAltin', 0.4], ['okResim', 0.32], ['okSebeke', 0.2]];
