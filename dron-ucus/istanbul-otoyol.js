@@ -129,6 +129,11 @@
         for (let i = N - 2; i >= 0; i--) { const d = Math.hypot(P[i].x - P[i + 1].x, P[i].z - P[i + 1].z); if (P[i].tabla < 0 && !P[i].su && (uz[i] < 80 || P[i + 1].y < P[i + 1].zem - 0.05)) P[i].y = Math.min(P[i].y, P[i + 1].y + EGIM * d); }
         for (const q of P) if (q.tabla < 0 && !q.su && q.y < q.zem - 0.35) q.yarma = true;
       }
+      // 28 Ara 2026 (havadaki arabalar): köprünün çarpışma kutuları çizilen tablanın köşelerinden taşıyor; kutunun içinde ama tablanın
+      // dışında kalan noktada yol "köprü var" sanılıp çizilmiyordu (YSS'nin Anadolu başı, 70 m boşluk). Tablanın dikdörtgeni esas alınır.
+      { const TB = I.KOPRU_TABLA || [], konum = (q, k) => { const dx = q.x - k.x, dz = q.z - k.z; return [dx * k.ux + dz * k.uz, Math.abs(dz * k.ux - dx * k.uz)]; };
+        const bosta = P.map((q) => q.tabla > 0 && !q.viyaduk && TB.some((k) => { const [t, o] = konum(q, k); return t > k.t0 - 12 && t < k.t1 + 12 && o < k.g + 12; }) && !TB.some((k) => { const [t, o] = konum(q, k); return t > k.t0 + 0.5 && t < k.t1 - 0.5 && o < k.g - 0.8; }));
+        bosta.forEach((b, i) => { if (b) for (const j of [i - 1, i, i + 1]) if (P[j]) P[j].uc = true; }); }
       // tünel: yerin 3 m altı (araçlar görünmez)
       for (const q of P) if (q.t && q.tabla < 0) q.y = q.zem - 3;
       // denizde tabla yoksa yol kesilir

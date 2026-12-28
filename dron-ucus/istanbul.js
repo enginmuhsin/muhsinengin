@@ -305,18 +305,19 @@
     let wMax = 0, sw = 0, sh = 0;
     for (const D of DUZ) {
       const dd = Math.hypot(x - D[0], z - D[1]); if (dd >= D[3]) continue;
-      const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]), w = 1 - t * t * (3 - 2 * t);
+      const t = dd < D[2] ? 0 : (dd - D[2]) / (D[3] - D[2]); let w = 1 - t * t * (3 - 2 * t);
+      if (D[5] && w > 0) w *= D[5](x, z, d);   // kıyı payı: düzlük sahil yoluna taşmasın
       if (w <= 0) continue;
       const v = w / ((1 - w) * (1 - w) + 1e-9);
       if (w > wMax) wMax = w; sw += v; sh += v * D[4];
     }
     return sw ? h * (1 - wMax) + wMax * sh / sw : h;
   }
-  // düzlükler: yapıların oturduğu yerler [x, z, iç yarıçap, dış yarıçap, yükseklik]
+  // düzlükler: yapıların oturduğu yerler [x, z, iç yarıçap, dış yarıçap, yükseklik, kıyı payı (isteğe bağlı): (x, z, kıyı uzaklığı) → 0..1]
   const DUZ = [];
   I.yukseklik = (x, z, su, d) => yukseklik(x, z, su, d);
   I.dogalYuk = (x, z) => yukseklik(x, z, I.suMu(x, z), kiyiUzak(x, z), true);
-  I.duzle = (x, z, ic, dis, y) => DUZ.push([x, z, ic, dis, y]);
+  I.duzle = (x, z, ic, dis, y, kiyi) => DUZ.push([x, z, ic, dis, y, kiyi]);
 
   /* ---------- yükseklik ızgarası ---------- */
   const H = { x0: 0, z0: 0, adim: 5, nx: 0, nz: 0, y: null, d: null, su: null };
