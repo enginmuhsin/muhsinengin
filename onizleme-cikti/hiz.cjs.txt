@@ -1,0 +1,6 @@
+ses kapalı | menüde bağlam null | 6 sn kare 187 | ses payı 0.089 ms/kare, en uzun 3.20 ms, çalınan 10 | çalan null []
+ses açık | menüde bağlam suspended | 6 sn kare 140 | ses payı 0.088 ms/kare, en uzun 2.30 ms, çalınan 10 | çalan sinus []
+ses kapalı | menüde bağlam null | 6 sn kare 166 | ses payı 0.064 ms/kare, en uzun 1.10 ms, çalınan 10 | çalan null []
+ses açık | menüde bağlam suspended | 6 sn kare 186 | ses payı 0.081 ms/kare, en uzun 1.30 ms, çalınan 10 | çalan sinus []
+ses kapalı | menüde bağlam null | 6 sn kare 188 | ses payı 0.101 ms/kare, en uzun 3.10 ms, çalınan 10 | çalan null []
+ses açık | menüde bağlam suspended | 6 sn kare 190 | ses payı 0.083 ms/kare, en uzun 2.20 ms, çalınan 10 | çalan sinus []
