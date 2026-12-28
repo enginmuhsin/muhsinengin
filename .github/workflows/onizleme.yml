@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [kopru-gunduz, kopru-gece, koprutel-gunduz, koprutel-gece, yazilar, denet-gunduz, denet-gece, son, eski, tarama]
+        is: [canli2-gunduz, canli2-gece, canli2-tel, denet-gunduz, denet-gece]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,7 +25,7 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
           mkdir -p cikti
-          if [ "${{ matrix.is }}" = tarama ]; then node araclar/konsol-tarama.cjs > cikti/tarama.txt 2>&1 || true; else timeout 540 node onizleme/cek.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true; fi
+          if [ "${{ matrix.is }}" = tarama ]; then node araclar/konsol-tarama.cjs > cikti/tarama.txt 2>&1 || true; else KOK=https://muhsinengin.com/ timeout 540 node onizleme/cek.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true; fi
       - run: |
           git config user.name onizleme
           git config user.email onizleme@users.noreply.github.com
