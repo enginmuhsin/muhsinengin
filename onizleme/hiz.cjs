@@ -1,0 +1,11 @@
+// Seslerin ana iş parçacığına yükü: her karede ses işlevlerinde geçen süre (işlemci 4 kat yavaş), aynı anda başka iş yok
+const { chromium } = require('playwright'); const K = 'http://localhost:8765/'; const yaz = (...a) => console.log(...a);
+(async () => {
+  const t = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  for (const [ad, depo] of [['kapalı', { 'site-muzik': '0', 'fpvYaris.ses': 'false' }], ['açık', {}], ['kapalı', { 'site-muzik': '0', 'fpvYaris.ses': 'false' }], ['açık', {}], ['kapalı', { 'site-muzik': '0', 'fpvYaris.ses': 'false' }], ['açık', {}]]) {
+    const c = await t.newContext({ viewport: { width: 320, height: 180 } }), s = await c.newPage(), h = []; s.on('pageerror', (e) => h.push(e.message)); await s.addInitScript((d) => { for (const k in d) localStorage.setItem(k, d[k]); }, depo); await s.goto(K + 'fpv-yaris/#parkur=matematik'); await s.waitForFunction(() => typeof P !== 'undefined' && P && D, null, { timeout: 60000 });
+    const d = await c.newCDPSession(s); await s.keyboard.press('Shift'); await s.waitForTimeout(400); const uyku = await s.evaluate(() => Ses._ic().c && Ses._ic().c.state); await s.evaluate(() => { window.kaliteOlc = () => {}; ucusBaslat(); uc.sayac = 0; tus.ArrowUp = true; }); await s.waitForTimeout(1500); await d.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const r = await s.evaluate(() => new Promise((ok) => { let top = 0, say = 0, enc = 0; for (const a of ['guncelle', 'cal']) { const f = Ses[a]; Ses[a] = function (...x) { const b = performance.now(); const y = f.apply(Ses, x), g = performance.now() - b; top += g; enc = Math.max(enc, g); if (a === 'cal') say++; return y; }; } let n = 0; const b = performance.now(), f = () => { n++; performance.now() - b > 6000 ? ok({ n, ms: top / n, enc, say }) : requestAnimationFrame(f); }; f(); }));
+    yaz('ses', ad, '| menüde bağlam', uyku, '| 6 sn kare', r.n, '| ses payı', r.ms.toFixed(3), 'ms/kare, en uzun', r.enc.toFixed(2), 'ms, çalınan', r.say, '| çalan', await s.evaluate(() => Ses._ic().calan), JSON.stringify(h)); await c.close(); }
+  await t.close(); process.exit(0);
+})().catch((e) => { yaz('ÇÖKTÜ', e.stack); process.exit(1); });
