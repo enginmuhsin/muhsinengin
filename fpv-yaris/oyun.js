@@ -366,7 +366,7 @@ function osdCiz() {
   // üst orta: önce soru, sonra süre bölümü, sonra bildirim ya da ipucu; hangisi varsa sırayla alt alta
   // yatık telefonda kutular en üste, sol yazılarla düğmelerin arasına sığar: ufuk ve halkalar açık kalsın
   const kisa = !dar && H < 480, sol = k + genislik(`${ad} ×${carpan}`, font) + 14, sag = ustSol > sol + 160 ? ustSol - 12 : W - 390, bx = kisa ? (sol + sag) / 2 : W / 2, bw = kisa ? sag - sol : W - 40;
-  let y0 = dar ? ky + fs * 4.6 : kisa ? 10 : W < 1000 ? 66 : Math.max(20, H * .06); const orta = Math.max(kisa ? 66 : y0, H * .2);
+  let y0 = dar ? ky + fs * 4.6 : kisa ? 10 : W < 1000 || ustSol < W / 2 + 170 ? 66 : Math.max(20, H * .06); const orta = Math.max(kisa ? 66 : y0, H * .2);
   const soru = od.soru.find((q) => q.durum === 1);
   if (soru && !u.kirik && !(u.geriSar > 0)) y0 += soruKutusu(soru, y0, fs * (dar ? 1.35 : 1.6), yaz, bx, bw);
   if (od.sure && od.sure.durum === 1 && !u.kirik) y0 += sureKutusu(u, od.sure, y0, fs, yaz, bx, bw);

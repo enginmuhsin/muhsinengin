@@ -201,7 +201,9 @@ body.bitisik .kol{pointer-events:auto;opacity:1}
 body.bitisik .kol{width:170px;height:170px;bottom:40px}
 body.bitisik .kol i{width:64px;height:64px;margin:-32px 0 0 -32px}
 body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;left:calc(50vw + 30px)}
-@media (max-width:700px){ .menu{background:rgba(8,12,14,.93)} .kartlar{grid-template-columns:1fr} .kademeler{grid-template-columns:1fr} .kademe{border-right:0;border-bottom:var(--kalem-ince) solid var(--cizgi)} .kademe:last-child{border-bottom:0} .ust{gap:6px;right:8px} .ust button{padding:0 9px;font-size:13px} .ust button span{display:none} .ust button[aria-pressed="false"]{text-decoration:line-through;color:var(--soluk)} body>.sm-davet{right:16px;bottom:calc(118px + env(safe-area-inset-bottom,0px))} .dugmeler button:first-child{flex:1 1 100%} .secim>span{flex:1 1 100%;width:auto} }
+/* telefonda düğmeler kısa: kapalı olanın üstü çizilir */
+@media (max-width:700px),(max-height:480px){ .ust{gap:6px;right:8px} .ust button{padding:0 9px;font-size:13px} .ust button span{display:none} .ust button[aria-pressed="false"]{text-decoration:line-through;color:var(--soluk)} }
+@media (max-width:700px){ .menu{background:rgba(8,12,14,.93)} .kartlar{grid-template-columns:1fr} .kademeler{grid-template-columns:1fr} .kademe{border-right:0;border-bottom:var(--kalem-ince) solid var(--cizgi)} .kademe:last-child{border-bottom:0} body>.sm-davet{right:16px;bottom:calc(118px + env(safe-area-inset-bottom,0px))} .dugmeler button:first-child{flex:1 1 100%} .secim>span{flex:1 1 100%;width:auto} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
 <script src="../muzik/muzik.js" data-tema="muhendislik" defer></script>
