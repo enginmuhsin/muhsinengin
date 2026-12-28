@@ -3,16 +3,30 @@ ayna seçildi: matematik-ayna Yardımlı kademe, Sinüs Ovası · ayna, Yarış 
 ilk açılış: ayna kilitli true true Sinüs Ovası parkurunu Yarı yardımlı ya da Tam bağımsız kademede bitirince ayna hâli açılır: sağı solu ters, puanı ayrı. []
 telefon taşma menü 0
 telefon taşma kitap 0 hata []
-telefon-ucus 13 37.1 true []
-telefon-dik 16 47.7 true []
+telefon-ucus 4 13.4 false []
+telefon-dik 3 11.5 false []
 telefon-zaman 6 17.5 false []
-matematik yardimli elmas kapı 13 32.6 true matematik 14 çizim, 15741 üçgen hata []
-macera yardimli hazine kapı 13 37.2 true macera 13 çizim, 20600 üçgen hata []
-fantastik yari yildiz kapı 16 44.3 true fantastik 16 çizim, 88151 üçgen hata []
-tunel yardimli elmas kapı 8 22.4 false tunel 38 çizim, 34528 üçgen hata []
-bilimkurgu yari turbo kapı 18 63.0 true bilimkurgu 19 çizim, 58030 üçgen hata []
-tarla yardimli soru kapı 12 41.9 true tarla 11 çizim, 11418 üçgen hata []
-orman yari hazine kapı 14 48.3 true orman 14 çizim, 16802 üçgen hata []
-matematik yari soru kapı 13 31.7 true matematik-ayna 14 çizim, 15789 üçgen hata []
-ÇÖKTÜ page.waitForFunction: Timeout 60000ms exceeded.
-    at /home/runner/work/muhsinengin/muhsinengin/onizleme/foto2.cjs:25:369
+matematik yardimli elmas kapı 13 32.3 true matematik 14 çizim, 15741 üçgen hata []
+macera yardimli hazine kapı 13 37.3 true macera 12 çizim, 20300 üçgen hata []
+fantastik yari yildiz kapı 11 31.8 false fantastik 26 çizim, 92273 üçgen hata []
+tunel yardimli elmas kapı 8 24.1 false tunel 40 çizim, 35244 üçgen hata []
+bilimkurgu yari turbo kapı 7 25.5 false bilimkurgu 58 çizim, 70236 üçgen hata []
+tarla yardimli soru kapı 7 27.7 false tarla 41 çizim, 12696 üçgen hata []
+orman yari hazine kapı 9 30.2 false orman 12 çizim, 16754 üçgen hata []
+matematik yari soru kapı 13 36.8 true matematik-ayna 12 çizim, 14715 üçgen hata []
+sonuc uçuş 13 32.5 true
+sonuc Parkur tamam | 8.570 puan rekor kitabına yazıldı | Gümüş kupa kazandın: Sinüs Ovası⇄Ayna hâli açıldı: aynı parkur, sağı solu ters▣Gümüş gözlük yazısı açıldı: menüde Ayarlar | Ayna hâlini uçSıradaki: Tarla koşusuTekrar uçMenü | taşma 0 []
+ayna düğmesi: matematik-ayna ucus
+telefon-sonuc uçuş 13 32.3 true
+telefon-sonuc Parkur tamam | 9.460 puan rekor kitabına yazıldı | Gümüş kupa kazandın: Sinüs Ovası⇄Ayna hâli açıldı: aynı parkur, sağı solu ters▣Gümüş gözlük yazısı açıldı: menüde Ayarlar◆Altın oran küresi koleksiyonuna eklendi | Ayna hâlini uçSıradaki: Tarla koşusuTekrar uçMenü | taşma 431 []
+telefon-sonuc-dik uçuş 13 36.7 true
+telefon-sonuc-dik Parkur tamam | 7.820 puan rekor kitabına yazıldı | Gümüş kupa kazandın: Sinüs Ovası⇄Ayna hâli açıldı: aynı parkur, sağı solu ters▣Gümüş gözlük yazısı açıldı: menüde Ayarlar◆Altın oran küresi koleksiyonuna eklendi | Ayna hâlini uçSıradaki: Tarla koşusuTekrar uçMenü | taşma 182 []
+DOKUNMA
+  boşta {"sag":[758,300],"sol":[86,300],"ileri":0,"don":0,"tir":0}
+  değdi {"sag":[640,260],"sol":[86,300],"ileri":0,"don":0,"tir":0}
+  ileri {"sag":[640,250],"sol":[86,300],"ileri":1,"don":0,"tir":0}
+  sola yay {"sag":[640,250],"sol":[86,300],"ileri":1,"don":-0.71,"tir":0}
+  sol kol yukarı {"sag":[640,250],"sol":[200,280],"ileri":1,"don":-0.71,"tir":0.71}
+  sol bırakıldı {"sag":[758,300],"sol":[200,280],"ileri":0,"don":0,"tir":0.71}
+  ikisi bırakıldı {"sag":[758,300],"sol":[86,300],"ileri":0,"don":0,"tir":0} []
+GERÇEK TUŞ matematik yardımlı: Parkur tamam | 4.475 puan rekor kitabına yazıldı | 24,82 sSüre, 48 km/saOrtalama hız, 57 km/saEn yüksek hız, 33/36Altın, 0/3Elmas, 1/2Doğru yanıt | kitap {"v":1,"en":{"matematik.yardimli":[4475,24.82,33,0,1798445029660,"yaris5"]},"ilk10":[{"p":"matematik","k":"yardimli","d":"yaris5","n":4475,"s":24.82,"t":1798445029660}],"say":{"ucus":1,"altin":33,"elmas":0,"yildiz":1,"soru":1,"soruY":1,"yol":334},"hazine":{}} kare/sn 42.1 saat 30.5 hata []
