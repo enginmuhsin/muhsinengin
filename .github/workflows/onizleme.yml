@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [canli2-gunduz, canli2-gece, canli2-tel, denet-gunduz, denet-gece]
+        is: [denet-gunduz, denet-gece]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
