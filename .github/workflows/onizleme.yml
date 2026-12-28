@@ -23,9 +23,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Görüntüler
         run: |
-          npx --yes http-server@14.1.1 . -p 8765 -s -c-1 &
-          sleep 6
-          node onizleme/foto.cjs
+          node onizleme/canli.cjs
       - name: Görüntüleri önizleme dalına yükle
         run: |
           git config user.name "github-actions[bot]"
