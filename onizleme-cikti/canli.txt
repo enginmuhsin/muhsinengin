@@ -1,0 +1,7 @@
+sürüm ucus-v118
+["ucus","aksam",37,{"cami":40,"kosk":16,"yali":354}]
+--- aç 47 sn
+görüntü canli-ortakoy
+--- ortakoy 25 sn
+görüntü canli-dolmabahce
+--- dolmabahce 23 sn
