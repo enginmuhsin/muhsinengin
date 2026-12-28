@@ -3,7 +3,8 @@
    - Yaklaştığı yerin bilgisi sağda görünür; yükseğe çıkınca (Boğaz'da) bilgi küçülür, manzarayı kapatmaz.
    - Müzik: yere göre (cami, saray, hisar, çarşı, deniz) parça seçilir ya da listeden elle seçilir.
      Parçalar kullanıcının sağladığı Pixabay kayıtları (Pixabay İçerik Lisansı); yalnız istenince indirilir.
-   Ana betik bağlantıları: dongu → GEZINTI.adim(dt) (fizik yerine), kameraGuncelle → GEZINTI.kamera(dt), IST bloğu → GEZINTI.her(dt, p). */
+   Ana betik bağlantıları: dongu → GEZINTI.adim(dt) (fizik yerine), kameraGuncelle → GEZINTI.kamera(dt), IST bloğu → GEZINTI.her(dt, p).
+   GEZINTI.film: açılış sayfasından açılan yalnız gezinti (bogaz-gezintisi.js). Doluysa adım, kamera ve müzik sırası ondan gelir. */
 (function () {
   const G = { aktif: false };
   const I = () => window.ISTANBUL;
@@ -56,22 +57,24 @@
     if (!p || p.id === calan) return;
     const yeni = oyn[1 - aktifO];
     yeni.src = 'muzik/' + p.id + '.mp3'; yeni.volume = 0; yeni.currentTime = 0;
-    const s = yeni.play(); if (s && s.catch) s.catch(() => { });
+    const s = yeni.play(); if (s && s.catch) s.catch((e) => { if (G.film && e && e.name === 'NotAllowedError') { filmEngel = true; G.film.sesEngel(true); } });
     aktifO = 1 - aktifO; calan = p.id; calmaSure = 0; gecis = 0;
-    yeni.onended = () => { calan = null; if (document.hidden) arkaPlanSonraki(); };   // bitince sıradakini seç
+    yeni.onended = () => { if (oyn[aktifO] !== yeni) return; calan = null; if (document.hidden) arkaPlanSonraki(); };   // bitince sıradakini seç
     const b = $('mzAd'); if (b) b.textContent = p.ad;
   }
   /* Arka planda dinleme (Aralık 2026, öğretmenin isteği): sekme gizlenince çizim döngüsü durur ama müzik
      susmaz. Çalan parça sonuna kadar çalar, bitince aynı yer türüne göre sıradaki gelir; kuşlar ve şehir
      sesi de sürer. Radyoyu açık bırakıp başka odaya geçmek gibi: ekran yok ama İstanbul çalmaya devam eder. */
-  const seviyeHesap = () => KADEME[kademe][1] * (G.aktif ? 1 : 0.6);
+  const seviyeHesap = () => (G.film ? FILM_SES : KADEME[kademe][1] * (G.aktif ? 1 : 0.6));
   function arkaPlanSonraki() {
+    if (G.film) return;
     const seviye = seviyeHesap();
     if (seviye <= 0) return;
     cal(parcaSec(calanTur === 'secim' ? null : calanTur));
     oyn[aktifO].volume = Math.min(1, seviye); gecis = 1;   // döngü yokken yumuşak geçiş yapılamaz, doğrudan başlar
   }
   document.addEventListener('visibilitychange', () => {
+    if (G.film) { const a = oyn[aktifO]; if (document.hidden) oyn.forEach((x) => { if (!x.paused) x.pause(); }); else if (calan && !G.film.sessiz && !filmEngel) { const s = a.play(); if (s && s.catch) s.catch(() => { }); } return; }   // yalnız gezinti: görüntü durunca müzik de bekler
     if (!document.hidden || !calan) return;
     // Yarım kalan geçişi bitir: eski parça sussun, yenisi tam seste kalsın.
     const a = oyn[aktifO], b = oyn[1 - aktifO];
@@ -93,6 +96,27 @@
     b.volume = Math.max(0, Math.min(1, seviye * (1 - gecis)));
     if (gecis >= 1 && !b.paused) b.pause();
   }
+  /* Yalnız gezinti sayfası: parçalar listedeki sırayla çalar, biri biterken öbürüne yumuşak geçer. Tarayıcı sayfaya dokunulmadan
+     ses başlatmaya izin vermezse gezinti yine sürer; ekrandaki "Müziği aç" düğmesi ya da ilk dokunuş müziği başlatır (dene). */
+  const FILM_SES = 0.6;
+  let filmSira = 0, filmEngel = false;
+  function filmMuzikAdim(dt) {
+    const f = G.film;
+    if (f.sessiz) { oyn.forEach((a) => { if (!a.paused) a.pause(); }); return; }
+    const o = oyn[aktifO], bitiyor = calan && o.duration > 0 && o.duration - o.currentTime < 3.5;
+    if ((!calan || bitiyor) && !(filmSira && f.sonParca())) { cal(PARCA.find((p) => p.id === f.parcalar[filmSira % f.parcalar.length])); filmSira++; }
+    gecis = Math.min(1, gecis + dt / 2.5);
+    const a = oyn[aktifO], b = oyn[1 - aktifO];
+    a.volume = FILM_SES * gecis; b.volume = Math.max(0, Math.min(b.volume, FILM_SES * (1 - gecis)));
+    if (gecis >= 1 && !b.paused) b.pause();
+  }
+  G.filmMuzik = {
+    dene() {   // kullanıcı dokunuşu içinde çağrılır
+      const a = oyn[aktifO]; if (!G.film || G.film.sessiz || !calan || !a.paused || a.ended) return;
+      const s = a.play(); if (s && s.then) s.then(() => { filmEngel = false; G.film.sesEngel(false); }).catch(() => { });
+    },
+    bastan() { filmSira = 0; calan = null; },
+  };
   G.muzikKademe = () => KADEME[kademe][0];
   // oyun kolundan: parça değiştir (yön: +1 sonraki, −1 önceki) ve açık / kısık / kapalı
   G.muzikSonraki = function (yon) {
@@ -256,6 +280,7 @@
   /* ---------------- GEZİNTİ ---------------- */
   const _p = new THREE.Vector3(), _t = new THREE.Vector3(), kamP = new THREE.Vector3(), kamH = new THREE.Vector3();
   let duraklat = false, yakinDurak = null, bitisT = 0, ilkKare = true;
+  G.film = null;
   G.baslat = function (rotaAd) {
     if (typeof uc === 'undefined' || !uc || durum !== 'ucus') return;
     yolKur(rotaAd);
@@ -270,7 +295,7 @@
     document.body.classList.add('gezinti');
   };
   G.bitir = function (sessiz) {
-    if (!G.aktif) return;
+    if (!G.aktif || G.film) return;
     G.aktif = false;
     if (rehber) rehber.visible = false;
     $('gezCubuk').hidden = true; $('gezBilgi').hidden = true;
@@ -285,6 +310,7 @@
     if (!sessiz && typeof bildir === 'function') bildir('Gezinti bitti: dron Sarayburnu iskelesine indi. Şimdi sıra sende!', 3500);
   };
   G.adim = function (dt) {
+    if (G.film) { G.film.adim(dt); return; }
     if (!yol) return;
     if (!duraklat) yol.s += hizAt(yol.s) * dt;
     if (yol.s >= yol.L) { G.bitir(); return; }
@@ -312,8 +338,9 @@
     $('gezIlerleme').style.width = (u * 100).toFixed(1) + '%';
   };
   G._dene = (ad) => { yolKur(ad); return yol; };   // başsız deneme için
-  G.rehberPoz = () => (G.aktif && rehber ? rehber.position : null);
+  G.rehberPoz = () => (G.film ? G.film.poz() : G.aktif && rehber ? rehber.position : null);
   G.kamera = function (dt) {
+    if (G.film) { G.film.kamera(dt); return; }
     if (typeof dron !== 'undefined' && dron) dron.visible = false;
     const yer = I().zemin(_p.x, _p.z).y;
     const ileri = _t.clone().setY(0).normalize();
@@ -357,6 +384,7 @@
     return false;
   }
   G.her = function (dt, p) {
+    if (G.film) { G.film.her(dt, p); filmMuzikAdim(dt); return; }
     let tur = 'genel';
     const ist = I();
     kuytuSaat += dt; if (kuytuSaat > 0.5) { kuytuSaat = 0; kuytuMu = kuytuBak(p, ist); }   // yarım saniyede bir bakmak yeter
