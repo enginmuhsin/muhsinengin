@@ -1,0 +1,10 @@
+2026-12-28T13:10:39.371Z ucus-v115 yeni zemin kodu: true
+--- sürüm 1 sn
+--- aç 90 sn
+ADIM OLMADI ölç page.evaluate: TypeError: IST_OSM.veri is not a function
+--- ölç 4 sn
+uçuş {"durum":"ucus","y":1.29,"dustu":false}
+--- uçuş 112 sn
+--- kare deniz 22 sn
+--- kare yol 11 sn
+--- kare ust 10 sn
