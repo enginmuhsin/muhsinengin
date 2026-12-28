@@ -1,0 +1,21 @@
+2026-12-28T14:32:41.745Z ucus-v118 yeni yol kodu: false false
+2026-12-28T14:33:02.920Z ucus-v118 yeni yol kodu: false false
+2026-12-28T14:33:24.090Z ucus-v118 yeni yol kodu: false false
+2026-12-28T14:33:45.260Z ucus-v118 yeni yol kodu: false false
+2026-12-28T14:34:06.431Z ucus-v118 yeni yol kodu: false false
+2026-12-28T14:34:27.600Z ucus-v118 yeni yol kodu: false false
+2026-12-28T14:34:48.771Z ucus-v118 yeni yol kodu: false false
+2026-12-28T14:35:09.946Z ucus-v119 yeni yol kodu: true true
+--- sürüm 150 sn
+--- aç 63 sn
+yükseklik (m) {"yol":[[[31.4,24],4.1],[[30.6,46],4],[[27,71],4],[[15.8,100],4],[[-60,150],4.6]],"topkapi":32.5,"ortakoy":[361.4,-350.1,4],"simge":81}
+--- ölç 1 sn
+uçuş {"durum":"ucus","y":1.29,"dustu":false}
+--- uçuş 69 sn
+--- gece 59 sn
+--- gece bina 11 sn
+--- gece deniz 7 sn
+--- gece ortakoy 6 sn
+--- gündüz bina 4 sn
+--- gündüz deniz 7 sn
+--- gündüz ortakoy 6 sn
