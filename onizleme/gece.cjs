@@ -33,27 +33,32 @@ const G = {
   const kaydet = (ad, r) => { fs.writeFileSync(`cikti/${ad}.jpg`, Buffer.from(r.url.split(',')[1], 'base64')); };
   const med = (a) => { a = a.slice().sort((x, y) => x - y); return a[a.length >> 1]; };
 
-  if (is === 'tam' || is === 'hafif' || is === 'telefon') {
-    const [w, h, o, kal] = is === 'telefon' ? [412, 915, { mobil: 1, dpr: 2 }, 'hafif'] : [1600, 900, {}, is];
-    const gor = is === 'telefon' ? ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz2'] : is === 'hafif' ? ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz'] : ['ortakoy', 'dolmabahce', 'ciragan', 'bogaz', 'bogaz2', 'beylerbeyi'];
-    await Promise.all([['once', ESKI], ['sonra', YENI]].map(async ([on, KOK]) => { const s = await ac(w, h, o); await adim(on, async () => { await s.goto(KOK + 'dron-ucus/?harita=istanbul&kalite=' + kal); await hazir(s); await s.waitForTimeout(1500); await dondur(s); await s.evaluate((d) => renderer.setPixelRatio(d), o.dpr || 1); for (const g of gor) { const r = await kare(s, G[g], w, h, 'aksam', 0); kaydet(`${is}-${on}-${g}`, r); yaz(on, g, r.cagri, r.ucgen, r.prog); } }); await s.context().close(); }));
+  const uca = (s, id, k, h) => s.evaluate(({ id, k, h }) => { const y = IST_YAPILAR.YER[id], c = Math.cos(y.aci), n = Math.sin(y.aci), d = ([lx, ly, lz]) => [y.x + (lx * c + lz * n) * y.olcek, (y.taban || 0) + ly * y.olcek, y.z + (-lx * n + lz * c) * y.olcek], a = d(k), b2 = d(h); uc.poz.set(...a); if (uc._son) uc._son.copy(uc.poz); if (uc.onceki) uc.onceki.copy(uc.poz); uc.hiz.set(0, 0, 0); uc.yerde = false; uc.yaw = Math.atan2(-(b2[0] - a[0]), -(b2[2] - a[2])); if (typeof kameraAni !== 'undefined') kameraAni = true; }, { id, k, h });
+  const cek = async (s, ad) => { try { await s.screenshot({ path: `cikti/${ad}.jpg`, type: 'jpeg', quality: 88, timeout: 120000 }); yaz('görüntü', ad); } catch (e) { yaz('görüntü olmadı', ad, e.message.split('\n')[0]); } };
+  if (is === 'serbest') {
+    const s = await ac(1366, 768);
+    await adim('aç', async () => { await s.goto(YENI + 'dron-ucus/?harita=istanbul'); await hazir(s); await s.evaluate(() => document.querySelector('[data-zaman=aksam]').click()); await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(4000); yaz(await s.evaluate(() => JSON.stringify([durum, ayar.zaman, IST_ISIK.yapilar.length]))); });
+    for (const [id, k, h] of [['ortakoy', [-25, 22, -95], [0, 14, 0]], ['dolmabahce', [-60, 30, -170], [-90, 10, 0]], ['ciragan', [-40, 25, -150], [0, 10, 0]]]) await adim(id, async () => { await uca(s, id, k, h); await s.waitForTimeout(3500); await uca(s, id, k, h); await s.waitForTimeout(1200); await cek(s, 'serbest-' + id); });
+    await adim('gündüze dön', async () => { await s.evaluate(() => { ayar.zaman = 'gunduz'; zamanUygula(); }); await uca(s, 'ortakoy', [-25, 22, -95], [0, 14, 0]); await s.waitForTimeout(3000); await cek(s, 'serbest-gunduz-ortakoy'); });
   }
-  if (is === 'hiz') {   // aynı makinede dönüşümlü ölçüm: eski, yeni, eski, yeni…
+  if (is === 'tur' || is === 'turtel') {
+    const mob = is === 'turtel', s = await ac(...(mob ? [412, 915, { mobil: 1, dpr: 1.5 }] : [1366, 768]));
+    const atla = (t) => s.evaluate((t) => { const y = BOGAZ_GEZI.yol, d = BOGAZ_GEZI.durum().t; let q = 0; while (y.saniye(q) < t) q += 2; y.s = q; y.t = t; const A = IST_DENIZ.anadoluT, O = IST_DENIZ._orta(); let L = 0; for (let i = 1; i < O.length; i++) L += Math.hypot(O[i][0] - O[i - 1][0], O[i][1] - O[i - 1][1]); A.s += 1.4 * (t - d) / L; }, t);
+    const bekle = (t) => s.waitForFunction((t) => BOGAZ_GEZI.durum().t >= t || BOGAZ_GEZI.durum().faz === 'son', t, { timeout: 200000, polling: 300 });
+    await adim('açılış sayfasından', async () => { await s.goto(YENI); await s.waitForTimeout(1500); if (mob) await s.evaluate(() => document.getElementById('bogaz').scrollIntoView({ block: 'center' })); await s.click('.bogaz-kutu .manzara-git'); await s.waitForURL(/gezinti=bogaz/); await s.waitForFunction(() => window.BOGAZ_GEZI && BOGAZ_GEZI.yol && !document.getElementById('yukleme'), null, { timeout: 280000, polling: 500 }); });
+    await adim('gece', async () => { await s.evaluate(() => document.querySelector('#bgzZaman [data-z=gece]').click()); await s.waitForTimeout(12000); yaz(await s.evaluate(() => JSON.stringify([BOGAZ_GOK.gece, ayar.zaman, BOGAZ_GOK.saatYazi && BOGAZ_GOK.saatYazi()]))); });
+    for (const [t, ad] of mob ? [[45, 'dolmabahce'], [84, 'ortakoy']] : [[45, 'dolmabahce'], [60, 'ciragan'], [84, 'ortakoy'], [119, 'rumeli'], [270, 'kuleli'], [287, 'beylerbeyi']]) await adim(ad, async () => { await atla(t - 5); await bekle(t); await cek(s, `${is}-${ad}`); });
+    if (!mob) await adim('sisli gece', async () => { await s.evaluate(() => { BOGAZ_GOK.hava = BOGAZ_GOK.cevir({ temperature_2m: 5, cloud_cover: 100, weather_code: 45, wind_speed_10m: 5, wind_direction_10m: 30 }); BOGAZ_GOK.hemen(); }); await atla(78); await bekle(84); await cek(s, 'tur-sisli-ortakoy'); });
+  }
+  if (is === 'hiz') {
     const s1 = await ac(1280, 720), s2 = await ac(1280, 720);
     await adim('yükle', async () => { await s1.goto(ESKI + 'dron-ucus/?harita=istanbul&kalite=hafif'); await hazir(s1); await dondur(s1); await s2.goto(YENI + 'dron-ucus/?harita=istanbul&kalite=hafif'); await hazir(s2); await dondur(s2); });
-    const T = {};
-    for (let tur = 0; tur < 2; tur++) await adim('tur ' + tur, async () => { for (const g of ['ortakoy', 'dolmabahce', 'bogaz']) for (const [on, s] of tur % 2 ? [['sonra', s2], ['once', s1]] : [['once', s1], ['sonra', s2]]) { const r = await kare(s, G[g], 854, 480, 'aksam', 3); ((T[g] = T[g] || {})[on] = T[g][on] || []).push(...r.S); T[g][on + 'C'] = [r.cagri, r.ucgen, r.prog]; } });
-    for (const g in T) yaz('HIZ', g, 'önce', med(T[g].once).toFixed(0), 'sonra', med(T[g].sonra).toFixed(0), 'ms (yazılımla çizim)', 'çizim/üçgen/program', T[g].onceC.join('/'), '→', T[g].sonraC.join('/'));
-  }
-  if (is === 'gezinti' || is === 'gezintitel') {
-    const mob = is === 'gezintitel', [w, h] = mob ? [412, 915] : [1366, 768], s = await ac(w, h, mob ? { mobil: 1, dpr: 1.5 } : {});
-    await adim('aç', async () => { await s.goto(YENI + 'dron-ucus/?harita=istanbul'); await hazir(s); await s.evaluate(() => document.querySelector('[data-zaman=aksam]').click()); await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(4000); yaz(await s.evaluate(() => durum)); await s.evaluate(() => GEZINTI.baslat('bogaz')); await s.waitForTimeout(5000); });
-    const yolu = await s.evaluate(() => { const y = GEZINTI._dene('bogaz'); return { L: y.L, d: y.duraklar.map((d) => [(d.k && (d.k.id || d.k.ad)) || "?", d.s0, d.s1]) }; }).catch((e) => (yaz(e.message.split('\n')[0]), null)); yaz(JSON.stringify(yolu));
-    if (yolu) for (const [ad, s0, s1] of yolu.d.filter((d) => ['dolmabahce', 'ciragan', 'ortakoy', 'kuleli', 'beylerbeyi'].includes(d[0]))) await adim('gezinti ' + ad, async () => { await s.evaluate((q) => { GEZINTI._dene('bogaz').s = q; }, s0 + (s1 - s0) * 0.3); await s.waitForTimeout(mob ? 5000 : 7000); await s.screenshot({ path: `cikti/${is}-${String(ad).replace(/[^\wçğıöşüÇĞİÖŞÜ]+/g, '_')}.jpg`, type: 'jpeg', quality: 86, timeout: 90000 }); });
+    const T = {}; G.ortakoy.k = [-10, 14, -120];
+    for (let tur = 0; tur < 2; tur++) await adim('tur ' + tur, async () => { for (const g of ['ortakoy', 'dolmabahce', 'bogaz']) for (const [on, s] of tur % 2 ? [['sonra', s2], ['once', s1]] : [['once', s1], ['sonra', s2]]) { const r = await kare(s, G[g], 1280, 720, 'aksam', 3); ((T[g] = T[g] || {})[on] = T[g][on] || []).push(...r.S); T[g][on + 'C'] = [r.cagri, r.ucgen, r.prog]; } });
+    for (const g in T) yaz('HIZ', g, 'önce', med(T[g].once).toFixed(0), 'sonra', med(T[g].sonra).toFixed(0), 'ms (yazılımla çizim)', T[g].onceC.join('/'), '→', T[g].sonraC.join('/'));
   }
   if (is === 'kontrol') {
     const s = await ac(1366, 768);
-    await adim('gece/gündüz geçişi', async () => { await s.goto(YENI + 'dron-ucus/?harita=istanbul'); await hazir(s); await dondur(s); for (const [z, n] of [['gunduz', 'gunduz'], ['aksam', 'gece'], ['gunbatimi', 'batim'], ['gunduz', 'gunduz2']]) { const r = await kare(s, G.ortakoy, 1366, 768, z, 0); kaydet('kontrol-' + n, r); } yaz(await s.evaluate(() => JSON.stringify([IST_ISIK.yapilar, IST_ISIK.sayac]))); });
     await adim('dönem 1632', async () => { await s.goto(YENI + 'dron-ucus/?harita=istanbul&donem=1632'); await hazir(s); await dondur(s); kaydet('kontrol-1632', await kare(s, G.yarimada, 1366, 768, 'aksam', 0)); yaz(await s.evaluate(() => JSON.stringify([IST_DONEM.yil, IST_ISIK.yapilar.length, IST_ISIK.sayac]))); });
     await adim('kazan', async () => { await s.goto(YENI + 'dron-ucus/'); await s.waitForTimeout(6000); await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(4000); yaz('durum', await s.evaluate(() => durum)); });
   }

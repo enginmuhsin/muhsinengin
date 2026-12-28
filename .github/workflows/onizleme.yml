@@ -13,14 +13,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [hafif, telefon, gezintitel, kontrol]
+        is: [serbest, tur, turtel, kontrol, hiz]
     steps:
       - uses: actions/checkout@v4
         with:
           path: yeni
       - uses: actions/checkout@v4
         with:
-          ref: 8ade2b227176727a477ff958fc23363b0cc3a792
+          ref: f05970080a45d1bacadaeabb6b832d0be638a444
           path: eski
       - uses: actions/setup-node@v4
         with:
