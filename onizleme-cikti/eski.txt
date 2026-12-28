@@ -1,0 +1,11 @@
+gezi yüklenmedi mi true
+durum ucus
+eski gezinti [true,null,true,"Boğaz turu"]
+görüntü eski-gezinti
+--- istanbul 81 sn
+durum ucus
+--- kazan 23 sn
+görüntü eski-istanbul-app
+--- istanbul/ 31 sn
+görüntü yenilikler
+--- yenilikler 2 sn
