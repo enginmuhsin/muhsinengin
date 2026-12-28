@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [ucus]
+        is: [canli]
     steps:
       - uses: actions/checkout@v4
         with:
