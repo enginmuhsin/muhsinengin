@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [gezgunduz, gezgece, geztelefon, tam, ucus]
+        is: [canli]
     steps:
       - uses: actions/checkout@v4
         with:
