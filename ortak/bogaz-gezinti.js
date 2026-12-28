@@ -153,14 +153,27 @@
     cok(U.concat(A), boya([214, 26, 38], 1.04, uzaklik(x, z), .5));
     const p = kam(x + b * .6, y + b * 1.25, z); if (p[2] > 1) { const q = izd(p), r = .23 * b * f / p[2]; if (r > 1) { g.fillStyle = boya([255, 255, 255], 1, p[2], .3); g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.fill(); g.fillStyle = boya([214, 26, 38], 1.04, p[2], .5); g.beginPath(); g.arc(q[0] + r * .28, q[1], r * .8, 0, TAU); g.fill(); g.fillStyle = boya([255, 255, 255], 1, p[2], .3); g.beginPath(); g.arc(q[0] + r * .95, q[1], r * .33, 0, TAU); g.fill(); } }
   }
-  function kizKulesi(z) {
-    const x = -5.6; yansima(x, z, 3, .8);
-    const N = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 2.5 + .5 * tohum(i + 3); N.push([x + cos(a) * r * 1.15, .28, z + sin(a) * r]); }
-    cok(N.map((p) => [x + (p[0] - x) * 1.1, 0, z + (p[2] - z) * 1.1]), boya([128, 118, 104], .8, uzaklik(x, z))); cok(N, boya([176, 166, 148], 1, uzaklik(x, z)));
-    // kuzeye bakıyoruz: gerçekte olduğu gibi uzun kenar Boğaz boyunca (Üsküdar'a bakar), kule güney uçta, bize yakın (28 Ara 2026)
-    kutu(x + .1, z + .6, 1.9, 2.6, .28, 1.1, BEYAZ, .8, 0); cati(x + .1, z + .6, 1.9, 2.6, 1.38, .5, KIREMIT); pencere(x + 1.06, z - .55, z + 1.8, 5, .55, .5, .45, 1, 1);
-    kutu(x, z - 1, 1.15, 1.15, .28, 2.9, BEYAZ, .9, 0); onPencere(z - 1.6, x - .5, x + .5, 2, 1.7, .5, .4, 1, 1); pencere(x + .58, z - 1.5, z - .5, 2, 1.7, .5, .4, 1, 1);
-    kutu(x, z - 1, 1.5, 1.5, 3.18, .16, BEYAZ, .9); const q = kule(x, z - 1, .46, .42, 3.34, .7, BEYAZ, 1); if (q) { kubbe(x, z - 1, .5, 4.04, KURSUN, 1.05, .3); } bayrak(x, 4.5, z - 1, .62);
+  function kizKulesi(z) {   // 1 birim ≈ 6 m; oranlar simülatördeki ölçülmüş modelden (dron-ucus/istanbul-kizkulesi.js, 28 Ara 2026)
+    // kuzeye bakıyoruz: uzun kenar Boğaz boyunca (Üsküdar'a bakar), kule güneydoğu köşede, bize yakın; giriş yapısı sağda (doğu)
+    const x = -5.1, zk = z - .6, TASK = [218, 200, 180], KAPAK = [168, 108, 88], DEMIR = [98, 104, 110]; yansima(x, zk, 3, .8);
+    const N = []; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = 3.1 + .4 * tohum(i + 3); N.push([x - .5 + cos(a) * r * 1.1, .16, z + .3 + sin(a) * r * 1.06]); }
+    cok(N.map((p) => [x + (p[0] - x) * 1.07, 0, z + (p[2] - z) * 1.07]), boya([98, 98, 92], .8, uzaklik(x, z)));
+    cok(N, boya([128, 124, 114], 1, uzaklik(x, z))); kutu(x - .4, z + .1, 5.6, 5, .1, .16, [226, 218, 204], .7);
+    // kuzeybatı köşede kırmızı beyaz küçük fener
+    const kf = kule(x - 3.1, z + 2.9, .3, .16, .2, 1, BEYAZ, .9); if (kf) { g.fillStyle = boya([200, 36, 44], 1, kf.d, .6); g.fillRect(kf.x - .22 * kf.k, kf.ust + .2 * kf.k, .44 * kf.k, .2 * kf.k); }
+    // mazgallı taş sur, tuğla kapaklar
+    const sx = x - .73, sz = zk + .94; kutu(sx, sz, 2.55, 2.89, .26, .95, TASK, .9, [150, 140, 126]);
+    for (let i = 7; i >= 0; i--) { const u = i / 7 * 2.5 - 1.25; kutu(sx + 1.2, sz + u, .16, .22, 1.21, .17, TASK, .9, KAPAK); }
+    for (let i = 0; i < 6; i++) kutu(sx - 1.15 + i * .38, sz - 1.37, .22, .16, 1.21, .17, TASK, .9, KAPAK);
+    // taş kule, beyaz konsol, ahşap fener katı, kurşun kubbe, üst gezinti, direk
+    kutu(x, zk, 1.15, 1.15, .26, 2.3, TASK, 1); onPencere(zk - .58, x - .3, x - .1, 1, 2.05, .2, .7, 1, 1); pencere(x + .58, zk - .35, zk - .15, 1, 2.05, .2, .7, 1, 1);
+    kutu(x, zk, 1.4, 1.4, 2.5, .12, BEYAZ, 1); kutu(x, zk, 1.7, 1.7, 2.62, .1, BEYAZ, 1); kutu(x, zk, 1.72, 1.72, 2.72, .05, DEMIR, .3, 0);
+    const q = kule(x, zk, .63, .63, 2.77, .72, BEYAZ, 1);
+    if (q) { g.fillStyle = boya(camRenk(1), 1, q.d * .5); for (const k of [-.42, -.06, .32]) g.fillRect(q.x + k * q.k, q.alt - .58 * q.k, .16 * q.k, .36 * q.k); }
+    kubbe(x, zk, .68, 3.49, KURSUN, .98, .3); kule(x, zk, .32, .28, 3.98, .24, KURSUN, .3); kutu(x, zk, .72, .72, 4.2, .07, DEMIR, .4); kule(x, zk, .1, .1, 4.27, .26, BEYAZ, 1);
+    const uz = uzaklik(x, zk); hat([x, 4.5, zk], [x, 6.05, zk], .06, boya(BEYAZ, 1, uz, 1)); hat([x, 6.05, zk], [x, 6.75, zk], .1, boya([222, 176, 78], 1, uz, .6)); bayrak(x, 5.05, zk, .42);
+    // doğudaki giriş yapısı: beyaz ahşap, kiremit çatı
+    kutu(x + 1, zk + .85, .86, 3.02, .26, .68, BEYAZ, .85, 0); cati(x + 1, zk + .85, .9, 3.1, .94, .26, KIREMIT); pencere(x + 1.44, zk - .5, zk + .25, 3, .5, .3, .55, 0, 1); pencere(x + 1.44, zk + 1.45, zk + 2.2, 3, .5, .3, .55, 0, 1); onPencere(zk - .67, x + .7, x + 1.3, 1, .4, .36, .4, 0, 0);
   }
   function saray(z) {   // kıyı boyunca uzun, ortası yüksek beyaz saray
     const yan = -1, x = yan * (kiyi(z, yan) + 2.9), y = .36, yx = x + 1.6;

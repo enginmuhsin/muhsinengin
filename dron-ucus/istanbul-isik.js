@@ -39,7 +39,8 @@
     kucuksu: { cephe: '#fff0d4', kubbe: SICAK, minare: SICAK, ic: '#ffae52', icOran: 0.7, guc: 1.15, ara: 4.8 },
     hidiv: { cephe: '#ffdfa6', kubbe: SICAK, minare: SICAK, ic: '#ffae52', icOran: 0.6, guc: 1.05, ara: 5 },
     kuleli: { cephe: '#fff3df', kubbe: '#f3f3e6', minare: BEYAZ, ic: '#ffb050', icOran: 0.45, guc: 1.2, ara: 6 },
-    kizkulesi: { cephe: '#f4f6ea', kubbe: SICAK, minare: BEYAZ, ic: '#ffb452', icOran: 1, guc: 1.4, ara: 5 },
+    // Kız Kulesi (2024 gece fotoğrafları): taş kule şeftali sıcağı, ahşap fener katı ile direk beyaz, kurşun kubbe turkuaz
+    kizkulesi: { cephe: '#ffd2a2', kubbe: '#8fe0ff', minare: '#fffaf0', kule: '#fbf4ee', ic: '#ffb452', icOran: 1, guc: 1.35, ara: 5 },
     rumelihisari: { cephe: '#ffc77c', kubbe: BEYAZ, minare: BEYAZ, ic: ALTIN, icOran: 0, guc: 0.95, ara: 11, kule: '#f2efe2' },
     anadoluhisari: { cephe: '#ffc77c', kubbe: BEYAZ, minare: BEYAZ, ic: ALTIN, icOran: 0, guc: 0.95, ara: 8, kule: '#f2efe2' },
     haydarpasa: { cephe: '#ffdca0', kubbe: SICAK, minare: SICAK, ic: '#ffb050', icOran: 0.35, guc: 1.1, ara: 6 },
@@ -56,7 +57,7 @@
   // ışıklandırılmayanlar: çatı denizi (Kapalıçarşı), anıt meydanı, fenerler ve kendi gösterisi olan kule
   const YOK = { kapalicarsi: 1, hipodrom: 1, camlicakule: 1, yoros: 1 };
   // geceye katılmayan malzemeler (yeşillik, su, kaya, demir)
-  const HARIC = ['cimen', 'cimenD', 'selvi', 'cinar', 'kutuk', 'yesil', 'havuz', 'kaya', 'koyu', 'doseme', 'asfalt', 'kablo', 'okKoyu', 'okDoseme'];
+  const HARIC = ['cimen', 'cimenD', 'selvi', 'cinar', 'kutuk', 'yesil', 'havuz', 'kaya', 'koyu', 'doseme', 'asfalt', 'kablo', 'okKoyu', 'okDoseme', 'kkKaya'];
 
   /* ---------- parçaları tanı: her köşeye ışığın nereden geldiği yazılır ----------
      aIsik (4 × Int16): [tür, taban (dm), boy (dm), çarpan (binde)]
@@ -185,6 +186,13 @@
     P.L0 = [kutup]; return { aglar, K: { kaba, kat: [0], tepe: ust } };
   }
 
+  /* Işığını kendisi söyleyen model (Kız Kulesi): her köşenin aIsik değeri modelle birlikte yazılmıştır (g.userData.isik). */
+  function hazirAg(b, P, hz, M) {
+    const aglar = [];
+    for (const mesh of b.children) { const A = mesh.isMesh && hz.ag[adBul(M, mesh.material)]; if (!A || A.length !== mesh.geometry.attributes.position.count * 4) continue; mesh.geometry.setAttribute('aIsik', new THREE.BufferAttribute(A, 4)); aglar.push(mesh); }
+    P.L0 = hz.kubbe ? [hz.kubbe] : []; return { aglar, K: { kaba: hz.kaba, kat: [0], tepe: hz.tepe } };
+  }
+
   /* ---------- gece malzemesi ---------- */
   const lin = (r) => new THREE.Color(r).convertSRGBToLinear();
   const VS_BAS = 'attribute vec4 aIsik; varying vec4 isA; varying vec3 isP, isN; uniform vec3 isO; uniform vec3 isK;\n';
@@ -225,7 +233,7 @@
       }
       return 1.0 - exp(-r * isS.x);   // projektör dibinde taşmasın: beyaza yumuşak yaklaşır
     }\n`;
-  const HUCRE = { sarayCephe: [2, 2], ortakoyDuvar: [2, 2], kuleliCephe: [2, 2], garCephe: [2, 2], camiDuvar: [6, 3], ayasofyaCephe: [8, 2], kasnak: [1, 1], ayasofyaKasnak: [1, 1], okResim: [1, 1], okSebeke: [1, 1] };   // okResim, okSebeke: Ortaköy'ün fotoğraftan ölçülen modeli
+  const HUCRE = { sarayCephe: [2, 2], ortakoyDuvar: [2, 2], kuleliCephe: [2, 2], garCephe: [2, 2], camiDuvar: [6, 3], ayasofyaCephe: [8, 2], kasnak: [1, 1], ayasofyaKasnak: [1, 1], okResim: [1, 1], okSebeke: [1, 1], kkResim: [1, 1] };   // okResim, okSebeke: Ortaköy'ün fotoğraftan ölçülen modeli
   function geceMalz(m, U, hucre) {
     const g = m.clone(); g.emissive = new THREE.Color(0); g.emissiveMap = null; g.emissiveIntensity = 1;
     const H = { value: new THREE.Vector2(hucre ? hucre[0] : 0, hucre ? hucre[1] : 0) };
@@ -245,8 +253,9 @@
   L.yapi = function (I, id, tur, y, dis, b, M) {
     if (I.DONEM || YOK[id] || tur === 'fener' || !(I.ctx && I.ctx.GECE)) return;
     const A = Object.assign({}, GENEL[tur === 'cami' ? 'cami' : tur === 'saray' ? 'saray' : 'diger'], AYAR[id]);
-    const P = parcalar(dis, y); let K, aglar;
-    if (P.eks.length && P.L0.length < 24 && P.L0.some((q) => q.n > 3000)) ({ K, aglar } = tekAg(b, P, y, M)); else { K = siniflandir(P, id, tur, M); aglar = kosele(b, P.L0, y); }
+    const P = parcalar(dis, y), hz = dis.children[0].userData.isik; let K, aglar;
+    if (hz) ({ K, aglar } = hazirAg(b, P, hz, M));
+    else if (P.eks.length && P.L0.length < 24 && P.L0.some((q) => q.n > 3000)) ({ K, aglar } = tekAg(b, P, y, M)); else { K = siniflandir(P, id, tur, M); aglar = kosele(b, P.L0, y); }
     const U = { isO: { value: new THREE.Vector3(y.x, y.taban, y.z) }, isK: { value: new THREE.Vector3(Math.cos(y.aci), Math.sin(y.aci), y.olcek) },
       isCephe: { value: lin(A.cephe) }, isKubbe: { value: lin(A.kubbe) }, isMinare: { value: lin(A.minare) }, isIc: { value: lin(A.ic) }, isKule: { value: lin(A.kule || A.cephe) },
       isS: { value: new THREE.Vector4(1.05 * A.guc, A.ara, A.icOran, 0) } };

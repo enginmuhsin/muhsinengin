@@ -660,22 +660,8 @@
     alem(g, 0, 66.5, 0, 0.9);
     return { g, kati: [[16, 53, 16, 0, 0], [11, 66, 11, 0, 0]] };
   }
-  function kizkulesi() {
-    const g = new THREE.Group();
-    // kayalık adacık: düzensiz taşlar, üstünde rıhtım
-    for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, r = 19 + (i % 3) * 3; const k = new THREE.Mesh(new THREE.DodecahedronGeometry(4 + (i % 4), 0), M.kaya); k.position.set(Math.cos(a) * r, -0.5, Math.sin(a) * r * 0.55); k.rotation.set(i, i * 2, i * 3); g.add(k); }
-    kutu(g, 42, 3.2, 20, 0, -0.6, 0, M.tasKoyu);
-    kutu(g, 44, 0.6, 21, 0, 2.6, 0, M.tas);
-    kutu(g, 24, 9, 12, -4, 3.2, 0, M.beyaz); kutu(g, 25, 0.8, 13, -4, 12.2, 0, M.kursun);
-    kutu(g, 7.5, 13, 7.5, 9, 3.2, 0, M.beyaz);                                      // kule
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) kutu(g, 0.8, 13, 0.8, 9 + sx * 3.6, 3.2, sz * 3.6, M.tas);
-    silindir(g, 3.2, 3.2, 1, 9, 16.2, 0, M.tas, 8);
-    silindir(g, 2.4, 2.4, 4.2, 9, 17.2, 0, M.cam, 8);                                // fener odası
-    kubbe(g, 2.7, 9, 21.4, 0, M.kursun, 1.1, 12);
-    silindir(g, 0.12, 0.12, 7, -14, 3.2, 0, M.beyaz, 6);                             // bayrak direği
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.1), new THREE.MeshStandardMaterial({ color: '#e30a17', side: THREE.DoubleSide })); b.position.set(-12.3, 9.1, 0); g.add(b); b.userData.ayri = true;
-    return { g, kati: [[44, 3.2, 20, 0, 0], [24, 13, 12, -4, 0], [8, 26, 8, 9, 0]], bayrak: b };
-  }
+  // Kız Kulesi (28 Ara 2026, öğretmen: "Kuleyi aslına benzet"): 2023 onarımından sonraki hâli, fotoğraftan ölçülerek (istanbul-kizkulesi.js)
+  function kizkulesi() { return IST_KIZKULESI.yapi(M, I.KADEME === 'tam', I.DONEM); }
 
   /* ---------- saraylar ---------- */
   // birim kırma çatı: tabanı 1 × 1 kare, yüksekliği 1 (ölçekle boyutlanır)
@@ -1789,8 +1775,9 @@
   Y.kur = function (I_, sahne, KUTULAR) {
     I = I_; malzKur(); Y.M = M;
     if (YER.ortakoy) IST_ORTAKOY.malzKur(M, { tuval, tasCiz, tam: I.KADEME === 'tam' });
+    if (YER.kizkulesi) IST_KIZKULESI.malzKur(M, { tuval, tam: I.KADEME === 'tam' });
     // gece: tarihi yapılar projektörle aydınlatılır (sıcak sarı); pencereler karanlık kalsın diye dokulu yüzlerde ışık dokusu = cephe dokusu
-    if (I.ctx && I.ctx.GECE) for (const [ad, k] of [['camiDuvar', 0.34], ['tas', 0.3], ['beyaz', 0.32], ['krem', 0.28], ['kursun', 0.2], ['tasKoyu', 0.22], ['sarayCephe', 0.4], ['ortakoyDuvar', 0.45], ['kuleliCephe', 0.32], ['garCephe', 0.32], ['galata', 0.38], ['hisar', 0.28], ['ayasofya', 0.3], ['ayasofyaCephe', 0.3], ['ayasofyaKasnak', 0.3], ['kasnak', 0.32], ['mermer', 0.3], ['altin', 0.35], ['tugla', 0.22], ['kizil', 0.25], ...IST_ORTAKOY.GECE]) {
+    if (I.ctx && I.ctx.GECE) for (const [ad, k] of [['camiDuvar', 0.34], ['tas', 0.3], ['beyaz', 0.32], ['krem', 0.28], ['kursun', 0.2], ['tasKoyu', 0.22], ['sarayCephe', 0.4], ['ortakoyDuvar', 0.45], ['kuleliCephe', 0.32], ['garCephe', 0.32], ['galata', 0.38], ['hisar', 0.28], ['ayasofya', 0.3], ['ayasofyaCephe', 0.3], ['ayasofyaKasnak', 0.3], ['kasnak', 0.32], ['mermer', 0.3], ['altin', 0.35], ['tugla', 0.22], ['kizil', 0.25], ...IST_ORTAKOY.GECE, ...IST_KIZKULESI.GECE]) {
       const m = M[ad]; if (!m) continue; m.emissive = new THREE.Color('#ffd49a'); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = 0; m.needsUpdate = true; I.ctx.GECE.malz.push([m, k]);
     }
     for (const [id, y] of Object.entries(YER)) {
@@ -1806,17 +1793,17 @@
       try { const n = temelle(g, dis, s, y.taban); if (n) (Y.TEMEL = Y.TEMEL || {})[id] = n; } catch (e) { console.warn('temel', id, e); }
       try { izCikar(id, y, dis, yapi.iz); } catch (e) { console.warn('iz', id, e); }
       if (window.IST_GECE) { const _v = new THREE.Vector3(); dis.traverse((o) => { if (o.userData.serefe) { const rr = o.userData.serefe * s; for (let k = 0; k < 8; k++) { const a = k / 8 * PI * 2; _v.set(Math.cos(a) * o.userData.serefe, 0, Math.sin(a) * o.userData.serefe); o.localToWorld(_v); IST_GECE.ekle('serefe', _v.x, _v.y, _v.z, k % 2 ? '#fff6e0' : '#ffffff'); } } }); }
-      if (!IC_LI.has(id) && AD[id] !== 'cami') try { otoKutu(dis, id, AD[id], KUTULAR); } catch (e) { console.warn('oto kutu', id, e); }
+      if (!IC_LI.has(id) && AD[id] !== 'cami' && !yapi.tekAg) try { otoKutu(dis, id, AD[id], KUTULAR); } catch (e) { console.warn('oto kutu', id, e); }
       const b = I.birlestir(dis); sahne.add(b);
       if (bayrak) I.bayrak = b.children.find((c) => c.material === bayrak.material);
       if (window.IST_ISIK) try { IST_ISIK.yapi(I, id, AD[id], y, dis, b, M); } catch (e) { console.warn('gece ışığı', id, e); }   // tarihî yapının gece aydınlatması (istanbul-isik.js)
       let yuk = 0;
-      for (const [w, h, d, lx, lz] of kati) {
+      for (const [w, h, d, lx, lz, dip] of kati) {   // dip: kutunun altı (yazılmazsa yapının altı)
         const c = Math.cos(y.aci), sn = Math.sin(y.aci);
         const wx = y.x + (lx * c + lz * sn) * s, wz = y.z + (-lx * sn + lz * c) * s;
         const bas = KUTULAR.length;
-        I.donukKutuTam(KUTULAR, wx, wz, w * s, d * s, y.aci, y.taban + (yapi.alt || 0) * s, y.taban + h * s, AD[id]);
-        for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].yapi = id; KUTULAR[j].kati = kati.indexOf(kati.find((q) => q[0] === w && q[1] === h && q[2] === d && q[3] === lx && q[4] === lz)); }   // iç mekân bu kutuları kaldırabilsin
+        I.donukKutuTam(KUTULAR, wx, wz, w * s, d * s, y.aci, y.taban + (dip != null ? dip : yapi.alt || 0) * s, y.taban + h * s, AD[id]);
+        for (let j = bas; j < KUTULAR.length; j++) { KUTULAR[j].yapi = id; KUTULAR[j].kati = kati.indexOf(kati.find((q) => q[0] === w && q[1] === h && q[2] === d && q[3] === lx && q[4] === lz && q[5] === dip)); }   // iç mekân bu kutuları kaldırabilsin
         yuk = Math.max(yuk, h * s);
       }
       I.YER[id].yuk = y.taban + Math.max(yuk, 8);

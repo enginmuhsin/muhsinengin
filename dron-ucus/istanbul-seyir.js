@@ -407,7 +407,8 @@
       const aci = Math.atan2(-(B[1] - A[1]), B[0] - A[0]);
       halkaKur(sahne, 'seyir_kopru3', [x, hK + INIS_K + 1.8, z], 1.1, [hK + INIS_K + 0.12, 1.8, 2.2, aci]);
     } catch (e) { console.warn('seyir köprü3', e); }
-    try { const y = IST_YAPILAR.YER.kizkulesi, q = yapiNokta('kizkulesi', 9, 0, 0); if (q) halkaKur(sahne, 'seyir_kizkulesi', [q[0], y.taban + 26 * y.olcek + 1.3, q[2]], 0.8); } catch (e) { console.warn('seyir kız kulesi', e); }
+    try { const K = window.IST_KIZKULESI, q = K && yapiNokta('kizkulesi', K.KULE.x, 18, K.KULE.z + 14); if (q) halkaKur(sahne, 'seyir_kizkulesi', q, 0.8); }   // balkon yüksekliğinde, kulenin Sarayburnu yanında: direğe ve kubbeye değmez
+    catch (e) { console.warn('seyir kız kulesi', e); }
     try { const y = IST_YAPILAR.YER.rumelihisari, q = yapiNokta('rumelihisari', 105, 0, -10); if (q) halkaKur(sahne, 'seyir_rumelihisari', [q[0], y.taban + 52 * y.olcek + 1.2, q[2]], 0.9); } catch (e) { console.warn('seyir rumeli', e); }
     try { lotiKur(sahne); } catch (e) { console.warn('seyir loti', e); }
     try { if (window.KUMRU) KUMRU.kur(sahne); } catch (e) { console.warn('kumru', e); }

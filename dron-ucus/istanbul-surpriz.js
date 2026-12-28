@@ -71,12 +71,21 @@
   function fenerKur(sahne) {
     const Y = window.IST_YAPILAR && IST_YAPILAR.YER; if (!Y || !Y.kizkulesi) return;
     if (I.DONEM && I.DONEM < 1857) return;   // dönen fener 19. yüzyılın (Kız Kulesi'ne fener 1857'de kondu)
-    const y = Y.kizkulesi, [x, h, z] = donustur(y, 9, 19.3, 0);
+    const K = window.IST_KIZKULESI; if (!K) return;
+    // huzme kubbenin üstündeki gezintiden çıkar (2024 gece fotoğraflarında olduğu gibi): ince, dibinde parlak, uca ve kenarlara doğru sönen
+    // buz beyazı ışık. Eski huzme düz renkli iki koniydi, yandan iki beyaz kama gibi duruyordu (28 Ara 2026).
+    const y = Y.kizkulesi, [x, h, z] = donustur(y, K.KULE.x, K.SEYIR + 0.9, K.KULE.z);
     const huzme = new THREE.Group(); huzme.position.set(x, h, z);
-    const g = new THREE.ConeGeometry(4, 60, 24, 1, true); g.translate(0, -30, 0); g.rotateZ(PI / 2);   // tepe fenerde, huzme +x yönünde
-    const m = new THREE.MeshBasicMaterial({ color: '#fff2c0', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const BOY = 64, g = new THREE.CylinderGeometry(0.1, 2.1, BOY, 28, 1, true); g.translate(0, -BOY / 2, 0); g.rotateZ(PI / 2);   // dibi fenerde, huzme +x yönünde
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: `varying float vU, vD; varying vec3 vN, vV; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vU = position.x / ${BOY.toFixed(1)}; vN = normalMatrix * normal; vV = -p.xyz; vD = length(p.xyz); gl_Position = projectionMatrix * p; }`,
+      fragmentShader: `varying float vU, vD; varying vec3 vN, vV; void main() {
+        float k = abs(dot(normalize(vN), normalize(vV))), u = clamp(vU, 0.0, 1.0);
+        float a = pow(k, 2.6) * pow(1.0 - u, 1.7) * (0.35 + 0.65 / (1.0 + u * 26.0)) * smoothstep(0.0, 0.012, u) * smoothstep(0.6, 5.0, vD);
+        gl_FragColor = vec4(vec3(0.72, 0.88, 1.0) * a * 0.42, 1.0); }` });
     for (const a of [0, PI]) { const k = new THREE.Mesh(g, m); k.rotation.y = a; huzme.add(k); }
-    const kor = new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshBasicMaterial({ color: '#fff6d0', fog: false })); huzme.add(kor);
+    const c = document.createElement('canvas'); c.width = c.height = 64; const q = c.getContext('2d'), r = q.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(236,248,255,1)'); r.addColorStop(0.18, 'rgba(190,228,255,0.62)'); r.addColorStop(0.5, 'rgba(130,196,255,0.16)'); r.addColorStop(1, 'rgba(110,180,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 64, 64);
+    const kor = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); kor.scale.setScalar(2.4); huzme.add(kor);
     huzme.visible = false; sahne.add(huzme);
     if (I.ctx && I.ctx.GECE) I.ctx.GECE.nesne.push(huzme);
     fener = huzme;
@@ -162,7 +171,7 @@
   let t = 0;
   S.adim = function (dt, p) {
     t += dt;
-    if (fener && fener.visible) fener.rotation.y = t * 0.9;
+    if (fener && fener.visible) fener.rotation.y = t * 0.55;
     gemiAdim(dt, p);
   };
   S._gemi = () => gemi;
