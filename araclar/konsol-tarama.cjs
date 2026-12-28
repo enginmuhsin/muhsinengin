@@ -29,8 +29,11 @@ for (const yol of sayfalar) {
     try { await s.goto(url, { waitUntil: 'load', timeout: 30000 }); await s.waitForTimeout(1500); }
     catch (e) { hatalar.push('Açılmadı: ' + e.message.split('\n')[0]); }
     // Maket İstanbul (28 Ara 2026): ekrana çizilen her araç kendi yolunun üstünde mi? (gökyüzünde araba görünmesin)
-    const trafik = await s.evaluate(() => (window.IST_TRAFIK && IST_TRAFIK.MESH && IST_TRAFIK.cizimDenetle ? IST_TRAFIK.cizimDenetle() : null)).catch(() => null);
-    if (trafik && trafik.sapan) hatalar.push(`Havada araç: çizilen ${trafik.cizilen} aracın ${trafik.sapan} tanesi yolunun dışında`);
+    for (const cerceve of s.frames()) {   // istanbul/ sayfası simülatörü çerçeve içinde açar
+      const trafik = await cerceve.evaluate(() => (window.IST_TRAFIK && IST_TRAFIK.MESH && IST_TRAFIK.cizimDenetle ? IST_TRAFIK.cizimDenetle() : null)).catch(() => null);
+      if (trafik) console.log(`  trafik (${yol}, ${ekran.ad}): ${trafik.cizilen} araç çizildi, ${trafik.sapan} tanesi yolunun dışında`);
+      if (trafik && trafik.sapan) hatalar.push(`Havada araç: çizilen ${trafik.cizilen} aracın ${trafik.sapan} tanesi yolunun dışında`);
+    }
     const tasma = ekran.mobil ? await s.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 0) : 0;
     const benzersiz = [...new Set(hatalar)];
     if (benzersiz.length) { toplamHata += benzersiz.length; console.log(`✗ ${yol} (${ekran.ad})`); benzersiz.forEach((h) => console.log('    ' + h)); if (process.env.GITHUB_ACTIONS) console.log(`::error file=${yol}::${benzersiz[0].replace(/\n/g, ' ')}`); }
