@@ -1,0 +1,21 @@
+sürüm ucus-v120
+görüntü once-gece-0-acilis
+--- açılış 7 sn
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+--- aç 63 sn
+kule zamanı [20.481786224455107,29.29292127631458,340.51281173894216]
+görüntü once-gece-1-ilk-gecis
+[{"faz":"yol","t":23.981786224455107,"s":213.9057305119958,"durak":"Kız Kulesi","duraklat":false},"21:30",null,"21:30"]
+--- 1-ilk-gecis 126 sn
+görüntü once-gece-2-ilk-gecis
+[{"faz":"yol","t":28.387353750384843,"s":240.36919344827814,"durak":"Kız Kulesi","duraklat":false},"21:30",null,"21:30"]
+--- 2-ilk-gecis 114 sn
+görüntü once-gece-3-son-sahne
+[{"faz":"son","t":340.26281173894216,"s":5569.015994980811,"durak":"Kız Kulesi","duraklat":false},"21:30",null,"21:30"]
+--- 3-son-sahne 105 sn
+görüntü once-gece-4-ustten
+--- 4-ustten 14 sn
+görüntü once-gece-5-uskudardan
+--- 5-uskudardan 35 sn
+görüntü once-gece-6-genis
+--- 6-genis 26 sn
