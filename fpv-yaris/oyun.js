@@ -12,7 +12,7 @@
    ===================================================================== */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const _bicim = {}, trs = (x, b) => (_bicim[b] || (_bicim[b] = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b }))).format(x);   // biçimleyici bir kez kurulur: gözlük yazısı saniyede 30 kez yenileniyor
+const _bicim = {}, trs = (x, b) => (_bicim[b] || (_bicim[b] = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b }))).format(x);   // biçimleyici bir kez kurulur: gözlük yazısı saniyede 20 kez yenileniyor
 const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const yazK = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -306,8 +306,8 @@ function ipucu() {
   return v < 3 ? (el ? 'Sağ kolu ileri it' : '↑ ile ilerle, virajdan önce bırak') : '';
 }
 function osdCiz() {
-  // yazılar saniyede en çok 30 kez yenilenir; akıcılık 3B görüntüye kalsın
-  const sim = performance.now(); if (osdT > 0 && sim - osdT < 30) return; osdT = sim;
+  // yazılar saniyede yaklaşık 20 kez yenilenir; akıcılık 3B görüntüye kalsın
+  const sim = performance.now(); if (osdT > 0 && sim - osdT < 45) return; osdT = sim;
   og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H);
   const u = uc, f = fz; if (!u) return;
   const analog = ayar.video === 'analog', tam = ayar.kademe === 'tam';
@@ -337,7 +337,7 @@ function osdCiz() {
   const ad = tam ? (ayar.mod === 'akro' ? 'AKRO' : 'AÇI') : KADEME[ayar.kademe].ad.toLocaleUpperCase('tr-TR'); yaz(`${ad} ×${carpan}`, k, ks + fs * 1.3);
   if (ayar.kademe === 'yari') yaz('KORUMA ' + '■'.repeat(Math.max(0, u.hak)) + '□'.repeat(Math.max(0, KADEME.yari.hak - u.hak)), k, ks + fs * 2.6, 'left', u.hak < 2 ? '#ff9a7a' : '#bfe6ff');
   // sağ üst: düğmelerin altında süre, kapı, puan; altında kazanç yazıları akar
-  const sure = u.basladi ? u.sure : 0, ky = k + 44, hedefP = u.bitti ? puanHesapla(u).toplam : puanHesapla(u).ara * carpan; puanGoster += (hedefP - puanGoster) * .22; if (Math.abs(hedefP - puanGoster) < 3) puanGoster = hedefP;
+  const sure = u.basladi ? u.sure : 0, ky = k + 44, hedefP = u.bitti ? puanHesapla(u).toplam : puanHesapla(u).ara * carpan; puanGoster += (hedefP - puanGoster) * .3; if (Math.abs(hedefP - puanGoster) < 3) puanGoster = hedefP;
   yaz(`${String(Math.floor(sure / 60)).padStart(2, '0')}:${trs(sure % 60, 2).padStart(5, '0')}`, W - k, ky, 'right');
   yaz(`KAPI ${Math.max(0, Math.min(u.sira - 1, P.kapilar.length - 2))}/${P.kapilar.length - 2}`, W - k, ky + fs * 1.3, 'right', '#ffd27a');
   og.font = `800 ${fs * 1.35}px ui-monospace, Consolas, monospace`; yaz(binlik(puanGoster), W - k, ky + fs * 2.7, 'right', '#fff3b0'); og.font = font;
