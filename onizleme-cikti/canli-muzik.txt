@@ -1,0 +1,13 @@
+sürüm ucus-v122
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+konsol.warning [.WebGL-0x2db4005b7f00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x2db4005b7f00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x2db4005b7f00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+konsol.warning [.WebGL-0x2db4005b7f00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+kule dosyası true
+{"t":2,"faz":"yol","ses":[["sultanin-yukselisi.mp3","çalıyor",13.5,"ses 0.60","sultanin-yukselisi.mp3"]]}
+{"t":175.1,"faz":"yol","ses":[["sultanin-yukselisi.mp3","çalıyor",20.2,"ses 0.60","sultanin-yukselisi.mp3"]]}
+{"t":336.1,"faz":"yol","ses":[["sultanin-yukselisi.mp3","çalıyor",27.8,"ses 0.60","sultanin-yukselisi.mp3"]]}
+{"t":336.2,"faz":"yol","ses":[["sultanin-yukselisi.mp3","çalıyor",36.9,"ses 0.60","sultanin-yukselisi.mp3"]]}
+istenen ses dosyaları ["kiyi-besiktas.mp3","kalabalik.mp3","kuslar.mp3","sultanin-yukselisi.mp3"]
