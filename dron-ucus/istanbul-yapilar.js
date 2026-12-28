@@ -164,6 +164,13 @@
     };
   }
 
+  // nokta Topkapı'nın avlu dikdörtgenlerinden birinde mi (sahil yolunun asfaltı, surun dışındaki gerçek binalara göre daralırken sorulur)
+  Y.topkapiAvlusunda = function (x, z) {
+    const y = YER.topkapi; if (!y || y.x == null) return false;
+    const c = Math.cos(y.aci), sn = Math.sin(y.aci), dx = (x - y.x) / y.olcek, dz = (z - y.z) / y.olcek, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
+    return TOPKAPI_ALAN.some(([x0, z0, x1, z1]) => lx > x0 && lx < x1 && lz < z0 && lz > z1);
+  };
+
   Y.yerAyir = function (I_) {
     I = I_;
     // zaman yolculuğu: o yıl henüz yapılmamış simge yapılar kurulmaz (istanbul-donem.js); yerleri boş kalır, x tanımsız
@@ -1211,6 +1218,7 @@
     while (t0 > -yan - 160 && yer(t0) < hT - 0.8) t0 -= 2;
     while (t1 < L + yan + 160 && yer(t1) < hT - 0.8) t1 += 2;
     const TL = t1 - t0;
+    (I.KOPRU_TABLA = I.KOPRU_TABLA || []).push({ x: A[0], z: A[1], ux, uz, t0, t1, g: gen / 2 });   // çizilen tablanın dikdörtgeni (istanbul-otoyol.js)
     parca(TL, 0.9 * KL, gen, (t0 + t1) / 2, 0, hT - 0.9 * KL, M.kopru);
     parca(TL, 0.06, gen * 0.86, (t0 + t1) / 2, 0, hT + 0.0, M.asfalt);
     parca(TL, 0.08, 0.25, (t0 + t1) / 2, 0, hT, M.kopru);   // orta refüj

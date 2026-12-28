@@ -877,7 +877,9 @@
       bekleme -= dt; if (bekleme > 0) return;
       if (!I) { I = window.ISTANBUL; sahne = I && I.ctx && I.ctx.sahne; if (!sahne || !I.KUTULAR) { I = null; return; } }
       try {
-        if (hazirAsama === 0) { K = I.KUTULAR; EV = I.EVLER || []; YERLER = Object.entries(I.YER || {}).filter(([ad]) => !YER_GIZLI.test(ad)).map(([ad, y]) => ({ ad, x: y.x, z: y.z })); KI = Izgara(K, (b) => !(b.x1 - b.x0 > 200 || b.z1 - b.z0 > 200)); KS = K.slice(); }
+        // 28 Ara 2026: K artık canlı listenin kopyası. Evler ve araçlar uçuşta canlı listeden silinince sıra numaraları kayıyor, kara aracı
+        // olmayan bir kutuya bakıp hata veriyor, o karede ekran çizilmiyordu (gezinti takılıyordu).
+        if (hazirAsama === 0) { K = I.KUTULAR.slice(); EV = I.EVLER || []; YERLER = Object.entries(I.YER || {}).filter(([ad]) => !YER_GIZLI.test(ad)).map(([ad, y]) => ({ ad, x: y.x, z: y.z })); KI = Izgara(K, (b) => !(b.x1 - b.x0 > 200 || b.z1 - b.z0 > 200)); KS = K.slice(); }
         else if (hazirAsama === 1) { EI = Izgara(EV, (b) => b.ad === 'ev' || b.ad === 'cami'); const T = window.IST_TRAFIK; KOPRU_SERIT = T && T.SERIT ? T.SERIT.filter((s) => s.kopru) : []; if (I.HIZ) { const H = I.HIZ; KENAR = { x0: H.x0 + 12, z0: H.z0 + 12, x1: H.x0 + (H.nx - 1) * H.adim - 12, z1: H.z0 + (H.nz - 1) * H.adim - 12 }; } baglar(); }
         else if (hazirAsama === 2) { isinHazirla(); bolgeleriKur(); }
         else { filoKur(); sahneKur(); yeniBulguCb = yeniBulgu; arayuzHazir(); }
