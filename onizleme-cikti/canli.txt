@@ -1,0 +1,17 @@
+sürüm ucus-v116 taşma 0
+görüntü canli-acilis
+--- açılış 6 sn
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+gezinti açıldı https://muhsinengin.com/dron-ucus/?harita=istanbul&gezinti=bogaz [{"faz":"yol","t":1,"s":9.021924460183355,"durak":null,"duraklat":false},"16:35",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":1.9444444444444444,"ryon":348},"16:357° bulutlu"]
+--- tıkla 39 sn
+İstanbul saati 28.12.2026 16:35:17 müzik ["sultanin-yukselisi.mp3 çaldı"] ses düğmesi gizli mi true [{"faz":"yol","t":3.5,"s":32.635977327000546,"durak":null,"duraklat":false},"16:35",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":1.9444444444444444,"ryon":348},"16:357° bulutlu"]
+görüntü canli-baslangic
+--- müzik ve hava 31 sn
+{"cizilen":1132,"sapan":0,"enUzak":0.00002939188863584169,"enYuksek":28.61054039001465}
+--- trafik 2 sn
+görüntü canli-tcg-anadolu
+[{"faz":"yol","t":75.25,"s":626.7395113222917,"durak":"TCG Anadolu","duraklat":false},"16:35",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":1.9444444444444444,"ryon":348},"16:357° bulutlu"] {"cizilen":1090,"sapan":0,"enUzak":0.00003445080982061424,"enYuksek":31.472076416015625}
+--- tcg-anadolu 23 sn
+görüntü canli-kiz-kulesi
+[{"faz":"yol","t":321.25,"s":5550.813430317455,"durak":"Kız Kulesi","duraklat":false},"16:36",{"ad":"bulutlu","derece":7,"bulut":0.95,"yagmur":0,"kar":0,"sis":0,"ruzgar":1.9444444444444444,"ryon":348},"16:367° bulutlu"] {"cizilen":1209,"sapan":0,"enUzak":0.000030169343083294432,"enYuksek":31.54755401611328}
+--- kiz-kulesi 18 sn
