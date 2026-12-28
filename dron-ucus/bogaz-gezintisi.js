@@ -20,7 +20,14 @@
   /* ---------------- ROTA ----------------
      Nokta: [x (doğu), z (güney), y (yükseklik), hız (birim/sn)]. 1 birim = 10 m (harita 1:10).
      Durak: ad, yıl, bir cümle; bak: kameranın baktığı yer, w: ne kadar o yana döner. gemi: noktalar TCG Anadolu'nun ekseninde
-     [boyuna, enine, y, hız] (+boyuna pruva, −enine iskele). */
+     [boyuna, enine, y, hız] (+boyuna pruva, −enine iskele).
+     Zamanlama (birim, yol boyunca; yazılmazsa ZAMAN'daki olağan değer): yaz = yazı ilk noktadan ne kadar önce çıkar, bit = son
+     noktadan ne kadar sonra en geç silinir (olağan süresi 8,5 sn, uzun: true ise 11 sn); don = kamera dönmeye ne kadar önce
+     başlar, donL = dönüşün boyu; birak = kamera son noktadan ne kadar önce bırakır, birakL = bırakışın boyu.
+     Yazı, yapı karedeyken çıkmalı ve okunacak kadar kalmalı. 28 Ara 2026 (öğretmen: "15 Temmuz'u geçti ama FSM'yi gösterdi. 15
+     Temmuz da önemli köprü"): yazısı köprünün altından geçildikten sonra çıkıyordu, köprü arkada kalıyordu. Köprüler artık bütün
+     açıklıklarıyla görünürken, yaklaşırken tanıtılır. */
+  const ZAMAN = { yaz: 16, bit: 14, don: 26, donL: 34, birak: 8, birakL: 22 };
   const GEMI_YER = 0.232;   // gemiyle buluşma yeri (orta hattın oranı): Ortaköy açığı, 15 Temmuz Köprüsü hemen arkada
   const TEPE = { vapur: 4.6, tanker: 8.1, konteyner: 7.4, balikci: 2.2, yelkenli: 5.5, surat: 0.6 };   // teknelerin en yüksek yeri (birim)
   const ROTA = [
@@ -29,31 +36,31 @@
       bak: [168.8, -58.8, 5], w: 0.92, n: [[150, -38, 8.4, 6], [148.5, -60, 8, 5.2], [150, -90, 9, 7.5]] },
     { n: [[122, -156, 13, 17]] },
     { ad: 'Dolmabahçe Sarayı', yil: '1843–1856', yazi: 'Adı doldurulmuş bahçeden gelir: burası eskiden küçük bir koydu.',
-      bak: [142, -268, 5], w: 0.9, n: [[112, -205, 9, 9], [130, -231, 7.8, 6.8], [152, -250, 7.4, 6.6], [180, -268, 7.8, 7.6]] },
+      yaz: 9, bak: [142, -268, 5], w: 0.9, n: [[112, -205, 9, 9], [130, -231, 7.8, 6.8], [152, -250, 7.4, 6.6], [180, -268, 7.8, 7.6]] },
     { ad: 'Çırağan Sarayı', yil: '1863–1871', yazi: 'Adı çırağdan, yani meşaleden gelir: burada geceleri kandillerle şenlik yapılırdı.',
-      bak: [260, -317, 5], w: 0.88, n: [[226, -282, 7.8, 7.8], [248, -290, 7.4, 6.8], [268, -291, 8.2, 8]] },
-    { ad: 'TCG Anadolu', yil: 'L-400', yazi: '232 metre boyunda, 32 metre eninde. İHA\'lar baştaki 12 derecelik rampadan havalanır.', uzun: true,
-      gemi: true, bak: [2, 0, 4.2], w: 0.94, n: [[-29, -17, 9.2, 8], [-14, -12.8, 7.8, 6.2], [1, -11.4, 7.1, 5.6], [14, -11, 7.2, 6], [26, -11, 7.6, 7]] },
-    { ad: 'Ortaköy Camii', yil: '1854–1856', yazi: 'Asıl adı Büyük Mecidiye Camii; denizin ışığı geniş pencerelerinden içeri dolar.', uzun: true,
-      bak: [361, -349, 6.2], w: 0.93, n: [[352, -315, 7.7, 6.4], [368, -326, 7.4, 5], [383, -338, 7.5, 5.4]] },
+      yaz: 30, birak: 14, birakL: 18, bak: [260, -317, 5], w: 0.88, n: [[226, -282, 7.8, 7.8], [248, -290, 7.4, 6.8], [268, -291, 8.2, 6.6]] },
     { ad: '15 Temmuz Şehitler Köprüsü', yil: '1973', yazi: 'Avrupa ile Asya\'yı ilk kez karadan bağladı. Ana açıklığı 1074 metre.',
-      bak: [446, -372, 15], w: 0.35, n: [[411, -353, 7.8, 8.6], [444, -378, 9.5, 12], [474, -404, 15, 17]] },
-    { n: [[514, -466, 23, 25], [548, -560, 28, 30], [562, -650, 24, 22]] },
-    { ad: 'Rumeli Hisarı', yil: '1452', yazi: 'Fatih Sultan Mehmed, Boğaz\'ın en dar yerine yaklaşık dört buçuk ayda yaptırdı.',
-      bak: [603, -766, 6], w: 0.9, n: [[610, -716, 14, 11], [631, -746, 11.5, 7.4], [638, -775, 12.5, 8]] },
+      yaz: 9, don: 24, donL: 26, birak: -8, bak: [422, -330, 18], w: 0.95, n: [[277, -287, 10.6, 3.6], [288, -281, 12.4, 3]] },
+    { ad: 'TCG Anadolu', yil: 'L-400', yazi: '232 metre boyunda, 32 metre eninde. İHA\'lar baştaki 12 derecelik rampadan havalanır.', uzun: true,
+      yaz: 1, don: 12, donL: 22, gemi: true, bak: [2, 0, 4.2], w: 0.94, n: [[-29, -17, 9.2, 4.6], [-14, -12.8, 7.8, 5.6], [1, -11.4, 7.1, 5.2], [14, -11, 7.2, 5.4], [26, -11, 7.6, 6.6]] },
+    { ad: 'Ortaköy Camii', yil: '1854–1856', yazi: 'Asıl adı Büyük Mecidiye Camii; denizin ışığı geniş pencerelerinden içeri dolar.', uzun: true,
+      yaz: 2, birak: 0, bak: [361, -349, 6.2], w: 0.93, n: [[352, -315, 7.7, 5.8], [368, -326, 7.4, 4.8], [383, -338, 7.5, 5]] },
+    { n: [[411, -353, 7.8, 8.6], [444, -378, 9.5, 12], [474, -404, 15, 17], [514, -466, 23, 25]] },
     { ad: 'Fatih Sultan Mehmet Köprüsü', yil: '1988', yazi: 'Boğaz\'ın ikinci köprüsü; hemen yanındaki hisardan beş yüz yıldan fazla sonra yapıldı.',
-      bak: [664, -862, 20], w: 0.3, n: [[645, -808, 20, 10], [653, -840, 24.5, 12], [664, -895, 32, 22]] },
-    { n: [[690, -975, 40, 38], [765, -1110, 47, 47], [822, -1232, 50, 48], [738, -1372, 52, 48], [655, -1490, 54, 48], [694, -1650, 56, 48], [805, -1778, 58, 47], [945, -1918, 58, 40]] },
+      yaz: 75, bit: 40, don: 40, donL: 60, birak: 10, birakL: 40, bak: [648, -837, 17], w: 0.6, n: [[548, -560, 28, 28], [562, -650, 24, 20]] },
+    { ad: 'Rumeli Hisarı', yil: '1452', yazi: 'Fatih Sultan Mehmed, Boğaz\'ın en dar yerine yaklaşık dört buçuk ayda yaptırdı.',
+      don: 42, bak: [603, -766, 6], w: 0.9, n: [[610, -716, 14, 11], [631, -746, 11.5, 7.4], [638, -775, 12.5, 8]] },
+    { n: [[645, -808, 20, 10], [653, -840, 24.5, 12], [664, -895, 32, 22], [690, -975, 40, 38], [765, -1110, 47, 47], [822, -1232, 50, 48], [738, -1372, 52, 48], [655, -1490, 54, 48], [694, -1650, 56, 48], [805, -1778, 58, 47], [945, -1918, 58, 40]] },
     { ad: 'Yavuz Sultan Selim Köprüsü', yil: '2016', yazi: 'Kuleleri 300 metreyi aşar. Ötesi Karadeniz: Boğaz burada başlar.', uzun: true,
-      bak: [1072, -2077, 34], w: 0.72, n: [[1024, -2004, 46, 24], [1068, -2070, 31, 17], [1108, -2138, 38, 18], [1152, -2186, 46, 19], [1204, -2170, 42, 20], [1196, -2118, 28, 20]] },
+      yaz: 425, don: 440, donL: 260, bak: [1072, -2077, 34], w: 0.72, n: [[1024, -2004, 46, 24], [1068, -2070, 31, 17], [1108, -2138, 38, 18], [1152, -2186, 46, 19], [1204, -2170, 42, 20], [1196, -2118, 28, 20]] },
     { n: [[1134, -2086, 13, 18], [1088, -2050, 9.4, 20], [1040, -1996, 16, 28], [948, -1900, 38, 44], [806, -1766, 52, 48], [698, -1640, 54, 48], [656, -1500, 52, 48], [734, -1370, 50, 48], [812, -1238, 46, 47], [768, -1112, 40, 43], [690, -985, 27, 32], [656, -900, 13, 19], [655, -838, 9, 13]] },
     { ad: 'Anadolu Hisarı', yil: '1390\'lar', yazi: 'Yıldırım Bayezid yaptırdı. Göksu Deresi\'nin Boğaz\'a kavuştuğu yerde.',
       bak: [697, -734, 5], w: 0.9, n: [[666, -778, 8.8, 8.6], [667, -746, 8, 6.8], [662, -724, 7.8, 6.8]] },
     { ad: 'Küçüksu Kasrı', yil: '1857', yazi: 'Sultan Abdülmecid için yapılan dinlenme ve av köşkü. Mimarı Nigoğos Balyan.',
-      bak: [680, -694, 4.5], w: 0.9, n: [[655, -704, 7.6, 6.4], [646, -680, 8.2, 8]] },
+      yaz: 13, bit: 24, don: 30, birak: -3, bak: [680, -694, 4.5], w: 0.9, n: [[655, -704, 7.6, 5.4], [646, -680, 8.2, 6.6]] },
     { n: [[610, -622, 15, 19], [574, -556, 12, 15]] },
     { ad: 'Kuleli', yil: '1845', yazi: 'Çengelköy kıyısında iki kule: Boğaz\'ın en tanınan siluetlerinden biri.',
-      bak: [592, -474, 6], w: 0.9, n: [[562, -514, 8.8, 8.8], [560, -478, 8, 7], [542, -440, 8.8, 9.2]] },
+      yaz: 5, bak: [592, -474, 6], w: 0.9, n: [[562, -514, 8.8, 8.8], [560, -478, 8, 7], [542, -440, 8.8, 9.2]] },
     { ad: 'Beylerbeyi Sarayı', yil: '1861–1865', yazi: 'Sultan Abdülaziz\'in yazlık sarayı; yabancı konuklar burada ağırlanırdı.',
       bak: [472, -297, 5], w: 0.92, n: [[494, -378, 9.4, 11], [466, -338, 7.8, 7], [445, -310, 7.2, 6], [420, -284, 8, 8]] },
     { n: [[340, -222, 14, 21], [272, -152, 12, 17]] },
@@ -102,7 +109,9 @@
   }
 
   /* ---------------- HER KARE ---------------- */
-  let durakSimdi = null, sonAci = 0, son = null;
+  let durakSimdi = null, yaziDurak = null, son = null;
+  const zaman = (d, ad) => (d.b[ad] == null ? ZAMAN[ad] : d.b[ad]);
+  const bakis = (d) => (faz === 'son' ? +!!d.b.son : Math.min(yumus((yol.s - d.s0 + zaman(d, 'don')) / zaman(d, 'donL')), d.b.son ? 1 : 1 - yumus((yol.s - d.s1 + zaman(d, 'birak')) / zaman(d, 'birakL'))));   // 0: yola bakar, 1: durağa bakar
   F.poz = () => (rehber ? rehber.position : null);
   F.adim = function () {
     const simdi = performance.now(), dt = Math.min(0.25, Math.max(0, (simdi - (sonSaat || simdi)) / 1000)); sonSaat = simdi; sonT = dt;
@@ -133,8 +142,8 @@
     // simülatörün dronu görünmez taşınır (ses, trafik ve gölge doğru yerde kalsın)
     uc.poz.copy(_p); if (uc._son) uc._son.copy(_p); if (uc.onceki) uc.onceki.copy(_p);
     uc.hiz.set(0, 0, 0); uc.yerde = false; uc.gaz = 0.5;
-    durakSimdi = null; let enU = 1e9;
-    for (const d of yol.durak) if (yol.s > d.s0 - 26 && yol.s < d.s1 + 14) { const o = Math.abs(yol.s - (d.s0 + d.s1) / 2) / (d.s1 - d.s0 + 30); if (o < enU) { enU = o; durakSimdi = d; } }
+    durakSimdi = yaziDurak = null; let enW = 0;   // kamera en çok döndüğü durağa, yazı en son varılan durağa bakar
+    for (const d of yol.durak) { const w = bakis(d); if (w > enW) { enW = w; durakSimdi = d; } if (yol.s > d.s0 - zaman(d, 'yaz') && yol.s < d.s1 + zaman(d, 'bit')) yaziDurak = d; }
     // rehber dron: yola bakar, virajda yatar
     const yaw = Math.atan2(-_t.x, -_t.z); let dy = yaw - uc.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); uc.yaw += dy * Math.min(1, dt * 2.6); uc.pitch = -0.1; uc.roll = Math.max(-0.4, Math.min(0.4, -dy * 1.3));
     rehber.position.copy(_p); rehber.rotation.set(uc.pitch * 0.8, uc.yaw, uc.roll, 'YXZ');
@@ -158,7 +167,7 @@
       const b = d.b, t = D() && D().anadoluT; let H = b.bak;
       if (b.gemi && t) { const q = gemidenDunya(t, b.bak[0], b.bak[1]); H = [q[0], q[1], b.bak[2]]; }
       const ux = H[0] - _p.x, uz = H[1] - _p.z, uy = H[2] - (_p.y + 1.6), uh = Math.hypot(ux, uz) || 1;
-      const w = b.w * (faz === 'son' ? 1 : Math.min(yumus((yol.s - d.s0 + 26) / 34), b.son ? 1 : 1 - yumus((yol.s - d.s1 + 8) / 22)));
+      const w = b.w * bakis(d);
       const ty = Math.atan2(-ux, -uz); let f = ty - yolYaw; f = Math.atan2(Math.sin(f), Math.cos(f));
       hy = yolYaw + f * w + (innerHeight > innerWidth ? 0.1 : 0.13) * w; hp = ara(yolPitch, Math.atan2(uy, uh), Math.min(1, w));
     }
@@ -339,8 +348,10 @@ body.bgz-bitti #bgzSon:not([hidden])~.x,body.bgz-kapandi .bgz-yer{opacity:0}
     const oran = Math.min(1, yol.saniye(yol.s) / yol.sure); cz.firstChild.style.width = (oran * 100).toFixed(2) + '%'; cz.setAttribute('aria-valuenow', Math.round(oran * 100));
     for (const b of cz.querySelectorAll('b')) b.classList.toggle('gec', yol.s >= +b.dataset.s);
     // yazı: durağa varırken belirir, birkaç saniye kalır, manzarayı kapatmaz
-    const d = yol.t < 6.5 ? ACILIS : durakSimdi && yol.s > durakSimdi.s0 - 16 ? durakSimdi.b : null;
-    if (d !== durakYazi) { durakYazi = d; yaziT = 0; yaz(d); } else if (d && !duraklat) { yaziT += dt; if (yaziT > (d.uzun ? 11 : 8.5)) yaz(null); }
+    const d = yol.t < 6.5 ? ACILIS : yaziDurak ? yaziDurak.b : null;
+    // iki durak art arda gelirse önce eski yazı solar, yenisi ondan sonra belirir
+    if (d !== durakYazi) { yaziT = d && el('bgzYer').classList.contains('gor') ? -0.6 : 0; durakYazi = d; yaz(yaziT < 0 ? null : d); }
+    else if (d && !duraklat) { const once = yaziT; yaziT += dt; if (once < 0 && yaziT >= 0) yaz(d); if (yaziT > (d.uzun ? 11 : 8.5)) yaz(null); }
     if (faz === 'yol' && !duraklat) { gizleT += dt; if (gizleT > 3.6 && el('bgzZaman').hidden && !el('bgz').contains(document.activeElement && document.activeElement.matches(':focus-visible') ? document.activeElement : null)) el('bgz').classList.add('sessizce'); }
     if (faz === 'son' && !el('bgzSon').hidden) yaz(null);
   }
