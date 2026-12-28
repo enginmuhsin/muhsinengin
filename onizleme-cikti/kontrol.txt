@@ -1,4 +1,0 @@
-[1632,0,{"cami":0,"kosk":0,"yali":0}]
---- dönem 1632 26 sn
-durum ucus
---- kazan 17 sn

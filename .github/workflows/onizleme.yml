@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        is: [serbest, tur, turtel, kontrol, hiz]
+        is: [canli, canlitur]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +33,7 @@ jobs:
           (cd eski && python3 -m http.server 8766 >/dev/null 2>&1 &)
           sleep 2
           mkdir -p cikti
+          for i in $(seq 1 40); do v=$(curl -s "https://muhsinengin.com/dron-ucus/sw.js?t=$RANDOM" | grep -o 'ucus-v[0-9]*' | head -1); d=$(curl -s https://muhsinengin.com/dron-ucus/ | grep -c 'istanbul-isik.js'); echo "$v $d"; [ "$v" = ucus-v118 ] && [ "$d" != 0 ] && break; sleep 15; done; echo "canlı: $v betik listesi: $d" > cikti/surum-${{ matrix.is }}.txt
           timeout 1000 node yeni/onizleme/gece.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true
           tail -60 cikti/*.txt
       - uses: actions/upload-artifact@v4

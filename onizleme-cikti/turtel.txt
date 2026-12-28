@@ -1,7 +1,0 @@
---- açılış sayfasından 46 sn
-[true,"aksam","18:02"]
---- gece 14 sn
-görüntü turtel-dolmabahce
---- dolmabahce 60 sn
-görüntü turtel-ortakoy
---- ortakoy 62 sn

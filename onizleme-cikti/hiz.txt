@@ -1,6 +1,0 @@
---- yükle 56 sn
---- tur 0 28 sn
---- tur 1 28 sn
-HIZ ortakoy önce 1266 sonra 1263 ms (yazılımla çizim) 284/1240795/127 → 287/1253997/135
-HIZ dolmabahce önce 1043 sonra 1085 ms (yazılımla çizim) 327/1278336/127 → 330/1291538/135
-HIZ bogaz önce 1125 sonra 1158 ms (yazılımla çizim) 821/1583549/127 → 824/1596751/135

@@ -1,5 +1,5 @@
 // Gerçek Chromium: aynı açıdan önce/sonra gece görüntüleri, kare süresi ölçümü, hata taraması
-const { chromium } = require('playwright'), fs = require('fs'), is = process.argv[2], YENI = 'http://localhost:8765/', ESKI = 'http://localhost:8766/', yaz = (...a) => console.log(...a);
+const { chromium } = require('playwright'), fs = require('fs'), is = process.argv[2], YENI = is.startsWith('canli') ? 'https://muhsinengin.com/' : 'http://localhost:8765/', ESKI = 'http://localhost:8766/', yaz = (...a) => console.log(...a);
 const Y = (id, k, h, f) => ({ id, k, h, f });
 const G = {
   ortakoy: Y('ortakoy', [-42, 14, -62], [0, 14, 4], 42), dolmabahce: Y('dolmabahce', [-140, 22, -230], [-90, 14, 0], 55), ciragan: Y('ciragan', [-60, 16, -170], [0, 10, 0], 55),
@@ -41,14 +41,19 @@ const G = {
     for (const [id, k, h] of [['ortakoy', [-25, 22, -95], [0, 14, 0]], ['dolmabahce', [-60, 30, -170], [-90, 10, 0]], ['ciragan', [-40, 25, -150], [0, 10, 0]]]) await adim(id, async () => { await uca(s, id, k, h); await s.waitForTimeout(3500); await uca(s, id, k, h); await s.waitForTimeout(1200); await cek(s, 'serbest-' + id); });
     await adim('gündüze dön', async () => { await s.evaluate(() => { ayar.zaman = 'gunduz'; zamanUygula(); }); await uca(s, 'ortakoy', [-25, 22, -95], [0, 14, 0]); await s.waitForTimeout(3000); await cek(s, 'serbest-gunduz-ortakoy'); });
   }
-  if (is === 'tur' || is === 'turtel') {
+  if (is === 'tur' || is === 'turtel' || is === 'canlitur') {
     const mob = is === 'turtel', s = await ac(...(mob ? [412, 915, { mobil: 1, dpr: 1.5 }] : [1366, 768]));
     const atla = (t) => s.evaluate((t) => { const y = BOGAZ_GEZI.yol, d = BOGAZ_GEZI.durum().t; let q = 0; while (y.saniye(q) < t) q += 2; y.s = q; y.t = t; const A = IST_DENIZ.anadoluT, O = IST_DENIZ._orta(); let L = 0; for (let i = 1; i < O.length; i++) L += Math.hypot(O[i][0] - O[i - 1][0], O[i][1] - O[i - 1][1]); A.s += 1.4 * (t - d) / L; }, t);
     const bekle = (t) => s.waitForFunction((t) => BOGAZ_GEZI.durum().t >= t || BOGAZ_GEZI.durum().faz === 'son', t, { timeout: 200000, polling: 300 });
     await adim('açılış sayfasından', async () => { await s.goto(YENI); await s.waitForTimeout(1500); if (mob) await s.evaluate(() => document.getElementById('bogaz').scrollIntoView({ block: 'center' })); await s.click('.bogaz-kutu .manzara-git'); await s.waitForURL(/gezinti=bogaz/); await s.waitForFunction(() => window.BOGAZ_GEZI && BOGAZ_GEZI.yol && !document.getElementById('yukleme'), null, { timeout: 280000, polling: 500 }); });
     await adim('gece', async () => { await s.evaluate(() => document.querySelector('#bgzZaman [data-z=gece]').click()); await s.waitForTimeout(12000); yaz(await s.evaluate(() => JSON.stringify([BOGAZ_GOK.gece, ayar.zaman, BOGAZ_GOK.saatYazi && BOGAZ_GOK.saatYazi()]))); });
-    for (const [t, ad] of mob ? [[45, 'dolmabahce'], [84, 'ortakoy']] : [[45, 'dolmabahce'], [60, 'ciragan'], [84, 'ortakoy'], [119, 'rumeli'], [270, 'kuleli'], [287, 'beylerbeyi']]) await adim(ad, async () => { await atla(t - 5); await bekle(t); await cek(s, `${is}-${ad}`); });
-    if (!mob) await adim('sisli gece', async () => { await s.evaluate(() => { BOGAZ_GOK.hava = BOGAZ_GOK.cevir({ temperature_2m: 5, cloud_cover: 100, weather_code: 45, wind_speed_10m: 5, wind_direction_10m: 30 }); BOGAZ_GOK.hemen(); }); await atla(78); await bekle(84); await cek(s, 'tur-sisli-ortakoy'); });
+    for (const [t, ad] of mob || is === 'canlitur' ? [[45, 'dolmabahce'], [84, 'ortakoy']] : [[45, 'dolmabahce'], [60, 'ciragan'], [84, 'ortakoy'], [119, 'rumeli'], [270, 'kuleli'], [287, 'beylerbeyi']]) await adim(ad, async () => { await atla(t - 5); await bekle(t); await cek(s, `${is}-${ad}`); });
+    if (is === 'tur') await adim('sisli gece', async () => { await s.evaluate(() => { BOGAZ_GOK.hava = BOGAZ_GOK.cevir({ temperature_2m: 5, cloud_cover: 100, weather_code: 45, wind_speed_10m: 5, wind_direction_10m: 30 }); BOGAZ_GOK.hemen(); }); await atla(78); await bekle(84); await cek(s, 'tur-sisli-ortakoy'); });
+  }
+  if (is === 'canli') {   // yayından sonra: canlı sitede gece
+    const CANLI = 'https://muhsinengin.com/', s = await ac(1366, 768);
+    await adim('aç', async () => { await s.goto(CANLI + 'dron-ucus/?harita=istanbul'); await hazir(s); yaz('sürüm', await s.evaluate(() => fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }).then((r) => r.text()).then((t) => (t.match(/ucus-v\d+/) || [])[0]))); await s.evaluate(() => document.querySelector('[data-zaman=aksam]').click()); await s.evaluate(() => document.getElementById('basla').click()); await s.waitForTimeout(4000); yaz(await s.evaluate(() => JSON.stringify([durum, ayar.zaman, IST_ISIK.yapilar.length, IST_ISIK.sayac]))); });
+    for (const [id, k, h] of [['ortakoy', [-25, 22, -95], [0, 14, 0]], ['dolmabahce', [-60, 30, -170], [-90, 10, 0]]]) await adim(id, async () => { await uca(s, id, k, h); await s.waitForTimeout(3500); await uca(s, id, k, h); await s.waitForTimeout(1200); await cek(s, 'canli-' + id); });
   }
   if (is === 'hiz') {
     const s1 = await ac(1280, 720), s2 = await ac(1280, 720);
