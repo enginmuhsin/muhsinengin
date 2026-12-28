@@ -148,7 +148,7 @@
     { vec3 q = position - isO; isP = vec3(q.x * isK.x - q.z * isK.y, q.y, q.x * isK.y + q.z * isK.x) / isK.z;
       isN = vec3(normal.x * isK.x - normal.z * isK.y, normal.y, normal.x * isK.y + normal.z * isK.x); isA = aIsik; }`;
   const FS_BAS = `varying vec4 isA; varying vec3 isP, isN; uniform vec3 isCephe, isKubbe, isMinare, isIc, isKule; uniform vec4 isS; uniform vec2 isH;
-    float isDus(float h, float b) { return 1.0 / (1.0 + pow(max(h, 0.0) / b, 1.6)); }   // yukarı çıktıkça sönen ışık
+    float isDus(float h, float b) { float x = max(h, 0.0) / b; return 1.0 / (1.0 + x * sqrt(x)); }   // yukarı çıktıkça sönen ışık
     float isRas(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 isikHesap(vec3 alb, vec2 uv) {
       float t = floor(isA.x + 0.5), taban = isA.y * 0.1, boy = isA.z * 0.1, k = isA.w * 0.001; vec3 N = normalize(isN); bool yuvar = k < 0.0; k = abs(k);   // yuvarlak kule: yelpaze izi yok
@@ -167,7 +167,7 @@
         float h = isP.y - taban;
         if (t > 4.5 && t < 5.5) k = 0.75;
         vec2 yon = vec2(-N.z, N.x); float yl = length(yon), u = yl > 0.05 ? dot(isP.xz, yon / yl) : 0.0;
-        float w = 0.8 + 0.17 * max(h, 0.0), q = 3.14159 * w / isS.y, m = yuvar ? 0.0 : 0.9 * exp(-q * q);   // yelpaze: yukarıda birbirine karışır
+        float w = 0.8 + 0.17 * max(h, 0.0), q = 3.14159 * w / isS.y, m = yuvar ? 0.0 : 0.9 / (1.0 + q * q * (1.0 + 0.6 * q * q));   // yelpaze: yukarıda birbirine karışır
         float e = 0.10 + 0.90 * isDus(h, clamp(boy * 0.36, 2.4, 9.0));
         e *= 1.0 + m * cos(6.28318 * u / isS.y); e *= mix(0.55, 1.0, smoothstep(0.0, 0.9, h));
         e = mix(e, 0.06 + 0.14 * isDus(h, 3.0), smoothstep(0.35, 0.8, ust)); e += alt * 0.4;
