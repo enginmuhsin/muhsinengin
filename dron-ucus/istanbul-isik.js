@@ -132,7 +132,7 @@
         for (let i = 0; i < q.n; i++, o++) {
           let ww = w;
           if (q.nx != null || q.nz != null) { const nx = N[o * 3], nz = N[o * 3 + 2], lx = nx * c - nz * sn, lz = nx * sn + nz * c; ww = 330 + 870 * Math.max(0, lx * (q.nx || 0) + lz * (q.nz || 0)); }
-          if (t === 0 && q.tip === 'CylinderGeometry' && q.w > 2.4 && Math.abs(q.w - q.d) < 0.2) ww = -Math.abs(ww);
+          if (t === 0 && q.tip === 'CylinderGeometry' && q.w > 0.4 && Math.abs(q.w - q.d) < 0.2) ww = -Math.abs(ww);
           A[o * 4] = t; A[o * 4 + 1] = ta; A[o * 4 + 2] = th; A[o * 4 + 3] = ww;
         }
       });
@@ -185,12 +185,13 @@
   function geceMalz(m, U, hucre) {
     const g = m.clone(); g.emissive = new THREE.Color(0); g.emissiveMap = null; g.emissiveIntensity = 1;
     const H = { value: new THREE.Vector2(hucre ? hucre[0] : 0, hucre ? hucre[1] : 0) };
-    g.onBeforeCompile = (sh) => {
+    g.onBeforeCompile = (sh, rn) => {
+      if (m.userData.kapiKes) m.onBeforeCompile(sh, rn);   // içine girilen yapıların kapı delikleri (istanbul-ic.js) gece de açık kalır
       Object.assign(sh.uniforms, U, { isH: H });
       sh.vertexShader = VS_BAS + sh.vertexShader.replace('#include <begin_vertex>', VS);
       sh.fragmentShader = FS_BAS + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#ifdef USE_MAP\n  totalEmissiveRadiance = isikHesap(diffuseColor.rgb, vUv);\n#else\n  totalEmissiveRadiance = isikHesap(diffuseColor.rgb, vec2(0.0));\n#endif');
     };
-    g.customProgramCacheKey = () => 'istIsik1';
+    g.customProgramCacheKey = () => 'istIsik1' + (m.userData.kapiKes ? m.customProgramCacheKey() : '');
     return g;
   }
 
@@ -378,6 +379,7 @@
   L.kur = function (I, sahne) {
     const GECE = I.ctx && I.ctx.GECE; if (!GECE || I.DONEM || !DEGIS.length) return;
     for (const m of [yansimaKur(I, sahne), haleKur(I, sahne), kabukKur(I, sahne)]) if (m) GECE.nesne.push(m);
+    if (typeof renderer !== 'undefined' && renderer.capabilities.maxVaryings < 12) return;   // çok eski ekran kartı: yapılar eski gece hâliyle kalır
     // gece / gündüz: zamanUygula, GECE.nesne içindeki her nesnenin visible değerini yazar; burada malzeme değişir
     let acik = false;
     GECE.nesne.push({ get visible() { return acik; }, set visible(v) { if (v === acik) return; acik = v; for (const [mesh, gunduz, gece] of DEGIS) mesh.material = v ? gece : gunduz; } });
