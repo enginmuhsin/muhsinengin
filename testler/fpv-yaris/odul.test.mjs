@@ -90,6 +90,7 @@ test('uçarken toplama: bütün parkurlar ve ayna hâlleri biter, altın elmas v
   const T = { elmas: 0, hazine: 0, soru: 0, yildiz: 0, zaman: 0, turbo: 0 }; for (const ad of HEPSI) {
     const P = X.parkurHazirla(ad), { u, olaylar } = topla(P, 'yardimli', 3), o = u.od.say; assert.ok(u.bitti, `${ad}: ${u.sira}/${P.kapilar.length}`); assert.ok(o.altin > u.od.var.altin * .5, `${ad} altın ${o.altin}/${u.od.var.altin}`); for (const k in T) T[k] += o[k];
     const p = X.puanHesapla(u), elle = 100 * u.sira + 25 * o.altin + 150 * o.elmas + 500 * o.hazine + 300 * o.yildiz + 250 * o.soru + 400 * o.zaman + 20 * Math.max(0, Math.round(X.hedefSure(P, 'yardimli') - u.sure)) + (u.kacanSay + u.donusSay ? 0 : 500) + 500; assert.equal(p.toplam, elle, ad);
+    assert.deepEqual([p.satir[0].ad, p.satir[0].n], ['Kapı (başlangıç ve bitiş dahil)', P.kapilar.length], 'gözlükte iki eksiği yazar; satır farkı açıklar');
     assert.equal(olaylar.filter(([a, v]) => a === 'odul' && v.tur === 'altin').length, o.altin, 'bir altın bir kez sayılır');
   }
   assert.ok(T.elmas >= 14 && T.hazine >= 5 && T.soru >= 14 && T.yildiz >= 4 && T.zaman >= 3 && T.turbo >= 14, JSON.stringify(T));

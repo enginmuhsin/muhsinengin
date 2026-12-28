@@ -104,7 +104,8 @@ function odulAdim(u, dt) {
 /* ---------- Puan ---------- */
 function puanHesapla(u) {
   const o = u.od, k = u.ayar.kademe, s = o.say, L = [], ek = (ad, n, p) => { if (n > 0) L.push({ ad, n, p, t: n * p }); };
-  ek('Kapı', u.sira, PUAN.kapi); ek('Işık', s.isik, PUAN.isik); ek('Altın', s.altin, PUAN.altin); ek('Elmas', s.elmas, PUAN.elmas); ek('Hazine', s.hazine, PUAN.hazine); ek('Kayan yıldız', s.yildiz, PUAN.yildiz); ek('Doğru yanıt', s.soru, PUAN.soru); ek('Süre bölümü', s.zaman, PUAN.zaman);
+  // gözlükteki sayaç yalnız aradaki kapıları gösterir (11/11); puanda başlangıç ve bitiş kapısı da sayılır, satır bunu söyler
+  ek(u.bitti ? 'Kapı (başlangıç ve bitiş dahil)' : 'Kapı (başlangıç dahil)', u.sira, PUAN.kapi); ek('Işık', s.isik, PUAN.isik); ek('Altın', s.altin, PUAN.altin); ek('Elmas', s.elmas, PUAN.elmas); ek('Hazine', s.hazine, PUAN.hazine); ek('Kayan yıldız', s.yildiz, PUAN.yildiz); ek('Doğru yanıt', s.soru, PUAN.soru); ek('Süre bölümü', s.zaman, PUAN.zaman);
   if (u.bitti) { ek('Hedeften erken (s)', Math.max(0, Math.round(hedefSure(u.P, k) - u.sure)), PUAN.saniye); if (u.kacanSay + u.donusSay === 0) ek('Temiz uçuş', 1, PUAN.temiz); }
   const ara = L.reduce((a, q) => a + q.t, 0), carpan = CARPAN[k], bitis = u.bitti ? BITIS[k] : 0; return { satir: L, ara, carpan, bitis, toplam: ara * carpan + bitis };
 }
