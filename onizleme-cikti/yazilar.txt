@@ -1,0 +1,5 @@
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+--- aç 30 sn
+tur bitmedi
+[["Boğaz gezintisi",1.5],["-",6.5],["Kız Kulesi",18],["-",27],["Dolmabahçe Sarayı",39.3],["-",47.8],["Çırağan Sarayı",55.8],["-",64.3],["15 Temmuz Şehitler Köprüsü",65.8],["-",74],["TCG Anadolu",75],["-",86],["Ortaköy Camii",86.5],["-",96.8]]
+--- yazılar 452 sn
