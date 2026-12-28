@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FPV Yarış Gözlüğü · Muhsin ENGİN</title>
 <link rel="canonical" href="https://muhsinengin.com/fpv-yaris/">
-<meta name="description" content="Gözlükten bakarak dronunu ışıklı kapılardan geçir: yardımlı, yarı yardımlı ve tam bağımsız kademeler; matematik, kanyon, yüzen adalar, kristal tünel ve neon parkurları.">
+<meta name="description" content="Gözlükten bakarak dronunu ışıklı kapılardan geçir, altın ve elmas topla, soruları uçarak yanıtla: üç kademe, matematikten neona yedi parkur ve rekor kitabı.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Muhsin ENGİN">
 <meta property="og:locale" content="tr_TR">
@@ -34,6 +34,13 @@
 html,body{height:100%;margin:0;background:#0b1012;color:var(--yazi);font-family:var(--f-govde);overflow:hidden;-webkit-user-select:none;user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #osd{pointer-events:none}
+/* gözlük perdeleri: mercek kenarı, renk parlaması, geri sarma karartması */
+.perde{position:fixed;inset:0;pointer-events:none;opacity:0}
+#mercek{background:radial-gradient(ellipse farthest-corner at center,transparent 48%,rgba(0,0,0,.34));transition:opacity .3s}
+body.ucusta #mercek{opacity:1}
+body.ucustam #mercek{background:radial-gradient(ellipse farthest-corner at center,transparent 42%,rgba(0,0,0,.55))}
+#flas{background:radial-gradient(ellipse farthest-corner at center,transparent 45%,rgba(var(--r,90,255,170),.6))}
+#karart{background:#080c14}
 #sahne{touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--itki);outline-offset:2px}
@@ -95,6 +102,13 @@ h2 span::before{content:"";position:absolute;inset:-.3em -.45em;background:var(-
 .kart[aria-pressed="true"] b{color:var(--agirlik)}
 .kart[aria-pressed="true"] img{outline-color:var(--agirlik)}
 .kart .rek{color:var(--iyi)}
+.kart .kupalar{display:inline-flex;gap:2px;margin-left:auto}
+.kademe .odulu{display:flex;gap:7px;align-items:flex-start;margin-top:auto;padding-top:5px;border-top:var(--kalem-ince) solid var(--cizgi)}
+.kademe .odulu svg{flex:none;margin-top:-1px}.kademe .odulu b,.kademe[aria-pressed="true"] .odulu b{font:700 12.5px/1.42 var(--f-govde);color:var(--yazi)}
+.cip:disabled{opacity:.45;cursor:default}.cip:disabled:hover::before{box-shadow:none}
+.kitap-dugme{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;min-height:var(--optik-hedef);padding:10px 14px;text-align:left;background:none;border:var(--kalem) solid #ffcf4a;border-radius:0}
+.kitap-dugme:hover{box-shadow:inset 0 0 0 1px #ffcf4a}
+.kitap-dugme span{font:600 18px/1.2 var(--serif)}.kitap-dugme b{color:#ffcf4a;font-size:14px}.kitap-dugme small{color:var(--soluk);font-size:12.5px;margin-left:auto}
 .yildiz{color:#ffd35a;letter-spacing:1px}.yildiz i{font-style:normal;color:rgba(214,226,245,.28)}
 .secim{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .secim>span{font-size:13px;color:var(--soluk);width:110px}
@@ -126,7 +140,7 @@ body.ucusta .yn-not{display:none!important}
 
 /* sonuç */
 .sonuc{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,8,10,.7);z-index:6;padding:16px}
-.sonuc-kart{max-width:560px;width:100%;box-sizing:border-box;background:var(--gece);border:0;border-left:var(--kalem-kalin) solid var(--agirlik);border-radius:0;padding:22px}
+.sonuc-kart{max-width:560px;width:100%;max-height:100%;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--gece);border:0;border-left:var(--kalem-kalin) solid var(--agirlik);border-radius:0;padding:22px}
 .sonuc-kart h3{font-family:var(--serif);font-weight:600;font-size:28px;margin:2px 0 10px}
 .sonuc-kart .ust-yazi{color:var(--kotu);font:italic 500 14px/1.4 var(--serif);letter-spacing:0;text-transform:none}
 .olcumler{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--cizgi);border-radius:0;overflow:hidden;margin:12px 0}
@@ -140,6 +154,28 @@ body.ucusta .yn-not{display:none!important}
 .dugmeler button:hover{text-decoration-thickness:2px}
 .dugmeler button:first-child{flex:1.7;border:var(--kalem) solid var(--agirlik);color:var(--yazi);font:600 18px/1.2 var(--serif);text-decoration:none}
 .dugmeler button:first-child:hover{box-shadow:inset 0 0 0 1px var(--agirlik)}
+.sonuc-kart .dugmeler{position:sticky;bottom:-22px;z-index:1;background:var(--gece);margin-top:8px;padding:8px 0 10px}
+.sonuc-kart .puan{margin:8px 0 0;font-size:16px}.puan b{font:600 34px/1.1 var(--serif);color:#ffcf4a;font-variant-numeric:tabular-nums}.puan em{font-style:normal;font-weight:700;font-size:13px;color:var(--iyi)}.puan small{font-size:13px;color:var(--soluk)}
+.kazanc{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px;line-height:1.35}
+.kazanc li{display:flex;align-items:center;gap:10px}.kazanc i{flex:none;display:grid;place-items:center;width:28px;height:28px;font:700 17px/1 var(--f-govde);color:#ffcf4a}
+.dokum{margin-top:12px;font-size:13.5px}.dokum summary{cursor:pointer;min-height:var(--optik-hedef);display:flex;align-items:center;color:var(--agirlik);font-weight:700}
+.dokum table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.dokum th{font-weight:400;text-align:left;color:var(--soluk)}.dokum th,.dokum td{padding:4px 0;border-bottom:var(--kalem-ince) solid var(--cizgi)}.dokum td{text-align:right;white-space:nowrap;padding-left:10px}.dokum td:last-child{width:30%;font-weight:700}
+.dokum .top th,.dokum .top td{color:#ffcf4a;font-weight:700;border-bottom:0}
+/* rekor kitabı */
+.kitap{position:fixed;inset:0;z-index:7;overflow:auto;overscroll-behavior:contain;background:var(--gece)}
+.kitap-ic{max-width:760px;margin:0 auto;padding:18px 22px 40px}
+.k-ust{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--gece)}.k-ust h1{margin:6px 0}
+.k-ust button{min-height:var(--optik-hedef);padding:0 16px;background:none;border:var(--kalem) solid var(--agirlik);border-radius:0;font:600 16px/1 var(--serif)}
+.k-rutbe{display:flex;gap:28px;border-top:var(--kalem) solid var(--cizgi);padding-top:12px}.k-rutbe small,.k-hazine small,.k-on small{display:block;color:var(--soluk);font-size:12.5px}.k-rutbe b{font:600 26px/1.15 var(--serif);color:#ffcf4a;font-variant-numeric:tabular-nums}
+.k-cubuk{height:8px;background:var(--cizgi);margin:12px 0 0}.k-cubuk i{display:block;height:100%;background:#ffcf4a}
+.kitap h2 small{font:500 14px/1 var(--f-govde);color:var(--soluk)}
+.k-tablo{overflow-x:auto}.k-tablo table{width:100%;border-collapse:collapse;font-size:14px}.k-tablo th,.k-tablo td{padding:9px 8px;border-bottom:var(--kalem-ince) solid var(--cizgi);text-align:left;vertical-align:middle}.k-tablo th:first-child{padding-left:0}
+.k-tablo thead th{font-size:12.5px;color:var(--soluk);font-weight:700}.k-tablo thead small{display:block;font-weight:400}.k-tablo tbody th{font-weight:600}.k-tablo .ayna th{padding-left:16px;color:var(--soluk);font-weight:400}
+.k-tablo td{white-space:nowrap;font-variant-numeric:tabular-nums}.k-tablo td svg{vertical-align:-4px;margin-right:6px}.k-tablo td small{display:block;color:var(--soluk);padding-left:26px}.k-tablo .bos{color:var(--soluk);font-weight:400}
+.k-hazine{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px 16px;font-size:14px;line-height:1.3}
+.k-hazine li{position:relative;padding-left:32px;color:var(--soluk)}.k-hazine li.var{color:var(--yazi);font-weight:700}.k-hazine small{font-weight:400}
+.k-hazine i{position:absolute;left:2px;top:4px;width:18px;height:18px;transform:rotate(45deg) scale(.8);border:2px dashed var(--cizgi)}.k-hazine .var i{border:0;background:var(--r);box-shadow:0 0 14px var(--r)}
+.k-on{margin:0;padding:0;list-style:none;counter-reset:on}.k-on li{counter-increment:on;display:grid;grid-template-columns:30px 90px 1fr;align-items:baseline;gap:8px;padding:8px 0;border-bottom:var(--kalem-ince) solid var(--cizgi);font-size:14.5px}.k-on li::before{content:counter(on) ".";color:var(--soluk)}.k-on li>b{color:#ffcf4a;font-variant-numeric:tabular-nums}
 .buyuk-yildiz{font-size:34px;line-height:1;margin:0 0 4px}
 .yildiz-not{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.6;color:var(--soluk)}
 .yildiz-not li.ol{color:var(--iyi)}
@@ -149,6 +185,10 @@ body.ucusta .yn-not{display:none!important}
 .kol{position:fixed;bottom:22px;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(8,12,14,.28);box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:3;touch-action:none}
 .kol i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,176,74,.85);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 #kolSol{left:18px}#kolSag{right:18px}
+/* telefonda ekranın alt yarısı kol alanıdır: parmak nereye değerse kol oraya gelir */
+.alan{position:fixed;bottom:0;top:34%;width:50%;z-index:2;touch-action:none}#alanSol{left:0}#alanSag{right:0}
+.kol{pointer-events:none;transition:opacity .15s;opacity:.75}.kol.tut{opacity:1}.kol.tut span{visibility:hidden}
+body.bitisik .kol{pointer-events:auto;opacity:1}
 /* akıllı tahta: kollar ekranın ortasında yan yana ve daha büyük (tek öğrenci iki eliyle yetişsin) */
 body.bitisik .kol{width:170px;height:170px;bottom:40px}
 body.bitisik .kol i{width:64px;height:64px;margin:-32px 0 0 -32px}
@@ -161,13 +201,17 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
 </head>
 <body>
 <canvas id="sahne" aria-label="FPV gözlüğü görüntüsü"></canvas>
+<div class="perde" id="mercek" aria-hidden="true"></div>
+<div class="perde" id="flas" aria-hidden="true"></div>
+<div class="perde" id="karart" aria-hidden="true"></div>
 <canvas id="osd" aria-hidden="true"></canvas>
 
 <div class="menu" id="menu">
   <div class="menu-ic">
     <a class="ust-bag" href="../dron/fpv.html">← FPV Rehberi</a>
     <h1>FPV Yarış <span class="ik-alt">Gözlüğü</span></h1>
-    <p class="giris">Gözlüğü tak, ışıklı kapılardan sırayla geç. İlk kez uçuyorsan bir şey seçmene gerek yok: <b>Yardımlı</b> kademe hazır, düğmeye bas ve kalk.</p>
+    <p class="giris">Gözlüğü tak, ışıklı kapılardan sırayla geç; yolda altın ve elmas topla, soruda doğru yanıtın halkasından geç. İlk kez uçuyorsan bir şey seçmene gerek yok: <b>Yardımlı</b> kademe hazır, düğmeye bas ve kalk.</p>
+    <button class="kitap-dugme" id="kitapAc" type="button"></button>
 
     <h2><span>1</span> Kademeni seç</h2>
     <div class="kademeler" id="kademeler" role="group" aria-label="Uçuş yardımı kademesi"></div>
@@ -176,6 +220,11 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
 
     <h2><span>2</span> Parkurunu seç</h2>
     <div class="kartlar" id="parkurlar" role="group" aria-label="Parkurlar, kolaydan zora"></div>
+    <div class="secim" role="group" aria-label="Parkurun yönü"><span>Parkurun yönü</span>
+      <button class="cip" type="button" data-yon="normal" aria-pressed="true">Normal</button>
+      <button class="cip" type="button" data-yon="ayna" aria-pressed="false">Ayna · sağı solu ters</button>
+    </div>
+    <p class="bilgi" id="yonBilgi"></p>
 
     <h2><span>3</span> Dronunu seç</h2>
     <div class="cipler" id="dronlar"></div>
@@ -195,6 +244,11 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
     <div class="secim" role="group" aria-label="Görüntü"><span>Görüntü</span>
       <button class="cip" data-video="dijital" aria-pressed="true">Dijital · net, 28 ms</button>
       <button class="cip" data-video="analog" aria-pressed="false">Analog · karlı, 8 ms</button>
+    </div>
+    <div class="secim" role="group" aria-label="Gözlük yazısının rengi"><span>Gözlük yazısı</span>
+      <button class="cip" type="button" data-gozluk="beyaz" aria-pressed="true">Beyaz</button>
+      <button class="cip" type="button" data-gozluk="gumus" aria-pressed="false">Gümüş · ilk gümüş kupayla</button>
+      <button class="cip" type="button" data-gozluk="altin" aria-pressed="false">Altın · ilk altın kupayla</button>
     </div>
     <div class="secim" role="group" aria-label="Gecikme deneyi"><span>Gecikme deneyi</span>
       <button class="cip" data-gecikme="0" aria-pressed="true">Kapalı</button>
@@ -222,6 +276,8 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
 </div>
 <button type="button" id="turtle" hidden>Kaplumbağa modu: dronu çevir (T)</button>
 <div class="tusluk" id="ucusTus" aria-hidden="true" hidden></div>
+<div class="alan" id="alanSol" hidden></div>
+<div class="alan" id="alanSag" hidden></div>
 <div class="kol" id="kolSol" hidden><i></i><span></span></div>
 <div class="kol" id="kolSag" hidden><i></i><span></span></div>
 
@@ -230,10 +286,20 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
     <div class="ust-yazi" id="sUst"></div>
     <h3 id="sBaslik"></h3>
     <div id="sYildiz" hidden><div class="yildiz buyuk-yildiz" id="sYildizlar"></div><ul class="yildiz-not" id="sYildizNot"></ul></div>
+    <p class="puan" id="sPuan"></p>
+    <ul class="kazanc" id="sKazanc" hidden></ul>
+    <div class="dugmeler" id="sDugmeler"></div>
+    <details class="dokum"><summary>Puan nasıl hesaplandı?</summary><div id="sDokum"></div></details>
     <div class="olcumler" id="sOlcum"></div>
     <p id="sMetin"></p>
     <div class="formul" id="sFormul"></div>
-    <div class="dugmeler" id="sDugmeler"></div>
+  </div>
+</div>
+
+<div class="kitap" id="kitap" role="dialog" aria-modal="true" aria-labelledby="kBaslik" hidden>
+  <div class="kitap-ic">
+    <div class="k-ust"><h1 id="kBaslik">Rekor kitabı</h1><button type="button" id="kKapat">Kapat</button></div>
+    <div id="kIc"></div>
   </div>
 </div>
 
@@ -241,7 +307,10 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
 <script src="../dron-lab/hesap.js"></script>
 <script src="parkurlar.js"></script>
 <script src="ucus.js"></script>
+<script src="oduller.js"></script>
 <script src="dunyalar.js"></script>
+<script src="odul-cizim.js"></script>
+<script src="kitap.js"></script>
 <script src="oyun.js"></script>
 </body>
 </html>
