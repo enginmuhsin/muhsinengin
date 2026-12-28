@@ -1,0 +1,15 @@
+sürüm ucus-v121
+görüntü sonra-tel-0-acilis
+--- açılış 4 sn
+dış istek GET https://api.open-meteo.com/v1/forecast?latitude=41.05&longitude=29.03&current=temperature_2m,cloud_cover,weather_code,wind_speed_10m,wind_direction_10m {"sec-ch-ua-platform":"\"Linux\"","referer":"","user-agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/130.0.6723.31 Safari/537.36","sec-ch-ua":"\"Chromium\";v=\"130\", \"HeadlessChrome\";v=\"130\", \"Not?A_Brand\";v=\"99\"","accept-language":"tr-TR","sec-
+--- aç 37 sn
+kule zamanı [20.481786224455107,29.29292127631458,340.9612919096254]
+görüntü sonra-tel-1-ilk-gecis
+[{"faz":"yol","t":23.981786224455107,"s":213.9057305119958,"durak":"Kız Kulesi","duraklat":false},"13:06",null,"13:06"]
+--- 1-ilk-gecis 51 sn
+görüntü sonra-tel-2-ilk-gecis
+[{"faz":"yol","t":28.387353750384843,"s":240.36919344827814,"durak":"Kız Kulesi","duraklat":false},"13:06",null,"13:06"]
+--- 2-ilk-gecis 43 sn
+görüntü sonra-tel-3-son-sahne
+[{"faz":"son","t":340.4612919096254,"s":5570.332308508744,"durak":"Kız Kulesi","duraklat":false},"13:06",null,"13:06"]
+--- 3-son-sahne 33 sn
