@@ -1,0 +1,9 @@
+serbest uçuş {"kuruldu":true,"hava":4,"kara":10,"deniz":4,"isaret":0}
+görüntü denet-gece-1-serbest
+--- serbest uçuş 141 sn
+görüntü denet-gece-2-bogaz-turu
+Boğaz turu {"kuruldu":true,"hava":0,"kara":0,"deniz":0,"isaret":0} ilerleme 4.5%
+--- Boğaz turu 157 sn
+serbest uçuş {"kuruldu":true,"hava":4,"kara":9,"deniz":4,"isaret":0}
+görüntü denet-gece-3-geri-geldi
+--- tur bitti 20 sn
