@@ -33,7 +33,7 @@
   const ROTA = [
     { n: [[36, 118, 19, 9], [84, 50, 14.5, 12], [128, -8, 10.5, 8.5]] },
     { ad: 'Kız Kulesi', yil: 'Bizans\'tan bugüne', yazi: 'Küçük bir adacığın üstünde; yüzyıllar boyunca gözetleme yeri ve deniz feneri oldu.',
-      bak: [169.7, -58.7, 5.2], w: 0.92, n: [[150, -38, 8.4, 6], [148.5, -60, 8, 5.2], [150, -90, 9, 7.5]] },
+      bak: [169.7, -58.7, 5.2], w: 0.97, n: [[150, -38, 8.4, 6], [148.5, -60, 8, 5.2], [150, -90, 9, 7.5]] },
     { n: [[122, -156, 13, 17]] },
     { ad: 'Dolmabahçe Sarayı', yil: '1843–1856', yazi: 'Adı doldurulmuş bahçeden gelir: burası eskiden küçük bir koydu.',
       yaz: 9, bak: [142, -268, 5], w: 0.9, n: [[112, -205, 9, 9], [130, -231, 7.8, 6.8], [152, -250, 7.4, 6.6], [180, -268, 7.8, 7.6]] },

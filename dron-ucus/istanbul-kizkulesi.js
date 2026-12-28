@@ -440,7 +440,7 @@
     M.kkKiremit = S({ color: '#ffffff', roughness: 0.86, map: kir }); M.kkBeton = S({ color: '#ffffff', roughness: 0.94, map: bet }); M.kkKaya = S({ color: '#ffffff', roughness: 0.97, map: kay });
     M.kkKorkuluk = S({ color: '#ffffff', roughness: 0.6, map: kor, alphaTest: 0.32, side: THREE.DoubleSide });
     // çevre ışığının yerden gelen payı çimen yeşilidir; kulenin altı deniz ve açık renk rıhtım: konsolun altı ve gölgeli beyaz yüzler yeşile çalmasın
-    M.kkResim.color.setRGB(1.04, 0.965, 1.07); M.kkBeton.color.setRGB(1.03, 0.98, 1.03); M.kkKursun.color.setRGB(1.12, 1.07, 1.1);
+    M.kkTas.color.setRGB(1.035, 0.975, 1.02); M.kkResim.color.setRGB(1.04, 0.965, 1.07); M.kkBeton.color.setRGB(1.03, 0.98, 1.03); M.kkKursun.color.setRGB(1.12, 1.07, 1.1);
   };
   O.GECE = [['kkTas', 0.3], ['kkResim', 0.28], ['kkKursun', 0.18], ['kkKiremit', 0.16], ['kkKorkuluk', 0.16], ['kkBeton', 0.12]];
   // gece aydınlatmasında (istanbul-isik.js) kulesi, suru ve kubbesiyle suya düşen yansıma
