@@ -52,6 +52,14 @@ button:focus-visible{outline:2px solid var(--itki);outline-offset:2px}
 /* İki Kalem (sahne): simülatör menüsüyle aynı yapı. Mavi kalem --agirlik, kırmızı kalem --kotu, zemin --gece. */
 .menu,.sonuc{--cetvel-vurgu:var(--agirlik)}
 .ust-bag{display:inline-flex;align-items:center;min-height:var(--optik-hedef);color:var(--kotu);text-decoration:none;font:italic 500 14px/1.4 var(--serif);letter-spacing:0;text-transform:none}
+.ust-satir{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.muzik-dugme{display:inline-flex;align-items:center;gap:8px;min-height:var(--optik-hedef);padding:0 2px;background:none;border:0;font:700 14px/1 var(--f-govde);color:var(--agirlik);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.muzik-dugme[aria-pressed="false"]{color:var(--soluk)}
+.secmece{min-height:var(--optik-hedef);padding:0 10px;background:var(--gece);color:var(--yazi);border:var(--kalem) solid var(--agirlik);border-radius:0;font:600 14px/1.2 var(--f-govde)}
+.secmece:focus-visible{outline:2px solid var(--itki);outline-offset:2px}
+/* müzik daveti: geniş ekranda sağ üstte (sağ altta yenilik notu durur), telefonda "Gözlüğü tak" şeridinin üstünde */
+body>.sm-davet{left:auto;right:24px;top:24px;bottom:auto;transform:translateY(-12px)}body>.sm-davet.gor{transform:none}
+body.ucusta>.sm-davet{display:none}
 .ust-bag:hover{text-decoration:underline;text-underline-offset:.25em}
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(28px,4.4vw,42px);line-height:1.08;margin:8px 0 10px}
 .giris{color:var(--soluk);font-size:15px;line-height:1.5;margin:0 0 18px}
@@ -193,9 +201,12 @@ body.bitisik .kol{pointer-events:auto;opacity:1}
 body.bitisik .kol{width:170px;height:170px;bottom:40px}
 body.bitisik .kol i{width:64px;height:64px;margin:-32px 0 0 -32px}
 body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;left:calc(50vw + 30px)}
-@media (max-width:700px){ .menu{background:rgba(8,12,14,.93)} .kartlar{grid-template-columns:1fr} .kademeler{grid-template-columns:1fr} .kademe{border-right:0;border-bottom:var(--kalem-ince) solid var(--cizgi)} .kademe:last-child{border-bottom:0} .ust button{padding:0 9px;font-size:13px} .dugmeler button:first-child{flex:1 1 100%} .secim>span{flex:1 1 100%;width:auto} }
+/* telefonda düğmeler kısa: kapalı olanın üstü çizilir */
+@media (max-width:700px),(max-height:480px){ .ust{gap:6px;right:8px} .ust button{padding:0 9px;font-size:13px} .ust button span{display:none} .ust button[aria-pressed="false"]{text-decoration:line-through;color:var(--soluk)} }
+@media (max-width:700px){ .menu{background:rgba(8,12,14,.93)} .kartlar{grid-template-columns:1fr} .kademeler{grid-template-columns:1fr} .kademe{border-right:0;border-bottom:var(--kalem-ince) solid var(--cizgi)} .kademe:last-child{border-bottom:0} body>.sm-davet{right:16px;top:auto;bottom:calc(118px + env(safe-area-inset-bottom,0px))} .dugmeler button:first-child{flex:1 1 100%} .secim>span{flex:1 1 100%;width:auto} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
+<script src="../muzik/muzik.js" data-tema="muhendislik" defer></script>
 <script src="../ortak/sayac.js" defer></script>
 <script src="../ortak/gorus-baglanti.js" defer></script>
 </head>
@@ -208,7 +219,8 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
 
 <div class="menu" id="menu">
   <div class="menu-ic">
-    <a class="ust-bag" href="../dron/fpv.html">← FPV Rehberi</a>
+    <div class="ust-satir"><a class="ust-bag" href="../dron/fpv.html">← FPV Rehberi</a>
+      <button class="muzik-dugme" id="muzikDugme" type="button" aria-pressed="true" aria-label="Müzik"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span> <span class="muzik-yazi">Müzik</span></button></div>
     <h1>FPV Yarış <span class="ik-alt">Gözlüğü</span></h1>
     <p class="giris">Gözlüğü tak, ışıklı kapılardan sırayla geç; yolda altın ve elmas topla, soruda doğru yanıtın halkasından geç. İlk kez uçuyorsan bir şey seçmene gerek yok: <b>Yardımlı</b> kademe hazır, düğmeye bas ve kalk.</p>
     <button class="kitap-dugme" id="kitapAc" type="button"></button>
@@ -241,6 +253,10 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
       </div>
       <p class="bilgi">Kamera yukarı eğikse dron öne eğilerek hızlanırken ekranda ufuk düz kalır. Hızlı parkurda 30–40°, yavaşta 10–20° rahattır.</p>
     </div>
+    <div class="secim"><span id="ucusMuzikAd">Uçuş müziği</span>
+      <select class="secmece" id="ucusMuzik" aria-labelledby="ucusMuzikAd"></select>
+    </div>
+    <p class="bilgi">Her parkurun kendi müziği var; istersen hepsinde aynı parça çalar. Bir parça seçince kısa bir bölümü dinletilir.</p>
     <div class="secim" role="group" aria-label="Görüntü"><span>Görüntü</span>
       <button class="cip" data-video="dijital" aria-pressed="true">Dijital · net, 28 ms</button>
       <button class="cip" data-video="analog" aria-pressed="false">Analog · karlı, 8 ms</button>
@@ -263,15 +279,16 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
     <div class="tuslar">Kumanda (Mode 2), oyun kolu ve dokunmatik çift kol da çalışır. Yardımlı kademede dokunmatikte yalnız sağ kol yeter.<br>
       Fizik her kademede aynıdır ve laboratuvardaki hesaplarla yapılır: her dron kendi kütlesi, itkisi ve gövdesiyle uçar.</div>
 
-    <div class="alt-serit"><p id="ozet"></p><button class="basla" id="basla" type="button">Gözlüğü tak <kbd>Enter</kbd></button></div>
+    <div class="alt-serit"><p id="ozet"></p><button class="basla" id="basla" type="button" data-muzik-bekle>Gözlüğü tak <kbd>Enter</kbd></button></div>
   </div>
 </div>
 
 <div class="ust" id="ust" hidden>
   <button type="button" id="bSon">Son kapı</button>
   <button type="button" id="bTus">Tuşlar</button>
-  <button type="button" id="bKollar">Kollar</button>
-  <button type="button" id="bSes">Ses: açık</button>
+  <button type="button" id="bKollar">Kollar<span></span></button>
+  <button type="button" id="bMuzik" aria-pressed="true">Müzik<span>: açık</span></button>
+  <button type="button" id="bSes" aria-pressed="true">Ses<span>: açık</span></button>
   <button type="button" id="bMenu">Menü</button>
 </div>
 <button type="button" id="turtle" hidden>Kaplumbağa modu: dronu çevir (T)</button>
@@ -311,6 +328,7 @@ body.bitisik #kolSol{left:calc(50vw - 200px)}body.bitisik #kolSag{right:auto;lef
 <script src="dunyalar.js"></script>
 <script src="odul-cizim.js"></script>
 <script src="kitap.js"></script>
+<script src="ses.js"></script>
 <script src="oyun.js"></script>
 </body>
 </html>
