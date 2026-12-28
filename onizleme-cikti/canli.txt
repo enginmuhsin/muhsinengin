@@ -1,0 +1,7 @@
+sw ucus-v116 ortakoy.js 404
+yeni cami yüklü false
+canli_deniz çizim 1202 üçgen 6103388
+canli_kara çizim 1343 üçgen 6759659
+canli_minare çizim 1589 üçgen 7399059
+canli_gece çizim 1211 üçgen 6210932
+--- canli 91 sn
