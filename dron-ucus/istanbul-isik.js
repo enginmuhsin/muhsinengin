@@ -264,7 +264,7 @@
      Düz suda h yüksekliğindeki bir ışık, bakanla yapının arasında D·h/(h + göz yüksekliği) uzaklığında görünür. Her cephe,
      kubbe ve minare için suya bir şerit serilir; dalgalar şeridi parçalar ve uzatır. Şerit suyun üstünde durduğu için kıyı ve
      tekneler onu kendiliğinden örter. Bütün yapılar tek ağ, tek çizim. */
-  const SU = { v: { value: 0 } };
+  const SU = { v: { value: 0 }, u: { value: 1100 } };   // zaman; görüş uzaklığı (gezintide sis ve yağış kısaltır)
   function yansimaKur(I, sahne) {
     const F = [], Yn = [], H = [], C = [], ix = []; const _c = new THREE.Color();
     const ekle = (ax, az, bx, bz, bil, h0, h1, renk, k, hw = 0) => {   // cephe çizgisi a→b (ya da a'da bakana dönen şerit)
@@ -299,7 +299,7 @@
     g.setAttribute('position', new THREE.Float32BufferAttribute(F, 3)); g.setAttribute('aY', new THREE.Float32BufferAttribute(Yn, 3));
     g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix);
     const m = new THREE.ShaderMaterial({
-      uniforms: { zaman: SU.v }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+      uniforms: { zaman: SU.v, gorus: SU.u }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
       vertexShader: `attribute vec3 aY, aC; attribute vec3 aH; varying float vY; varying vec3 vC; varying vec4 vS; varying vec2 vH, vP; varying vec3 vK;
         void main() {
           vec2 F = position.xz, K = cameraPosition.xz, d = normalize(K - F + 1e-4); if (aY.y > 0.5) F += vec2(-d.y, d.x) * aY.x;
@@ -311,7 +311,7 @@
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
       extensions: { derivatives: true },
-      fragmentShader: `varying float vY; varying vec3 vC; varying vec4 vS; varying vec2 vH, vP; varying vec3 vK; uniform float zaman;
+      fragmentShader: `varying float vY; varying vec3 vC; varying vec4 vS; varying vec2 vH, vP; varying vec3 vK; uniform float zaman, gorus;
         void main() {
           float D = vS.x / vS.z, us = vS.y / vS.z, yc = vS.w, kalan = max(distance(cameraPosition.xz, vP), 0.05), s = max(D - kalan, 0.0), g = 1.0 / (1.0 + vK.z * 0.012);
           float t = zaman;
@@ -325,13 +325,13 @@
           float parca = 0.35 + 1.1 * smoothstep(-0.8, 1.9, n);
           float cosA = yc / max(vK.z, 0.01), fr = mix(0.16, 0.85, pow(1.0 - clamp(cosA, 0.0, 1.0), 3.0));
           float u = us + n * 0.09 * vY, kenar = smoothstep(0.0, vY, u) * (1.0 - smoothstep(1.0 - vY, 1.0, u));
-          float sis = 1.0 - smoothstep(120.0, 1100.0, vK.z);
+          float sis = 1.0 - smoothstep(gorus * 0.11, gorus, vK.z);
           vec3 r = vC * isik * parca * fr * 0.5;
           vec3 q = pow(clamp(r, 0.0, 1.0), vec3(0.4545)) * 0.74 * uc * kenar * sis; gl_FragColor = vec4(q, 0.85 * max(q.r, max(q.g, q.b)));   // ışığın düştüğü yerde suyun mavisi çekilir: altın altın kalır
         }`,
     });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.visible = false; mesh.userData.dinamik = true; mesh.name = 'gece-yansima';
-    mesh.onBeforeRender = () => { SU.v.value = performance.now() / 1000 % 1000; };
+    mesh.onBeforeRender = () => { SU.v.value = performance.now() / 1000 % 1000; SU.u.value = sahne.fog && sahne.fog.far ? Math.min(1100, sahne.fog.far) : 1100; };
     sahne.add(mesh); return mesh;
   }
   /* ışık halesi: aydınlık yapının çevresinde nemli gece havasının parlaması; uzaktan da "burada bir saray var" dedirtir. Tek çizim. */
@@ -350,10 +350,10 @@
     if (!F.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(F, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K0, 2));
     g.setAttribute('aR', new THREE.Float32BufferAttribute(R, 1)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(ix);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `attribute vec2 aK; attribute float aR; attribute vec3 aC; varying vec2 vK; varying vec3 vC;
+    const m = new THREE.ShaderMaterial({ uniforms: { gorus: SU.u }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `uniform float gorus; attribute vec2 aK; attribute float aR; attribute vec3 aC; varying vec2 vK; varying vec3 vC;
         void main() { vec4 p = viewMatrix * vec4(position, 1.0); float d = length(p.xyz); vK = aK;
-          vC = aC * smoothstep(aR * 1.2, aR * 5.0, d) * (1.0 - smoothstep(300.0, 1300.0, d));   // yakında kaybolur (yapının kendisi görünür), ufukta da
+          vC = aC * smoothstep(aR * 1.2, aR * 5.0, d) * (1.0 - smoothstep(gorus * 0.27, gorus * 1.18, d));   // yakında kaybolur (yapının kendisi görünür), ufukta da
           p.xyz *= max(0.2, 1.0 - aR * 0.9 / d); p.xy += aK * aR * 1.45 * max(0.2, 1.0 - aR * 0.9 / d); gl_Position = projectionMatrix * p; }`,
       fragmentShader: `varying vec2 vK; varying vec3 vC; void main() { float r = length(vK); float a = exp(-r * r * 3.2) - 0.04; if (a <= 0.0) discard; gl_FragColor = vec4(vC * a * 0.11, 1.0); }` });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false; mesh.userData.dinamik = true; mesh.name = 'gece-kabuk'; sahne.add(mesh); return mesh;
@@ -409,13 +409,13 @@
     if (!KB.p.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(KB.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(KB.uv, 2));
     g.setAttribute('aH', new THREE.Float32BufferAttribute(KB.h, 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(KB.c, 3));
-    const m = new THREE.ShaderMaterial({ uniforms: { doku: { value: I.pencereDoku() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    const m = new THREE.ShaderMaterial({ uniforms: { doku: { value: I.pencereDoku() }, gorus: SU.u }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
       vertexShader: 'attribute vec2 aH; attribute vec3 aC; varying vec2 vU, vH; varying vec3 vC; varying float vD; void main() { vec4 p = viewMatrix * vec4(position, 1.0); vU = uv; vH = aH; vC = aC; vD = length(p.xyz); gl_Position = projectionMatrix * p; }',
-      fragmentShader: `uniform sampler2D doku; varying vec2 vU, vH; varying vec3 vC; varying float vD;
+      fragmentShader: `uniform sampler2D doku; uniform float gorus; varying vec2 vU, vH; varying vec3 vC; varying float vD;
         void main() {
           vec3 t = texture2D(doku, vU).rgb; t *= t;   // sRGB → doğrusal (yaklaşık)
           float e = 0.12 + 0.95 / (1.0 + pow(max(vH.x, 0.0) / max(vH.y * 0.42, 0.25), 1.6));
-          vec3 r = 1.0 - exp(-vC * t * e * 1.1); gl_FragColor = vec4(pow(r, vec3(0.4545)) * (1.0 - smoothstep(120.0, 1100.0, vD)) * 0.85, 1.0);
+          vec3 r = 1.0 - exp(-vC * t * e * 1.1); gl_FragColor = vec4(pow(r, vec3(0.4545)) * (1.0 - smoothstep(gorus * 0.11, gorus, vD)) * 0.85, 1.0);
         }` });
     KB.p = KB.uv = KB.h = KB.c = [];   // bellek
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false; mesh.name = 'gece-kabuk'; mesh.userData.dinamik = true; sahne.add(mesh); return mesh;
