@@ -1,0 +1,21 @@
+ADRES https://muhsinengin.com/ SÜRÜM ucus-v125 bekleme 0 sn
+açılış 14.9 sn Kanal İstanbul maketi · Muhsin ENGİN
+konsol.warning Service Worker registration blocked by Playwright
+YAZI 1 Kanal İstanbul gezintisi 
+PARÇA 1 bogazda-safak 0 sn ses 0.18
+YAZI 19 Marmara ağzı Şimdi Marmara Denizi
+YAZI 109 Küçükçekmece Gölü Şimdi Küçükçekmece
+PARÇA 180 turk-klasik 0 sn ses 0.22
+YAZI 205 Tek yönlü geçiş Şimdi Avcılar
+YAZI 293 Otoyol ve demiryolu Şimdi Küçükçekmece
+PARÇA 324 sultanin-yukselisi 7 sn ses 0.55
+YAZI 447 Sazlıdere Köprüsü Şimdi Başakşehir
+YAZI 534 Sazlıdere Barajı Şimdi Başakşehir
+YAZI 632 Hattın en uzun bölümü Şimdi Arnavutköy
+YAZI 728 Kuzey Marmara Otoyolu geçişi Şimdi Arnavutköy
+PARÇA 738 atlas-turkiye 10 sn ses 0.36
+YAZI 817 Derin yarma Şimdi Arnavutköy
+YAZI 892 İstanbul Havalimanı Şimdi Arnavutköy
+YAZILAR 11 1 Kanal İstanbul gezintisi [] | 19 Marmara ağzı [Şimdi Marmara Denizi] | 109 Küçükçekmece Gölü [Şimdi Küçükçekmece] | 205 Tek yönlü geçiş [Şimdi Avcılar] | 293 Otoyol ve demiryolu [Şimdi Küçükçekmece] | 447 Sazlıdere Köprüsü [Şimdi Başakşehir] | 534 Sazlıdere Barajı [Şimdi Başakşehir] | 632 Hattın en uzun bölümü [Şimdi Arnavutköy] | 728 Kuzey Marmara Otoyolu geçişi [Şimdi Arnavutköy] | 817 Derin yarma [Şimdi Arnavutköy] | 892 İstanbul Havalimanı [Şimdi Arnavutköy]
+MÜZİK 1 bogazda-safak 0 sn ses 0.18 | 180 turk-klasik 0 sn ses 0.22 | 324 sultanin-yukselisi 7 sn ses 0.55 | 738 atlas-turkiye 10 sn ses 0.36 sessiz örnek 1
+SON {"aktif":true,"poz":[-331.3,49.6,-2169.9],"sinif":"ist sade gezinti kanal-gezi ucuyor kg-sessiz","kare":1162} kötü yanıt 0
