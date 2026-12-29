@@ -1285,6 +1285,7 @@
   I.adim = function (dt, p, KUTULAR, agaclar, ucusta) {
     I.parcaAdim(dt, p);
     if (window.KANAL) KANAL.adim(dt, p); if (!I.KANAL && !I.DONEM) kanalBak(dt, p);
+    if (I.kanalLevha) I.kanalLevha(!!(typeof durum !== 'undefined' && durum === 'ucus' && (I.KANAL || (window.KANAL && KANAL.hazir && p.x < KANAL.dogu))));
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
     if (window.IST_DENIZ && !I.KANAL) IST_DENIZ.adim(dt, p, KUTULAR);
     if (window.IST_TRAFIK && !I.DONEM && !I.KANAL) IST_TRAFIK.adim(dt, p, KUTULAR);

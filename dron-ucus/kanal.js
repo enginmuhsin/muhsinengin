@@ -256,7 +256,8 @@
     function satir(s, yan) {   // [n, y] kırık noktaları: hepsinde aynı sayıda
       const kn = D.ken[s * 2 + yan], ky = D.kenY[s * 2 + yan], L = [[SU - 5, -1.9], [SU, 0], [RIH, KOT], [RIHD, kn <= RIHD + 0.5 ? ky : KOT]];
       for (let k = 0; k < KM_; k++) for (const n of [RIHD + k * P_BOY + BAS * EG, RIHD + (k + 1) * P_BOY]) L.push(n < kn - 0.05 ? [n, sevY(n)] : [kn, ky]);
-      L.push([kn, ky]); L.push([kn + 1.4, ky - 0.12]); return L;
+      // dudak: kesimin kenarı arazinin üstüne 2 birim biner; uydu dokusunun piksel basamakları görünmesin
+      const f = yan ? -1 : 1, dud = (n) => taban(D.kx[s] + f * n * D.nxx[s], D.kz[s] + f * n * D.nzz[s]); L.push([kn, ky + 0.03]); L.push([kn + 1.1, dud(kn + 1.1) + 0.07]); L.push([kn + 2.3, dud(kn + 2.3) - 0.06]); return L;
     }
   }
 
@@ -430,7 +431,7 @@
     if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([BM, 0.9]);
     BM.onBeforeCompile = (sh) => {   // pencereler bina boyuna göre tekrarlanır; çatı düz renk (uydu görüntüsündeki çatı rengi)
       sh.vertexShader = 'varying float bnC;\n' + sh.vertexShader.replace('#include <uv_vertex>', ['#include <uv_vertex>', '#ifdef USE_INSTANCING', '  vec3 bnS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));', '  bnC = abs(normal.y); float bnE = abs(normal.x) > 0.5 ? bnS.z : bnS.x;', '  vUv = bnC > 0.5 ? vec2(0.01, 0.99) : vec2(uv.x * max(0.5, floor(bnE / 0.42 + 0.5)) * 0.25, uv.y * max(1.0, floor(bnS.y / 0.46 + 0.5)) * 0.25);', '#endif'].join('\n'));
-      sh.fragmentShader = 'varying float bnC;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_COLOR\n  vec3 bnD = mix(vec3(0.62, 0.59, 0.54), vColor * 0.8, 0.3); diffuseColor.rgb *= bnC > 0.5 ? vColor * 0.62 : bnD;\n#endif').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (bnC > 0.5) totalEmissiveRadiance *= 0.0;');
+      sh.fragmentShader = 'varying float bnC;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_COLOR\n  vec3 bnD = mix(vec3(0.62, 0.59, 0.54), vColor * 0.8, 0.3); diffuseColor.rgb = bnC > 0.5 ? diffuseColor.rgb * vColor * 0.62 : mix(diffuseColor.rgb, vec3(0.66), 0.3) * bnD;\n#endif').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (bnC > 0.5) totalEmissiveRadiance *= 0.0;');
     };
     BM.customProgramCacheKey = () => 'kanalBina';
   }
