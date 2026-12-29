@@ -75,6 +75,7 @@ window.ARAMA_DIZINI = [{"b":"Dron Tasarım Laboratuvarı","a":"dron-lab/","t":"D
 {"b":"Wolfram|Alpha","a":"https://www.wolframalpha.com/","t":"Bağlantı","m":"Matematik Araçları · Hesaplama ve bilgi motoru","k":"Matematik Araçları","dis":1},
 {"b":"MathWorld","a":"https://mathworld.wolfram.com/","t":"Bağlantı","m":"Matematik Araçları · Matematik ansiklopedisi · İngilizce","k":"Matematik Araçları","dis":1},
 {"b":"OEIS","a":"https://oeis.org/","t":"Bağlantı","m":"Matematik Araçları · Tam sayı dizileri ansiklopedisi","k":"Matematik Araçları","dis":1},
+{"b":"Kanal İstanbul'da müzikli gezinti","a":"dron-ucus/?harita=kanal&gezinti=kanal","t":"Yenilik","m":"Rehber dron Hezarfen, planlanan hattı Marmara'dan Karadeniz'e baştan başa geçiyor; sen izliyorsun. Köşedeki küçük harita, hattın…","z":"2026-12-29"},
 {"b":"Planlanan Kanal İstanbul'un maketi","a":"dron-ucus/?harita=kanal","t":"Yenilik","m":"Dron simülatörüne Kanal İstanbul maketi eklendi. Menüden aç ya da Maket İstanbul'da Kızılelma ile batıya uç: kanal, haritadaki yerinde.…","z":"2026-12-29"},
 {"b":"Kız Kulesi aslına benzedi","a":"dron-ucus/?harita=istanbul","t":"Yenilik","m":"Maket İstanbul'daki Kız Kulesi, gerçek fotoğraflarından ölçülerek baştan yapıldı: taş kule, beyaz ahşap fener katı, kurşun kubbe, altın…","z":"2026-12-29"},
 {"b":"FPV Yarış: her parkurun kendi müziği","a":"fpv-yaris/","t":"Yenilik","m":"Giriş ekranında FPV Rehberi'nin müziği çalıyor. Uçarken dronun sesi kısıldı; altı parça, geri sayım, altın, elmas ve bitiş sesleri geldi.…","z":"2026-12-28"},

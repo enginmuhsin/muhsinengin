@@ -7,29 +7,32 @@
    GEZINTI.film: açılış sayfasından açılan yalnız gezinti (bogaz-gezintisi.js). Doluysa adım, kamera ve müzik sırası ondan gelir. */
 (function () {
   const G = { aktif: false };
+  const KAN = window.KANAL_GEZI || null;   // Kanal İstanbul maketinde rota, kamera ve yazı kanal-gezinti.js'ten gelir; müzik ve düğmeler buradan
   const I = () => window.ISTANBUL;
   const $ = (id) => document.getElementById(id);
 
   /* ---------------- MÜZİK ---------------- */
+  // k-… türleri: Kanal İstanbul maketinin bölümleri (KANAL.muzikYeri). kz: yüksek kaydedilmiş parçayı öbürlerinin düzeyine (−20 LUFS) indiren
+  // katsayı; yalnız kanalda kullanılır, orada gezinti sürerken parça değiştiği için ses birden yükselmesin (ffmpeg loudnorm ile ölçüldü)
   const PARCA = [
-    { id: 'turk-klasik', ad: 'Türk klasik', s: 'sabaia123', tur: ['saray', 'deniz', 'genel'] },
-    { id: 'sultanin-yukselisi', ad: 'Sultanın yükselişi', s: 'AKAcademy', tur: ['saray', 'hisar', 'kule', 'deniz', 'genel', 'carsi', 'anit', 'cami'], agirlik: 3 },   // öğretmenin en sevdiği: her yerde aday, 3 kat sık (Aralık 2026)
-    { id: 'kusatma', ad: 'Kuşatma', s: 'openmindaudio', tur: ['hisar', 'kule'] },
-    { id: 'balad', ad: 'Doğu baladı', s: 'abydos_music', tur: ['deniz', 'genel'] },
-    { id: 'neseli-ezgi', ad: 'Neşeli Türk ezgisi', s: 'india_happy', tur: ['carsi', 'genel', 'deniz'] },
-    { id: 'col-kervani', ad: 'Çöl kervanı', s: 'SergeQuadrado', tur: ['carsi', 'anit'] },
+    { id: 'turk-klasik', ad: 'Türk klasik', s: 'sabaia123', tur: ['saray', 'deniz', 'genel', 'k-gol'] },
+    { id: 'sultanin-yukselisi', ad: 'Sultanın yükselişi', s: 'AKAcademy', tur: ['saray', 'hisar', 'kule', 'deniz', 'genel', 'carsi', 'anit', 'cami', 'k-sazli'], agirlik: 3 },   // öğretmenin en sevdiği: her yerde aday, 3 kat sık (Aralık 2026)
+    { id: 'kusatma', ad: 'Kuşatma', s: 'openmindaudio', tur: ['hisar', 'kule', 'k-yarma'] },
+    { id: 'balad', ad: 'Doğu baladı', s: 'abydos_music', tur: ['deniz', 'genel', 'k-vadi'] },
+    { id: 'neseli-ezgi', ad: 'Neşeli Türk ezgisi', s: 'india_happy', tur: ['carsi', 'genel', 'deniz', 'k-vadi'] },
+    { id: 'col-kervani', ad: 'Çöl kervanı', s: 'SergeQuadrado', tur: ['carsi', 'anit', 'k-yarma'] },
     { id: 'sufi-dansi', ad: 'Sufi dansı', s: 'SergeQuadrado', tur: ['cami', 'kule'] },
     { id: 'huzunlu-sufi', ad: 'Hüzünlü sufi', s: 'SergeQuadrado', tur: ['cami'] },
     { id: 'kissa', ad: 'Kıssa', s: 'SergeQuadrado', tur: ['cami', 'anit', 'kuytu'] },
     { id: 'ruya', ad: 'Rüya', s: 'SergeQuadrado', tur: ['cami', 'genel'] },
     // Aralık 2026: arka planda dinlemek için seçilen huzurlu parçalar (öğretmenin seçimi, Pixabay)
-    { id: 'bogazda-safak', ad: 'Boğaz\'da şafak', s: 'OpenMindAudio', tur: ['deniz', 'saray', 'genel', 'kule'], agirlik: 2 },
-    { id: 'atlas-turkiye', ad: 'Atlas: Türkiye', s: 'Vadim_Makes_Sound', tur: ['deniz', 'genel', 'anit', 'hisar'], agirlik: 2 },
-    { id: 'sessiz-sema', ad: 'Sessiz semâ', s: 'Emand_Edroff', tur: ['cami', 'kule', 'genel', 'kuytu'] },
-    { id: 'dervisin-teslimi', ad: 'Dervişin teslimiyeti', s: 'Emand_Edroff', tur: ['cami', 'deniz', 'genel', 'kuytu'] },
-    { id: 'makam-yansimalari', ad: 'Makam yansımaları', s: 'Mohamed_hassan', tur: ['kuytu'], agirlik: 3 },   // yalnız kuytu yerlerde (öğretmenin isteği): sık çalmasın, keşfin ödülü olsun
-    { id: 'col-kralligi', ad: 'Çöl krallığı', s: 'Vadim_Makes_Sound', tur: ['carsi', 'anit', 'saray', 'genel'] },
-    { id: 'sultanin-ordulari', ad: 'Sultanın orduları', s: 'TokyoRifft', tur: ['hisar', 'kule', 'saray'] },
+    { id: 'bogazda-safak', ad: 'Boğaz\'da şafak', s: 'OpenMindAudio', tur: ['deniz', 'saray', 'genel', 'kule', 'k-gol', 'k-kara'], kz: 0.40, agirlik: 2 },
+    { id: 'atlas-turkiye', ad: 'Atlas: Türkiye', s: 'Vadim_Makes_Sound', tur: ['deniz', 'genel', 'anit', 'hisar', 'k-vadi', 'k-kara'], kz: 0.65, agirlik: 2 },
+    { id: 'sessiz-sema', ad: 'Sessiz semâ', s: 'Emand_Edroff', tur: ['cami', 'kule', 'genel', 'kuytu'], kz: 0.52 },
+    { id: 'dervisin-teslimi', ad: 'Dervişin teslimiyeti', s: 'Emand_Edroff', tur: ['cami', 'deniz', 'genel', 'kuytu', 'k-kara'], kz: 0.61 },
+    { id: 'makam-yansimalari', ad: 'Makam yansımaları', s: 'Mohamed_hassan', tur: ['kuytu'], kz: 0.69, agirlik: 3 },   // yalnız kuytu yerlerde (öğretmenin isteği): sık çalmasın, keşfin ödülü olsun
+    { id: 'col-kralligi', ad: 'Çöl krallığı', s: 'Vadim_Makes_Sound', tur: ['carsi', 'anit', 'saray', 'genel', 'k-yarma', 'k-vadi'], kz: 0.48 },
+    { id: 'sultanin-ordulari', ad: 'Sultanın orduları', s: 'TokyoRifft', tur: ['hisar', 'kule', 'saray', 'k-sazli'], kz: 0.41 },
     { id: 'hosgeldin-ramazan', ad: 'Hoş geldin Ramazan', s: 'Sound_Jam', tur: ['ramazan'] },
     { id: 'ramazan-aile', ad: 'Ramazan ve aile', s: 'Sound_Jam', tur: ['ramazan'] },
     { id: 'ramazan-gecesi', ad: 'Ramazan gecesi', s: 'Sound_Jam', tur: ['ramazan'] },
@@ -55,12 +58,14 @@
   }
   let hazir = null;   // sıradaki için öbür öğede önden açılan parça
   function onden(p) { const o = oyn[1 - aktifO]; if (!p || hazir === p.id || !o.paused) return; o.preload = 'auto'; o.src = 'muzik/' + p.id + '.mp3'; hazir = p.id; }
+  let kanEngel = false;
+  G.muzikDene = () => { if (!kanEngel) return; const a = oyn[aktifO], s = a.play(); if (s && s.then) s.then(() => { kanEngel = false; KAN.sesEngel(false); }).catch(() => { }); };   // kanal gezintisi: adresle açılınca tarayıcı sesi ilk dokunuşa kadar bekletebilir
   function cal(p, yine) {   // yine: aynı parça bir kez daha, sonu başına binerek
     if (!p || (p.id === calan && !yine)) return;
     const yeni = oyn[1 - aktifO];
     if (hazir !== p.id) yeni.src = 'muzik/' + p.id + '.mp3'; hazir = null;
-    yeni.volume = 0; yeni.currentTime = 0;
-    const s = yeni.play(); if (s && s.catch) s.catch((e) => { if (G.film && e && e.name === 'NotAllowedError') { filmEngel = true; G.film.sesEngel(true); } });
+    yeni.volume = 0; yeni.currentTime = 0; yeni._kz = /^k-/.test(calanTur) || KAN ? p.kz || 1 : 1;
+    const s = yeni.play(); if (s && s.catch) s.catch((e) => { if (e && e.name === 'NotAllowedError') { if (G.film) { filmEngel = true; G.film.sesEngel(true); } else if (KAN && G.aktif) { kanEngel = true; KAN.sesEngel(true); } } });
     aktifO = 1 - aktifO; calan = p.id; calmaSure = 0; gecis = 0;
     yeni.onended = () => { if (oyn[aktifO] !== yeni) return; calan = null; if (document.hidden) arkaPlanSonraki(); };   // bitince sıradakini seç
     const b = $('mzAd'); if (b) b.textContent = p.ad;
@@ -74,7 +79,7 @@
     const seviye = seviyeHesap();
     if (seviye <= 0) return;
     cal(turda() ? turParcasi(calanTur) : parcaSec(calanTur === 'secim' ? null : calanTur));
-    oyn[aktifO].volume = Math.min(1, seviye); gecis = 1;   // döngü yokken yumuşak geçiş yapılamaz, doğrudan başlar
+    oyn[aktifO].volume = Math.min(1, seviye * (oyn[aktifO]._kz || 1)); gecis = 1;   // döngü yokken yumuşak geçiş yapılamaz, doğrudan başlar
   }
   document.addEventListener('visibilitychange', () => {
     if (G.film) { const a = oyn[aktifO]; if (document.hidden) oyn.forEach((x) => { if (!x.paused) x.pause(); }); else if (calan && !G.film.sessiz && !filmEngel) { const s = a.play(); if (s && s.catch) s.catch(() => { }); } return; }   // yalnız gezinti: görüntü durunca müzik de bekler
@@ -82,7 +87,7 @@
     // Yarım kalan geçişi bitir: eski parça sussun, yenisi tam seste kalsın.
     const a = oyn[aktifO], b = oyn[1 - aktifO];
     if (!b.paused) b.pause();
-    a.volume = Math.min(1, seviyeHesap()); gecis = 1;
+    a.volume = Math.min(1, seviyeHesap() * (a._kz || 1)); gecis = 1;
   });
   /* Boğaz gezintileri baştan sona tek parçayla sürer (28 Ara 2026, öğretmen: "gezintinin başından sonuna kadar ilk çalan parça çalmaya
      devam etsin. Müziği değiştirme."). Açılış sayfasındaki gezintinin parçası bellidir (film.parca); menüdeki "Boğaz turu"nda ilk seçilen
@@ -108,13 +113,13 @@
     const istenen = secili === 'oto' ? (tur || 'genel') : 'secim';
     // Yer değişince parça hemen kesilmez: en az 150 sn çalar (çoğu parça böylece sonuna kadar dinlenir).
     // Kuytu bir yere girince 15 sn yeter: gizli bir kapıdan girince müziğin de değişmesi keşfi hissettirir.
-    const esik = istenen === 'kuytu' ? 15 : 150;
+    const esik = istenen === 'kuytu' ? 15 : KAN && G.aktif ? 45 : 150;   // kanal gezintisinde müzik bölümle birlikte değişir
     if (turda()) { if (!calan) calanTur = istenen; const p = turParcasi(tur); if (bitiyor(BAGLA + 15) && p.id === calan) onden(p); cal(p, bitiyor(BAGLA)); }
     else if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && calmaSure > esik)) { calanTur = istenen; cal(parcaSec(tur)); }
     gecisIlerle();
     const a = oyn[aktifO], b = oyn[1 - aktifO];
-    a.volume = Math.min(1, seviye * gecis);
-    b.volume = Math.max(0, Math.min(1, seviye * (1 - gecis)));
+    a.volume = Math.min(1, seviye * gecis * (a._kz || 1));
+    b.volume = Math.max(0, Math.min(1, seviye * (1 - gecis) * (b._kz || 1)));
     if (gecis >= 1 && !b.paused) b.pause();
   }
   /* Yalnız gezinti sayfası: tek parça (film.parca) çalar, biterken kendi başına yumuşakça bağlanır. Tarayıcı sayfaya dokunulmadan
@@ -161,7 +166,7 @@
 
   /* ---------------- ROTALAR ---------------- */
   const YARIMADA = ['topkapi', 'ayairini', 'ayasofya', 'sultanahmet', 'hipodrom', 'kucukayasofya', 'kapalicarsi', 'nuruosmaniye', 'beyazitcami', 'beyazit', 'suleymaniye'];
-  const ROTA = {
+  const ROTA = KAN ? KAN.ROTA : {
     kisa: { ad: 'Kısa gezinti', alt: 'Tarihi Yarımada', duraklar: [...YARIMADA, 'yenicami', 'galata'] },
     orta: { ad: 'Orta gezinti', alt: 'Tarihi Yarımada, Haliç, Galata', duraklar: [...YARIMADA, 'laleli', 'sehzade', 'bozdogan', 'fatih', 'mihrimahedirnekapi', 'yavuzselim', 'halic', 'rustempasa', 'yenicami', 'galata', 'kilicalipasa', 'nusretiye', 'dolmabahce', 'kizkulesi'] },
     uzun: { ad: 'Uzun gezinti', alt: 'Yarımada, Haliç ve Boğaz', duraklar: [...YARIMADA, 'bozdogan', 'fatih', 'halic', 'yenicami', 'galata', 'dolmabahce', 'ciragan', 'ortakoy', 'kopru1', 'kuleli', 'rumelihisari', 'kopru2', 'anadoluhisari', 'kucuksu', 'beylerbeyi', 'camlica', 'camlicakule', 'cinili', 'atikvalide', 'yenivalide', 'mihrimah', 'semsipasa', 'kizkulesi', 'selimiye', 'haydarpasa'] },
@@ -175,6 +180,7 @@
 
   function kartBul(id) { return I().KARTLAR.find((k) => k.id === id && k.x != null); }
   function yolKur(rotaAd) {
+    if (KAN) return (yol = KAN.yolKur());
     const ist = I(), noktalar = [], duraklar = [];
     const zem = (x, z) => ist.zemin(x, z).y;
     const bas = ist.PEDLER && ist.PEDLER[0] ? ist.PEDLER[0] : { x: 0, z: 0, y: 0.4 };
@@ -316,14 +322,14 @@
     $('gezRota').textContent = ROTA[rotaAd].ad;
     if (kademe === 2) { kademe = 0; dugmeYaz(); }   // gezintide müzik açılır (sonra kapatılabilir)
     calan = turParca = null; sustu = false;
-    document.body.classList.add('gezinti');
+    document.body.classList.add('gezinti'); if (KAN) KAN.basla();
   };
   G.bitir = function (sessiz) {
     if (!G.aktif || G.film) return;
     G.aktif = false;
     if (rehber) rehber.visible = false;
     $('gezCubuk').hidden = true; $('gezBilgi').hidden = true;
-    document.body.classList.remove('gezinti');
+    document.body.classList.remove('gezinti'); if (KAN) KAN.bitti();
     // dron iskeleye, şarj pedinin üstüne iner
     const b = yol.bas, ist = I();
     uc.poz.set(b.x, Math.max(ist.zemin(b.x, b.z).y, b.y || 0) + fz.ayak + 0.05, b.z);
@@ -331,11 +337,12 @@
     if (uc._son) uc._son.copy(uc.poz); if (uc.onceki) uc.onceki.copy(uc.poz);
     if (typeof girdi !== 'undefined') girdi.gaz = 0;
     if (typeof kameraAni !== 'undefined') kameraAni = true;
-    if (!sessiz && typeof bildir === 'function') bildir('Gezinti bitti: dron Sarayburnu iskelesine indi. Şimdi sıra sende!', 3500);
+    if (!sessiz && typeof bildir === 'function') bildir(KAN ? KAN.bitis : 'Gezinti bitti: dron Sarayburnu iskelesine indi. Şimdi sıra sende!', 3500);
   };
   G.adim = function (dt) {
     if (G.film) { G.film.adim(dt); return; }
     if (!yol) return;
+    if (KAN) { if (KAN.adim(rehber, carpan, duraklat)) G.bitir(); else $('gezIlerleme').style.width = (KAN.oran() * 100).toFixed(1) + '%'; return; }
     if (!duraklat) yol.s += hizAt(yol.s) * dt;
     if (yol.s >= yol.L) { G.bitir(); return; }
     const u = Math.min(1, yol.s / yol.L);
@@ -365,6 +372,7 @@
   G.rehberPoz = () => (G.film ? G.film.poz() : G.aktif && rehber ? rehber.position : null);
   G.kamera = function (dt) {
     if (G.film) { G.film.kamera(dt); return; }
+    if (KAN) { KAN.kamera(); return; }
     if (typeof dron !== 'undefined' && dron) dron.visible = false;
     const yer = I().zemin(_p.x, _p.z).y;
     const ileri = _t.clone().setY(0).normalize();
@@ -412,7 +420,9 @@
     let tur = 'genel';
     const ist = I();
     kuytuSaat += dt; if (kuytuSaat > 0.5) { kuytuSaat = 0; kuytuMu = kuytuBak(p, ist); }   // yarım saniyede bir bakmak yeter
-    if (kuytuMu) tur = 'kuytu';
+    const kan = window.KANAL && KANAL.muzikYeri && KANAL.muzikYeri(p); if (KAN && G.aktif) KAN.her();
+    if (kan) tur = KAN && G.aktif ? KAN.muzik[kan] || kan : kan;   // Kanal İstanbul bölgesi: kendi maketinde de, Maket İstanbul'dan uçarak gelince de
+    else if (kuytuMu) tur = 'kuytu';
     else if (G.aktif && yakinDurak) tur = TUR[yakinDurak.k.id] || 'genel';
     else if (ist && ist.KARTLAR) {
       let en = null; for (const k of ist.KARTLAR) { if (k.x == null || k.gizli) continue; const d = Math.hypot(p.x - k.x, p.z - k.z); if (d < Math.max(40, (k.r || 30) * 1.2) && (!en || d < en.d)) en = { k, d }; }
@@ -434,9 +444,9 @@
 #gezSec[hidden],#mzPanel[hidden],#gezCubuk[hidden],#gezBilgi[hidden]{display:none}
 #gezSec h3,#mzPanel h3{margin:0 0 4px;font-size:17px}
 #gezSec .gs-rota{display:grid;gap:8px;margin:10px 0}
-#gezSec .gs-rota button{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 12px;background:#18292b;border:1px solid #2c4547;color:#fff;font:600 15px/1.3 inherit;cursor:pointer;border-radius:3px}
-#gezSec .gs-rota button small{display:block;font-weight:400;opacity:.75;font-size:12.5px}
-#gezSec .gs-rota button:hover{border-color:#d9a63c}
+#gezSec .gs-rota button,#gezSec .gs-kanal{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 12px;background:#18292b;border:1px solid #2c4547;color:#fff;font:600 15px/1.3 inherit;cursor:pointer;border-radius:3px}
+#gezSec .gs-kanal{text-decoration:none}#gezSec .gs-rota button small,#gezSec .gs-kanal small{display:block;font-weight:400;opacity:.75;font-size:12.5px}
+#gezSec .gs-rota button:hover,#gezSec .gs-kanal:hover{border-color:#d9a63c}
 #gezSec label,#mzPanel label{display:block;margin-top:8px;font-size:13px;opacity:.85}
 #gezSec select,#mzPanel select{width:100%;margin-top:4px;padding:7px;background:#18292b;color:#fff;border:1px solid #2c4547;font-size:14px}
 .gs-kapat{position:absolute;right:8px;top:6px;background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
@@ -455,9 +465,9 @@ body.gezinti #gazG,body.gezinti #kolSol,body.gezinti #kolSag,body.gezinti #kolTa
     const hud = $('hud') || document.body;
     const sec = document.createElement('div'); sec.id = 'gezSec'; sec.hidden = true; sec.setAttribute('role', 'dialog');
     const dk = (s) => Math.max(1, Math.round(s / 60));
-    sec.innerHTML = `<button class="gs-kapat" type="button" aria-label="Kapat">×</button><h3>Otomatik İstanbul gezintisi</h3>
-      <p style="margin:0;opacity:.85">Rehber dron Hezarfen uçar, sen izlersin. Yaklaştığı yerin hikâyesi sağda görünür.</p>
-      <div class="gs-rota">${Object.entries(ROTA).map(([k, r]) => `<button type="button" data-r="${k}"><span>${r.ad}<small>${r.alt} · ${r.duraklar.length} durak</small></span><small data-sure="${k}"></small></button>`).join('')}</div>
+    sec.innerHTML = `<button class="gs-kapat" type="button" aria-label="Kapat">×</button><h3>${KAN ? KAN.baslik : 'Otomatik İstanbul gezintisi'}</h3>
+      <p style="margin:0;opacity:.85">${KAN ? KAN.tanit : 'Rehber dron Hezarfen uçar, sen izlersin. Yaklaştığı yerin hikâyesi sağda görünür.'}</p>
+      <div class="gs-rota">${Object.entries(ROTA).map(([k, r]) => `<button type="button" data-r="${k}"><span>${r.ad}<small>${r.alt} · ${r.duraklar.length} durak</small></span><small data-sure="${k}"></small></button>`).join('')}${KAN ? '' : '<a class="gs-kanal" href="?harita=kanal&amp;gezinti=kanal"><span>Kanal İstanbul gezintisi<small>Planlanan proje · kendi maketinde açılır</small></span><small>›</small></a>'}</div>
       <label>Müzik<select id="gsMuzik"><option value="oto">Yere göre (otomatik)</option>${PARCA.map((p) => `<option value="${p.id}">${p.ad}</option>`).join('')}<option value="yok">Müzik yok</option></select></label>`;
     hud.append(sec);
     sec.addEventListener('click', (e) => {
@@ -495,7 +505,7 @@ body.gezinti #gazG,body.gezinti #kolSol,body.gezinti #kolSag,body.gezinti #kolTa
     // düğmeler
     const dg = document.querySelector('.dugmeler');
     if (dg) {
-      const bg = document.createElement('button'); bg.id = 'bGezinti'; bg.type = 'button'; bg.textContent = 'Gezinti'; bg.title = 'Otomatik İstanbul gezintisi: kısa, orta, uzun';
+      const bg = document.createElement('button'); bg.id = 'bGezinti'; bg.type = 'button'; bg.textContent = 'Gezinti'; bg.title = KAN ? 'Otomatik gezinti: planlanan hattı baştan başa' : 'Otomatik İstanbul gezintisi: kısa, orta, uzun';
       const bm = document.createElement('button'); bm.id = 'bMuzik'; bm.className = 'ek'; bm.type = 'button'; bm.title = 'Müzik: aç, kıs, kapat ya da parça seç';
       const ref = $('bSes'); dg.insertBefore(bg, dg.firstChild); if (ref) ref.after(bm); else dg.append(bm);
       bg.addEventListener('click', () => {

@@ -560,7 +560,7 @@ window.OYKU = (function () {
    her dosyadan sonra çubuk ilerler, ana betik ilk kareyi çizince örtü kalkar (yukleKapat). Boyutlar (KB) yalnız çubuk içindir. */
 if (/[?&]harita=(istanbul|kanal)\b/.test(location.search)) (function () {
   var kanal = /[?&]harita=kanal\b/.test(location.search);   // Kanal İstanbul maketi: kendi verisi, İstanbul'unki yüklenmez
-  var D = kanal ? [['istanbul-gece.js', 5], ['kanal-veri.js', 1605], ['kanal.js', 110]] : [['istanbul-donem.js', 8], ['istanbul-gece.js', 5], ['istanbul-isik.js', 39], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 24], ['istanbul-insan.js', 49], ['istanbul-osm.js', 84], ['istanbul-surpriz.js', 10], ['istanbul-ortakoy.js', 85], ['istanbul-kizkulesi.js', 52], ['istanbul-ic.js', 92], ['istanbul-carsi.js', 26], ['istanbul-ibadet.js', 34], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27], ['istanbul-hazerfen.js', 18], ['istanbul-lagari.js', 20], ['istanbul-takiyuddin.js', 22], ['istanbul-leonardo.js', 31], ['istanbul-yangin.js', 30], ['istanbul-iftar.js', 24], ['istanbul-mahyaci.js', 24], ['istanbul-surre.js', 34], ['istanbul-mihrimah.js', 30], ['istanbul-halic.js', 20], ['istanbul-tasit.js', 30], ['istanbul-denetim.js', 68]];
+  var D = kanal ? [['istanbul-gece.js', 5], ['kanal-veri.js', 1605], ['kanal.js', 110], ['kanal-gezinti.js', 34], ['istanbul-gezinti.js', 42]] : [['istanbul-donem.js', 8], ['istanbul-gece.js', 5], ['istanbul-isik.js', 39], ['istanbul-kiyi.js', 98], ['istanbul-osm-veri.js', 2374], ['istanbul-sehir-veri.js', 4764], ['istanbul-agac.js', 8], ['istanbul-tramvay.js', 20], ['istanbul-otoyol.js', 24], ['istanbul-insan.js', 49], ['istanbul-osm.js', 84], ['istanbul-surpriz.js', 10], ['istanbul-ortakoy.js', 85], ['istanbul-kizkulesi.js', 52], ['istanbul-ic.js', 92], ['istanbul-carsi.js', 26], ['istanbul-ibadet.js', 34], ['istanbul-seyir.js', 33], ['istanbul-kumru.js', 22], ['istanbul-gezinti.js', 27], ['istanbul-hazerfen.js', 18], ['istanbul-lagari.js', 20], ['istanbul-takiyuddin.js', 22], ['istanbul-leonardo.js', 31], ['istanbul-yangin.js', 30], ['istanbul-iftar.js', 24], ['istanbul-mahyaci.js', 24], ['istanbul-surre.js', 34], ['istanbul-mihrimah.js', 30], ['istanbul-halic.js', 20], ['istanbul-tasit.js', 30], ['istanbul-denetim.js', 68]];
   var donem = (location.search.match(/[?&]donem=(\d{4})\b/) || [])[1];   // zaman yolculuğu (istanbul-donem.js)
   // yalnız gezinti (?gezinti=bogaz): açılış sayfasındaki görselden gelen, menüsüz, müzikli Boğaz seyri (bogaz-gezintisi.js)
   var gezi = !donem && /[?&]gezinti=bogaz\b/.test(location.search);
@@ -583,7 +583,7 @@ if (/[?&]harita=(istanbul|kanal)\b/.test(location.search)) (function () {
     a.innerHTML = gezi ? 'Gezinti bu cihazda açılamadı gibi görünüyor. Sayfayı yenile ya da <a href="../">ana sayfaya dön</a>.' : 'Harita açılamadı gibi görünüyor. Sayfayı yenile ya da <a href="./">Kahramankazan haritasıyla uç</a>.';
   }, 8000); });
 })();
-function yukleKapat() { var y = document.getElementById('yukleme'); if (window.BOGAZ_GEZI) { BOGAZ_GEZI.perdeKalk(y); return; } if (y) y.remove(); }
+function yukleKapat() { var y = document.getElementById('yukleme'); if (window.BOGAZ_GEZI) { BOGAZ_GEZI.perdeKalk(y); return; } if (window.KANAL_GEZI) { KANAL_GEZI.acilis(y); return; } if (y) y.remove(); }
 </script>
 <script src="istanbul.js"></script>
 <script src="istanbul-yapilar.js"></script>
@@ -2999,7 +2999,7 @@ function sesGuncelle() {
   // tasarımın gürültüsü: 60 dB'den her 10 dB fazlası sesi ~2 kat gürleştirir (sınırlı)
   const db = fz.gurultuDb || 62, tasarim = Math.min(1.7, Math.max(0.45, Math.pow(10, (db - 62) / 20)));
   const seviye = SES_KADEME[sesKademe][1] * ((window.CEMAAT && CEMAAT.sessiz) || (window.IST_IBADET && IST_IBADET.sessiz) ? 0.35 : 1);   // ezan ve hutbe sırasında dron sesi kısılır
-  ses.kazanc.gain.setTargetAtTime(kanatOyunu() || (window.GEZINTI && GEZINTI.film) ? 0 : (0.03 + 0.05 * uc.gaz) * tasarim * seviye, t, 0.08);   // kanatla süzülürken motor sesi yok   // hafif ama hissedilir
+  ses.kazanc.gain.setTargetAtTime(kanatOyunu() || (window.GEZINTI && (GEZINTI.film || (GEZINTI.aktif && window.KANAL_GEZI))) ? 0 : (0.03 + 0.05 * uc.gaz) * tasarim * seviye, t, 0.08);   // kanatla süzülürken motor sesi yok   // hafif ama hissedilir
   const ortam = { gece: geceAcik, icMekan: icMekanMi(kamera.position), sessiz: !!((window.CEMAAT && CEMAAT.sessiz) || (window.IST_IBADET && IST_IBADET.sessiz)) };
   if (window.SEHIR_SES) SEHIR_SES.adim(kamera, ortamAcik ? 1 : 0, ortam);
   if (window.ISTANBUL_SES) ISTANBUL_SES.adim(kamera, ortamAcik ? 1 : 0, ortam);
