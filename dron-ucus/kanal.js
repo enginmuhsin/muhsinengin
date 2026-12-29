@@ -531,7 +531,7 @@
   const ARK = ['#f3f3f1', '#d9dadb', '#26292d', '#7d8288', '#b3261f', '#23508e', '#e9e5da', '#3b3f45'].map((h) => new THREE.Color(h).convertSRGBToLinear());
   const karma = (n) => { n = Math.imul(n ^ 0x5bd1e995, 0x27d4eb2d); n ^= n >>> 15; n = Math.imul(n, 0x85ebca6b); return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };
   function trafikAdim(dt, x, z) {
-    if (!ARM) return; saat += Math.max(0, Math.min(0.25, dt)); const R = TAM ? 360 : 200, sy = [0, 0], a0 = Math.floor((x - R) / 100), a1 = Math.floor((x + R) / 100), b0 = Math.floor((z - R) / 100), b1 = Math.floor((z + R) / 100);
+    if (!ARM) return; saat += dt > 0 ? Math.min(0.25, dt) : 0; const R = TAM ? 360 : 200, sy = [0, 0], a0 = Math.floor((x - R) / 100), a1 = Math.floor((x + R) / 100), b0 = Math.floor((z - R) / 100), b1 = Math.floor((z + R) / 100);
     for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const l = K.ZK.get(a * 1000 + b); if (!l) continue;
       for (const { n, a: s0, b: s1 } of l) { const c = ZINCIR[n], serit = c.tur === 0 ? 2 : c.tur === 1 ? 2 : 1, ara = AR * (c.tur === 0 ? 1 : c.tur === 1 ? 1.3 : 2);
         for (let q = 0; q < serit; q++) { const kay = saat * c.v * (q ? 0.82 : 1) + c.t + q * 5.3; let k = Math.ceil((s0 - kay) / ara), i = -1;
