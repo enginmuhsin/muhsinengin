@@ -169,7 +169,7 @@
     for (let q = 0; q < 8; q++) e('yol çiz', () => yolCiz(q, 8)); for (let q = 0; q < 4; q++) e('yol ağ', () => yolAg(q, 4)); for (let q = 0; q < 14; q++) e('sokak', () => sokakCiz(q, 14)); for (let q = 0; q < 6; q++) e('sokak ağ', () => sokakAg(q, 6)); for (let q = 0; q < 10; q++) e('köprü', () => kopruKur(q));
     for (let q = 0; q < 6; q++) e('bina', () => binaHazirla(q, 6)); e('bina', () => binaMalz()); for (let q = 0; q < 10; q++) e('yapı', () => polHazirla(q, 10)); for (let q = 0; q < 3; q++) e('hava', () => havaKur(q));
     for (let q = 0; q < 20; q++) e('bina çiz', () => { for (let i = 0; i < 12; i++) binaParca(i, q); });
-    e('deniz', () => denizIsleri()); e('gemi', () => gemiKur()); e('trafik', () => trafikKur()); e('ağaç', () => agacHazirla());
+    e('deniz', () => denizIsleri()); e('gemi', () => gemiKur()); e('trafik', () => trafikKur()); e('gece', () => geceKur()); e('ağaç', () => agacHazirla());
     return A;
   };
   const DK = {};
@@ -498,14 +498,14 @@
       for (let i = 0; i < m; i++) { const x = V.x0 + P[(POLO.p + i) * 2] / 13, z = V.z0 + P[(POLO.p + i) * 2 + 1] / 13, y = taban(x, z); K0.push(new THREE.Vector2(x, z)); yA = Math.min(yA, y); yU = Math.max(yU, y); cx += x / m; cz += z / m; } POLO.p += m;
       const ust = (yA + yU) / 2 + h, alt = yA - 0.3; if (yU < 0.05) { POLO.k += kn; continue; }
       for (let i = 0; i < kn; i++) { const o = (POLO.k + i) * 4, x = V.x0 + Q[o] / 13, z = V.z0 + Q[o + 1] / 13, kk = Math.floor(x / KARE) * 1000 + Math.floor(z / KARE); let l = BN.get(kk); if (!l) BN.set(kk, l = []); l.push([x, alt, z, Q[o + 2] / 13, Q[o + 3] / 13, 0, ust - alt, 0]); } POLO.k += kn;
-      const an = Math.floor(cx / 480) + '|' + Math.floor(cz / 480); let q = POLV.get(an); if (!q) POLV.set(an, q = { p: [], u: [], c: [], n: [], i: [] });
-      const pr = (60 + (v >> 4) * 11) / 255, kz = (v & 15) / 15, hava = cz < -2500 && cx > -2400 && cx < -1500, C = new THREE.Color(Math.min(1, pr * (1.03 + 0.3 * kz)), pr * (1 - 0.12 * kz), pr * (0.94 - 0.36 * kz)).convertSRGBToLinear(), dv = hava ? [0.62, 0.72, 0.8] : [0.8, 0.78, 0.73];
+      const hava = cz < -2500 && cx > -2400 && cx < -1500, an = hava + '|' + Math.floor(cx / 480) + '|' + Math.floor(cz / 480); let q = POLV.get(an); if (!q) POLV.set(an, q = { hava, p: [], u: [], c: [], n: [], i: [] });
+      const pr = (60 + (v >> 4) * 11) / 255, kz = (v & 15) / 15, C = new THREE.Color(Math.min(1, pr * (1.03 + 0.3 * kz)), pr * (1 - 0.12 * kz), pr * (0.94 - 0.36 * kz)).convertSRGBToLinear(), dv = hava ? [0.62, 0.72, 0.8] : [0.8, 0.78, 0.73];
       const yon = THREE.ShapeUtils.isClockWise(K0) ? 1 : -1, ys = Math.max(1, Math.floor((ust - yA) / 0.46 + 0.5)) * 0.25; let o = q.p.length / 3;
       for (let i = 0; i < m; i++) { const a = K0[i], b = K0[(i + 1) % m], L = a.distanceTo(b); if (L < 0.02) continue; const nx = -(b.y - a.y) / L * yon, nz = (b.x - a.x) / L * yon, u = Math.max(0.5, Math.floor(L / 0.42 + 0.5)) * 0.25; q.p.push(a.x, alt, a.y, b.x, alt, b.y, a.x, ust, a.y, b.x, ust, b.y); q.u.push(0, 0, u, 0, 0, ys, u, ys); for (let k = 0; k < 4; k++) { q.n.push(nx, 0, nz); q.c.push(...dv); } q.i.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); o += 4; }
       const uc = THREE.ShapeUtils.triangulateShape(K0, []); for (const a of K0) { q.p.push(a.x, ust, a.y); q.u.push(0.01, 0.99); q.n.push(0, 1, 0); q.c.push(C.r * 0.66, C.g * 0.66, C.b * 0.66); } for (const t of uc) { const A = K0[t[0]], E = K0[t[1]], F = K0[t[2]]; if ((E.x - A.x) * (F.y - A.y) - (E.y - A.y) * (F.x - A.x) < 0) q.i.push(o + t[0], o + t[1], o + t[2]); else q.i.push(o + t[0], o + t[2], o + t[1]); }
     }
     if (dilim < kac - 1) return;
-    POLM = new THREE.MeshStandardMaterial({ map: BM.map, roughness: 0.8, vertexColors: true, side: THREE.DoubleSide }); for (const q of POLV.values()) { const g = new THREE.BufferGeometry(); for (const [ad, d, k] of [['position', q.p, 3], ['uv', q.u, 2], ['normal', q.n, 3], ['color', q.c, 3]]) g.setAttribute(ad, new THREE.Float32BufferAttribute(d, k)); g.setIndex(q.i); const m = new THREE.Mesh(g, POLM); m.castShadow = TAM; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.parca = true; G.add(m); uzakta(m, TAM ? 1700 : 1000); } POLV.clear();
+    POLM = new THREE.MeshStandardMaterial({ map: BM.map, roughness: 0.8, vertexColors: true, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: BM.emissiveMap, emissiveIntensity: 0 }); const PH = POLM.clone(); PH.emissive.set('#ffe7bd'); if (I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([POLM, 0.9], [PH, 2.6]); for (const q of POLV.values()) { const g = new THREE.BufferGeometry(); for (const [ad, d, k] of [['position', q.p, 3], ['uv', q.u, 2], ['normal', q.n, 3], ['color', q.c, 3]]) g.setAttribute(ad, new THREE.Float32BufferAttribute(d, k)); g.setIndex(q.i); const m = new THREE.Mesh(g, q.hava ? PH : POLM); m.castShadow = TAM; m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.parca = true; G.add(m); uzakta(m, TAM ? 1700 : 1000); } POLV.clear();
   }
 
   /* ---------- havalimanları ----------
@@ -720,7 +720,7 @@
     let suH = null; e('su', () => { suH = suHaritasi(); });
     e('birleştir', () => {
       if (I.haritaDoku && I.HARITA_DOKU) { const q = I.HARITA_DOKU; KH.knH.value = I.haritaDoku; KH.knK.value.set(q.x0, q.z0, q.x1, q.z1); KH.knV.value = 1; }
-      for (const f of TEM) f(); TEM.length = 0; I.denizBati({ x0: V.x0 - 1700, x1: DOGU, z0: V.z0 - 1700, z1: V.z1 + 1700 }, suH); K.dogu = DOGU; K.hazir = true; yt = 0; K.G.visible = true;
+      for (const f of TEM) f(); TEM.length = 0; I.denizBati({ x0: V.x0 - 1700, x1: DOGU, z0: V.z0 - 1700, z1: V.z1 + 1700 }, suH); K.dogu = DOGU; K.hazir = true; kartlar(sahne, false); if (typeof zamanUygula === 'function' && typeof ayar !== 'undefined' && ayar.zaman !== 'gunduz') zamanUygula(); yt = 0; K.G.visible = true;
       const Q = I.HARITA_KUTU; I.IHA_KUTU = { x0: V.x0, x1: Q.x1, z0: V.z0, z1: Math.max(V.z1, Q.z1) }; K.sinir0 = Object.assign({}, I.sinir);
     }, { tek: true });
     K.is = { A, i: 0, but: TAM ? 5 : 4, bitti };
@@ -761,7 +761,7 @@
     I_.KUTULAR = KUTULAR; I_.yakinlar = [];
     denizKur(sahne, a, b);
     K.sure = {}; for (const f of K.kurAdimlari(I_, sahne, KUTULAR)) { const t = performance.now(); f(); const g = performance.now() - t, q = K.sure[f.ad] || (K.sure[f.ad] = [0, 0]); q[0] += g; q[1] = Math.max(q[1], g); }
-    K.hazir = true;
+    K.hazir = true; kartlar(sahne, true);
     if (window.IHA && IHA.kur) { IHA.MEYDANLAR.length = 0; IHA.MEYDANLAR.push(pistTanim()); IHA.kur(I_, sahne, KUTULAR); }
     // yüzer iskele: beton duba, lastik takozlar, kıyıya köprücük
     const gr = new THREE.Group(), m = (w, h, dd, x, y, z, r) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), I_.malz(r)); q.position.set(x, y, z); gr.add(q); };
@@ -782,6 +782,46 @@
     if (!K.etkin) sinirAdim(x, z);
   };
   // çevredeki binalar çarpışma kutusu olarak (istanbul.js her 0,2 saniyede bir ister)
+  /* ---------- gece ışıkları ----------
+     Ana yolların lambaları, kanal bakım yolunun lambaları, köprülerin tabla ve kule ışıkları, pist kenar ışıkları: iki nokta bulutu. */
+  function geceKur() {
+    const GE = I.ctx && I.ctx.GECE; if (!window.IST_GECE || !IST_GECE.malzeme || !GE) return;
+    const L = { p: [], c: [] }, S = { p: [], c: [] }, c = new THREE.Color(), renk = {}, koy = (q, x, y, z, r) => { const k = renk[r] || (renk[r] = (c.set(r), [c.r, c.g, c.b])); q.p.push(x, y, z); q.c.push(...k); };
+    let n = 0; const ad = TAM ? 9 : 15;
+    for (const Y of YOL) { if (Y.tur === 3) continue; const g = GEN[Y.tur] * (Y.bag ? 0.6 : 1) / 2 + 0.1, P = Y.P; let s = 0; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]); s += l; if (s < ad || l < 0.01) continue; s = 0; n++; koy(L, b[0] - (b[2] - a[2]) / l * g, b[1] + 0.95, b[2] + (b[0] - a[0]) / l * g, n % 3 ? '#ffb765' : '#fff0d8'); } }
+    for (let s = K.karaIlk + 2; s < K.karaSon - 1; s += TAM ? 0.75 : 1.5) for (const y of [-1, 1]) { const q = K.nokta(s, y * (SU + 1.4)); koy(L, q.x - K.ox, 1.6, q.z - K.oz, '#fff0d8'); }
+    for (const g of KOPRU) { if (!g.L) continue; for (let t = 2; t < g.L; t += 3.2) for (const y of [-1, 1]) koy(L, g.ax + g.ux * t + g.vx * y * g.yari, g.yA + (g.yB - g.yA) * t / g.L + 0.9, g.az + g.uz * t + g.vz * y * g.yari, '#fff0d8'); if (!g.ray) for (const t of [g.t1, g.t2]) { if (t === undefined) continue; const y = g.yA + (g.yB - g.yA) * t / g.L; koy(S, g.ax + g.ux * t, (g.gercek ? 196 * DIK : y + 15) + 0.5, g.az + g.uz * t, '#ff3b30'); } }
+    { const P = D.al('havP'), B = D.al('havB'); let o = 0; for (let w = 0; w < B.length / 2; w++) { const m = B[w * 2], t = B[w * 2 + 1]; if (t === 0) { const a = [V.x0 + P[o * 2] / 13, V.z0 + P[o * 2 + 1] / 13], b = [V.x0 + P[o * 2 + 2] / 13, V.z0 + P[o * 2 + 3] / 13], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let s = 0; s <= l; s += 6) for (const y of [-3.2, 3.2]) { const x = a[0] + ux * s - uz * y, z = a[1] + uz * s + ux * y; koy(S, x, taban(x, z) + 0.2, z, s < 1 || s > l - 6 ? '#59ff8a' : '#ffffff'); } } if (t === 2) for (let i = 0; i < m; i++) { const a = (o + i) * 2, b = (o + (i + 1) % m) * 2, x0 = V.x0 + P[a] / 13, z0 = V.z0 + P[a + 1] / 13, x1 = V.x0 + P[b] / 13, z1 = V.z0 + P[b + 1] / 13, l = Math.hypot(x1 - x0, z1 - z0); for (let s = 0; s < l; s += 12) { const x = x0 + (x1 - x0) * s / l, z = z0 + (z1 - z0) * s / l; koy(S, x, taban(x, z) + 3, z, '#fff3dc'); } } o += m; } koy(S, KULE[0], taban(KULE[0], KULE[1]) + 14, KULE[1], '#ff3b30'); }
+    for (const [q, o] of [[L, { boy: 0.5, min: 1.7, max: 7, parlak: 1.15, uzakBas: 600, uzakSon: 1700 }], [S, { boy: 0.6, min: 2, max: 8, parlak: 1.4, uzakBas: 700, uzakSon: 2000 }]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); const m = IST_GECE.malzeme(o), pt = new THREE.Points(g, m); pt.frustumCulled = false; pt.renderOrder = 3; pt.onBeforeRender = IST_GECE.olcekGuncelle(m); pt.visible = false; G.add(pt); GE.nesne.push(pt); }
+    K.geceSay = [L.p.length / 3, S.p.length / 3];
+  }
+
+  /* ---------- kâşif kartları ----------
+     Kaynaklar: proje belgesi (kanalistanbul.gov.tr, taban genişliği ve derinlik), ÇED onayı 17 Ocak 2020 (bianet), köprü ölçüleri ve temel tarihi (NTV),
+     havalimanı (igairport.aero basın bülteni). Taraf tutulmaz: planlanan, planlanan diye yazılır. */
+  function kartlar(sahne, tek) {
+    if (!I.kartEkle) return; const a = K.nokta(350, 0), yer = (x, z) => ({ x: x + K.ox, z: z + K.oz });
+    const L = [
+      Object.assign({ id: 'kanal_plan', ad: 'Kanal İstanbul (plan)', yil: 'Planlanan proje · henüz yapılmadı', r: 75, yuk: 18,
+        metin: 'Karadeniz ile Marmara arasında, Boğaz\'ın batısında planlanan yaklaşık 45 kilometrelik gemi yolu. Proje belgesinde taban genişliği en az 275 metre, su derinliği 20,75 metre. Çevre raporunun onaylandığı 17 Ocak 2020\'de duyuruldu. 2026\'nın uydu görüntüsünde bu yerlerde tarla, orman, baraj ve mahalleler var; burada gördüğün, planın makete çizilmiş hâli.',
+        benzetme: 'Boğaz\'ı doğa açtı; Süveyş ve Panama gibi kanalları ise insan kazdı. Kanal, iki deniz arasına kazılan bir gemi yoludur.',
+        soru: 'Planlanan kanalın su derinliği yaklaşık kaç metre?', siklar: ['21 metre', '5 metre', '200 metre'], dogru: 0 }, { x: a.x, z: a.z }),
+      Object.assign({ id: 'kanal_sazlidere', ad: 'Sazlıdere Köprüsü', yil: 'Temeli 26 Haziran 2021 · yapımı sürüyor', r: 55, yuk: 32,
+        metin: 'Bu köprü gerçek. Kuleleri 196 metre, ana açıklığı 440 metre; yaklaşım viyadükleriyle boyu 1.618 metre. Bugün altında Sazlıdere Barajı\'nın suyu var. Kanal yapılırsa gemiler bu köprünün altından geçecek.',
+        benzetme: 'Eğik askılı köprüde her kablo tablayı doğrudan kuleye bağlar; yelkenlinin direğini tutan halatlar gibi.',
+        soru: 'Sazlıdere Köprüsü\'nün ana açıklığı kaç metre?', siklar: ['440 metre', '44 metre', '4.400 metre'], dogru: 0 }, yer(-2224.5, -988.3)),
+      Object.assign({ id: 'kanal_havalimani', ad: 'İstanbul Havalimanı', yil: '29 Ekim 2018', r: 150, yuk: 22,
+        metin: 'Cumhuriyet\'in 95. yılında açıldı. Ana terminali 1,4 milyon metrekare; 90 metrelik hava trafik kulesinin biçimi laleden esinlendi. Pist başındaki sayı pistin yönünü söyler: sonuna bir sıfır koy, pusuladaki dereceyi bulursun. 18 numaralı pist 180 dereceye, yani güneye bakar.',
+        benzetme: 'Pist numarası, saatin akrebi gibi yön gösterir: 9 doğu, 18 güney, 27 batı, 36 kuzey.',
+        soru: 'Uçak 36 numaralı piste iniyor. Hangi yöne gidiyor?', siklar: ['Kuzeye', 'Güneye', 'Doğuya'], dogru: 0 }, yer(-2030, -2715)),
+      Object.assign({ id: 'kanal_gol', ad: 'Küçükçekmece Gölü', yil: 'Lagün', r: 95, yuk: 12,
+        metin: 'Bir zamanlar Marmara\'nın koyuydu; dalgaların yığdığı kum seti önünü kapatınca göle dönüştü. Böyle göllere lagün denir. Kanal planında gemi yolu gölün içinden geçip Marmara\'ya açılır; kırmızı ve yeşil şamandıralar o yolu gösteriyor.',
+        benzetme: 'Deniz, kendi koyunun kapısına kumdan bir eşik koymuş gibi.',
+        soru: 'Kum setiyle denizden ayrılan göle ne denir?', siklar: ['Lagün', 'Krater gölü', 'Baraj gölü'], dogru: 0 }, yer(-2005, -150)),
+    ];
+    if (tek) I.KARTLAR.length = 0; for (const k of L) I.kartEkle(k, sahne, tek);
+  }
+  K.kartlar = kartlar;
   K.yakinKutu = function (p, kutular, R = 40) {
     if (!BN.size) return; const x = p.x - K.ox, z = p.z - K.oz;
     for (let a = Math.floor((x - R) / KARE); a <= Math.floor((x + R) / KARE); a++) for (let b = Math.floor((z - R) / KARE); b <= Math.floor((z + R) / KARE); b++) { const l = BN.get(a * 1000 + b); if (l) for (const q of l) if (Math.abs(q[0] - x) < R && Math.abs(q[2] - z) < R) { const n0 = kutular.length; I.donukKutu(kutular, q[0] + K.ox, q[2] + K.oz, q[3] * 0.92, q[4] * 0.92, q[5], q[1], q[1] + q[6], 'ev'); for (let i = n0; i < kutular.length; i++) kutular[i].gecici = true; } }

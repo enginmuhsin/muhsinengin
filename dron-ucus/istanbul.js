@@ -1329,6 +1329,10 @@
       }
     }
   };
+  I.kartEkle = function (k, sahne, tek) {   // Kanal İstanbul'un kartları (kanal.js); bağlı makette Boğaz keşfinin sayısına girmez
+    if (I.KARTLAR.some((o) => o.id === k.id)) return; if (!tek) k.gizli = true; I.KARTLAR.push(k);
+    const e = etiketYap(k.ad); e.position.set(k.x, k.yuk + 4, k.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
+  };
   // şarj pedindeyken batarya dolar (iskele başında şarj istasyonu)
   I.pedde = function (p) {
     for (const q of I.PEDLER) if (Math.hypot(p.x - q.x, p.z - q.z) < q.r && p.y < q.y + 0.8) return q;
