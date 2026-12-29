@@ -113,9 +113,10 @@
     const istenen = secili === 'oto' ? (tur || 'genel') : 'secim';
     // Yer değişince parça hemen kesilmez: en az 150 sn çalar (çoğu parça böylece sonuna kadar dinlenir).
     // Kuytu bir yere girince 15 sn yeter: gizli bir kapıdan girince müziğin de değişmesi keşfi hissettirir.
-    const esik = istenen === 'kuytu' ? 15 : KAN && G.aktif ? 45 : 150;   // kanal gezintisinde müzik bölümle birlikte değişir
+    const esik = istenen === 'kuytu' ? 15 : 150;
+    const yetti = KAN && G.aktif ? oyn[aktifO].currentTime > 45 : calmaSure > esik;   // kanal gezintisinde müzik bölümle birlikte değişir; gerçek çalma süresi: yavaş bilgisayarda kare süresi kısalır, bölüm kaçardı
     if (turda()) { if (!calan) calanTur = istenen; const p = turParcasi(tur); if (bitiyor(BAGLA + 15) && p.id === calan) onden(p); cal(p, bitiyor(BAGLA)); }
-    else if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && calmaSure > esik)) { calanTur = istenen; cal(parcaSec(tur)); }
+    else if (!calan || (secili !== 'oto' && calan !== secili) || (secili === 'oto' && istenen !== calanTur && yetti)) { calanTur = istenen; cal(parcaSec(tur)); }
     gecisIlerle();
     const a = oyn[aktifO], b = oyn[1 - aktifO];
     a.volume = Math.min(1, seviye * gecis * (a._kz || 1));

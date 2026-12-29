@@ -49,11 +49,11 @@ test('köşe haritası: hat, eksenin gerçek yerinde; ilçe sırası Küçükçe
 });
 
 test('müzik: baştan sona çalar, üç bölümde birer kez değişir; yüksek kayıtlar kısılır', () => {
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 8; k++) { const kisa = k < 6 ? 0.05 : 0.01;   // son iki tur: yavaş bilgisayar, oyunun kare süresi gerçek sürenin beşte biri
     baslayan.length = 0; saat += 10; const bas = saat; G.sus(); F.yolKur(); G.aktif = true; let duyulan = 0, bitti = false, kare = 0;
     w.sahne = sahne; w.uc = { poz: new THREE.Vector3(), hiz: new THREE.Vector3(), yaw: 0 }; const rehber = { position: new THREE.Vector3(), rotation: new THREE.Euler(), userData: { pervaneler: [], isik: {} } };
     F.basla();
-    while (!bitti && kare++ < 9000) { saat += 0.05; bitti = F.adim(rehber, 1, false); G.her(0.05, w.uc.poz); for (const a of sesler) if (!a.paused) { a.duration = 175; a.currentTime += 0.05; if (a.currentTime > a.duration) { a.paused = true; a.ended = true; if (a.onended) a.onended(); } } if (saat - bas > 4 && sesler.every((a) => a.paused || a.volume < 0.02)) duyulan++; }
+    while (!bitti && kare++ < 9000) { saat += 0.05; bitti = F.adim(rehber, 1, false); G.her(kisa, w.uc.poz); for (const a of sesler) if (!a.paused) { a.duration = 175; a.currentTime += 0.05; if (a.currentTime > a.duration) { a.paused = true; a.ended = true; if (a.onended) a.onended(); } } if (saat - bas > 4 && sesler.every((a) => a.paused || a.volume < 0.02)) duyulan++; }
     assert.ok(bitti, 'bitmedi'); assert.ok(duyulan < 6, 'sessizlik ' + duyulan); assert.equal(baslayan.length, 3, baslayan.map((q) => q[0] + '@' + (q[1] - bas).toFixed(0)).join(' '));
     for (const a of sesler) { const p = G.PARCA.find((q) => a.src && a.src.includes('/' + q.id + '.')); if (p && !a.paused) assert.ok(a.volume <= 0.55 * (p.kz || 1) + 0.001, p.id); }
   }
