@@ -1,0 +1,36 @@
+# Yalnız önizleme dalı: gerçek Chromium'da ekran görüntüsü alır. main'e girmez.
+name: Önizleme (Kanal İstanbul)
+on:
+  push:
+    branches: ['claude/onizleme-kanal']
+permissions:
+  contents: write
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        is: [tur-bil, tur-tel]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          mkdir -p cikti
+          case "${{ matrix.is }}" in
+            tarama) node araclar/konsol-tarama.cjs > cikti/tarama.txt 2>&1 || true;;
+            *) KOK=https://muhsinengin.com/ timeout 1100 node onizleme/cek.cjs ${{ matrix.is }} > cikti/${{ matrix.is }}.txt 2>&1 || true;;
+          esac
+      - run: |
+          git config user.name onizleme
+          git config user.email onizleme@users.noreply.github.com
+          mkdir -p onizleme-cikti && cp cikti/* onizleme-cikti/ && git add onizleme-cikti && git commit -q -m "önizleme çıktısı: ${{ matrix.is }}"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do git push -q origin HEAD:claude/onizleme-kanal && break; git pull -q --rebase origin claude/onizleme-kanal; sleep $((RANDOM % 5 + 1)); done
