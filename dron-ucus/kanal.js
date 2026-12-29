@@ -124,14 +124,15 @@
     x.putImageData(im, 0, 0); AYR = new THREE.CanvasTexture(c); AYR.wrapS = AYR.wrapT = THREE.RepeatWrapping; AYR.anisotropy = 4; GRA = null; return AYR;
   }
   const KH = { knH: { value: null }, knK: { value: new THREE.Vector4(0, 0, 1, 1) }, knV: { value: 0 } };   // İstanbul'un harita dokusu: kenarda renkler birbirine karışsın
+  // mahallelerde uydu görüntüsündeki bina gölgeleri (koyu, yeşil olmayan lekeler) çevre rengine yaklaştırılır
   // uydu pikseli 10 m: yakından bakınca lekeler bulanık durmasın diye renk sınırları küçük girintilerle kırılır ve keskinleşir (kesim kenarı yerinde kalır)
   const UYDU_YAKIN = ['#ifdef USE_MAP', '  vec4 knT = mapTexelToLinear(texture2D(map, vUv)); float knY = 1.0 - smoothstep(70.0, 520.0, length(cameraPosition - knP));',
     '  if (knY > 0.0) { vec2 w1 = vec2(texture2D(knA, knP.xz * 0.05).r, texture2D(knA, knP.zx * 0.05 + 0.37).r) - 0.5, w2 = vec2(texture2D(knA, knP.xz * 0.31 + 0.13).r, texture2D(knA, knP.zx * 0.31 + 0.61).r) - 0.5;',
-    '    vec3 k = mapTexelToLinear(texture2D(map, vUv + (w1 * knW.z + w2 * knW.w) * knY * knW.xy)).rgb, o = mapTexelToLinear(texture2D(map, vUv, 2.5)).rgb; k = clamp(k + (k - o) * knN, k * 0.6, k * 1.4); knT.rgb = mix(knT.rgb, k, knY); }',
+    '    vec3 k = mapTexelToLinear(texture2D(map, vUv + (w1 * knW.z + w2 * knW.w) * knY * knW.xy)).rgb, o = mapTexelToLinear(texture2D(map, vUv, 2.5)).rgb; k = clamp(k + (k - o) * knN, k * 0.6, k * 1.4); float L = dot(k, vec3(0.3, 0.6, 0.1)); k = mix(k, o, (1.0 - smoothstep(0.05, 0.2, L)) * (1.0 - smoothstep(0.0, 0.03, k.g - max(k.r, k.b))) * 0.7); knT.rgb = mix(knT.rgb, k, knY); }',
     '  diffuseColor *= knT;', '#endif'].join('\n');
   function ayrintili(m, guc = 1, kenar = false, uydu = false) {   // dünya koordinatında iki ölçekli ayrıntı; uzakta söner
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.knA = { value: gurultu() }; sh.uniforms.knG = { value: guc }; sh.uniforms.knW = { value: new THREE.Vector4(1 / 1440, -1 / 1600, TAM ? 6 : 8, TAM ? 3 : 3.5) }; sh.uniforms.knN = { value: TAM ? 0.4 : 0.12 }; if (kenar) Object.assign(sh.uniforms, KH);
+      sh.uniforms.knA = { value: gurultu() }; sh.uniforms.knG = { value: guc }; sh.uniforms.knW = { value: new THREE.Vector4(1 / 1440, -1 / 1600, TAM ? 5 : 8, TAM ? 2.4 : 3.5) }; sh.uniforms.knN = { value: 0.12 }; if (kenar) Object.assign(sh.uniforms, KH);
       sh.vertexShader = 'varying vec3 knP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  knP = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = 'varying vec3 knP; uniform sampler2D knA; uniform float knG, knN; uniform vec4 knW;\n' + (kenar ? 'uniform sampler2D knH; uniform vec4 knK; uniform float knV;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
         uydu ? UYDU_YAKIN : '#include <map_fragment>',
