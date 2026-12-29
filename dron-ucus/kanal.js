@@ -166,7 +166,7 @@
     const YB = 12; for (let q = 0; q < YB; q++) e('yol', () => yolHazirla(q, YB)); e('yol', () => yolGrup()); if (ek && ek.yol) e('yol', ek.yol);
     for (let q = 0; q < 6; q++) e('kot', () => { for (let i = q; i < YOL.length; i += 6) yolKot(YOL[i]); });
     e('doku', () => { YM = [0, 1, 2, 3].map((t) => new THREE.MeshStandardMaterial({ map: yolDoku(t), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide })); });
-    for (let q = 0; q < 8; q++) e('yol çiz', () => yolCiz(q, 8)); e('yol ağ', () => yolAg()); e('köprü', () => kopruKur());
+    for (let q = 0; q < 8; q++) e('yol çiz', () => yolCiz(q, 8)); for (let q = 0; q < 4; q++) e('yol ağ', () => yolAg(q, 4)); for (let q = 0; q < 10; q++) e('köprü', () => kopruKur(q));
     for (let q = 0; q < 6; q++) e('bina', () => binaHazirla(q, 6)); e('bina', () => binaMalz());
     for (let q = 0; q < 20; q++) e('bina çiz', () => { for (let i = 0; i < 12; i++) binaParca(i, q); });
     e('deniz', () => denizIsleri()); e('gemi', () => gemiKur()); e('trafik', () => trafikKur()); e('ağaç', () => agacHazirla());
@@ -354,10 +354,9 @@
       }
     }
   }
-  function yolAg() {
-    const kenarM = I.malz('#a7a59d');
-    for (const q of kova.values()) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); ge.setIndex(q.i); const nn = new Float32Array(q.p.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; ge.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); const m = new THREE.Mesh(ge, YM[q.t]); m.receiveShadow = true; m.matrixAutoUpdate = false; G.add(m); uzakta(m, 1300); }
-    kova.clear();
+  function yolAg(dilim, kac) {
+    let no = 0; for (const q of kova.values()) { if (no++ % kac !== dilim) continue; const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); ge.setIndex(q.i); const nn = new Float32Array(q.p.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; ge.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); const m = new THREE.Mesh(ge, YM[q.t]); m.receiveShadow = true; m.matrixAutoUpdate = false; G.add(m); uzakta(m, 1300); }
+    if (dilim < kac - 1) return; kova.clear(); const kenarM = I.malz('#a7a59d');
     if (yan.i.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(yan.p, 3)); ge.setIndex(yan.i); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: '#b3b0a7', roughness: 0.9, side: THREE.DoubleSide })); m.receiveShadow = true; m.matrixAutoUpdate = false; G.add(m); }
     if (ayak.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), kenarM, ayak.length), o = new THREE.Object3D(); ayak.forEach(([x, y0, z, y1, a, g], i) => { o.position.set(x, (y0 + y1) / 2, z); o.rotation.set(0, a, 0); o.scale.set(0.34, Math.max(0.1, y1 - y0), g * 1.1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = true; G.add(im); }
     K.YOL = YOL; K.KOPRU = KOPRU;
@@ -366,11 +365,12 @@
   /* ---------- köprüler ----------
      Sazlıdere Köprüsü gerçek ve bitmek üzere (Aralık 2026): eğik askılı, 440 m ana açıklık, 210'ar m yan açıklık, 196 m kule,
      46 m tabla. Öbürleri proje belgelerinde yalnız "geçiş" olarak anılıyor; burada aynı türden, temsilî çizildi. */
-  function kopruKur() {
+  function kopruKur(no) {   // no: KOPRU sırası; her adımda bir köprü
+    const LST = KOPRU.slice(no, no + 1); if (!LST.length) return;
     const grup = new THREE.Group(), beton = I.malz('#d6d3ca'), celik = I.malz('#e4e6e7'), koyu = I.malz('#8d9094'), kablo = [], KBL = I.malz('#eef0f0', { roughness: 0.5 });
     const kutu = (w, h, d, x, y, z, ry, m) => { const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); g.position.set(x, y, z); g.rotation.y = ry; grup.add(g); return g; };
     const serit = [];
-    for (const g of KOPRU) {
+    for (const g of LST) {
       // bütün hatların orta çizgisi: aynı yöne bakan uçlar
       let ax = 0, az = 0, bx = 0, bz = 0; for (const q of g.H) { const ka = izdus(q.a[0], q.a[2]); const [p, r] = ka.n > 0 ? [q.a, q.b] : [q.b, q.a]; ax += p[0]; az += p[2]; bx += r[0]; bz += r[2]; }
       const n = g.H.length; ax /= n; az /= n; bx /= n; bz /= n; const ka = izdus(g.H[0].a[0], g.H[0].a[2]).n > 0, ya = ka ? g.ya : g.yb, yb = ka ? g.yb : g.ya;
@@ -406,7 +406,7 @@
     if (kablo.length) { const g = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), im = new THREE.InstancedMesh(g, KBL, kablo.length), o = new THREE.Object3D(), A = new THREE.Vector3(), B = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); kablo.forEach((k, i) => { A.set(k[0], k[1], k[2]); B.set(k[3], k[4], k[5]); o.position.copy(A).add(B).multiplyScalar(0.5); const l = A.distanceTo(B); o.quaternion.setFromUnitVectors(Y, B.sub(A).normalize()); o.scale.set(0.055, l, 0.055); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; G.add(im); }
     for (const q of serit) { const a = q.a, b = q.b, g = GEN[q.Y.tur] / 2, L = Math.hypot(b[0] - a[0], b[2] - a[2]), nx = -(b[2] - a[2]) / L * g, nz = (b[0] - a[0]) / L * g, y = 0.045; const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute([a[0] - nx, a[1] + y, a[2] - nz, a[0] + nx, a[1] + y, a[2] + nz, b[0] - nx, b[1] + y, b[2] - nz, b[0] + nx, b[1] + y, b[2] + nz], 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, L / 1.6, 1, L / 1.6], 2)); ge.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); ge.setIndex([0, 1, 2, 2, 1, 3]); const m = new THREE.Mesh(ge, YM[q.Y.tur]); m.receiveShadow = true; G.add(m); }
     // çarpışma ve üstüne iniş: tabla ve kuleler
-    for (const g of KOPRU) {
+    for (const g of LST) {
       const m = Math.ceil(g.L / 3); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m * g.L, y = g.yA + (g.yB - g.yA) * t / g.L; I.donukKutu(KUT, g.ax + g.ux * t + K.ox, g.az + g.uz * t + K.oz, g.L / m, g.yari * 2, g.aci, y - 0.7, y + 0.05, 'kopru'); }
       for (const t of [g.t1, g.t2]) { const y = g.yA + (g.yB - g.yA) * t / g.L, ust = g.gercek ? 196 * DIK : y + 15; for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const v = s * (g.yari + 0.55) * (k ? 1 - (k - 0.5) / 4 * 0.78 : 1), y0 = k ? y + (ust - y) * (k - 1) / 4 : 0, y1 = k ? y + (ust - y) * k / 4 : y, x = g.ax + g.ux * t + g.vx * v + K.ox, z = g.az + g.uz * t + g.vz * v + K.oz; KUT.push({ x0: x - 0.7, x1: x + 0.7, z0: z - 0.7, z1: z + 0.7, y0, ust: y1, ad: 'kopru' }); } }
     }
@@ -603,9 +603,10 @@
     // gölgelendiriciler teker teker derlenir: hepsi ilk görünüşte derlenirse uçuş bir an donar
     e('derle', () => { const M = new Map(); K.G.traverse((o) => { if (o.material) { const k = o.material.type + (o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '') + (o.material.map ? 'm' : '') + (o.material.vertexColors ? 'v' : '') + o.material.side + (o.material.customProgramCacheKey ? o.material.customProgramCacheKey() : '') + (o.material.flatShading ? 'f' : ''); if (!M.has(k)) M.set(k, o); } });
       const isik = []; sahne.traverseVisible((o) => { if (o.isLight) isik.push(o); }); const T = [...M.values()].map((o) => Object.assign(() => { if (!cizer || !cizer.compile || !kam) return; const c = sahne.children, p = o.parent; sahne.children = isik.concat([{ visible: true, layers: { test: () => true }, traverse(f) { f(o); }, traverseVisible(f) { f(o); } }]); try { cizer.compile(sahne, kam); } finally { sahne.children = c; o.parent = p; } }, { ad: 'derle', tek: true })); K.is.A.splice(K.is.i + 1, 0, ...T); });
+    let suH = null; e('su', () => { suH = suHaritasi(); });
     e('birleştir', () => {
       if (I.haritaDoku && I.HARITA_DOKU) { const q = I.HARITA_DOKU; KH.knH.value = I.haritaDoku; KH.knK.value.set(q.x0, q.z0, q.x1, q.z1); KH.knV.value = 1; }
-      for (const f of TEM) f(); TEM.length = 0; I.denizBati({ x0: V.x0 - 1700, x1: DOGU, z0: V.z0 - 1700, z1: V.z1 + 1700 }, suHaritasi()); K.dogu = DOGU; K.hazir = true; yt = 0; K.G.visible = true;
+      for (const f of TEM) f(); TEM.length = 0; I.denizBati({ x0: V.x0 - 1700, x1: DOGU, z0: V.z0 - 1700, z1: V.z1 + 1700 }, suH); K.dogu = DOGU; K.hazir = true; yt = 0; K.G.visible = true;
       const Q = I.HARITA_KUTU; I.IHA_KUTU = { x0: V.x0, x1: Q.x1, z0: V.z0, z1: Math.max(V.z1, Q.z1) }; K.sinir0 = Object.assign({}, I.sinir);
     }, { tek: true });
     K.is = { A, i: 0, but: TAM ? 5 : 4, bitti };

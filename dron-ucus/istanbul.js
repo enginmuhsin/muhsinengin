@@ -1267,6 +1267,7 @@
   /* ---------- KANAL İSTANBUL'A UÇUŞ ----------
      Kanalın verisi (yaklaşık 3,5 MB; hafif kademede 2 MB) yalnız bir İHA batıya yönelince ya da düğmeye basılınca iner;
      o yöne gitmeyen için harita ve yük aynı kalır. Kurulum kare aralarına bölünür (kanal.js, K.baglan). */
+  I.KANAL_YER = [-2224.5, -988.3];   // Sazlıdere Köprüsü (kanalın İHA meydanına bakan orta noktası)
   I.kanalDurum = 'yok';   // yok → iniyor → kuruluyor → hazir | hata
   I.kanalYukle = function () {
     if (I.KANAL || I.DONEM || I.kanalDurum !== 'yok') return; I.kanalDurum = 'iniyor'; const t0 = performance.now(); I.kanalSure = {};

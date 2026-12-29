@@ -1061,6 +1061,13 @@
     ayar(MS.ruzK.gain, 0.03 + 0.35 * v * v); ayar(MS.ruzF.frequency, 400 + 1600 * v);
     ayar(MS.out.gain, 0.55 * seviye * ((window.CEMAAT && CEMAAT.sessiz) || (window.IST_IBADET && IST_IBADET.sessiz) ? 0.35 : 1));
   }
+  // Kanal İstanbul (planlanan proje) Maket İstanbul'un batısında kendi yerinde durur: İHA'ya yönünü ve uzaklığını söyler
+  function kanalIpucu() {
+    if (!IST() || ISTANBUL.KANAL || ISTANBUL.DONEM || !ISTANBUL.KANAL_YER) return '';
+    const [kx, kz] = ISTANBUL.KANAL_YER, dx = kx - s.x, dz = kz - s.z, km = Math.hypot(dx, dz) / 100; if (km < 1.5) return 'Sazlıdere Köprüsü burada: gerçek, yapımı sürüyor. Altındaki kanal planlanan proje.';
+    let e = Math.atan2(-dx, -dz) - s.psi; while (e > PI) e -= 2 * PI; while (e < -PI) e += 2 * PI;
+    return `Planlanan Kanal İstanbul (Sazlıdere) ${Math.round(km)} km ${Math.abs(e) < 0.2 ? 'tam önünde' : Math.abs(e) > 2.6 ? 'arkanda' : e > 0 ? 'solunda' : 'sağında'}${ISTANBUL.kanalDurum === 'iniyor' || ISTANBUL.kanalDurum === 'kuruluyor' ? ': yükleniyor' : ''}.`;
+  }
   function hudYaz(dt) {
     const alt = s.yerde ? 0 : (s.altY || 0);
     $('ihHiz').textContent = kmh() + ' km/s';
@@ -1079,7 +1086,7 @@
     else if (!AYAR.yardim && !s.teker && alt < 6 * P.olc / 0.15 && s.V < A.v * P.hk) ip = 'Tekerler kapalı! İnişse aç: A ya da G.';
     else if (s.menzil) ip = 'Menzil sınırı: kumanda bağlantısı zayıflıyor, haritaya geri dön!';
     else if (alt < 4 * P.olc / 0.15 && sure > 5) ip = 'Alçaktasın: inişse kanatları düz tut, burnu hafif kaldır.';
-    else ip = rotaYazi;
+    else ip = (sure > 10 && Math.floor(sure / 7) % 2 && kanalIpucu()) || rotaYazi;
     $('ihIpucu').textContent = ip;
   }
 
