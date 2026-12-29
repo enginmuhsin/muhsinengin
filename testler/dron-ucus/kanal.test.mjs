@@ -8,11 +8,11 @@ import { createRequire } from 'node:module';
 const kok = new URL('../../', import.meta.url), oku = (y) => readFileSync(new URL(y, kok), 'utf8');
 const THREE = createRequire(import.meta.url)('../../ortak/kutuphane/three-r128.min.js');
 
-function kur() {
+function kur(kademe = 'tam') {
   const ciz = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : /^create/.test(k) ? () => ({ addColorStop() { } }) : () => { }), set: (o, k, v) => { o[k] = v; return true; } });
   const w = {}, ortam = vm.createContext({ window: w, THREE, Math, console, performance, atob, location: { search: '?harita=kanal', protocol: 'https:' }, Image: class { }, document: { createElement: () => ({ width: 1, height: 1, getContext: () => ciz }) } });
   vm.runInContext(oku('dron-ucus/kanal-veri.js') + ';var KANAL_VERI = window.KANAL_VERI;', ortam); vm.runInContext(oku('dron-ucus/kanal.js'), ortam);
-  const K = w.KANAL, KUTULAR = [], sahne = new THREE.Scene(), I = { KADEME: 'tam', KUTULAR, ctx: {}, malz: (c) => new THREE.MeshStandardMaterial({ color: c }), birlestir: (g) => g, donukKutu: (l, x, z, a, b, aci, y0, ust, ad) => l.push({ x0: x - a / 2, x1: x + a / 2, z0: z - b / 2, z1: z + b / 2, y0, ust, ad }), pencereDoku: () => new THREE.Texture(), pencereIsik: () => new THREE.Texture() };
+  const K = w.KANAL, KUTULAR = [], sahne = new THREE.Scene(), I = { KADEME: kademe, KUTULAR, ctx: {}, malz: (c) => new THREE.MeshStandardMaterial({ color: c }), birlestir: (g) => g, donukKutu: (l, x, z, a, b, aci, y0, ust, ad) => l.push({ x0: x - a / 2, x1: x + a / 2, z0: z - b / 2, z1: z + b / 2, y0, ust, ad }), pencereDoku: () => new THREE.Texture(), pencereIsik: () => new THREE.Texture() };
   kur.pencere = w; kur.ortam = ortam; K.kurTek(I, sahne, KUTULAR, () => { }, () => { });
   return { K, I, KUTULAR };
 }
@@ -85,4 +85,11 @@ test('bilgi kartları planı plan diye yazar, sorularının cevabı var', () => 
 test('havalimanı pistleri iniş pisti sayılır, kapladığı yer çizilen pistle aynıdır', () => {
   const w = kur.pencere; assert.ok(w); const M2 = [{ ad: 'ilk' }]; w.IHA = kur.ortam.IHA = { MEYDANLAR: M2 }; K._.pistlerAcik(); delete w.IHA; delete kur.ortam.IHA; assert.equal(M2.length, 1 + V.pist.length);
   const q = M2.find((m) => /16R\/34L/.test(m.ad)); assert.ok(q && Math.abs(q.L * M - 3750) < 40 && q.sade); const ux = -Math.sin(q.yon), uz = -Math.cos(q.yon); assert.ok(Math.abs(ux) < 0.05 && uz > 0.99, 'yön kuzey-güney');
+});
+
+test('hafif kademede yol ve bina görünen araziye oturur: seyrek ağın ara noktaları çizilen üçgenin üstünde', () => {
+  const eski = [kur.pencere, kur.ortam], h = kur('hafif').K; [kur.pencere, kur.ortam] = eski; const d = h._.D, n = d.nx; let en = 0;
+  const seyrek = (x, z) => { const a = d.a * 2, fx = (x - V.x0) / a, fz = (z - V.z0) / a, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, y = (p, q) => d.H[q * 2 * n + p * 2]; return u + v <= 1 ? y(i, j) + (y(i + 1, j) - y(i, j)) * u + (y(i, j + 1) - y(i, j)) * v : y(i + 1, j + 1) + (y(i, j + 1) - y(i + 1, j + 1)) * (1 - u) + (y(i + 1, j) - y(i + 1, j + 1)) * (1 - v); };
+  for (let k = 0; k < 20000; k++) { const x = V.x0 + 25 + (k * 97.31) % 2820, z = V.z0 + 25 + (k * 41.77) % 4660; en = Math.max(en, Math.abs(h._.taban(x, z) - seyrek(x, z))); }
+  assert.ok(en < 0.002, 'en büyük fark ' + en); let alt = 0; for (const Y of h.YOL) for (const q of Y.P) alt = Math.max(alt, h._.taban(q[0], q[2]) - q[1]); assert.ok(alt < 0.02, 'yol toprağın altında ' + alt);
 });

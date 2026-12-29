@@ -127,13 +127,13 @@
   // uydu pikseli 10 m: yakından bakınca lekeler bulanık durmasın diye renk sınırları küçük girintilerle kırılır ve keskinleşir (kesim kenarı yerinde kalır)
   const UYDU_YAKIN = ['#ifdef USE_MAP', '  vec4 knT = mapTexelToLinear(texture2D(map, vUv)); float knY = 1.0 - smoothstep(70.0, 520.0, length(cameraPosition - knP));',
     '  if (knY > 0.0) { vec2 w1 = vec2(texture2D(knA, knP.xz * 0.05).r, texture2D(knA, knP.zx * 0.05 + 0.37).r) - 0.5, w2 = vec2(texture2D(knA, knP.xz * 0.31 + 0.13).r, texture2D(knA, knP.zx * 0.31 + 0.61).r) - 0.5;',
-    '    vec3 k = mapTexelToLinear(texture2D(map, vUv + (w1 * knW.z + w2 * knW.w) * knY * knW.xy)).rgb, o = mapTexelToLinear(texture2D(map, vUv, 2.5)).rgb; k = clamp(k + (k - o) * 0.55, k * 0.55, k * 1.6); knT.rgb = mix(knT.rgb, k, knY); }',
+    '    vec3 k = mapTexelToLinear(texture2D(map, vUv + (w1 * knW.z + w2 * knW.w) * knY * knW.xy)).rgb, o = mapTexelToLinear(texture2D(map, vUv, 2.5)).rgb; k = clamp(k + (k - o) * knN, k * 0.6, k * 1.4); knT.rgb = mix(knT.rgb, k, knY); }',
     '  diffuseColor *= knT;', '#endif'].join('\n');
   function ayrintili(m, guc = 1, kenar = false, uydu = false) {   // dünya koordinatında iki ölçekli ayrıntı; uzakta söner
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.knA = { value: gurultu() }; sh.uniforms.knG = { value: guc }; sh.uniforms.knW = { value: new THREE.Vector4(1 / 1440, -1 / 1600, TAM ? 7 : 11, TAM ? 3 : 4.5) }; if (kenar) Object.assign(sh.uniforms, KH);
+      sh.uniforms.knA = { value: gurultu() }; sh.uniforms.knG = { value: guc }; sh.uniforms.knW = { value: new THREE.Vector4(1 / 1440, -1 / 1600, TAM ? 6 : 8, TAM ? 3 : 3.5) }; sh.uniforms.knN = { value: TAM ? 0.4 : 0.12 }; if (kenar) Object.assign(sh.uniforms, KH);
       sh.vertexShader = 'varying vec3 knP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  knP = (modelMatrix * vec4(position, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 knP; uniform sampler2D knA; uniform float knG; uniform vec4 knW;\n' + (kenar ? 'uniform sampler2D knH; uniform vec4 knK; uniform float knV;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
+      sh.fragmentShader = 'varying vec3 knP; uniform sampler2D knA; uniform float knG, knN; uniform vec4 knW;\n' + (kenar ? 'uniform sampler2D knH; uniform vec4 knK; uniform float knV;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
         uydu ? UYDU_YAKIN : '#include <map_fragment>',
         kenar ? '{ float w = knV * smoothstep(-190.0, 0.0, knP.x - knK.x) * step(knK.y, knP.z) * step(knP.z, knK.w); if (w > 0.0) { vec3 h = texture2D(knH, vec2((knK.x - knP.x) / (knK.z - knK.x) + 0.002, 1.0 - (knP.z - knK.y) / (knK.w - knK.y)), 3.0).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, pow(h, vec3(2.2)) * 0.96, w * w * 0.92); } }' : '',
         '{ float uz = length(cameraPosition - knP); float a1 = 1.0 - smoothstep(60.0, 420.0, uz), a2 = 1.0 - smoothstep(6.0, 45.0, uz);',
@@ -154,6 +154,14 @@
     return new Promise((ok) => { const im = new Image(); im.onload = () => { const bit = () => ok(dokuHazir(im)); if (im.decode) im.decode().then(bit, bit); else bit(); }; im.onerror = () => ok(null); im.src = ad; });
   }
 
+  /* Hafif kademede arazi ağı iki kat seyrek çizilir. Ara noktalar çizilen üçgenlerin üstüne alınır ki yol, sokak, bina ve iniş yeri
+     görünen toprağa otursun (yoksa yolun bir bölümü toprağın altında kalır). */
+  function seyrelt() {
+    const n = D.nx, H = D.H;
+    for (let j = 0; j < D.nz; j += 2) for (let i = 1; i < n - 1; i += 2) H[j * n + i] = (H[j * n + i - 1] + H[j * n + i + 1]) / 2;
+    for (let j = 1; j < D.nz - 1; j += 2) for (let i = 0; i < n; i++) H[j * n + i] = i & 1 ? (H[(j - 1) * n + i + 1] + H[(j + 1) * n + i - 1]) / 2 : (H[(j - 1) * n + i] + H[(j + 1) * n + i]) / 2;
+  }
+
   /* ---------- kurulum adımları ----------
      Her adım kısa bir iş. Tek başına açılışta hepsi arka arkaya, İstanbul'a eklenirken karelere bölünerek çalışır. */
   let I = null, G = null, TAM = true, KUT = null;
@@ -162,7 +170,7 @@
     const A = [], e = (ad, f) => A.push(Object.assign(f, { ad }));
     e('çöz', () => coz1()); e('çöz', () => coz2()); e('çöz', () => coz());
     e('göl', () => { GOLKOT = new Map(); for (const g of V.gol) for (let k = 0; k < g.r.length; k += 3) for (let i = 0; i < g.r[k + 2]; i++) GOLKOT.set((g.r[k] + i) * 1000 + g.r[k + 1], g.y); });
-    if (ek && ek.kenar) { e('pist', () => pistDuzle()); e('kenar', ek.kenar); }
+    if (ek && ek.kenar) { e('pist', () => pistDuzle()); e('kenar', ek.kenar); if (!TAM) e('kenar', () => seyrelt()); }
     for (let q = 0; q < 6; q++) e('gürültü', () => gurultu(true)); e('gürültü', () => gurultu()); e('malzeme', () => araziMalz(ek));
     for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) for (let a = 0; a < 4; a++) e('arazi', () => { for (let b = 0; b < 5; b++) araziParca(i, j, a, b); });
     e('ufuk', () => ufukKur(ek)); e('doku', () => { DK.sev = sevDoku(); }); e('doku', () => { DK.tas = tasDoku(); DK.rih = rihtimDoku(); });
@@ -768,7 +776,7 @@
     K.bos = (x, z) => { const [u, v] = pistUV(x, z); return (Math.abs(u) < 76 && v > -16 && v < 58) || (Math.abs(u) < 170 && Math.abs(v) < 9); };
   }
   K.kurTek = function (I_, sahne, KUTULAR, izgara, denizKur) {
-    coz(); pistDuzle(); izgara(suHaritasi());
+    coz(); pistDuzle(); if (I_.KADEME !== 'tam') seyrelt(); izgara(suHaritasi());
     const a = [V.x0 + K.ox, V.z0 + K.oz], b = [V.x1 + K.ox, V.z1 + K.oz];
     K.iskele = { x: 0, z: 0, w: 5.2, d: 5.2, y: 0.05 };
     I_.sinir = { x0: a[0] + 60, x1: b[0] - 60, z0: a[1] + 60, z1: b[1] - 60 }; I_.HARITA_KUTU = { x0: a[0], x1: b[0], z0: a[1], z1: b[1] };
