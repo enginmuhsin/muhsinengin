@@ -1196,7 +1196,7 @@
     } else {
       const u0 = -MD.L / 2 + 4 * P.olc / 0.15, w = pistDunya(MD, u0, 0);
       s.x = w.x; s.z = w.z; s.psi = MD.yon; s.gemi = false; s.y = MD.y + model.userData.yer;
-      rotaYazi = IST() && A.gemi ? 'TCG Anadolu Boğaz\'da seyrediyor: bul ve güvertesine in (yavaş ve düz).' : 'Meydanın üstünde tur at, sonra pist ekseninden yaklaşıp in.';
+      rotaYazi = IST() && ISTANBUL.KANAL ? 'Kanal hemen doğunda: Sazlıdere Köprüsü\'nün üstünden geç, hat boyunca kuzeyde Karadeniz, güneyde Marmara.' : IST() && A.gemi ? 'TCG Anadolu Boğaz\'da seyrediyor: bul ve güvertesine in (yavaş ve düz).' : 'Meydanın üstünde tur at, sonra pist ekseninden yaklaşıp in.';
     }
     faz = 'ucus'; ilkKare = true; IHA.aktif = true; sonuc = null;
     document.body.classList.add('iha');

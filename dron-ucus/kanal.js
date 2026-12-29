@@ -422,7 +422,7 @@
     const k = D.al('binaK'), b = D.al('binaB'), top = TAM ? k.length / 2 : Math.min(k.length / 2, V.i.binaB.yakin + 6000), W = V.x1 - V.x0, H = V.z1 - V.z0;
     for (let i = Math.floor(top * dilim / kac); i < Math.floor(top * (dilim + 1) / kac); i++) {
       const x = V.x0 + k[i * 2] / 13, z = V.z0 + k[i * 2 + 1] / 13, w = b[i * 5] / 10, d = b[i * 5 + 1] / 10, a = b[i * 5 + 2] / 255 * PI, h = b[i * 5 + 3] * DIK, c = b[i * 5 + 4];
-      const r = Math.min(w, d) * 0.45, y0 = Math.min(taban(x - r, z - r), taban(x + r, z - r), taban(x - r, z + r), taban(x + r, z + r)), y1 = Math.max(taban(x, z), y0); if (y1 < 0.05) continue;
+      const r = Math.min(w, d) * 0.45, y0 = Math.min(taban(x - r, z - r), taban(x + r, z - r), taban(x - r, z + r), taban(x + r, z + r)), y1 = Math.max(taban(x, z), y0); if (y1 < 0.05 || (K.bos && K.bos(x, z))) continue;
       const q = [x, y0 - 0.15, z, w, d, a, y1 - y0 + h + 0.15, c], p = Math.min(BP - 1, Math.floor((x - V.x0) / W * BP)) + ',' + Math.min(BZ - 1, Math.floor((z - V.z0) / H * BZ)); let l = BK.get(p); if (!l) BK.set(p, l = []); l.push(q);
       const kk = Math.floor(x / KARE) * 1000 + Math.floor(z / KARE); let m = BN.get(kk); if (!m) BN.set(kk, m = []); m.push(q);
     }
@@ -500,7 +500,7 @@
   const ormanMi = (i, j) => { if (i < 0 || j < 0 || i >= AG.nx || j >= AG.nz) return false; const k = j * AG.nx + i; return !!(AG.bit[k >> 3] & (128 >> (k & 7))); };
   function agacKare(a, b) {
     const L = [], n = AG.T / AG.a; let t = 1 + ((a * 7919 + b * 104729) & 0x7fffffff) % 2147483000; const r = () => (t = (t * 16807) % 2147483647) / 2147483647;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (ormanMi(a * n + i, b * n + j)) { { const x = V.x0 + (a * n + i + r()) * AG.a, z = V.z0 + (b * n + j + r()) * AG.a; if (kesitY(x, z)) continue; const y = taban(x, z), w = golY(x, z); if (y < 0.1 || (w !== null && y < w + 0.05)) continue; L.push([x, y, z, 0.85 + r() * 0.4, r()]); } }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (ormanMi(a * n + i, b * n + j)) { { const x = V.x0 + (a * n + i + r()) * AG.a, z = V.z0 + (b * n + j + r()) * AG.a; if (kesitY(x, z) || (K.bos && K.bos(x, z))) continue; const y = taban(x, z), w = golY(x, z); if (y < 0.1 || (w !== null && y < w + 0.05)) continue; L.push([x, y, z, 0.85 + r() * 0.4, r()]); } }
     if (!L.length) return null;
     const im = new THREE.InstancedMesh(AG.g, AG.m, L.length), o = new THREE.Object3D(), c = new THREE.Color(); L.forEach((q, i) => { o.position.set(q[0], q[1] - 0.12, q[2]); o.rotation.set(0, q[4] * 9, 0); o.scale.set(q[3], q[3] * (0.85 + q[4] * 0.4), q[3]); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHSL(0.235 + q[4] * 0.055, 0.3, 0.215 + ((q[4] * 37) % 1) * 0.085).convertSRGBToLinear()); });
     im.castShadow = TAM; im.receiveShadow = true; im.userData.dinamik = true; const gg = AG.g.clone(); gg.boundingSphere = new THREE.Sphere(new THREE.Vector3(V.x0 + (a + 0.5) * AG.T, 8, V.z0 + (b + 0.5) * AG.T), AG.T * 0.75 + 14); im.geometry = gg; G.add(im); return im;
@@ -632,8 +632,17 @@
   // kalkış yeri: Sazlıdere Köprüsü'nün 550 m güneyinde, kanalın doğu kıyısındaki yüzer iskele
   const BAS_S = 409;                      // eksende satır (8 birim): km 32,7
   K.merkez = function () { coz(); const q = K.nokta(BAS_S, 13.2); K.ox = -(q.x - K.ox); K.oz = -(q.z - K.oz); return K.LL(-K.ox, -K.oz); };
+  /* İHA pisti: kalkış iskelesinin 1,8 km batısındaki tepede (temsilî yer). Tepe pist boyunca düzlenir, iki ucunda yaklaşma yolu açılır. */
+  const PIST = { x: -2338.4, z: -830.2, yon: 3.403, L: 120, W: 8 };
+  const pistUV = (x, z) => { const dx = x - PIST.x, dz = z - PIST.z, ux = -Math.sin(PIST.yon), uz = -Math.cos(PIST.yon); return [dx * ux + dz * uz, dx * -uz + dz * ux]; };
+  function pistDuzle() {
+    let t = 0, n = 0; for (let u = -66; u <= 66; u += 6) for (const v of [0, 12, 24, 36]) { const ux = -Math.sin(PIST.yon), uz = -Math.cos(PIST.yon); t += taban(PIST.x + ux * u - uz * v, PIST.z + uz * u + ux * v); n++; } PIST.y = t / n;
+    for (let j = 0; j < D.nz; j++) for (let i = 0; i < D.nx; i++) { const x = V.x0 + i * D.a, z = V.z0 + j * D.a; if (Math.abs(x - PIST.x) > 230 || Math.abs(z - PIST.z) > 230) continue; const [u, v] = pistUV(x, z), k = j * D.nx + i, d = Math.max(Math.abs(u) - 80, -28 - v, v - 64, 0), w = Math.max(0, 1 - d / 46), y = D.H[k];
+      D.H[k] = y + (PIST.y - y) * w * w * (3 - 2 * w); if (Math.abs(v) < 16 && Math.abs(u) > 80) D.H[k] = Math.min(D.H[k], PIST.y + Math.max(0, Math.abs(u) - 80) * 0.035); }
+    K.bos = (x, z) => { const [u, v] = pistUV(x, z); return (Math.abs(u) < 76 && v > -16 && v < 58) || (Math.abs(u) < 170 && Math.abs(v) < 9); };
+  }
   K.kurTek = function (I_, sahne, KUTULAR, izgara, denizKur) {
-    coz(); izgara(suHaritasi());
+    coz(); pistDuzle(); izgara(suHaritasi());
     const a = [V.x0 + K.ox, V.z0 + K.oz], b = [V.x1 + K.ox, V.z1 + K.oz];
     K.iskele = { x: 0, z: 0, w: 5.2, d: 5.2, y: 0.05 };
     I_.sinir = { x0: a[0] + 60, x1: b[0] - 60, z0: a[1] + 60, z1: b[1] - 60 }; I_.HARITA_KUTU = { x0: a[0], x1: b[0], z0: a[1], z1: b[1] };
@@ -641,6 +650,7 @@
     denizKur(sahne, a, b);
     K.sure = {}; for (const f of K.kurAdimlari(I_, sahne, KUTULAR)) { const t = performance.now(); f(); const g = performance.now() - t, q = K.sure[f.ad] || (K.sure[f.ad] = [0, 0]); q[0] += g; q[1] = Math.max(q[1], g); }
     K.hazir = true;
+    if (window.IHA && IHA.kur) { IHA.MEYDANLAR.length = 0; IHA.MEYDANLAR.push({ ad: 'Kanal İHA Pisti', x: PIST.x + K.ox, z: PIST.z + K.oz, yon: PIST.yon, L: PIST.L, W: PIST.W, olc: 0.15, y: PIST.y + 0.03 }); IHA.kur(I_, sahne, KUTULAR); }
     // yüzer iskele: beton duba, lastik takozlar, kıyıya köprücük
     const gr = new THREE.Group(), m = (w, h, dd, x, y, z, r) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), I_.malz(r)); q.position.set(x, y, z); gr.add(q); };
     m(5.2, 0.4, 5.2, 0, -0.16, 0, '#8d8b84'); for (const s of [-1, 1]) { m(5.3, 0.12, 0.12, 0, 0.02, s * 2.6, '#2b2e31'); m(0.12, 0.12, 5.3, s * 2.6, 0.02, 0, '#2b2e31'); }
