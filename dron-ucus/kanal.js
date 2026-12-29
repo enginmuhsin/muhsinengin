@@ -124,18 +124,23 @@
     x.putImageData(im, 0, 0); AYR = new THREE.CanvasTexture(c); AYR.wrapS = AYR.wrapT = THREE.RepeatWrapping; AYR.anisotropy = 4; GRA = null; return AYR;
   }
   const KH = { knH: { value: null }, knK: { value: new THREE.Vector4(0, 0, 1, 1) }, knV: { value: 0 } };   // İstanbul'un harita dokusu: kenarda renkler birbirine karışsın
-  function ayrintili(m, guc = 1, kenar = false) {   // dünya koordinatında iki ölçekli ayrıntı; uzakta söner
+  // uydu pikseli 10 m: yakından bakınca lekeler bulanık durmasın diye renk sınırları küçük girintilerle kırılır ve keskinleşir (kesim kenarı yerinde kalır)
+  const UYDU_YAKIN = ['#ifdef USE_MAP', '  vec4 knT = mapTexelToLinear(texture2D(map, vUv)); float knY = 1.0 - smoothstep(70.0, 520.0, length(cameraPosition - knP));',
+    '  if (knY > 0.0) { vec2 w1 = vec2(texture2D(knA, knP.xz * 0.05).r, texture2D(knA, knP.zx * 0.05 + 0.37).r) - 0.5, w2 = vec2(texture2D(knA, knP.xz * 0.31 + 0.13).r, texture2D(knA, knP.zx * 0.31 + 0.61).r) - 0.5;',
+    '    vec3 k = mapTexelToLinear(texture2D(map, vUv + (w1 * knW.z + w2 * knW.w) * knY * knW.xy)).rgb, o = mapTexelToLinear(texture2D(map, vUv, 2.5)).rgb; k = clamp(k + (k - o) * 0.55, k * 0.55, k * 1.6); knT.rgb = mix(knT.rgb, k, knY); }',
+    '  diffuseColor *= knT;', '#endif'].join('\n');
+  function ayrintili(m, guc = 1, kenar = false, uydu = false) {   // dünya koordinatında iki ölçekli ayrıntı; uzakta söner
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.knA = { value: gurultu() }; sh.uniforms.knG = { value: guc }; if (kenar) Object.assign(sh.uniforms, KH);
+      sh.uniforms.knA = { value: gurultu() }; sh.uniforms.knG = { value: guc }; sh.uniforms.knW = { value: new THREE.Vector4(1 / 1440, -1 / 1600, TAM ? 7 : 11, TAM ? 3 : 4.5) }; if (kenar) Object.assign(sh.uniforms, KH);
       sh.vertexShader = 'varying vec3 knP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  knP = (modelMatrix * vec4(position, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 knP; uniform sampler2D knA; uniform float knG;\n' + (kenar ? 'uniform sampler2D knH; uniform vec4 knK; uniform float knV;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
-        '#include <map_fragment>',
+      sh.fragmentShader = 'varying vec3 knP; uniform sampler2D knA; uniform float knG; uniform vec4 knW;\n' + (kenar ? 'uniform sampler2D knH; uniform vec4 knK; uniform float knV;\n' : '') + sh.fragmentShader.replace('#include <map_fragment>', [
+        uydu ? UYDU_YAKIN : '#include <map_fragment>',
         kenar ? '{ float w = knV * smoothstep(-190.0, 0.0, knP.x - knK.x) * step(knK.y, knP.z) * step(knP.z, knK.w); if (w > 0.0) { vec3 h = texture2D(knH, vec2((knK.x - knP.x) / (knK.z - knK.x) + 0.002, 1.0 - (knP.z - knK.y) / (knK.w - knK.y)), 3.0).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, pow(h, vec3(2.2)) * 0.96, w * w * 0.92); } }' : '',
         '{ float uz = length(cameraPosition - knP); float a1 = 1.0 - smoothstep(60.0, 420.0, uz), a2 = 1.0 - smoothstep(6.0, 45.0, uz);',
         '  float g1 = texture2D(knA, knP.xz * 0.021).r - 0.5, g2 = texture2D(knA, knP.xz * 0.27 + knP.y * 0.11).r - 0.5, g3 = texture2D(knA, knP.xz * 1.9).r - 0.5;',
         '  diffuseColor.rgb *= 1.0 + knG * (g1 * 0.42 * a1 + g2 * 0.55 * (1.0 - smoothstep(20.0, 170.0, uz)) + g3 * 0.5 * a2); }'].join('\n'));
     };
-    m.customProgramCacheKey = () => 'kanalAyrinti' + (kenar ? 'K' : '');
+    m.customProgramCacheKey = () => 'kanalAyrinti' + (kenar ? 'K' : '') + (uydu ? 'U' : '');
     return m;
   }
   let bitmapVar = null;   // tarayıcı resmi arka planda çözüp ters çevirebiliyor mu: 1×2'lik bir denemeyle anlaşılır
@@ -184,7 +189,7 @@
     K.dokular = [];
     const say = () => { if (ek && ek.say) ek.say(); };
     for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
-      const m = ayrintili(new THREE.MeshStandardMaterial({ color: '#8f9a78', roughness: 1, alphaTest: 0.5 }), 1, i === 1 && !K.etkin); KM.push(m);
+      const m = ayrintili(new THREE.MeshStandardMaterial({ color: '#8f9a78', roughness: 1, alphaTest: 0.5 }), 1, i === 1 && !K.etkin, true); KM.push(m);
       say(); K.dokular.push(dokuYukle(`kanal-uydu-${on}${i}${j}.webp`).then((t) => { if (t) { m.map = t; m.color.setScalar(UYDU); m.needsUpdate = true; } if (ek && ek.doku) ek.doku(t); }));
     }
   }
