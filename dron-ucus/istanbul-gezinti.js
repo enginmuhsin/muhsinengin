@@ -26,7 +26,7 @@
     { id: 'kissa', ad: 'Kıssa', s: 'SergeQuadrado', tur: ['cami', 'anit', 'kuytu'] },
     { id: 'ruya', ad: 'Rüya', s: 'SergeQuadrado', tur: ['cami', 'genel'] },
     // Aralık 2026: arka planda dinlemek için seçilen huzurlu parçalar (öğretmenin seçimi, Pixabay)
-    { id: 'bogazda-safak', ad: 'Boğaz\'da şafak', s: 'OpenMindAudio', tur: ['deniz', 'saray', 'genel', 'kule', 'k-gol', 'k-kara'], kz: 0.40, agirlik: 2 },
+    { id: 'bogazda-safak', ad: 'Boğaz\'da şafak', s: 'OpenMindAudio', tur: ['deniz', 'saray', 'genel', 'kule', 'k-gol'], kz: 0.40, agirlik: 2 },
     { id: 'atlas-turkiye', ad: 'Atlas: Türkiye', s: 'Vadim_Makes_Sound', tur: ['deniz', 'genel', 'anit', 'hisar', 'k-vadi', 'k-kara'], kz: 0.65, agirlik: 2 },
     { id: 'sessiz-sema', ad: 'Sessiz semâ', s: 'Emand_Edroff', tur: ['cami', 'kule', 'genel', 'kuytu'], kz: 0.52 },
     { id: 'dervisin-teslimi', ad: 'Dervişin teslimiyeti', s: 'Emand_Edroff', tur: ['cami', 'deniz', 'genel', 'kuytu', 'k-kara'], kz: 0.61 },

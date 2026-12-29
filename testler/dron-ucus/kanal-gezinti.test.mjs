@@ -55,6 +55,7 @@ test('müzik: baştan sona çalar, üç bölümde birer kez değişir; yüksek k
     F.basla();
     while (!bitti && kare++ < 9000) { saat += 0.05; bitti = F.adim(rehber, 1, false); G.her(kisa, w.uc.poz); for (const a of sesler) if (!a.paused) { a.duration = 175; a.currentTime += 0.05; if (a.currentTime > a.duration) { a.paused = true; a.ended = true; if (a.onended) a.onended(); } } if (saat - bas > 4 && sesler.every((a) => a.paused || a.volume < 0.02)) duyulan++; }
     assert.ok(bitti, 'bitmedi'); assert.ok(duyulan < 6, 'sessizlik ' + duyulan); assert.equal(baslayan.length, 3, baslayan.map((q) => q[0] + '@' + (q[1] - bas).toFixed(0)).join(' '));
+    assert.equal(new Set(baslayan.map((q) => q[0])).size, 3, 'aynı parça iki kez');   // gölde çalan kuzeyde yeniden başlamasın
     for (const a of sesler) { const p = G.PARCA.find((q) => a.src && a.src.includes('/' + q.id + '.')); if (p && !a.paused) assert.ok(a.volume <= 0.55 * (p.kz || 1) + 0.001, p.id); }
   }
 });
