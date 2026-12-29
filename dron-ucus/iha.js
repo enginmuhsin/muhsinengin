@@ -461,12 +461,12 @@
     return tuval(512, 128, (x, w, h) => { x.fillStyle = '#0d2a4a'; x.fillRect(0, 0, w, h); x.fillStyle = '#c8102e'; x.fillRect(0, h - 14, w, 14); x.fillStyle = '#fff'; x.font = 'bold 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(yazi, w / 2, h / 2 - 6); });
   }
   let HALKA = null;
-  IHA.kur = function (I, sahne, KUTULAR) {
-    IST_I = I;
+  IHA.kur = function (I, sahne, KUTULAR, ikinci) {   // ikinci: uçarken eklenen ek pist (Kanal İstanbul); hangar kartı ve kalkış ilk meydanda kalır
+    if (!ikinci) IST_I = I;
     if (yonDuyuru && typeof bildir === 'function') { const y = yonDuyuru; yonDuyuru = null; setTimeout(() => bildir(y, 6000), 1800); }
     if (I && I.DONEM) return;
     if (!MEYDANLAR.length) { const Md = meydanTanim(); Md.y = 0; MEYDANLAR.push(Md); }
-    const Md = MEYDANLAR[0], s = Md.olc < 0.5 ? 1.5 : 7;   // s: meydan yapılarının ölçeği (İstanbul maketinde 1,5; Kazan'da gerçeğe yakın 7: 36 m hangar, 50 m kule)
+    const Md = MEYDANLAR[ikinci || 0], s = Md.olc < 0.5 ? 1.5 : 7;   // s: meydan yapılarının ölçeği (İstanbul maketinde 1,5; Kazan'da gerçeğe yakın 7: 36 m hangar, 50 m kule)
     const m = malzKur(), g = new THREE.Group(); g.position.set(Md.x, Md.y, Md.z); g.rotation.y = Md.yon; sahne.add(g);
     const yerel = (u, v) => ({ x: v, z: -u });   // grup içinde: −z ileri (pist), +x sağ
     const pist = new THREE.Mesh(new THREE.PlaneGeometry(Md.W, Md.L), new THREE.MeshStandardMaterial({ map: pistDoku(Md.L, Md.W, ...pistNo(Md)), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
@@ -518,14 +518,14 @@
     ii.count = k; g.add(ii);
     if (I && I.ctx && I.ctx.GECE) I.ctx.GECE.malz.push([isikM, 3]);
     // apronda park etmiş araçlar (kilitli olanlar da sergilenir)
-    SIRA.forEach((id, i) => {
+    if (!ikinci) SIRA.forEach((id, i) => {
       const md = modelYap(id, Md.olc); const u = -Md.L * 0.27 + i * apronL * 0.22, v = Md.W / 2 + apronW * 0.55, p = yerel(u, v);
       md.position.set(p.x, md.userData.yer, p.z); md.rotation.y = PI / 2; g.add(md); md.traverse((k) => { if (k.isSprite) k.material.opacity = 0.35; });
     });
     // PAPI ve yaklaşma ışıkları (23 Ara 2026): her iki pist başında, inen aracın solunda nişan noktası hizasında dört ışık
     // (içten dışa 3,5°, 3,17°, 2,83°, 2,5° üstünden bakana beyaz, altından bakana kırmızı: doğru süzülüşte 2 kırmızı 2 beyaz).
     // Pistin önünde merkez hattında beş sıra beyaz yaklaşma ışığı; gece bir "tavşan" ışığı piste doğru koşar.
-    PAPI = []; ALS = [];
+    if (!ikinci) { PAPI = []; ALS = []; }
     { const ys = (x, z) => (I && I.zemin ? Math.max(I.zemin(x, z).y, Md.y - 6) : Md.y) - Md.y;
       for (const uc of [-1, 1]) {
         const uA = uc * (Md.L / 2 - Md.L * 0.25), vY = uc * (Md.W / 2 + 1.4 * s), fx = -Math.sin(Md.yon) * -uc, fz = -Math.cos(Md.yon) * -uc;   // inen araç uc=-1'de +u yönünde gelir
@@ -555,7 +555,7 @@
       for (let i = 0; i < 4; i++) { const u = -Md.L * 0.27 + i * apronL * 0.22, q = yerel(u, Md.W / 2 + apronW * 0.55), c = new THREE.Mesh(new THREE.PlaneGeometry(apronW * 0.5, 0.05 * s), sari); c.rotation.x = -PI / 2; c.rotation.z = PI / 2; c.position.set(q.x, 0.03 * yk, q.z); g.add(c); }
     }
     // hangar kartı halkası (apron başında)
-    { const p = pistDunya(Md, Md.L * 0.06, Md.W / 2 + apronW * 0.5);
+    if (!ikinci) { const p = pistDunya(Md, Md.L * 0.06, Md.W / 2 + apronW * 0.5);
       const hr = Md.olc < 0.5 ? 1.8 : 3.4;   // halka: dronun inebileceği boy
       HALKA = new THREE.Mesh(new THREE.RingGeometry(hr * 0.85, hr, 40), new THREE.MeshBasicMaterial({ color: '#f2c14e', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
       HALKA.rotation.x = -PI / 2; HALKA.position.set(p.x, Md.y + 0.03 * yk + 0.03, p.z); sahne.add(HALKA); Md.halka = { x: p.x, z: p.z, r: hr * 1.3 }; }
@@ -1064,7 +1064,7 @@
   // Kanal İstanbul (planlanan proje) Maket İstanbul'un batısında kendi yerinde durur: İHA'ya yönünü ve uzaklığını söyler
   function kanalIpucu() {
     if (!IST() || ISTANBUL.KANAL || ISTANBUL.DONEM || !ISTANBUL.KANAL_YER) return '';
-    const [kx, kz] = ISTANBUL.KANAL_YER, dx = kx - s.x, dz = kz - s.z, km = Math.hypot(dx, dz) / 100; if (km < 1.5) return 'Sazlıdere Köprüsü burada: gerçek, yapımı sürüyor. Altındaki kanal planlanan proje.';
+    const [kx, kz] = ISTANBUL.KANAL_YER, dx = kx - s.x, dz = kz - s.z, km = Math.hypot(dx, dz) / 100; if (km < 1.5) return 'Sazlıdere Köprüsü burada: gerçek, yapımı sürüyor. Altındaki kanal planlanan proje.'; if (km < 8 && ISTANBUL.kanalDurum === 'hazir') return 'İnmek istersen: Sazlıdere Köprüsü\'nün hemen batısındaki tepede bir pist var.';
     let e = Math.atan2(-dx, -dz) - s.psi; while (e > PI) e -= 2 * PI; while (e < -PI) e += 2 * PI;
     return `Planlanan Kanal İstanbul (Sazlıdere) ${Math.round(km)} km ${Math.abs(e) < 0.2 ? 'tam önünde' : Math.abs(e) > 2.6 ? 'arkanda' : e > 0 ? 'solunda' : 'sağında'}${ISTANBUL.kanalDurum === 'iniyor' || ISTANBUL.kanalDurum === 'kuruluyor' ? ': yükleniyor' : ''}.`;
   }

@@ -157,7 +157,7 @@
     const A = [], e = (ad, f) => A.push(Object.assign(f, { ad }));
     e('çöz', () => coz1()); e('çöz', () => coz2()); e('çöz', () => coz());
     e('göl', () => { GOLKOT = new Map(); for (const g of V.gol) for (let k = 0; k < g.r.length; k += 3) for (let i = 0; i < g.r[k + 2]; i++) GOLKOT.set((g.r[k] + i) * 1000 + g.r[k + 1], g.y); });
-    if (ek && ek.kenar) e('kenar', ek.kenar);
+    if (ek && ek.kenar) { e('pist', () => pistDuzle()); e('kenar', ek.kenar); }
     for (let q = 0; q < 6; q++) e('gürültü', () => gurultu(true)); e('gürültü', () => gurultu()); e('malzeme', () => araziMalz(ek));
     for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) for (let a = 0; a < 4; a++) e('arazi', () => { for (let b = 0; b < 5; b++) araziParca(i, j, a, b); });
     e('ufuk', () => ufukKur(ek)); e('doku', () => { DK.sev = sevDoku(); }); e('doku', () => { DK.tas = tasDoku(); DK.rih = rihtimDoku(); });
@@ -606,6 +606,7 @@
     // gölgelendiriciler teker teker derlenir: hepsi ilk görünüşte derlenirse uçuş bir an donar
     e('derle', () => { const M = new Map(); K.G.traverse((o) => { if (o.material) { const k = o.material.type + (o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '') + (o.material.map ? 'm' : '') + (o.material.vertexColors ? 'v' : '') + o.material.side + (o.material.customProgramCacheKey ? o.material.customProgramCacheKey() : '') + (o.material.flatShading ? 'f' : ''); if (!M.has(k)) M.set(k, o); } });
       const isik = []; sahne.traverseVisible((o) => { if (o.isLight) isik.push(o); }); const T = [...M.values()].map((o) => Object.assign(() => { if (!cizer || !cizer.compile || !kam) return; const c = sahne.children, p = o.parent; sahne.children = isik.concat([{ visible: true, layers: { test: () => true }, traverse(f) { f(o); }, traverseVisible(f) { f(o); } }]); try { cizer.compile(sahne, kam); } finally { sahne.children = c; o.parent = p; } }, { ad: 'derle', tek: true })); K.is.A.splice(K.is.i + 1, 0, ...T); });
+    e('pist', () => { if (!window.IHA || !IHA.kur || IHA.MEYDANLAR.length !== 1) return; IHA.MEYDANLAR.push(pistTanim()); IHA.kur(Object.assign(Object.create(I_), { zemin: (x, z) => K.zemin(x, z) || { y: 0, su: true } }), K.G, KUTULAR, 1); });
     let suH = null; e('su', () => { suH = suHaritasi(); });
     e('birleştir', () => {
       if (I.haritaDoku && I.HARITA_DOKU) { const q = I.HARITA_DOKU; KH.knH.value = I.haritaDoku; KH.knK.value.set(q.x0, q.z0, q.x1, q.z1); KH.knV.value = 1; }
@@ -634,6 +635,7 @@
   K.merkez = function () { coz(); const q = K.nokta(BAS_S, 13.2); K.ox = -(q.x - K.ox); K.oz = -(q.z - K.oz); return K.LL(-K.ox, -K.oz); };
   /* İHA pisti: kalkış iskelesinin 1,8 km batısındaki tepede (temsilî yer). Tepe pist boyunca düzlenir, iki ucunda yaklaşma yolu açılır. */
   const PIST = { x: -2338.4, z: -830.2, yon: 3.403, L: 120, W: 8 };
+  const pistTanim = () => ({ ad: 'Kanal İHA Pisti', x: PIST.x + K.ox, z: PIST.z + K.oz, yon: PIST.yon, L: PIST.L, W: PIST.W, olc: 0.15, y: PIST.y + 0.03 });
   const pistUV = (x, z) => { const dx = x - PIST.x, dz = z - PIST.z, ux = -Math.sin(PIST.yon), uz = -Math.cos(PIST.yon); return [dx * ux + dz * uz, dx * -uz + dz * ux]; };
   function pistDuzle() {
     let t = 0, n = 0; for (let u = -66; u <= 66; u += 6) for (const v of [0, 12, 24, 36]) { const ux = -Math.sin(PIST.yon), uz = -Math.cos(PIST.yon); t += taban(PIST.x + ux * u - uz * v, PIST.z + uz * u + ux * v); n++; } PIST.y = t / n;
@@ -650,7 +652,7 @@
     denizKur(sahne, a, b);
     K.sure = {}; for (const f of K.kurAdimlari(I_, sahne, KUTULAR)) { const t = performance.now(); f(); const g = performance.now() - t, q = K.sure[f.ad] || (K.sure[f.ad] = [0, 0]); q[0] += g; q[1] = Math.max(q[1], g); }
     K.hazir = true;
-    if (window.IHA && IHA.kur) { IHA.MEYDANLAR.length = 0; IHA.MEYDANLAR.push({ ad: 'Kanal İHA Pisti', x: PIST.x + K.ox, z: PIST.z + K.oz, yon: PIST.yon, L: PIST.L, W: PIST.W, olc: 0.15, y: PIST.y + 0.03 }); IHA.kur(I_, sahne, KUTULAR); }
+    if (window.IHA && IHA.kur) { IHA.MEYDANLAR.length = 0; IHA.MEYDANLAR.push(pistTanim()); IHA.kur(I_, sahne, KUTULAR); }
     // yüzer iskele: beton duba, lastik takozlar, kıyıya köprücük
     const gr = new THREE.Group(), m = (w, h, dd, x, y, z, r) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), I_.malz(r)); q.position.set(x, y, z); gr.add(q); };
     m(5.2, 0.4, 5.2, 0, -0.16, 0, '#8d8b84'); for (const s of [-1, 1]) { m(5.3, 0.12, 0.12, 0, 0.02, s * 2.6, '#2b2e31'); m(0.12, 0.12, 5.3, s * 2.6, 0.02, 0, '#2b2e31'); }
