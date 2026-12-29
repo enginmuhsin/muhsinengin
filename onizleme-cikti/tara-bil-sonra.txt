@@ -1,0 +1,32 @@
+--- sonra aç 21 sn
+BOY sonra bil 1366x768 oran 6.2 gösterge [12,12,352,204] araç [643,357,723,386] örtülen % 0 önünde []
+   TARA sonra bil {"ad":"kısa","gosterge":[12,12,352,173],"biner":[],"tasan":[],"kolUst":[],"dugme":"Kamera: T@906,12-56 Ekran: sa@1035,12-56 ⋯@1148,12-56 Defterim@1196,12-56 Menü@1289,12-56"}
+   TARA sonra bil {"ad":"uzun","gosterge":[12,12,352,219],"biner":[],"tasan":[],"kolUst":[]}
+   TARA sonra bil {"ad":"uzun+⋯","gosterge":[12,12,352,219],"biner":[],"tasan":[],"kolUst":[],"dugme":"Kamera: B@425,12-56 Dron sesi@622,12-56 Ortam: aç@754,12-56 Tam ekran@867,12-56 Ekran: sa@970,12-56 Başlangıc@1083,12-56 ⋯@1219,12-56 Defterim@1267,12-56 Menü@1289,62-106"}
+görüntü tara-bil-sonra
+--- sonra bil 18 sn
+BOY sonra bil2 1280x720 oran 7.1 gösterge [12,12,352,204] araç [602,334,677,362] örtülen % 0 önünde []
+   TARA sonra bil2 {"ad":"kısa","gosterge":[12,12,352,173],"biner":[],"tasan":[],"kolUst":[],"dugme":"Kamera: T@820,12-56 Ekran: sa@949,12-56 ⋯@1062,12-56 Defterim@1110,12-56 Menü@1203,12-56"}
+   TARA sonra bil2 {"ad":"uzun","gosterge":[12,12,352,219],"biner":[],"tasan":[],"kolUst":[]}
+   TARA sonra bil2 {"ad":"uzun+⋯","gosterge":[12,12,352,219],"biner":[],"tasan":[],"kolUst":[],"dugme":"Kamera: B@432,12-56 Dron sesi@629,12-56 Ortam: aç@761,12-56 Tam ekran@874,12-56 Ekran: sa@977,12-56 Başlangıc@1090,12-56 ⋯@1226,12-56 Defterim@1110,62-106 Menü@1203,62-106"}
+görüntü tara-bil2-sonra
+--- sonra bil2 15 sn
+BOY sonra tahta 1920x1080 oran 3.1 gösterge [12,12,352,204] araç [903,502,1016,543] örtülen % 0 önünde []
+   TARA sonra tahta {"ad":"kısa","gosterge":[12,12,352,173],"biner":[],"tasan":[],"kolUst":[],"dugme":"Kamera: T@1460,12-56 Ekran: sa@1589,12-56 ⋯@1702,12-56 Defterim@1750,12-56 Menü@1843,12-56"}
+   TARA sonra tahta {"ad":"uzun","gosterge":[12,12,352,219],"biner":[],"tasan":[],"kolUst":[]}
+   TARA sonra tahta {"ad":"uzun+⋯","gosterge":[12,12,352,219],"biner":[],"tasan":[],"kolUst":[],"dugme":"Kamera: B@908,12-56 Dron sesi@1105,12-56 Ortam: aç@1237,12-56 Tam ekran@1350,12-56 Ekran: sa@1453,12-56 Başlangıc@1566,12-56 ⋯@1702,12-56 Defterim@1750,12-56 Menü@1843,12-56"}
+görüntü tara-tahta-sonra
+--- sonra tahta 27 sn
+BOY sonra dar 1024x700 oran 9.1 gösterge [12,12,352,204] araç [475,325,548,352] örtülen % 0 önünde []
+   TARA sonra dar {"ad":"kısa","gosterge":[12,12,352,173],"biner":["A:42x44"],"tasan":[],"kolUst":[],"dugme":"Kamera: T@564,12-56 Ekran: sa@693,12-56 ⋯@806,12-56 Defterim@854,12-56 Menü@947,12-56"}
+   TARA sonra dar {"ad":"uzun","gosterge":[12,12,352,219],"biner":["A:42x44"],"tasan":[],"kolUst":[]}
+   TARA sonra dar {"ad":"uzun+⋯","gosterge":[12,12,352,219],"biner":["A:42x44"],"tasan":[],"kolUst":[],"dugme":"Kamera: B@473,12-56 Dron sesi@670,12-56 Ortam: aç@802,12-56 Tam ekran@915,12-56 Ekran: sa@557,62-106 Başlangıc@670,62-106 ⋯@806,62-106 Defterim@854,62-106 Menü@947,62-106"}
+görüntü tara-dar-sonra
+--- sonra dar 13 sn
+görüntü kamera-bil-0
+görüntü kamera-bil-1
+görüntü kamera-bil-2
+görüntü kamera-bil-3
+KAMERA ["Kamera: Takip","Kamera: Yakın takip","Kamera: Burun kamerası","Kamera: Sinema","Kamera: Takip"] Kamera: Takip | gösterge gizli: true
+dronda Kamera: FPV
+--- kamera düğmesi 21 sn
