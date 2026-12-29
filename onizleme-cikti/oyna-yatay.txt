@@ -1,0 +1,11 @@
+--- oyna aç 13 sn
+ÖNCE {"hiz":"0 km/s","yuk":"0 m","gaz":"0%","durum":"Teker ▼ · Flap 0","ipucu":"Gazı aç: W ya da RT (tam gaz).","faz":"ucus"}
+GAZ VERDİ {"hiz":"34 km/s","yuk":"0 m","gaz":"100%","durum":"Teker ▼ · Flap 0","ipucu":"Hızlanıyor: kalkış hızı 95 km/s.","faz":"ucus"}
+BURUN {"hiz":"93 km/s","yuk":"0 m","gaz":"100%","durum":"Teker ▼ · Flap 0","ipucu":"Hızlanıyor: kalkış hızı 95 km/s.","faz":"ucus"}
+görüntü oyna-yatay
+--- parmakla kalkış 28 sn
+görüntü oyna-yatay-gizli
+--- gösterge gizli 1 sn
+ÇIKIŞ Kamera: Takip false true
+görüntü oyna-yatay-dron
+--- çıkış 2 sn
