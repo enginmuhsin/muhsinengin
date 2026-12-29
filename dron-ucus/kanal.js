@@ -99,7 +99,8 @@
   };
   K.zemin = function (x, z) {
     if (K.iskele && Math.abs(x - K.iskele.x) < K.iskele.w / 2 && Math.abs(z - K.iskele.z) < K.iskele.d / 2) return { y: K.iskele.y, su: false };
-    return K.zeminIst(x - K.ox, z - K.oz);
+    const g = K.zeminIst(x - K.ox, z - K.oz); if (g && !g.su && K.pistSerit) for (const q of K.pistSerit) { const dx = x - q[0], dz = z - q[1]; if (Math.abs(dx * q[2] + dz * q[3]) < q[4] && Math.abs(dx * q[3] - dz * q[2]) < 3.1) return { y: g.y + 0.09, su: false }; }   // havalimanı pistinin asfaltı
+    return g;
   };
   K.izdus = (x, z) => izdus(x - K.ox, z - K.oz);
   // eksen üzerindeki nokta: km (Karadeniz ağzından), yan uzaklık n → dünya koordinatı ve yön
@@ -526,8 +527,8 @@
      İstanbul Havalimanı'nın beş ana pisti, doğu-batı pisti, taksi yolları ve apronları; güneyde Atatürk Havalimanı'nın pisti (OpenStreetMap). */
   const KULE = [-2237, -2976];
   function pistlerAcik() {   // havalimanı pistlerine İHA ile inilebilir (iha.js: yalnız pist şeridi, apronu yok)
-    if (!window.IHA || !IHA.MEYDANLAR || !IHA.MEYDANLAR.length) return; const P = D.al('havP'), B = D.al('havB'); let o = 0, no = 0;
-    for (let w = 0; w < B.length / 2; w++) { if (B[w * 2 + 1] === 0) { const a = [V.x0 + P[o * 2] / 13, V.z0 + P[o * 2 + 1] / 13], b = [V.x0 + P[o * 2 + 2] / 13, V.z0 + P[o * 2 + 3] / 13], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, ad = V.pist[no++] || ['', '']; IHA.MEYDANLAR.push({ ad: ad[0] ? 'İstanbul Havalimanı ' + ad.join('/') : z > 0 ? 'Atatürk Havalimanı' : 'İstanbul Havalimanı', x: x + K.ox, z: z + K.oz, yon: Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), L: Math.hypot(b[0] - a[0], b[1] - a[1]), W: 3.4, olc: 0.15, y: taban(x, z) + 0.09, sade: true }); } o += B[w * 2]; }
+    if (!window.IHA || !IHA.MEYDANLAR || !IHA.MEYDANLAR.length) return; const P = D.al('havP'), B = D.al('havB'); let o = 0, no = 0; K.pistSerit = [];
+    for (let w = 0; w < B.length / 2; w++) { if (B[w * 2 + 1] === 0) { const a = [V.x0 + P[o * 2] / 13, V.z0 + P[o * 2 + 1] / 13], b = [V.x0 + P[o * 2 + 2] / 13, V.z0 + P[o * 2 + 3] / 13], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, ad = V.pist[no++] || ['', ''], L = Math.hypot(b[0] - a[0], b[1] - a[1]); K.pistSerit.push([x + K.ox, z + K.oz, (b[0] - a[0]) / L, (b[1] - a[1]) / L, L / 2]); IHA.MEYDANLAR.push({ ad: ad[0] ? 'İstanbul Havalimanı ' + ad.join('/') : z > 0 ? 'Atatürk Havalimanı' : 'İstanbul Havalimanı', x: x + K.ox, z: z + K.oz, yon: Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), L: Math.hypot(b[0] - a[0], b[1] - a[1]), W: 3.4, olc: 0.15, y: taban(x, z) + 0.09, sade: true }); } o += B[w * 2]; }
   }
   function pistDoku() {
     const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#4b4d50'; x.fillRect(0, 0, 128, 256);
