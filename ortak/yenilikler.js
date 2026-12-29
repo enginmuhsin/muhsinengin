@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'kanal-istanbul-maketi', tarih: '2026-12-29',
+      baslik: 'Planlanan Kanal İstanbul\'un maketi',
+      metin: 'Dron simülatörüne Kanal İstanbul maketi eklendi. Menüden aç ya da Maket İstanbul\'da Kızılelma ile batıya uç: kanal, haritadaki yerinde. Kanal henüz yapılmadı; gördüğün, resmî plandaki hattır. Sazlıdere Köprüsü ile İstanbul Havalimanı ise gerçek.',
+      adres: '/dron-ucus/?harita=kanal', sayfalar: ['/dron-ucus/', '/istanbul/']
+    },
+    {
       id: 'kiz-kulesi-asli', tarih: '2026-12-29',
       baslik: 'Kız Kulesi aslına benzedi',
       metin: 'Maket İstanbul\'daki Kız Kulesi, gerçek fotoğraflarından ölçülerek baştan yapıldı: taş kule, beyaz ahşap fener katı, kurşun kubbe, altın alem, mazgallı avlu, kırmızı beyaz küçük fener ve iskele. Boğaz\'a çık, kulenin çevresinde dön; akşamı seçince ışıklarını da görürsün.',

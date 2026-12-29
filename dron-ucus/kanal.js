@@ -271,7 +271,7 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
     K.golM = new THREE.MeshStandardMaterial({ color: '#2f6070', roughness: 0.22, metalness: 0.15 }); G.add(new THREE.Mesh(g, K.golM));
   }
-  K._ = { coz, taban, izdus, kesitY, sevY, kenarAl, get D() { return D; }, V, SU, RIH, RIHD, KOT, DIK };
+  K._ = { coz, taban, izdus, kesitY, sevY, kenarAl, get D() { return D; }, V, SU, RIH, RIHD, KOT, DIK, I: () => I };
   /* ---------- ana yollar ve raylar ----------
      Bugünkü otoyol, devlet yolu ve demir yolu hatları (OpenStreetMap). Kanalı kesen her hat, kesimin iki kenarı arasında
      köprüye biner; köprü yüksekse iki yanda viyadükle iner. Hiçbir ana yol kanalın kenarında yarım kalmaz. */

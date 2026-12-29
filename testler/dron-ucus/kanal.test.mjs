@@ -54,3 +54,30 @@ test('çizilen her araç yolunun ya da köprüsünün üstünde (bozuk sürelerd
 test('kanalın ve şevlerin içinde bina yok', () => { let n = 0; const L = []; for (let s = 46; s < 580; s += 1) for (const y of [-14, 0, 14]) { const p = K.nokta(s, y), k = []; K.yakinKutu({ x: p.x, z: p.z }, k, 14); for (const q of k) { const x = (q.x0 + q.x1) / 2 - K.ox, z = (q.z0 + q.z1) / 2 - K.oz, t = K._.kesitY(x, z); if (t) { n++; L.push([s, Math.round(x), Math.round(z)]); } } } assert.equal(n, 0, JSON.stringify(L.slice(0, 5))); });
 
 test('ekrandaki metin planlanan proje olduğunu açıkça söyler', () => { const h = oku('dron-ucus/index.html'); assert.match(h, /Planlanan proje · kanal henüz yapılmadı/); assert.match(h, /bugün yerinde kanal yok/); });
+
+test('ana yollar ortada kesilmez: boşta kalan uç çok az, yeraltına inen yolun ağzı var', () => {
+  const an = new Map(), koy = (x, z, y) => { const k = Math.floor(x / 4) * 100000 + Math.floor(z / 4); if (!an.has(k)) an.set(k, []); an.get(k).push([x, z, y]); };
+  const yol = K.YOL.filter((Y) => Y.tur !== 3); yol.forEach((Y, y) => { for (let i = 0; i < Y.P.length; i++) { koy(Y.P[i][0], Y.P[i][2], y); if (i) koy((Y.P[i][0] + Y.P[i - 1][0]) / 2, (Y.P[i][2] + Y.P[i - 1][2]) / 2, y); } });
+  const T = D.al('tunel'), agiz = []; for (let i = 0; i < T.length; i += 4) agiz.push([V.x0 + T[i] / 10, V.z0 + T[i + 1] / 10]); let bos = 0, uc = 0;
+  yol.forEach((Y, y) => { for (const u of [0, 1]) { if (Y.uc[u]) continue; const q = Y.P[u ? Y.P.length - 1 : 0], x = q[0], z = q[2]; if (x < V.x0 + 14 || x > V.x1 - 14 || z < V.z0 + 14 || z > V.z1 - 14) continue; uc++; let v = agiz.some((t) => Math.hypot(t[0] - x, t[1] - z) < 2);
+    for (let a = -1; a <= 1 && !v; a++) for (let b = -1; b <= 1 && !v; b++) for (const p of an.get((Math.floor(x / 4) + a) * 100000 + Math.floor(z / 4) + b) || []) if (p[2] !== y && Math.hypot(p[0] - x, p[1] - z) < 3.2) { v = true; break; } if (!v) bos++; } });
+  assert.ok(uc > 2000 && bos < 45, `boşta uç ${bos} / ${uc}`);
+});
+
+test('ara sokaklar kanalın kesimine girmez', () => {
+  const B = D.al('sokB'), S = D.al('sokK'), F = D.al('sokD'); let o = 0, n = 0, kotu = 0;
+  for (let w = 0; w < B.length; w++) { let x = S[w * 2], z = S[w * 2 + 1]; for (let i = -1; i < (B[w] & 32767); i++) { if (i >= 0) { x += F[(o + i) * 2]; z += F[(o + i) * 2 + 1]; } n++; if (K._.kesitY(V.x0 + x / 4, V.z0 + z / 4)) kotu++; } o += B[w] & 32767; }
+  assert.equal(o * 2, F.length); assert.ok(n > 30000); assert.equal(kotu, 0);
+});
+
+test('pistlerin üstünde bina yok, uzunlukları gerçeğe uyar', () => {
+  const P = D.al('havP'), B = D.al('havB'), boy = []; let o = 0;
+  for (let w = 0; w < B.length / 2; w++) { if (B[w * 2 + 1] === 0) { const a = [V.x0 + P[o * 2] / 13, V.z0 + P[o * 2 + 1] / 13], b = [V.x0 + P[o * 2 + 2] / 13, V.z0 + P[o * 2 + 3] / 13], l = Math.hypot(b[0] - a[0], b[1] - a[1]); boy.push(Math.round(l * M));
+    for (let s = 0; s <= l; s += 4) { const x = a[0] + (b[0] - a[0]) * s / l + K.ox, z = a[1] + (b[1] - a[1]) * s / l + K.oz, k = []; K.yakinKutu({ x, z }, k, 20); for (const q of k) assert.ok(x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1, `pistte bina ${Math.round(x)} ${Math.round(z)}`); } } o += B[w * 2]; }
+  assert.equal(V.pist.length, boy.length); for (const [g, i] of [[3750, 0], [3750, 1], [4100, 2], [4100, 3], [3060, 4]]) assert.ok(Math.abs(boy[i] - g) < 40, `pist ${i}: ${boy[i]} m`);
+});
+
+test('bilgi kartları planı plan diye yazar, sorularının cevabı var', () => {
+  const kart = []; const I2 = K._.I ? K._.I() : null; if (I2) { I2.KARTLAR = []; I2.kartEkle = (k) => kart.push(k); K.kartlar(null, true); assert.equal(kart.length, 4); assert.match(kart[0].yil, /henüz yapılmadı/); for (const k of kart) { assert.ok(k.metin.length > 60 && k.siklar.length === 3 && k.siklar[k.dogru]); assert.ok(Number.isFinite(k.x) && Number.isFinite(k.z)); } }
+  else assert.fail('K._.I yok');
+});

@@ -1086,6 +1086,7 @@
     else if (!AYAR.yardim && !s.teker && alt < 6 * P.olc / 0.15 && s.V < A.v * P.hk) ip = 'Tekerler kapalı! İnişse aç: A ya da G.';
     else if (s.menzil) ip = 'Menzil sınırı: kumanda bağlantısı zayıflıyor, haritaya geri dön!';
     else if (alt < 4 * P.olc / 0.15 && sure > 5) ip = 'Alçaktasın: inişse kanatları düz tut, burnu hafif kaldır.';
+    else if (IST() && !ISTANBUL.KANAL && window.KANAL && KANAL.hazir && s.x < KANAL.dogu) ip = kanalIpucu();
     else ip = (sure > 10 && Math.floor(sure / 7) % 2 && kanalIpucu()) || rotaYazi;
     $('ihIpucu').textContent = ip;
   }

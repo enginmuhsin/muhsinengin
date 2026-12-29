@@ -566,7 +566,7 @@ if (/[?&]harita=(istanbul|kanal)\b/.test(location.search)) (function () {
   var gezi = !donem && /[?&]gezinti=bogaz\b/.test(location.search);
   if (gezi) D.push(['bogaz-gokyuzu.js', 20], ['bogaz-gezintisi.js', 32]);
   var toplam = 0, h = '<div id="yukleme"' + (gezi ? ' class="gezi"' : '') + ' role="status" aria-live="polite"><div class="yk-ic"><b>' + (donem ? donem + ' İstanbul\'u kuruluyor' : gezi ? 'Boğaz gezintisi hazırlanıyor' : kanal ? 'Kanal İstanbul maketi yükleniyor' : 'Maket İstanbul yükleniyor') + '</b>' +
-    '<span class="yk-not">' + (kanal ? 'Arazi ve uydu görüntüsü yaklaşık 3,5 MB.' : 'Boğaz haritası büyük bir dosya (yaklaşık 7 MB).') + ' Bağlantına göre biraz sürebilir; sayfa donmadı, bekle.</span>' +
+    '<span class="yk-not">' + (kanal ? 'Arazi, yollar ve uydu görüntüsü yaklaşık 4 MB.' : 'Boğaz haritası büyük bir dosya (yaklaşık 7 MB).') + ' Bağlantına göre biraz sürebilir; sayfa donmadı, bekle.</span>' +
     '<div class="yk-cubuk"><i id="ykDolu"></i></div><span class="num" id="ykAdim">Harita indiriliyor…</span></div></div>';
   D.forEach(function (d) { toplam += d[1]; });
   window.YUKLEME_ADIM = function (i) {
