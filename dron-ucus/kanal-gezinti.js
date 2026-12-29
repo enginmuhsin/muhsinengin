@@ -192,7 +192,9 @@ body.kanal-gezi #gezRota{display:none}body.kanal-gezi:not(.kg-sessiz) #kgYer{bot
     const s = document.createElement('button'); s.id = 'kgSes'; s.type = 'button'; s.hidden = true; s.textContent = 'Müziği aç'; hud.append(s);
     // menüden tek dokunuşla: uçuşu açar, gezinti hemen yola çıkar
     const b = el('basla'); if (b) { const q = document.createElement('button'); q.id = 'gezBasla'; q.type = 'button'; q.className = 'basla'; q.innerHTML = 'Baştan başa gezintiyi başlat <small>5 dakika</small>'; q.addEventListener('click', F.dogrudan); b.after(q); }
-    for (const ad of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ad, (e) => { if (!document.body.classList.contains('kanal-gezi')) return; const gizli = document.body.classList.contains('kg-sessiz'); goster(); if (ad !== 'pointermove') { if (window.GEZINTI) GEZINTI.muzikDene(); if (typeof ses !== 'undefined' && ses && ses.c && ses.c.state === 'suspended') ses.c.resume(); if (gizli && ad === 'pointerdown' && e.pointerType === 'touch') e.preventDefault(); } }, true);
+    for (const ad of ['pointerdown', 'pointermove', 'keydown']) addEventListener(ad, (e) => { if (!document.body.classList.contains('kanal-gezi')) return; const gizli = document.body.classList.contains('kg-sessiz'); goster(); if (gizli && ad === 'pointerdown' && e.pointerType === 'touch') e.preventDefault(); }, true);
+    // ses izni: telefonda tarayıcı parmağın inişini değil kalkışını (pointerup, touchend, click) kullanıcı hareketi sayar
+    for (const ad of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ad, () => { if (!document.body.classList.contains('kanal-gezi')) return; if (window.GEZINTI) GEZINTI.muzikDene(); if (typeof ses !== 'undefined' && ses && ses.c && ses.c.state === 'suspended') ses.c.resume(); }, true);
   }
   F.sesEngel = (g_) => { const b = el('kgSes'); if (b) b.hidden = !g_; };
   function uyanik() { if (!navigator.wakeLock) return; navigator.wakeLock.request('screen').then((k) => { kilit = k; k.addEventListener('release', () => { kilit = null; }); }).catch(() => { }); }
