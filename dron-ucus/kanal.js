@@ -357,12 +357,24 @@
       }
     }
   }
+  function tunelAgzi() {   // yolun yeraltına indiği yerler: beton ağız, içi karanlık (yol ortada kesilmiş görünmesin)
+    const p = D.al('tunel'), n = p.length / 4, uc = new Map(), an = (x, z) => Math.round(x) * 10000 + Math.round(z); if (!n) return;
+    for (const Y of YOL) for (const q of [Y.P[0], Y.P[Y.P.length - 1]]) uc.set(an(q[0], q[2]), q[1]);
+    const kutu = new THREE.BoxGeometry(1, 1, 1), bt = new THREE.InstancedMesh(kutu, I.malz('#b9b5aa'), n * 3), ic_ = new THREE.InstancedMesh(kutu, new THREE.MeshBasicMaterial({ color: '#14171a' }), n), o = new THREE.Object3D(); o.rotation.order = 'YXZ';
+    for (let i = 0; i < n; i++) {
+      const x = V.x0 + p[i * 4] / 10, z = V.z0 + p[i * 4 + 1] / 10, a = p[i * 4 + 2] / 1000 - Math.PI, t = p[i * 4 + 3], g = GEN[t & 3] * (t & 4 ? 0.6 : 1) / 2 + 0.12, sx = Math.sin(a), sz = Math.cos(a); let y = null;
+      for (let u = -1; u < 2 && y === null; u++) for (let v = -1; v < 2; v++) { const h = uc.get(an(x, z) + u * 10000 + v); if (h !== undefined) { y = h; break; } } if (y === null) y = taban(x, z) + 0.07;
+      const koy = (im, k, w, h, d, yan_, yy, ile) => { o.position.set(x + sx * ile + sz * yan_, yy, z + sz * ile - sx * yan_); o.rotation.set(0, a, 0); o.scale.set(w, h, d); o.updateMatrix(); im.setMatrixAt(k, o.matrix); };
+      koy(bt, i * 3, 0.28, 1.5, 2.6, g + 0.14, y + 0.45, 1.1); koy(bt, i * 3 + 1, 0.28, 1.5, 2.6, -g - 0.14, y + 0.45, 1.1); koy(bt, i * 3 + 2, g * 2 + 0.72, 0.34, 2.8, 0, y + 1.2, 1.1); koy(ic_, i, g * 2 + 0.1, 1.5, 0.2, 0, y + 0.4, 1.6);
+    }
+    bt.castShadow = true; for (const m of [bt, ic_]) { m.matrixAutoUpdate = false; m.frustumCulled = false; G.add(m); } K.tunelSay = n;
+  }
   function yolAg(dilim, kac) {
     let no = 0; for (const q of kova.values()) { if (no++ % kac !== dilim) continue; const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); ge.setIndex(q.i); const nn = new Float32Array(q.p.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; ge.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); const m = new THREE.Mesh(ge, YM[q.t]); m.receiveShadow = true; m.matrixAutoUpdate = false; G.add(m); uzakta(m, 1300); }
     if (dilim < kac - 1) return; kova.clear(); const kenarM = I.malz('#a7a59d');
     if (yan.i.length) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(yan.p, 3)); ge.setIndex(yan.i); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ color: '#b3b0a7', roughness: 0.9, side: THREE.DoubleSide })); m.receiveShadow = true; m.matrixAutoUpdate = false; G.add(m); }
     if (ayak.length) { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), kenarM, ayak.length), o = new THREE.Object3D(); ayak.forEach(([x, y0, z, y1, a, g], i) => { o.position.set(x, (y0 + y1) / 2, z); o.rotation.set(0, a, 0); o.scale.set(0.34, Math.max(0.1, y1 - y0), g * 1.1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.castShadow = true; G.add(im); }
-    K.YOL = YOL; K.KOPRU = KOPRU;
+    tunelAgzi(); K.YOL = YOL; K.KOPRU = KOPRU;
   }
 
   /* ---------- köprüler ----------
