@@ -3452,7 +3452,7 @@ function menuKur() {
     if (!dokunmatik || durum !== 'ucus' || performance.now() - menuOnay < 2500) { menuOnay = 0; $('bMenu').textContent = 'Menü'; menuyeDon(); return; }
     menuOnay = performance.now(); $('bMenu').textContent = 'Çıkmak için tekrar dokun';
     setTimeout(() => { if (performance.now() - menuOnay >= 2400) $('bMenu').textContent = 'Menü'; }, 2500);
-  }); $('bKamera').addEventListener('click', kameraDegis);
+  }); $('bKamera').addEventListener('click', (e) => { if (window.IHA && IHA.aktif) { e.currentTarget.blur(); IHA.kameraDegis(); } else kameraDegis(); });   // İHA uçarken: İHA kamerası (C tuşu gibi)
   $('bFizik').addEventListener('click', () => document.body.classList.toggle('fizikAcik'));
   $('bOto').addEventListener('click', otoDugme);
   $('bCik').addEventListener('click', (e) => { e.currentTarget.blur(); disariCik(); });

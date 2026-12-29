@@ -898,7 +898,9 @@
   const KAMLAR = ['Takip', 'Yakın takip', 'Burun kamerası', 'Sinema'];
   let kamMod = 0, sinemaVar = false;
   const sinemaP = new THREE.Vector3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-  IHA.kameraDegis = function () { kamMod = (kamMod + 1) % KAMLAR.length; ilkKare = true; sinemaVar = false; bildirS('Kamera: ' + KAMLAR[kamMod], 900); const b = $('ihKamera'); if (b) b.textContent = 'Kamera: ' + KAMLAR[kamMod]; };
+  IHA.kameraDegis = function () { kamMod = (kamMod + 1) % KAMLAR.length; ilkKare = true; sinemaVar = false; bildirS('Kamera: ' + KAMLAR[kamMod], 900); kamDugme(true); };
+  // üstteki "Kamera" düğmesi: İHA uçarken İHA kamerasının adını, uçuş bitince dronunkini yazar
+  function kamDugme(iha) { const b = $('bKamera'); if (!b) return; if (iha) b.textContent = 'Kamera: ' + KAMLAR[kamMod]; else if (typeof KAMERALAR !== 'undefined') b.textContent = 'Kamera: ' + KAMERALAR[kameraModu]; }
   IHA.kamera = function (dt) {
     if (typeof dron !== 'undefined' && dron) dron.visible = false;
     const olc = P.olc, uz = (A.boy * 1.1 + 2.5) * olc * (P.olc < 0.5 ? 1.6 : 1), fx = -Math.sin(s.psi), fz = -Math.cos(s.psi);
@@ -946,29 +948,34 @@
   IHA.figurPoz = () => (IHA.aktif && model ? model.position : null);
   const kmh = () => Math.round(s.V / (A.v * P.hk) * A.seyirKmh);
   // küçük uçuş göstergesi (PFD): yapay ufuk, yatış yayı, burun basamakları, pusula
+  let pfdOlcu = null, pusulaUst = 0;   // göstergenin ekrandaki boyu; burun kamerasında pusula şeridinin ne kadar aşağıdan başlayacağı
+  addEventListener('resize', () => { pfdOlcu = null; });
   function pfdCiz() {
     const c = $('ihPfd'); if (!c || c.hidden || !c.getContext) return;
-    const x = c.getContext('2d'), W = c.width, H = c.height, cx = W / 2, cy = H / 2 - 6, pp = H / 0.9;   // pp: radyan başına piksel
-    x.save(); x.clearRect(0, 0, W, H);
-    x.beginPath(); x.rect(0, 0, W, H - 18); x.clip();
+    // Ekranda kapladığı boyda ve ekranın gerçek piksel sıklığında çizilir: küçülünce yazılar bulanıklaşmaz, rakamlar okunur kalır
+    if (!pfdOlcu) { const w = c.clientWidth, h = c.clientHeight; pfdOlcu = w && h ? { w, h, s: Math.min(3, window.devicePixelRatio || 1) } : null; }
+    const { w: W, h: H, s: pr } = pfdOlcu || { w: 132, h: 96, s: 1 }, bw = Math.round(W * pr), bh = Math.round(H * pr); if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
+    const x = c.getContext('2d'), cx = W / 2, k = Math.min(1, H / 96), ser = Math.max(14, 18 * k), cy = (H - ser) / 2 + 3 * k, pp = H / 0.9;   // pp: radyan başına piksel, k: küçültme oranı, ser: pusula şeridi
+    x.setTransform(pr, 0, 0, pr, 0, 0); x.save(); x.clearRect(0, 0, W, H);
+    x.beginPath(); x.rect(0, 0, W, H - ser); x.clip();
     x.translate(cx, cy); x.rotate(-s.phi); x.translate(0, s.gam * pp);
     x.fillStyle = '#3d86c6'; x.fillRect(-W * 2, -H * 3, W * 4, H * 3); x.fillStyle = '#8a5a2b'; x.fillRect(-W * 2, 0, W * 4, H * 3);
     x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-W * 2, 0); x.lineTo(W * 2, 0); x.stroke();
-    x.font = '9px sans-serif'; x.textAlign = 'right';
-    for (let d = -30; d <= 30; d += 10) { if (!d) continue; const y = -d * PI / 180 * pp, l = 16; x.beginPath(); x.moveTo(-l, y); x.lineTo(l, y); x.stroke(); x.fillText(Math.abs(d), -l - 2, y + 3); }
-    for (let d = -25; d <= 25; d += 10) { const y = -d * PI / 180 * pp; x.beginPath(); x.moveTo(-7, y); x.lineTo(7, y); x.stroke(); }
+    x.font = Math.max(8, 9 * k) + 'px sans-serif'; x.textAlign = 'right';
+    for (let d = -30; d <= 30; d += 10) { if (!d) continue; const y = -d * PI / 180 * pp, l = 16 * k; x.beginPath(); x.moveTo(-l, y); x.lineTo(l, y); x.stroke(); x.fillText(Math.abs(d), -l - 2, y + 3); }
+    for (let d = -25; d <= 25; d += 10) { const y = -d * PI / 180 * pp; x.beginPath(); x.moveTo(-7 * k, y); x.lineTo(7 * k, y); x.stroke(); }
     x.restore(); x.save(); x.translate(cx, cy);
-    x.strokeStyle = '#ffcf33'; x.lineWidth = 3; x.beginPath(); x.moveTo(-28, 0); x.lineTo(-10, 0); x.lineTo(-6, 5); x.moveTo(28, 0); x.lineTo(10, 0); x.lineTo(6, 5); x.stroke();
+    x.strokeStyle = '#ffcf33'; x.lineWidth = 3 * k; x.beginPath(); x.moveTo(-28 * k, 0); x.lineTo(-10 * k, 0); x.lineTo(-6 * k, 5 * k); x.moveTo(28 * k, 0); x.lineTo(10 * k, 0); x.lineTo(6 * k, 5 * k); x.stroke();
     x.fillStyle = '#ffcf33'; x.fillRect(-2, -2, 4, 4);
     x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.arc(0, 0, H * 0.36, -PI * 5 / 6, -PI / 6); x.stroke();
-    for (const d of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) { const a = -PI / 2 + d * PI / 180, r = H * 0.36; x.beginPath(); x.moveTo(Math.cos(a) * r, Math.sin(a) * r); x.lineTo(Math.cos(a) * (r + (d % 30 ? 4 : 7)), Math.sin(a) * (r + (d % 30 ? 4 : 7))); x.stroke(); }
-    const ya = -PI / 2 - s.phi; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(Math.cos(ya) * (H * 0.36 - 1), Math.sin(ya) * (H * 0.36 - 1)); x.lineTo(Math.cos(ya - 0.07) * (H * 0.36 - 9), Math.sin(ya - 0.07) * (H * 0.36 - 9)); x.lineTo(Math.cos(ya + 0.07) * (H * 0.36 - 9), Math.sin(ya + 0.07) * (H * 0.36 - 9)); x.fill();
+    for (const d of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) { const a = -PI / 2 + d * PI / 180, r = H * 0.36; x.beginPath(); x.moveTo(Math.cos(a) * r, Math.sin(a) * r); x.lineTo(Math.cos(a) * (r + (d % 30 ? 4 : 7) * k), Math.sin(a) * (r + (d % 30 ? 4 : 7) * k)); x.stroke(); }
+    const ya = -PI / 2 - s.phi; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(Math.cos(ya) * (H * 0.36 - 1), Math.sin(ya) * (H * 0.36 - 1)); x.lineTo(Math.cos(ya - 0.07) * (H * 0.36 - 9 * k), Math.sin(ya - 0.07) * (H * 0.36 - 9 * k)); x.lineTo(Math.cos(ya + 0.07) * (H * 0.36 - 9 * k), Math.sin(ya + 0.07) * (H * 0.36 - 9 * k)); x.fill();
     x.restore();
     // pusula şeridi
-    x.fillStyle = 'rgba(8,14,22,.92)'; x.fillRect(0, H - 18, W, 18); x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center';
+    x.fillStyle = 'rgba(8,14,22,.92)'; x.fillRect(0, H - ser, W, ser); x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center';
     const bas = ((-s.psi * 180 / PI) % 360 + 360) % 360;
-    for (let d = -40; d <= 40; d += 10) { const h = Math.round(bas / 10) * 10 + d, px = cx + (h - bas) * 1.6; if (px < 4 || px > W - 4) continue; const hh = ((h % 360) + 360) % 360; x.fillText(hh % 90 === 0 ? 'KDBG'[hh / 90] : String(hh / 10), px, H - 5); }
-    x.strokeStyle = '#ffcf33'; x.beginPath(); x.moveTo(cx, H - 18); x.lineTo(cx, H - 13); x.stroke();
+    for (let d = -40; d <= 40; d += 10) { const h = Math.round(bas / 10) * 10 + d, px = cx + (h - bas) * 1.6; if (px < 4 || px > W - 4) continue; const hh = ((h % 360) + 360) % 360; x.fillText(hh % 90 === 0 ? 'KDBG'[hh / 90] : String(hh / 10), px, H - ser / 2 + 4); }
+    x.strokeStyle = '#ffcf33'; x.beginPath(); x.moveTo(cx, H - ser); x.lineTo(cx, H - ser + 3); x.stroke();
   }
   // burun kamerasında savaş uçağı tarzı yeşil HUD
   function hudTamCiz() {
@@ -986,9 +993,9 @@
     x.beginPath(); x.arc(cx, cy, 8, 0, PI * 2); x.moveTo(cx - 20, cy); x.lineTo(cx - 8, cy); x.moveTo(cx + 8, cy); x.lineTo(cx + 20, cy); x.moveTo(cx, cy - 8); x.lineTo(cx, cy - 16); x.stroke();
     // pusula şeridi (üst)
     const bas = ((-s.psi * 180 / PI) % 360 + 360) % 360;
-    x.beginPath(); x.moveTo(cx - 160, 52); x.lineTo(cx + 160, 52); x.stroke();
-    for (let d = -30; d <= 30; d += 5) { const h = Math.round(bas / 5) * 5 + d, px = cx + (h - bas) * 5.2; if (Math.abs(px - cx) > 160) continue; x.beginPath(); x.moveTo(px, 52); x.lineTo(px, (h % 10) ? 46 : 42); x.stroke(); if (!(h % 10)) x.fillText(String((((h % 360) + 360) % 360) / 10).padStart(2, '0'), px, 36); }
-    x.beginPath(); x.moveTo(cx, 56); x.lineTo(cx - 6, 64); x.lineTo(cx + 6, 64); x.closePath(); x.stroke();
+    const pu = pusulaUst + 52; x.beginPath(); x.moveTo(cx - 160, pu); x.lineTo(cx + 160, pu); x.stroke();
+    for (let d = -30; d <= 30; d += 5) { const h = Math.round(bas / 5) * 5 + d, px = cx + (h - bas) * 5.2; if (Math.abs(px - cx) > 160) continue; x.beginPath(); x.moveTo(px, pu); x.lineTo(px, pu - ((h % 10) ? 6 : 10)); x.stroke(); if (!(h % 10)) x.fillText(String((((h % 360) + 360) % 360) / 10).padStart(2, '0'), px, pu - 16); }
+    x.beginPath(); x.moveTo(cx, pu + 4); x.lineTo(cx - 6, pu + 12); x.lineTo(cx + 6, pu + 12); x.closePath(); x.stroke();
     // hız (sol) ve yükseklik (sağ) kutuları
     x.textAlign = 'right'; x.strokeRect(cx - W * 0.36 - 70, cy - 14, 80, 28); x.fillText(kmh() + '', cx - W * 0.36 + 4, cy + 5); x.fillText('km/s', cx - W * 0.36 + 4, cy + 32);
     x.textAlign = 'left'; x.strokeRect(cx + W * 0.36 - 10, cy - 14, 84, 28); x.fillText(Math.max(0, Math.round((s.altY || 0) * P.gercekM)) + '', cx + W * 0.36 - 2, cy + 5); x.fillText('m', cx + W * 0.36 - 2, cy + 32);
@@ -1089,6 +1096,10 @@
     else if (IST() && !ISTANBUL.KANAL && window.KANAL && KANAL.hazir && s.x < KANAL.dogu) ip = kanalIpucu();
     else ip = (sure > 10 && Math.floor(sure / 7) % 2 && kanalIpucu()) || rotaYazi;
     $('ihIpucu').textContent = ip;
+    if (kamMod === 2) {   // burun kamerası: pusula şeridi göstergenin ve üst düğmelerin altından geçer
+      const u = [$('ihHud'), document.querySelector('.dugmeler')].map((e) => (e && e.getBoundingClientRect ? e.getBoundingClientRect() : null)), o = innerWidth / 2;
+      pusulaUst = Math.max(0, ...u.map((q) => (q && q.left < o + 172 && q.right > o - 172 ? q.bottom - 14 : 0)));
+    }
   }
 
   /* ---------------- uçuş efektleri (23 Ara 2026) ----------------
@@ -1201,7 +1212,7 @@
     }
     faz = 'ucus'; ilkKare = true; IHA.aktif = true; sonuc = null;
     document.body.classList.add('iha');
-    $('ihKart').hidden = true; $('ihSonuc').hidden = true; $('ihHud').hidden = false; $('ihAd').textContent = A.ad;
+    $('ihKart').hidden = true; $('ihSonuc').hidden = true; $('ihHud').hidden = false; $('ihAd').textContent = A.ad; pfdOlcu = null; kamDugme(true);
     uc.hiz.set(0, 0, 0); uc.yerde = false; uc.gaz = 0;
     bildirS(`${A.ad} hazır. Gaz: W ya da RT. Kalkış hızında ${yukariTus()} ya da sol çubuk ${AYAR.ters ? 'geri' : 'ileri'}: burun kalkar.`, 3600);
   };
@@ -1210,7 +1221,7 @@
     IHA.aktif = false; faz = null; sesAdim();
     if ($('ihHudTam')) $('ihHudTam').hidden = true; if ($('ihTuslar')) $('ihTuslar').hidden = true;
     if (gorsel) { gorsel.parent && gorsel.parent.remove(gorsel); gorsel = model = null; }
-    $('ihHud').hidden = true; $('ihSonuc').hidden = true;
+    $('ihHud').hidden = true; $('ihSonuc').hidden = true; kamDugme(false);
     document.body.classList.remove('iha');
     if (sessiz || typeof dronuKoy !== 'function') return;
     const Md = MEYDANLAR[0];
@@ -1345,17 +1356,23 @@
 #ihListe .ih-bilgi{font-size:13px}
 #ihListe .ih-kosul{font-size:12.5px;color:#f2d58e}
 #ihGorevler{font-size:12.5px;opacity:.75}
-#ihHud{position:absolute;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));display:grid;grid-template-columns:auto auto auto auto;gap:4px 14px;align-items:center;background:rgba(10,18,28,.85);color:#fff;padding:8px 14px;font:700 15px/1.2 inherit;z-index:30;border-bottom:2px solid #c8102e}
-#ihHud small{display:block;font-weight:400;opacity:.7;font-size:11.5px}
-#ihHud .ih-cubuk{width:86px;height:6px;background:#2d3e50;position:relative}
+/* Uçuş göstergesi (29 Ara 2026, sahip: "İHA göstergesini küçült"): sol üst köşede durur, ekranın ortası uçağa ve önündeki piste kalır.
+   Bilgisayar ve akıllı tahta 340 px; telefon yatayken 236 px; telefon dikken üst düğmelerin altında ince bir bant. Kamera düğmesi yukarıdaki düğme sırasında. */
+#ihHud{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));width:340px;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;background:rgba(10,18,28,.85);color:#fff;padding:10px 12px;font-size:16px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;z-index:30;border-bottom:2px solid #c8102e}
+#ihHud small{font-weight:400;opacity:.75;font-size:12px}
+#ihPfd{width:132px;height:96px;border-radius:4px;background:#0b131b}
+#ihHud .ih-say{display:grid;gap:5px;min-width:0}
+#ihHud .ih-say>div{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center}
+#ihHud .ih-say span{text-align:right;white-space:nowrap}
+#ihHud #ihAd{text-align:left;font-size:13px;font-weight:600;color:#cfe0ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ihHud .ih-cubuk{height:6px;background:#2d3e50;position:relative}
+#ihHud .ih-hiz .ih-cubuk{grid-column:1/-1}
 #ihHud .ih-cubuk i{position:absolute;left:0;top:0;bottom:0;background:#f2c14e;width:0}
 #ihHud .ih-cubuk i.dikkat{background:#e0533f}
-#ihIpucu{grid-column:1/-1;text-align:center;color:#f2d58e;font-size:13px}
-#ihHud{grid-template-columns:auto auto auto auto auto!important}
-#ihPfd{grid-row:1/span 1;border-radius:4px;background:#0b131b}
-#ihDurum{grid-column:1/-1;text-align:center;font-size:12px;font-weight:600;color:#bfe7ff}
+#ihDurum,#ihIpucu{grid-column:1/-1}
+#ihDurum{font-size:12.5px;font-weight:600;color:#bfe7ff}
+#ihIpucu{font-size:13px;font-weight:500;color:#f2d58e}
 #ihDurum:empty{display:none}
-#ihKamera{grid-column:1/-1;justify-self:center;padding:4px 10px;background:#16222e;color:#fff;border:1px solid #2d3e50;border-radius:3px;font:600 12px/1.2 inherit;cursor:pointer;pointer-events:auto}
 #ihHudTam{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #ihHudTam[hidden],#ihPfd[hidden]{display:none}
 .ih-ayar{display:grid;gap:6px;margin:0 0 10px;font-size:13px}.ih-ayar label{display:flex;gap:8px;align-items:center}.ih-ayar button{justify-self:start}
@@ -1367,7 +1384,26 @@
 .ih-dugmeler{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 #ihSor[hidden],#ihKart[hidden],#ihSonuc[hidden],#ihHud[hidden]{display:none}
 body.iha #gazG,body.iha #kasifKart,body.iha #gorevP,body.iha #fizikP,body.iha #telem,body.iha #ok,body.iha #bOto{display:none!important}
-@media (max-width:700px){#ihHud{grid-template-columns:auto auto auto!important;font-size:13px}#ihPfd{width:99px;height:72px}#ihKart,#ihSonuc{font-size:13.5px}#ihListe li{grid-template-columns:1fr}#ihListe li>button{grid-column:1;grid-row:auto;justify-self:start}}`;
+/* üst düğmeler göstergenin üstüne binmez: sığmayanı alt sıraya iner */
+body.iha .dugmeler{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 376px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+@media (max-width:620px){   /* telefon dik */
+#ihHud{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(62px + env(safe-area-inset-top,0px));width:auto;gap:4px 10px;padding:6px 8px;font-size:14px}
+#ihHud small{font-size:11px}#ihPfd{width:84px;height:60px}#ihHud #ihAd{display:none}
+#ihHud .ih-say{grid-template-columns:1fr 1fr;gap:7px 14px}#ihHud .ih-gaz{grid-column:1/-1}
+#ihHud .ih-yuk{align-self:start}
+#ihDurum{font-size:11.5px}#ihIpucu{font-size:12px}
+body.iha .dugmeler{flex-wrap:nowrap;justify-content:flex-start;max-width:none}
+body.iha #kpBant{top:calc(196px + env(safe-area-inset-top,0px))}
+}
+@media (orientation:landscape) and (max-height:560px){   /* telefon yatay */
+#ihHud{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));width:236px;gap:3px 9px;padding:6px 8px;font-size:14px}
+#ihHud small{font-size:11px}#ihPfd{width:84px;height:60px}#ihHud #ihAd{display:none}
+#ihHud .ih-say{grid-template-columns:1fr;gap:4px}
+#ihDurum{font-size:11.5px}#ihIpucu{font-size:12px;line-height:1.15}
+body.iha .dugmeler{left:auto;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 264px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+body.iha #kpBant{left:calc(256px + env(safe-area-inset-left,0px));transform:none}
+}
+@media (max-width:700px){#ihKart,#ihSonuc{font-size:13.5px}#ihListe li{grid-template-columns:1fr}#ihListe li>button{grid-column:1;grid-row:auto;justify-self:start}}`;
     document.head.appendChild(st);
     const kok = $('hud') || document.body;
     const yap = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); const e = d.firstChild; kok.appendChild(e); return e; };
@@ -1378,14 +1414,13 @@ body.iha #gazG,body.iha #kasifKart,body.iha #gorevP,body.iha #fizikP,body.iha #t
 <div class="ih-ayar"><label><input type="checkbox" id="ihTers"> Gerçek uçak gibi kumanda (geri çek: burun yukarı)</label><label><input type="checkbox" id="ihYardim"> Uçuş yardımı (kanatları düzeltir, tekerleri kendisi açar)</label><button type="button" class="ikinci" id="ihTusDugme">Tuş listesi</button></div>
 <p id="ihGorevler"></p>
 <div class="ih-dugmeler"><button type="button" class="ikinci" id="ihVazgec">Kapat</button></div></div>`);
-    yap(`<div id="ihHud" hidden><div><small>Araç</small><span id="ihAd">–</span></div><div><small>Hız</small><span id="ihHiz">–</span><div class="ih-cubuk"><i id="ihHizCubuk"></i></div></div><div><small>Yükseklik</small><span id="ihYuk">–</span></div><div><small>Gaz</small><div class="ih-cubuk"><i id="ihGaz"></i></div></div><canvas id="ihPfd" width="132" height="96"></canvas><div id="ihDurum"></div><div id="ihIpucu"></div><button type="button" id="ihKamera">Kamera: Takip</button></div>`);
+    yap(`<div id="ihHud" hidden><canvas id="ihPfd" width="132" height="96"></canvas><div class="ih-say"><span id="ihAd">–</span><div class="ih-hiz"><small>Hız</small><span id="ihHiz">–</span><div class="ih-cubuk"><i id="ihHizCubuk"></i></div></div><div class="ih-yuk"><small>Yükseklik</small><span id="ihYuk">–</span></div><div class="ih-gaz"><small>Gaz</small><div class="ih-cubuk"><i id="ihGaz"></i></div></div></div><div id="ihDurum"></div><div id="ihIpucu"></div></div>`);
     yap(`<canvas id="ihHudTam" hidden></canvas>`);
     yap(`<div id="ihSonuc" hidden role="dialog" aria-labelledby="ihSonBas"><h3 id="ihSonBas"></h3><p id="ihSonMetin"></p><div class="ih-dugmeler"><button type="button" id="ihTekrar">Tekrar dene</button><button type="button" class="ikinci" id="ihHangar">Hangara dön</button><button type="button" class="ikinci" id="ihDrona">Dronuna dön</button></div></div>`);
     $('ihSorEvet').addEventListener('click', () => IHA.kartAc(kartYer));
     $('ihTers').addEventListener('change', (e) => { AYAR.ters = e.target.checked; ayarYaz(); kumandaYaz(); });
     $('ihYardim').addEventListener('change', (e) => { AYAR.yardim = e.target.checked; ayarYaz(); });
     $('ihTusDugme').addEventListener('click', () => tusListesi(true));
-    $('ihKamera').addEventListener('click', (e) => { e.currentTarget.blur(); IHA.kameraDegis(); });
     $('ihVazgec').addEventListener('click', () => IHA.kartKapat());
     $('ihTekrar').addEventListener('click', () => IHA.baslat(A.id, sonuc === 'gemiye' || kartYer === 'gemi' ? 'gemi' : 'pist'));
     $('ihHangar').addEventListener('click', () => { IHA.bitir(); setTimeout(() => IHA.kartAc('pist'), 60); });
