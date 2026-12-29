@@ -1362,6 +1362,7 @@
 #ihHud small{font-weight:400;opacity:.75;font-size:12px}
 #ihPfd{width:132px;height:96px;border-radius:4px;background:#0b131b}
 #ihHud .ih-say{display:grid;gap:5px;min-width:0}
+#ihPfd[hidden]+.ih-say{grid-column:1/-1}
 #ihHud .ih-say>div{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center}
 #ihHud .ih-say span{text-align:right;white-space:nowrap}
 #ihHud #ihAd{text-align:left;font-size:13px;font-weight:600;color:#cfe0ee;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1402,7 +1403,7 @@ body.iha #bildirim{top:calc(244px + env(safe-area-inset-top,0px));transform:tran
 #ihHud .ih-say{grid-template-columns:1fr;gap:4px}
 #ihDurum{font-size:11.5px}#ihIpucu{font-size:12px;line-height:1.15}
 body.iha .dugmeler{left:auto;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 264px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
-body.iha #kpBant{left:calc(256px + env(safe-area-inset-left,0px));transform:none}
+body.iha #kpBant{left:calc(256px + env(safe-area-inset-left,0px));top:calc(48px + env(safe-area-inset-top,0px));transform:none}
 /* kısa duyurular uçağın üstünde değil, iki kolun arasında, altta */
 body.iha #bildirim{top:auto;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);width:max-content;max-width:calc(100vw - 364px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));white-space:normal;font-size:15px;line-height:1.25}
 body.iha #hud #fenerP{left:auto;right:calc(12px + env(safe-area-inset-right,0px));top:auto;bottom:calc(206px + env(safe-area-inset-bottom,0px));transform:none}
