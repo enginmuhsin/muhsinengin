@@ -25,12 +25,15 @@
   I.OLCEK = 10;        // harita: 1 maket metresi = 10 gerçek metre
   I.YAPI = 2.5;        // simge yapılar haritaya göre 2,5 kat büyük (≈1:4)
   I.DIKEY = 1.5;       // tepeler: dikeyde 1,5 kat abartı
-  const LAT0 = 41.0158, LON0 = 28.9840;   // başlangıç pedi: Sarayburnu parkı
-  const MX = 111320 * Math.cos(LAT0 * PI / 180) / I.OLCEK, MZ = 110950 / I.OLCEK;
+  // ?harita=kanal: Kanal İstanbul maketi (kanal.js). Aynı motor, aynı ölçek; sahnesi ayrı kurulur, kalkış yeri kanal kıyısı.
+  I.KANAL = /[?&]harita=kanal\b/.test(location.search) && !!window.KANAL;
+  const KM = I.KANAL ? KANAL.merkez() : null;
+  const LAT0 = KM ? KM[0] : 41.0158, LON0 = KM ? KM[1] : 28.9840;   // başlangıç pedi: Sarayburnu parkı
+  const MX = 111320 * Math.cos(41.0158 * PI / 180) / I.OLCEK, MZ = 110950 / I.OLCEK;
   I.P = (lat, lon) => [(lon - LON0) * MX, -(lat - LAT0) * MZ];
-  I.etkin = new URLSearchParams(location.search).get('harita') === 'istanbul';
+  I.etkin = I.KANAL || new URLSearchParams(location.search).get('harita') === 'istanbul';
   // zaman yolculuğu (istanbul-donem.js): ?donem=1632 → harita o yıla göre kurulur; 0 = bugün
-  I.DONEM = I.etkin && window.IST_DONEM ? IST_DONEM.yil : 0;
+  I.DONEM = I.etkin && !I.KANAL && window.IST_DONEM ? IST_DONEM.yil : 0;
   I.varMi = (id) => !window.IST_DONEM || IST_DONEM.var(id);
   // Ayrıntı kademesi: okul bilgisayarında 'tam', tablet ve dokunmatik tahtada 'hafif' (?kalite=tam|hafif ile seçilebilir)
   {
@@ -327,6 +330,7 @@
   I.zemin = function (x, z, yy) {   // üçgen içi doğrusal; deniz = 0 ('deniz'); y: yer altı (sarnıç) sorgusu için
     if (I.yerAlti) { const r = I.yerAlti(x, z, yy); if (r) return r; }
     if (I.bolgeZemin) { const b = I.bolgeZemin(x, z); if (b) return b; }
+    if (window.KANAL && KANAL.hazir && (I.KANAL || x < KANAL.dogu)) return KANAL.zemin(x, z) || { y: 0, su: true };   // Kanal İstanbul bölgesi (kanal.js)
     const fx = (x - H.x0) / (H.adim * AD), fz = (z - H.z0) / (H.adim * AD);
     if (fx < 0 || fz < 0 || fx >= (H.nx - 1) / AD - 1 || fz >= (H.nz - 1) / AD - 1) return { y: 0, su: true };
     const i = (fx | 0) * AD, j = (fz | 0) * AD, u = fx - (fx | 0), v = fz - (fz | 0), n = H.nx;
@@ -443,11 +447,23 @@
     const araziM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     if (uvs) {
       araziM.color.set('#cdc6b8');   // doku yüklenene kadar kent rengi
-      new THREE.TextureLoader().load('istanbul-harita.webp', (t) => { t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; araziM.map = t; araziM.color.set('#ffffff'); araziM.needsUpdate = true; });
+      new THREE.TextureLoader().load('istanbul-harita.webp', (t) => { t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; I.haritaDoku = t; araziM.map = t; araziM.color.set('#ffffff'); araziM.needsUpdate = true; });
     }
     const arazi = new THREE.Mesh(g, araziM);
     arazi.receiveShadow = true; sahne.add(arazi);
     if (I.BOLGELER.length) IST_OSM.zeminKur(I, sahne);   // ayrıntılı bölgelerin ince arazisi ve sokak dokusu
+    denizKur(sahne, a, b);
+    // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
+    I.HARITA_KUTU = { x0: a[0], x1: b[0], z0: a[1], z1: b[1], ufuk: SEHIR };   // otoyollar haritanın kenarından ufka uzar
+    if (SEHIR) { IST_OSM.ufukKur(I, sahne, { x0: a[0], x1: b[0], z0: a[1], z1: b[1] }); return; }   // ufukta dağ değil metropol
+    const ufukM = I.malz('#7d93a6', { flatShading: true });
+    for (let i = 0; i < 18; i++) {
+      const t = i / 18, yan = i % 2 ? b[0] + 500 : a[0] - 500, z = a[1] + (b[1] - a[1]) * t;
+      const m = new THREE.Mesh(new THREE.ConeGeometry(500 + (i % 3) * 120, 50 + (i % 4) * 18, 5), ufukM); m.position.set(yan, 10, z); sahne.add(m);
+    }
+  }
+
+  function denizKur(sahne, a, b) {   // a, b: haritanın kuzeybatı ve güneydoğu köşesi
     // deniz: hafif dalgalı doku, yarı mat
     const dc = document.createElement('canvas'); dc.width = dc.height = 256; const x = dc.getContext('2d');
     x.fillStyle = '#3f7f96'; x.fillRect(0, 0, 256, 256);
@@ -462,42 +478,48 @@
     // 24×28 parçaya bölünür: 60 km'lik tek dörtgende derinlik hesabı şaşıyor, su alçak rıhtım ve kayaların üstüne taşıyordu
     // (28 Ara 2026 ölçümü: 0,06 yükseklikteki levha 260 bakışın 91'inde örtülüyordu, bölününce 0)
     const deniz = new THREE.Mesh(new THREE.PlaneGeometry(b[0] - a[0] + 4000, b[1] - a[1] + 4000, 24, 28), new THREE.MeshStandardMaterial({ map: dd, color: '#ffffff', roughness: 0.35, metalness: 0.1, transparent: false }));
-    deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz);
+    deniz.rotation.x = -PI / 2; deniz.position.set((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2); deniz.renderOrder = 1; sahne.add(deniz); I.denizAg = deniz;
     I.denizDoku = dd;
     denizParlat(deniz.material);
-    // haritanın dışı: uzak kıyılar (sis içinde ufuk çizgisi)
-    I.HARITA_KUTU = { x0: a[0], x1: b[0], z0: a[1], z1: b[1], ufuk: SEHIR };   // otoyollar haritanın kenarından ufka uzar
-    if (SEHIR) { IST_OSM.ufukKur(I, sahne, { x0: a[0], x1: b[0], z0: a[1], z1: b[1] }); return; }   // ufukta dağ değil metropol
-    const ufukM = I.malz('#7d93a6', { flatShading: true });
-    for (let i = 0; i < 18; i++) {
-      const t = i / 18, yan = i % 2 ? b[0] + 500 : a[0] - 500, z = a[1] + (b[1] - a[1]) * t;
-      const m = new THREE.Mesh(new THREE.ConeGeometry(500 + (i % 3) * 120, 50 + (i % 4) * 18, 5), ufukM); m.position.set(yan, 10, z); sahne.add(m);
-    }
   }
+
+  /* Kanal İstanbul bağlanınca (kanal.js): deniz düzlemi kutu.x1'den ikiye ayrılır; batıdaki parça kendi kıyı rengiyle çizilir,
+     dalga dokusu iki parçada kesintisiz sürer. */
+  I.denizBati = function (kutu, bolge) {
+    const D = I.denizAg, q = D.geometry.parameters, W = q.width, B = q.height, x0 = D.position.x - W / 2, x1 = x0 + W, z0 = D.position.z - B / 2, z1 = z0 + B;
+    const levha = (a, b, c, d, nx, nz) => {
+      const P = [], U = [], N = [], X = [];
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = a + (b - a) * i / nx, z = c + (d - c) * j / nz; P.push(x, 0, z); N.push(0, 1, 0); U.push((x - x0) / W, 1 - (z - z0) / B); if (i < nx && j < nz) { const v = j * (nx + 1) + i; X.push(v, v + nx + 1, v + 1, v + 1, v + nx + 1, v + nx + 2); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(X); return g;
+    };
+    const m = D.material.clone(); m.map = D.material.map; denizParlat(m, bolge);
+    const bati = new THREE.Mesh(levha(kutu.x0, kutu.x1, kutu.z0, kutu.z1, 20, 28), m); bati.renderOrder = 1; D.parent.add(bati);
+    D.geometry = levha(kutu.x1, x1, z0, z1, 20, 28); D.rotation.set(0, 0, 0); D.position.set(0, 0, 0);
+  };
 
   /* deniz: kıyıda sığ turkuaz, açıkta lacivert; güneş yansıması (dalgalı parıltı) ve yatık bakışta gökyüzü yansıması.
      Kıyı rengi bir kez hesaplanan küçük bir dokudan gelir; parıltı tek düzlemde birkaç sinüs: telefonda hafif. */
-  function denizParlat(m) {
-    let kd = null;
-    if (H.d && H.nx > 1) {
-      const sx = Math.max(1, Math.ceil(H.nx / 512)), W = Math.ceil(H.nx / sx), Hh = Math.ceil(H.nz / sx);
+  function denizParlat(m, bolge) {   // bolge: Kanal İstanbul bağlanınca batı denizinin kendi kıyı rengi (H yerine)
+    const h = bolge || H; let kd = null;
+    if (h.d && h.nx > 1) {
+      const sx = Math.max(1, Math.ceil(h.nx / 512)), W = Math.ceil(h.nx / sx), Hh = Math.ceil(h.nz / sx);
       const c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'), im = x.createImageData(W, Hh);
       for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) {
-        const k = Math.min(H.nz - 1, j * sx) * H.nx + Math.min(H.nx - 1, i * sx), o = (j * W + i) * 4, d = H.d[k];
+        const k = Math.min(h.nz - 1, j * sx) * h.nx + Math.min(h.nx - 1, i * sx), o = (j * W + i) * 4, d = h.d[k];
         const t = Math.min(1, Math.max(0, d / 28));   // 0…280 m: sığdan derine
         // sığ: turkuaz, derin: lacivert; alfa = karışım gücü
         im.data[o] = 70 + (24 - 70) * t; im.data[o + 1] = 168 + (70 - 168) * t; im.data[o + 2] = 168 + (110 - 168) * t;
-        im.data[o + 3] = H.su[k] ? 255 * (0.6 * (1 - t) + 0.14 * t) : 150;
+        im.data[o + 3] = h.su[k] ? 255 * (0.6 * (1 - t) + 0.14 * t) : 150;
       }
       x.putImageData(im, 0, 0);
-      kd = new THREE.CanvasTexture(c); kd.encoding = THREE.sRGBEncoding; kd.wrapS = kd.wrapT = THREE.ClampToEdgeWrapping;
+      kd = new THREE.CanvasTexture(c); kd.encoding = THREE.sRGBEncoding; if (I.KANAL || bolge) kd.flipY = false; kd.wrapS = kd.wrapT = THREE.ClampToEdgeWrapping;
     }
-    const U = I.denizU = {
+    const U = bolge ? Object.assign({}, I.denizU, { dzKiyi: { value: kd }, dzKiyiVar: { value: 1 }, dzKutu: { value: new THREE.Vector4(h.x0, h.z0, (h.nx - 1) * h.adim, (h.nz - 1) * h.adim) } }) : (I.denizU = {
       dzZaman: { value: 0 }, dzGunes: { value: new THREE.Vector3(0.45, 0.8, 0.3).normalize() },
       dzGunesRenk: { value: new THREE.Color('#fff4d6') }, dzGok: { value: new THREE.Color('#c9dced') }, dzParla: { value: 1 },
       dzKiyi: { value: kd }, dzKiyiVar: { value: kd ? 1 : 0 },
-      dzKutu: { value: new THREE.Vector4(H.x0, H.z0, (H.nx - 1) * H.adim, (H.nz - 1) * H.adim) },
-    };
+      dzKutu: { value: new THREE.Vector4(h.x0, h.z0, (h.nx - 1) * h.adim, (h.nz - 1) * h.adim) },
+    });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = 'varying vec3 dzDP;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n  dzDP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -1114,6 +1136,7 @@
     // gece yanan ışıklar (fener odaları, kule ışıkları): gündüz sönük
     ctx.isikMalz = new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0.05 }); ctx.isikMalz.userData.gunduz = 0.05;
     if (ctx.GECE) ctx.GECE.malz.push([ctx.isikMalz, 2.5]);
+    if (I.KANAL) return KANAL.kurTek(I, sahne, KUTULAR, (g) => { Object.assign(H, g); AD = 1; }, denizKur);   // Kanal İstanbul'un kendi maketi
     poligonlar();
     if (window.IST_OSM && IST_OSM.hazir() && OSM_KIYI) {
       I.BOLGELER = BOLGE_LL.map(([lo0, lo1, la0, la1, ad]) => { const a = I.P(la1, lo0), b = I.P(la0, lo1); return { x0: a[0], z0: a[1], x1: b[0], z1: b[1], ad }; });
@@ -1241,17 +1264,38 @@
     PAR.sayT -= dt; if (PAR.sayT > 0 || !PAR.parca.length) return; PAR.sayT = 0.25;
     for (const q of PAR.parca) { _v.copy(q.c).applyMatrix4(q.m.matrixWorld); q.m.visible = _v.distanceTo(p) - q.R < q.uzak; }
   };
+  /* ---------- KANAL İSTANBUL'A UÇUŞ ----------
+     Kanalın verisi (yaklaşık 4 MB; hafif kademede 2,6 MB) yalnız bir İHA batıya yönelince ya da düğmeye basılınca iner;
+     o yöne gitmeyen için harita ve yük aynı kalır. Kurulum kare aralarına bölünür (kanal.js, K.baglan). */
+  I.KANAL_YER = [-2224.5, -988.3];   // Sazlıdere Köprüsü (kanalın İHA meydanına bakan orta noktası)
+  I.kanalDurum = 'yok';   // yok → iniyor → kuruluyor → hazir | hata
+  I.kanalYukle = function () {
+    if (I.KANAL || I.DONEM || I.kanalDurum !== 'yok') return; I.kanalDurum = 'iniyor'; const t0 = performance.now(); I.kanalSure = {};
+    const al = (ad) => new Promise((ok, no) => { const e = document.createElement('script'); e.src = ad; e.async = true; e.onload = ok; e.onerror = no; document.head.appendChild(e); });
+    al('kanal-veri.js').then(() => al('kanal.js')).then(() => {
+      I.kanalSure.inis = performance.now() - t0; I.kanalDurum = 'kuruluyor';
+      KANAL.baglan(I, I.ctx.sahne, I.KUTULAR, typeof renderer !== 'undefined' ? renderer : null, I.ctx.kamera, () => { I.kanalSure.toplam = performance.now() - t0; I.kanalDurum = 'hazir'; if (window.IHA && IHA.izgaraYenile) IHA.izgaraYenile(); if (I.kanalHazir) I.kanalHazir(); });
+    }).catch(() => { I.kanalDurum = 'yok'; I.kanalBekle = performance.now() + 15000; });
+  };
+  let kanalX = null;
+  function kanalBak(dt, p) {   // İHA batıya yöneldi mi
+    if (I.kanalDurum !== 'yok' || !(window.IHA && IHA.aktif)) { kanalX = p.x; return; }
+    const v = kanalX === null || !(dt > 0) ? 0 : (p.x - kanalX) / dt; kanalX = p.x;
+    if (p.x < 420 && v < -8 && !(performance.now() < (I.kanalBekle || 0)) && !(navigator.connection && navigator.connection.saveData)) I.kanalYukle();
+  }
   I.adim = function (dt, p, KUTULAR, agaclar, ucusta) {
     I.parcaAdim(dt, p);
+    if (window.KANAL) KANAL.adim(dt, p); if (!I.KANAL && !I.DONEM) kanalBak(dt, p);
+    if (I.kanalLevha) I.kanalLevha(!!(typeof durum !== 'undefined' && durum === 'ucus' && (I.KANAL || (window.KANAL && KANAL.hazir && p.x < KANAL.dogu))));
     if (I.denizDoku) { ciz += dt; I.denizDoku.offset.set(ciz * 0.004, ciz * 0.002); }
-    if (window.IST_DENIZ) IST_DENIZ.adim(dt, p, KUTULAR);
-    if (window.IST_TRAFIK && !I.DONEM) IST_TRAFIK.adim(dt, p, KUTULAR);
+    if (window.IST_DENIZ && !I.KANAL) IST_DENIZ.adim(dt, p, KUTULAR);
+    if (window.IST_TRAFIK && !I.DONEM && !I.KANAL) IST_TRAFIK.adim(dt, p, KUTULAR);
     if (window.IST_TRAMVAY && !I.DONEM) IST_TRAMVAY.adim(dt, p, KUTULAR);
     if (window.IST_TASIT && !I.DONEM) IST_TASIT.adim(dt, p);   // içine girilen tramvay, vapur, gemi (taşıtlar yürüdükten sonra)
     if (window.IST_DENETIM && !I.DONEM) IST_DENETIM.adim(dt, p);   // denetim filosu: hava, kara, deniz araçları şehri tarar
     if (window.IST_HALIC) IST_HALIC.adim(dt);   // Haliç Metro Köprüsü'nden geçen M2 trenleri
     if (window.IST_INSAN) IST_INSAN.adim(dt, p, KUTULAR);
-    if (window.IST_YAPILAR && IST_YAPILAR.isikAdim) IST_YAPILAR.isikAdim(performance.now() / 1000);   // köprü ışık gösterisi
+    if (window.IST_YAPILAR && !I.KANAL && IST_YAPILAR.isikAdim) IST_YAPILAR.isikAdim(performance.now() / 1000);   // köprü ışık gösterisi
     if (I.BOLGELER.length) IST_OSM.adim(dt, p);
     if (window.IST_SURPRIZ) IST_SURPRIZ.adim(dt, p);
     if (window.IST_IC) IST_IC.adim(dt, p);
@@ -1263,6 +1307,7 @@
       yakT = 0.2;
       for (let i = KUTULAR.length - 1; i >= 0; i--) if (KUTULAR[i].gecici) KUTULAR.splice(i, 1);
       for (const e of EVLER) if (e.x1 > p.x - 40 && e.x0 < p.x + 40 && e.z1 > p.z - 40 && e.z0 < p.z + 40) KUTULAR.push(Object.assign({ gecici: true }, e));
+      if (window.KANAL && KANAL.hazir) KANAL.yakinKutu(p, KUTULAR);
       agaclar.length = 0;
       if (!(window.IST_IC && IST_IC.yerAltinda(p))) for (const a of AGACLAR) if (Math.abs(a.x - p.x) < 30 && Math.abs(a.z - p.z) < 30) agaclar.push(a);
     }
@@ -1283,6 +1328,10 @@
         if (k.kosul ? k.kosul(p) : Math.hypot(p.x - k.x, p.z - k.z) < k.r && p.y < k.yuk + 60) { kartAc(k); break; }
       }
     }
+  };
+  I.kartEkle = function (k, sahne, tek) {   // Kanal İstanbul'un kartları (kanal.js); bağlı makette Boğaz keşfinin sayısına girmez
+    if (I.KARTLAR.some((o) => o.id === k.id)) return; if (!tek) k.gizli = true; I.KARTLAR.push(k);
+    const e = etiketYap(k.ad); e.position.set(k.x, k.yuk + 4, k.z); e.visible = false; sahne.add(e); ETIKET.push({ e, k });
   };
   // şarj pedindeyken batarya dolar (iskele başında şarj istasyonu)
   I.pedde = function (p) {

@@ -980,6 +980,7 @@
     for (let k = 1; k <= t.yol.length; k++) { const q = t.yol[(i + k) % t.yol.length]; if (q.durak && q.iskele) return ad(q.iskele); }
     return null;
   };
+  D.model = (ad) => MODEL[ad]();   // Kanal İstanbul'un gemileri (kanal.js)
   D.teknesayisi = () => TEKNE.length; D.TEKNE = TEKNE; D.KUS = KUS; D.TIPLER = TIPLER;   // denetim: tekne boyları (çakışma sınaması)
   window.IST_DENIZ = D;
 })();
