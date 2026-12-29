@@ -591,6 +591,12 @@
     S.forEach((l, y) => { if (!l.length) return; const gg = new THREE.ConeGeometry(0.32, 1.1, 8); gg.translate(0, 0.5, 0); const im = new THREE.InstancedMesh(gg, I.malz(y ? '#c8342a' : '#1f8f4c'), l.length), o = new THREE.Object3D(); l.forEach(([x, z], i) => { o.position.set(x, 0, z); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.frustumCulled = false; G.add(im); });
   }
   /* Resmî işletme ilkesi: tek yönlü trafik, 12 saat kuzeye, 12 saat güneye. Makette de öyle: öğleye kadar kuzeye, öğleden sonra güneye. */
+  K.gorTazele = () => { yt = 0; };   // gezinti başka yere sıçrayınca parçalar hemen seçilsin
+  // gezinti müziği (istanbul-gezinti.js): hattın hangi bölümündeyiz. Bölgenin dışında null.
+  K.muzikYeri = function (p) {
+    if (!K.hazir) return null; const x = p.x - K.ox, z = p.z - K.oz; if (!K.etkin && x > V.x1 - 40) return null;
+    const s = izdus(x, z).s; return s > 478 ? 'k-gol' : s > 352 ? 'k-sazli' : s > 205 ? 'k-vadi' : s > 92 ? 'k-yarma' : 'k-kara';
+  };
   K.yon = function () { const h = new Date(Date.now() + 3 * 3600e3).getUTCHours(); return h < 12 ? -1 : 1; };   // −1: kuzeye (s azalır)
   function gemiKur() {
     if (!window.IST_DENIZ || !IST_DENIZ.model) return;

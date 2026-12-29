@@ -23,6 +23,12 @@
 
   var YENILIKLER = [
     {
+      id: 'kanal-istanbul-gezintisi', tarih: '2026-12-29',
+      baslik: 'Kanal İstanbul\'da müzikli gezinti',
+      metin: 'Rehber dron Hezarfen, planlanan hattı Marmara\'dan Karadeniz\'e baştan başa geçiyor; sen izliyorsun. Köşedeki küçük harita, hattın İstanbul\'da nerede başlayıp hangi ilçelerden geçtiğini ve nerede bittiğini gösteriyor. Kanal henüz yapılmadı; gördüğün, planın makete çizilmiş hâli.',
+      adres: '/dron-ucus/?harita=kanal&gezinti=kanal', sayfalar: ['/dron-ucus/', '/istanbul/']
+    },
+    {
       id: 'kanal-istanbul-maketi', tarih: '2026-12-29',
       baslik: 'Planlanan Kanal İstanbul\'un maketi',
       metin: 'Dron simülatörüne Kanal İstanbul maketi eklendi. Menüden aç ya da Maket İstanbul\'da Kızılelma ile batıya uç: kanal, haritadaki yerinde. Kanal henüz yapılmadı; gördüğün, resmî plandaki hattır. Sazlıdere Köprüsü ile İstanbul Havalimanı ise gerçek.',
