@@ -1063,7 +1063,7 @@
   }
   // Kanal İstanbul (planlanan proje) Maket İstanbul'un batısında kendi yerinde durur: İHA'ya yönünü ve uzaklığını söyler
   function kanalIpucu() {
-    if (!IST() || ISTANBUL.KANAL || ISTANBUL.DONEM || !ISTANBUL.KANAL_YER) return '';
+    if (!IST() || ISTANBUL.KANAL || ISTANBUL.DONEM || !ISTANBUL.KANAL_YER || (ISTANBUL.kanalDurum === 'yok' && navigator.connection && navigator.connection.saveData)) return '';
     const [kx, kz] = ISTANBUL.KANAL_YER, dx = kx - s.x, dz = kz - s.z, km = Math.hypot(dx, dz) / 100; if (km < 1.5) return 'Sazlıdere Köprüsü burada: gerçek, yapımı sürüyor. Altındaki kanal planlanan proje.'; if (km < 8 && ISTANBUL.kanalDurum === 'hazir') return 'İniş için: köprünün batısındaki tepede pist, kuzeyde İstanbul Havalimanı.';
     let e = Math.atan2(-dx, -dz) - s.psi; while (e > PI) e -= 2 * PI; while (e < -PI) e += 2 * PI;
     return `Planlanan Kanal İstanbul (Sazlıdere) ${Math.round(km)} km ${Math.abs(e) < 0.2 ? 'tam önünde' : Math.abs(e) > 2.6 ? 'arkanda' : e > 0 ? 'solunda' : 'sağında'}${ISTANBUL.kanalDurum === 'iniyor' || ISTANBUL.kanalDurum === 'kuruluyor' ? ': yükleniyor' : ''}.`;

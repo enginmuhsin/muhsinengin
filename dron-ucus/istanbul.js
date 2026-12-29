@@ -1265,7 +1265,7 @@
     for (const q of PAR.parca) { _v.copy(q.c).applyMatrix4(q.m.matrixWorld); q.m.visible = _v.distanceTo(p) - q.R < q.uzak; }
   };
   /* ---------- KANAL İSTANBUL'A UÇUŞ ----------
-     Kanalın verisi (yaklaşık 3,5 MB; hafif kademede 2 MB) yalnız bir İHA batıya yönelince ya da düğmeye basılınca iner;
+     Kanalın verisi (yaklaşık 4 MB; hafif kademede 2,6 MB) yalnız bir İHA batıya yönelince ya da düğmeye basılınca iner;
      o yöne gitmeyen için harita ve yük aynı kalır. Kurulum kare aralarına bölünür (kanal.js, K.baglan). */
   I.KANAL_YER = [-2224.5, -988.3];   // Sazlıdere Köprüsü (kanalın İHA meydanına bakan orta noktası)
   I.kanalDurum = 'yok';   // yok → iniyor → kuruluyor → hazir | hata
