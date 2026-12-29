@@ -1,0 +1,23 @@
+ADRES https://muhsinengin.com/ SÜRÜM ucus-v125 bekleme 0 sn
+açılış 10.5 sn Kanal İstanbul maketi · Muhsin ENGİN
+konsol.warning Service Worker registration blocked by Playwright
+YAZI 1 Kanal İstanbul gezintisi 
+PARÇA 1 turk-klasik 0 sn ses 0.44
+YAZI 14 Marmara ağzı Şimdi Marmara Denizi
+YAZI 62 Küçükçekmece Gölü Şimdi Küçükçekmece
+YAZI 110 Tek yönlü geçiş Şimdi Avcılar
+YAZI 153 Otoyol ve demiryolu Şimdi Küçükçekmece
+PARÇA 163 sultanin-yukselisi 0 sn ses 0.22
+YAZI 227 Sazlıdere Köprüsü Şimdi Başakşehir
+YAZI 268 Sazlıdere Barajı Şimdi Başakşehir
+YAZI 315 Hattın en uzun bölümü Şimdi Arnavutköy
+YAZI 359 Kuzey Marmara Otoyolu geçişi Şimdi Arnavutköy
+PARÇA 363 atlas-turkiye 6 sn ses 0.36
+YAZI 399 Derin yarma Şimdi Arnavutköy
+YAZI 434 İstanbul Havalimanı Şimdi Arnavutköy
+YAZI 463 Karadeniz ağzı Şimdi Arnavutköy
+YAZI 507 Baştan başa geçtik Şimdi Karadeniz
+BİTTİ 520 sn {"a":false,"s":4673,"L":4673,"yazi":"","nerde":"Şimdi Karadeniz","mini":false,"dugme":"1","dron":[422,195]}
+YAZILAR 13 1 Kanal İstanbul gezintisi [] | 14 Marmara ağzı [Şimdi Marmara Denizi] | 62 Küçükçekmece Gölü [Şimdi Küçükçekmece] | 110 Tek yönlü geçiş [Şimdi Avcılar] | 153 Otoyol ve demiryolu [Şimdi Küçükçekmece] | 227 Sazlıdere Köprüsü [Şimdi Başakşehir] | 268 Sazlıdere Barajı [Şimdi Başakşehir] | 315 Hattın en uzun bölümü [Şimdi Arnavutköy] | 359 Kuzey Marmara Otoyolu geçişi [Şimdi Arnavutköy] | 399 Derin yarma [Şimdi Arnavutköy] | 434 İstanbul Havalimanı [Şimdi Arnavutköy] | 463 Karadeniz ağzı [Şimdi Arnavutköy] | 507 Baştan başa geçtik [Şimdi Karadeniz]
+MÜZİK 1 turk-klasik 0 sn ses 0.44 | 163 sultanin-yukselisi 0 sn ses 0.22 | 363 atlas-turkiye 6 sn ses 0.36 sessiz örnek 0
+SON {"aktif":false,"poz":[0,0.1,0],"sinif":"dokun ist sade ucuyor","kare":1478} kötü yanıt 0
