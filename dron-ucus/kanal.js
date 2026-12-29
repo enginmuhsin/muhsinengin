@@ -266,7 +266,7 @@
     const p = [], ix = [], u = [];
     for (const g of V.gol) for (let k = 0; k < g.r.length; k += 3) { const x0 = V.x0 + g.r[k] * 20, z0 = V.z0 + g.r[k + 1] * 20, x1 = x0 + g.r[k + 2] * 20, z1 = z0 + 20, o = p.length / 3; p.push(x0, g.y, z0, x1, g.y, z0, x0, g.y, z1, x1, g.y, z1); u.push(x0 / 30, z0 / 30, x1 / 30, z0 / 30, x0 / 30, z1 / 30, x1 / 30, z1 / 30); ix.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
-    K.golM = new THREE.MeshStandardMaterial({ color: '#4d7f82', roughness: 0.22, metalness: 0.15 }); G.add(new THREE.Mesh(g, K.golM));
+    K.golM = new THREE.MeshStandardMaterial({ color: '#2f6070', roughness: 0.22, metalness: 0.15 }); G.add(new THREE.Mesh(g, K.golM));
   }
   K._ = { coz, taban, izdus, kesitY, sevY, kenarAl, get D() { return D; }, V, SU, RIH, RIHD, KOT, DIK };
   /* ---------- ana yollar ve raylar ----------
