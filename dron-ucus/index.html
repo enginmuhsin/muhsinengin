@@ -1116,6 +1116,7 @@ if (IST) {
     // kalıcı küçük levha: bölgede uçarken hep görünür (HUD'un sol üst satırının altında)
     const levha = document.createElement('div'); levha.id = 'kanalLevha'; levha.textContent = 'Planlanan proje · kanal henüz yapılmadı'; levha.hidden = true;
     levha.style.cssText = 'position:fixed;left:calc(14px + env(safe-area-inset-left,0px));top:calc(48px + env(safe-area-inset-top,0px));z-index:6;font:600 12.5px/1.3 system-ui,sans-serif;color:#fff;background:rgba(12,74,122,.82);padding:4px 10px;border-radius:4px;pointer-events:none';
+    { const st = document.createElement('style'); st.textContent = 'body.iha #kanalLevha{top:auto!important;bottom:calc(40px + env(safe-area-inset-bottom,0px));left:50%!important;transform:translateX(-50%);white-space:nowrap}'; document.head.appendChild(st); }
     document.body.appendChild(levha); ISTANBUL.kanalLevha = (g) => { if (levha.hidden === g) levha.hidden = !g; };
     if (ISTANBUL.KANAL) kanalNot(); else ISTANBUL.kanalHazir = () => { kanalNot(); bildir('Kanal İstanbul batıda hazır: planlanan kanal, kendi yerinde', 4200); };
     document.body.appendChild(d); }

@@ -218,10 +218,13 @@
   /* ---------- kanalın kesimi: su altı kaplama, rıhtım yolu, palyeli şevler ---------- */
   function sevDoku() {   // şev: yer yer otlanmış toprak ve taş; boyuna yağmur izleri
     const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d'); let t = 5; const r = () => (t = (t * 16807) % 2147483647) / 2147483647;
-    x.fillStyle = '#7f8058'; x.fillRect(0, 0, 512, 256);
+    x.fillStyle = '#8f8d64'; x.fillRect(0, 0, 512, 256);
     for (let i = 0; i < 260; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1), k = r(); g.addColorStop(0, k < 0.6 ? `rgba(${74 + r() * 22},${98 + r() * 22},${46 + r() * 16},.5)` : k < 0.85 ? 'rgba(158,140,104,.4)' : 'rgba(110,96,74,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); for (const o of [0, -512, 512]) { x.save(); x.translate(i * 71 % 512 + o, r() * 256); x.scale(14 + (i * 13) % 46, 8 + (i * 7) % 20); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); } }
     for (let i = 0; i < 700; i++) { x.fillStyle = r() < 0.6 ? 'rgba(66,88,42,.35)' : 'rgba(205,190,158,.3)'; x.fillRect(r() * 512, r() * 256, 1 + r() * 2.5, 1 + r() * 2); }
     for (let i = 0; i < 130; i++) { x.strokeStyle = `rgba(92,78,56,${0.05 + r() * 0.12})`; x.lineWidth = 0.6 + r(); const a = r() * 512; x.beginPath(); x.moveTo(a, 0); x.bezierCurveTo(a + r() * 8 - 4, 80, a + r() * 10 - 5, 170, a + r() * 12 - 6, 256); x.stroke(); }
+    // iki palye: her birinin üstünde açık renkli toprak düzlük, su tarafında ince hendek; eteği biraz daha otlu
+    for (const k of [0, 1]) { const y1 = 256 - k * 128, h = 128 * PAL / P_BOY, g = x.createLinearGradient(0, y1 - 128 + h, 0, y1 - 128 + h + 30); g.addColorStop(0, 'rgba(176,160,122,.55)'); g.addColorStop(1, 'rgba(176,160,122,0)'); x.fillStyle = g; x.fillRect(0, y1 - 128 + h, 512, 30);
+      x.fillStyle = 'rgba(186,173,140,.92)'; x.fillRect(0, y1 - 128, 512, h); for (let i = 0; i < 160; i++) { x.fillStyle = r() < 0.5 ? 'rgba(120,122,82,.35)' : 'rgba(214,203,174,.4)'; x.fillRect(r() * 512, y1 - 128 + r() * h, 3 + r() * 12, 1 + r() * 2); } x.fillStyle = 'rgba(108,104,92,.7)'; x.fillRect(0, y1 - 128 + 1, 512, 2.5); }
     const d = new THREE.CanvasTexture(c); d.wrapS = d.wrapT = THREE.RepeatWrapping; d.encoding = THREE.sRGBEncoding; d.anisotropy = 8; return d;
   }
   function tasDoku() {   // su kenarı: taş kaplama
@@ -247,7 +250,7 @@
           for (let k = 0; k < sut[0].length - 1; k++) {
             const a = sut[0][k], b = sut[0][k + 1], c = sut[1][k], d = sut[1][k + 1]; if (b[0] - a[0] < 1e-3 && d[0] - c[0] < 1e-3) continue;
             const q = B[k < 2 ? 0 : k < 3 ? 1 : 2], o = q.p.length / 3;
-            for (const [pt, si] of [[a, s], [b, s], [c, s + 1], [d, s + 1]]) { q.p.push(D.kx[si] + isr * pt[0] * D.nxx[si], pt[1], D.kz[si] + isr * pt[0] * D.nzz[si]); q.u.push(si * 8 / (k < 2 ? 6 : k < 3 ? 2.5 : 34), k < 2 ? (pt[0] - 12) / 8 : k < 3 ? 1 - (pt[0] - RIH) / (RIHD - RIH) : pt[0] / 17); }
+            for (const [pt, si] of [[a, s], [b, s], [c, s + 1], [d, s + 1]]) { q.p.push(D.kx[si] + isr * pt[0] * D.nxx[si], pt[1], D.kz[si] + isr * pt[0] * D.nzz[si]); q.u.push(si * 8 / (k < 2 ? 6 : k < 3 ? 2.5 : 34), k < 2 ? (pt[0] - 12) / 8 : k < 3 ? 1 - (pt[0] - RIH) / (RIHD - RIH) : (pt[0] - RIHD) / (P_BOY * 2)); }
             if (isr > 0) q.i.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); else q.i.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
           }
         }
