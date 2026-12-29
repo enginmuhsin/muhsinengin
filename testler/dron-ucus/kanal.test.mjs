@@ -13,7 +13,7 @@ function kur() {
   const w = {}, ortam = vm.createContext({ window: w, THREE, Math, console, performance, atob, location: { search: '?harita=kanal', protocol: 'https:' }, Image: class { }, document: { createElement: () => ({ width: 1, height: 1, getContext: () => ciz }) } });
   vm.runInContext(oku('dron-ucus/kanal-veri.js') + ';var KANAL_VERI = window.KANAL_VERI;', ortam); vm.runInContext(oku('dron-ucus/kanal.js'), ortam);
   const K = w.KANAL, KUTULAR = [], sahne = new THREE.Scene(), I = { KADEME: 'tam', KUTULAR, ctx: {}, malz: (c) => new THREE.MeshStandardMaterial({ color: c }), birlestir: (g) => g, donukKutu: (l, x, z, a, b, aci, y0, ust, ad) => l.push({ x0: x - a / 2, x1: x + a / 2, z0: z - b / 2, z1: z + b / 2, y0, ust, ad }), pencereDoku: () => new THREE.Texture(), pencereIsik: () => new THREE.Texture() };
-  K.kurTek(I, sahne, KUTULAR, () => { }, () => { });
+  kur.pencere = w; kur.ortam = ortam; K.kurTek(I, sahne, KUTULAR, () => { }, () => { });
   return { K, I, KUTULAR };
 }
 const { K } = kur(), D = K._.D, V = K._.V, M = 10;   // M: 1 birim 10 metre
@@ -80,4 +80,9 @@ test('pistlerin üstünde bina yok, uzunlukları gerçeğe uyar', () => {
 test('bilgi kartları planı plan diye yazar, sorularının cevabı var', () => {
   const kart = []; const I2 = K._.I ? K._.I() : null; if (I2) { I2.KARTLAR = []; I2.kartEkle = (k) => kart.push(k); K.kartlar(null, true); assert.equal(kart.length, 4); assert.match(kart[0].yil, /henüz yapılmadı/); for (const k of kart) { assert.ok(k.metin.length > 60 && k.siklar.length === 3 && k.siklar[k.dogru]); assert.ok(Number.isFinite(k.x) && Number.isFinite(k.z)); } }
   else assert.fail('K._.I yok');
+});
+
+test('havalimanı pistleri iniş pisti sayılır, kapladığı yer çizilen pistle aynıdır', () => {
+  const w = kur.pencere; assert.ok(w); const M2 = [{ ad: 'ilk' }]; w.IHA = kur.ortam.IHA = { MEYDANLAR: M2 }; K._.pistlerAcik(); delete w.IHA; delete kur.ortam.IHA; assert.equal(M2.length, 1 + V.pist.length);
+  const q = M2.find((m) => /16R\/34L/.test(m.ad)); assert.ok(q && Math.abs(q.L * M - 3750) < 40 && q.sade); const ux = -Math.sin(q.yon), uz = -Math.cos(q.yon); assert.ok(Math.abs(ux) < 0.05 && uz > 0.99, 'yön kuzey-güney');
 });

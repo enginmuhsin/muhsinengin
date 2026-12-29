@@ -271,7 +271,7 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
     K.golM = new THREE.MeshStandardMaterial({ color: '#2f6070', roughness: 0.22, metalness: 0.15 }); G.add(new THREE.Mesh(g, K.golM));
   }
-  K._ = { coz, taban, izdus, kesitY, sevY, kenarAl, get D() { return D; }, V, SU, RIH, RIHD, KOT, DIK, I: () => I };
+  K._ = { coz, taban, izdus, kesitY, sevY, kenarAl, get D() { return D; }, V, SU, RIH, RIHD, KOT, DIK, I: () => I, pistlerAcik: () => pistlerAcik() };
   /* ---------- ana yollar ve raylar ----------
      Bugünkü otoyol, devlet yolu ve demir yolu hatları (OpenStreetMap). Kanalı kesen her hat, kesimin iki kenarı arasında
      köprüye biner; köprü yüksekse iki yanda viyadükle iner. Hiçbir ana yol kanalın kenarında yarım kalmaz. */
@@ -462,7 +462,7 @@
   const BP = 12, BZ = 20, BK = new Map(), KARE = 60, BN = new Map();   // BK: çizim parçaları; BN: çarpışma kareleri
   let BM = null, BG = null;
   function binaHazirla(dilim, kac) {
-    const k = D.al('binaK'), b = D.al('binaB'), top = TAM ? k.length / 2 : Math.min(k.length / 2, V.i.binaB.yakin + 6000), W = V.x1 - V.x0, H = V.z1 - V.z0;
+    const k = D.al('binaK'), b = D.al('binaB'), top = TAM ? k.length / 2 : Math.min(k.length / 2, V.i.binaB.yakin + 16000), W = V.x1 - V.x0, H = V.z1 - V.z0;
     for (let i = Math.floor(top * dilim / kac); i < Math.floor(top * (dilim + 1) / kac); i++) {
       const x = V.x0 + k[i * 2] / 13, z = V.z0 + k[i * 2 + 1] / 13, w = b[i * 5] / 10, d = b[i * 5 + 1] / 10, a = b[i * 5 + 2] / 255 * PI, h = b[i * 5 + 3] * DIK, c = b[i * 5 + 4];
       const r = Math.min(w, d) * 0.45, y0 = Math.min(taban(x - r, z - r), taban(x + r, z - r), taban(x - r, z + r), taban(x + r, z + r)), y1 = Math.max(taban(x, z), y0); if (y1 < 0.05 || (K.bos && K.bos(x, z)) || (Math.abs(x - KULE[0]) < 2 && Math.abs(z - KULE[1]) < 2)) continue;
@@ -511,6 +511,10 @@
   /* ---------- havalimanları ----------
      İstanbul Havalimanı'nın beş ana pisti, doğu-batı pisti, taksi yolları ve apronları; güneyde Atatürk Havalimanı'nın pisti (OpenStreetMap). */
   const KULE = [-2237, -2976];
+  function pistlerAcik() {   // havalimanı pistlerine İHA ile inilebilir (iha.js: yalnız pist şeridi, apronu yok)
+    if (!window.IHA || !IHA.MEYDANLAR || !IHA.MEYDANLAR.length) return; const P = D.al('havP'), B = D.al('havB'); let o = 0, no = 0;
+    for (let w = 0; w < B.length / 2; w++) { if (B[w * 2 + 1] === 0) { const a = [V.x0 + P[o * 2] / 13, V.z0 + P[o * 2 + 1] / 13], b = [V.x0 + P[o * 2 + 2] / 13, V.z0 + P[o * 2 + 3] / 13], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, ad = V.pist[no++] || ['', '']; IHA.MEYDANLAR.push({ ad: ad[0] ? 'İstanbul Havalimanı ' + ad.join('/') : z > 0 ? 'Atatürk Havalimanı' : 'İstanbul Havalimanı', x: x + K.ox, z: z + K.oz, yon: Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), L: Math.hypot(b[0] - a[0], b[1] - a[1]), W: 3.4, olc: 0.15, y: taban(x, z) + 0.09, sade: true }); } o += B[w * 2]; }
+  }
   function pistDoku() {
     const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#4b4d50'; x.fillRect(0, 0, 128, 256);
     for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},.05)`; x.fillRect((i * 37) % 128, (i * 61) % 256, 5, 9); } x.fillStyle = '#eeeeea'; x.fillRect(12, 0, 3, 256); x.fillRect(113, 0, 3, 256); x.fillRect(62, 30, 4, 128);
@@ -687,12 +691,17 @@
   function batiTara(sahne) {   // İstanbul'un bu bölgeye taşan parçaları
     const L = []; sahne.updateMatrixWorld(); sahne.traverse((o) => { if (o === G || o === I.denizAg || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return; for (let q = o.parent; q; q = q.parent) if (q === G) return; if (o.isInstancedMesh ? o.instanceMatrix.usage !== THREE.DynamicDrawUsage : (o.isMesh || o.isLineSegments || o.isPoints)) L.push(o); }); return L;
   }
-  const doluMu = (x, z) => { for (let a = -1; a <= 1; a += 2) for (let b = -1; b <= 1; b += 2) { const l = BN.get(Math.floor((x + a * 2.5) / KARE) * 1000 + Math.floor((z + b * 2.5) / KARE)); if (l) for (const q of l) if (Math.abs(q[0] - x) < 2.6 && Math.abs(q[2] - z) < 2.6) return true; } return false; };
+  // İstanbul'un ufkundaki kutu, burada kendi biçimiyle çizilen bir yapıya biniyor mu (r: kutunun yarı eni); havalimanının içinde hiç kalmaz
+  const doluMu = (x, z, r) => {
+    if (x > -2385 && x < -1500 && z > -3160 && z < -2555) return true; const u = r > 1.5 ? r + 12 : 2.5;
+    for (let a = Math.floor((x - u) / KARE); a <= Math.floor((x + u) / KARE); a++) for (let b = Math.floor((z - u) / KARE); b <= Math.floor((z + u) / KARE); b++) { const l = BN.get(a * 1000 + b); if (l) for (const q of l) { const buyuk = !q[7] || r > 1.5; if (Math.abs(q[0] - x) < (buyuk ? Math.max(2.6, q[3] / 2 + r * 0.7) : 2.6) && Math.abs(q[2] - z) < (buyuk ? Math.max(2.6, q[4] / 2 + r * 0.7) : 2.6)) return true; } }
+    return false;
+  };
   function batiParca(o) {
     const E = DOGU - 1.5, e = o.matrixWorld.elements, duz = e[0] === 1 && e[5] === 1 && e[10] === 1 && !e[12] && !e[14];
     if (o.isInstancedMesh) { if (!duz) return; const A = o.instanceMatrix.array; let B = null; const kaldir = o.material.isMeshLambertMaterial;
       for (let i = 0; i < o.count; i++) { const k = i * 16, x = A[k + 12], z = A[k + 14]; if (!(x < E)) continue; if (!B) B = A.slice(); const g = ic(x, z), ks = g && kesitY(x, z), y = g ? taban(x, z) : 0.4, w = g && golY(x, z);
-        if (kaldir || ks || y < 0.05 || (w !== null && w !== false && y < w) || (g && o.geometry.type === 'BufferGeometry' && doluMu(x, z))) for (let j = 0; j < 12; j++) B[k + j] = 0; else B[k + 13] += y - 0.4; }
+        if (kaldir || ks || y < 0.05 || (w !== null && w !== false && y < w) || (g && o.geometry.type === 'BufferGeometry' && doluMu(x, z, Math.min(Math.hypot(A[k], A[k + 2]), Math.hypot(A[k + 8], A[k + 10])) / 2))) for (let j = 0; j < 12; j++) B[k + j] = 0; else B[k + 13] += y - 0.4; }
       if (B) TEM.push(() => { o.instanceMatrix.array.set(B); o.instanceMatrix.needsUpdate = true; if (o.geometry.boundingSphere) o.geometry.boundingSphere.radius += 14; }); return; }
     if (!duz) return; const g = o.geometry, P = g.attributes.position; if (!g.boundingBox) g.computeBoundingBox(); if (!(g.boundingBox.min.x < E)) return; const p = P.array, S = P.itemSize;
     if (o.isPoints) { const B = p.slice(); for (let i = 0; i < P.count; i++) { const x = B[i * S], z = B[i * S + 2]; if (x < E && ic(x, z)) B[i * S + 1] += Math.max(0, taban(x, z) - 0.4); } TEM.push(() => { p.set(B); P.needsUpdate = true; }); return; }
@@ -716,7 +725,7 @@
     // gölgelendiriciler teker teker derlenir: hepsi ilk görünüşte derlenirse uçuş bir an donar
     e('derle', () => { const M = new Map(); K.G.traverse((o) => { if (o.material) { const k = o.material.type + (o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '') + (o.material.map ? 'm' : '') + (o.material.vertexColors ? 'v' : '') + o.material.side + (o.material.customProgramCacheKey ? o.material.customProgramCacheKey() : '') + (o.material.flatShading ? 'f' : ''); if (!M.has(k)) M.set(k, o); } });
       const isik = []; sahne.traverseVisible((o) => { if (o.isLight) isik.push(o); }); const T = [...M.values()].map((o) => Object.assign(() => { if (!cizer || !cizer.compile || !kam) return; const c = sahne.children, p = o.parent; sahne.children = isik.concat([{ visible: true, layers: { test: () => true }, traverse(f) { f(o); }, traverseVisible(f) { f(o); } }]); try { cizer.compile(sahne, kam); } finally { sahne.children = c; o.parent = p; } }, { ad: 'derle', tek: true })); K.is.A.splice(K.is.i + 1, 0, ...T); });
-    e('pist', () => { if (!window.IHA || !IHA.kur || IHA.MEYDANLAR.length !== 1) return; IHA.MEYDANLAR.push(pistTanim()); IHA.kur(Object.assign(Object.create(I_), { zemin: (x, z) => K.zemin(x, z) || { y: 0, su: true } }), K.G, KUTULAR, 1); });
+    e('pist', () => { if (!window.IHA || !IHA.kur || IHA.MEYDANLAR.length !== 1) return; IHA.MEYDANLAR.push(pistTanim()); IHA.kur(Object.assign(Object.create(I_), { zemin: (x, z) => K.zemin(x, z) || { y: 0, su: true } }), K.G, KUTULAR, 1); pistlerAcik(); });
     let suH = null; e('su', () => { suH = suHaritasi(); });
     e('birleştir', () => {
       if (I.haritaDoku && I.HARITA_DOKU) { const q = I.HARITA_DOKU; KH.knH.value = I.haritaDoku; KH.knK.value.set(q.x0, q.z0, q.x1, q.z1); KH.knV.value = 1; }
@@ -762,7 +771,7 @@
     denizKur(sahne, a, b);
     K.sure = {}; for (const f of K.kurAdimlari(I_, sahne, KUTULAR)) { const t = performance.now(); f(); const g = performance.now() - t, q = K.sure[f.ad] || (K.sure[f.ad] = [0, 0]); q[0] += g; q[1] = Math.max(q[1], g); }
     K.hazir = true; kartlar(sahne, true);
-    if (window.IHA && IHA.kur) { IHA.MEYDANLAR.length = 0; IHA.MEYDANLAR.push(pistTanim()); IHA.kur(I_, sahne, KUTULAR); }
+    if (window.IHA && IHA.kur) { IHA.MEYDANLAR.length = 0; IHA.MEYDANLAR.push(pistTanim()); IHA.kur(I_, sahne, KUTULAR); pistlerAcik(); }
     // yüzer iskele: beton duba, lastik takozlar, kıyıya köprücük
     const gr = new THREE.Group(), m = (w, h, dd, x, y, z, r) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), I_.malz(r)); q.position.set(x, y, z); gr.add(q); };
     m(5.2, 0.4, 5.2, 0, -0.16, 0, '#8d8b84'); for (const s of [-1, 1]) { m(5.3, 0.12, 0.12, 0, 0.02, s * 2.6, '#2b2e31'); m(0.12, 0.12, 5.3, s * 2.6, 0.02, 0, '#2b2e31'); }
@@ -789,7 +798,8 @@
     const L = { p: [], c: [] }, S = { p: [], c: [] }, c = new THREE.Color(), renk = {}, koy = (q, x, y, z, r) => { const k = renk[r] || (renk[r] = (c.set(r), [c.r, c.g, c.b])); q.p.push(x, y, z); q.c.push(...k); };
     let n = 0; const ad = TAM ? 9 : 15;
     for (const Y of YOL) { if (Y.tur === 3) continue; const g = GEN[Y.tur] * (Y.bag ? 0.6 : 1) / 2 + 0.1, P = Y.P; let s = 0; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]); s += l; if (s < ad || l < 0.01) continue; s = 0; n++; koy(L, b[0] - (b[2] - a[2]) / l * g, b[1] + 0.95, b[2] + (b[0] - a[0]) / l * g, n % 3 ? '#ffb765' : '#fff0d8'); } }
-    for (let s = K.karaIlk + 2; s < K.karaSon - 1; s += TAM ? 0.75 : 1.5) for (const y of [-1, 1]) { const q = K.nokta(s, y * (SU + 1.4)); koy(L, q.x - K.ox, 1.6, q.z - K.oz, '#fff0d8'); }
+    for (let s = K.karaIlk + 2; s < K.karaSon - 1; s += TAM ? 0.75 : 1.5) for (const y of [-1, 1]) { if (!D.ken[Math.round(s) * 2 + (y > 0 ? 0 : 1)]) continue; const q = K.nokta(s, y * (SU + 1.4)); koy(L, q.x - K.ox, 1.6, q.z - K.oz, '#fff0d8'); }
+    for (let s = 7; s < D.m - 2; s += 5) for (const y of [0, 1]) if (!D.ken[s * 2 + y]) { const q = K.nokta(s, y ? -SU : SU); koy(S, q.x - K.ox, 1.3, q.z - K.oz, y ? '#ff3b30' : '#35e07a'); }   // şamandıra fenerleri
     for (const g of KOPRU) { if (!g.L) continue; for (let t = 2; t < g.L; t += 3.2) for (const y of [-1, 1]) koy(L, g.ax + g.ux * t + g.vx * y * g.yari, g.yA + (g.yB - g.yA) * t / g.L + 0.9, g.az + g.uz * t + g.vz * y * g.yari, '#fff0d8'); if (!g.ray) for (const t of [g.t1, g.t2]) { if (t === undefined) continue; const y = g.yA + (g.yB - g.yA) * t / g.L; koy(S, g.ax + g.ux * t, (g.gercek ? 196 * DIK : y + 15) + 0.5, g.az + g.uz * t, '#ff3b30'); } }
     { const P = D.al('havP'), B = D.al('havB'); let o = 0; for (let w = 0; w < B.length / 2; w++) { const m = B[w * 2], t = B[w * 2 + 1]; if (t === 0) { const a = [V.x0 + P[o * 2] / 13, V.z0 + P[o * 2 + 1] / 13], b = [V.x0 + P[o * 2 + 2] / 13, V.z0 + P[o * 2 + 3] / 13], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; for (let s = 0; s <= l; s += 6) for (const y of [-3.2, 3.2]) { const x = a[0] + ux * s - uz * y, z = a[1] + uz * s + ux * y; koy(S, x, taban(x, z) + 0.2, z, s < 1 || s > l - 6 ? '#59ff8a' : '#ffffff'); } } if (t === 2) for (let i = 0; i < m; i++) { const a = (o + i) * 2, b = (o + (i + 1) % m) * 2, x0 = V.x0 + P[a] / 13, z0 = V.z0 + P[a + 1] / 13, x1 = V.x0 + P[b] / 13, z1 = V.z0 + P[b + 1] / 13, l = Math.hypot(x1 - x0, z1 - z0); for (let s = 0; s < l; s += 12) { const x = x0 + (x1 - x0) * s / l, z = z0 + (z1 - z0) * s / l; koy(S, x, taban(x, z) + 3, z, '#fff3dc'); } } o += m; } koy(S, KULE[0], taban(KULE[0], KULE[1]) + 14, KULE[1], '#ff3b30'); }
     for (const [q, o] of [[L, { boy: 0.5, min: 1.7, max: 7, parlak: 1.15, uzakBas: 600, uzakSon: 1700 }], [S, { boy: 0.6, min: 2, max: 8, parlak: 1.4, uzakBas: 700, uzakSon: 2000 }]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); const m = IST_GECE.malzeme(o), pt = new THREE.Points(g, m); pt.frustumCulled = false; pt.renderOrder = 3; pt.onBeforeRender = IST_GECE.olcekGuncelle(m); pt.visible = false; G.add(pt); GE.nesne.push(pt); }

@@ -396,7 +396,7 @@
   function pistYerel(Md, x, z) { const dx = x - Md.x, dz = z - Md.z, ux = -Math.sin(Md.yon), uz = -Math.cos(Md.yon); return { u: dx * ux + dz * uz, v: dx * -uz + dz * ux }; }
   function pistDunya(Md, u, v) { const ux = -Math.sin(Md.yon), uz = -Math.cos(Md.yon); return { x: Md.x + ux * u - uz * v, z: Md.z + uz * u + ux * v }; }
   function pistte(x, z) { for (const Md of MEYDANLAR) { const p = pistYerel(Md, x, z); if (Math.abs(p.u) <= Md.L / 2 + 2 && Math.abs(p.v) <= Md.W) return Md; } return null; }   // pist şeridi: asfaltın iki yanındaki düz omuzlar da sayılır (öğrenciye hoşgörü)
-  function apronda(x, z) { for (const Md of MEYDANLAR) { const p = pistYerel(Md, x, z); if (p.u > -Md.L * 0.32 && p.u < Md.L * 0.12 && p.v > Md.W * 0.5 && p.v < Md.W * 0.5 + Md.L * 0.2) return Md; } return null; }
+  function apronda(x, z) { for (const Md of MEYDANLAR) { if (Md.sade) continue; const p = pistYerel(Md, x, z); if (p.u > -Md.L * 0.32 && p.u < Md.L * 0.12 && p.v > Md.W * 0.5 && p.v < Md.W * 0.5 + Md.L * 0.2) return Md; } return null; }
 
   // ev haritası: ağaçlar meydanın üstüne dikilmesin (index.html ağaç döngüsü sorar)
   IHA.bosMu = function (x, z) {
@@ -1064,7 +1064,7 @@
   // Kanal İstanbul (planlanan proje) Maket İstanbul'un batısında kendi yerinde durur: İHA'ya yönünü ve uzaklığını söyler
   function kanalIpucu() {
     if (!IST() || ISTANBUL.KANAL || ISTANBUL.DONEM || !ISTANBUL.KANAL_YER) return '';
-    const [kx, kz] = ISTANBUL.KANAL_YER, dx = kx - s.x, dz = kz - s.z, km = Math.hypot(dx, dz) / 100; if (km < 1.5) return 'Sazlıdere Köprüsü burada: gerçek, yapımı sürüyor. Altındaki kanal planlanan proje.'; if (km < 8 && ISTANBUL.kanalDurum === 'hazir') return 'İnmek istersen: Sazlıdere Köprüsü\'nün hemen batısındaki tepede bir pist var.';
+    const [kx, kz] = ISTANBUL.KANAL_YER, dx = kx - s.x, dz = kz - s.z, km = Math.hypot(dx, dz) / 100; if (km < 1.5) return 'Sazlıdere Köprüsü burada: gerçek, yapımı sürüyor. Altındaki kanal planlanan proje.'; if (km < 8 && ISTANBUL.kanalDurum === 'hazir') return 'İnmek istersen: Sazlıdere Köprüsü\'nün hemen batısındaki tepede bir pist var. İstanbul Havalimanı\'nın pistleri de açık.';
     let e = Math.atan2(-dx, -dz) - s.psi; while (e > PI) e -= 2 * PI; while (e < -PI) e += 2 * PI;
     return `Planlanan Kanal İstanbul (Sazlıdere) ${Math.round(km)} km ${Math.abs(e) < 0.2 ? 'tam önünde' : Math.abs(e) > 2.6 ? 'arkanda' : e > 0 ? 'solunda' : 'sağında'}${ISTANBUL.kanalDurum === 'iniyor' || ISTANBUL.kanalDurum === 'kuruluyor' ? ': yükleniyor' : ''}.`;
   }
