@@ -955,21 +955,21 @@
     // Ekranda kapladığı boyda ve ekranın gerçek piksel sıklığında çizilir: küçülünce yazılar bulanıklaşmaz, rakamlar okunur kalır
     if (!pfdOlcu) { const w = c.clientWidth, h = c.clientHeight; pfdOlcu = w && h ? { w, h, s: Math.min(3, window.devicePixelRatio || 1) } : null; }
     const { w: W, h: H, s: pr } = pfdOlcu || { w: 132, h: 96, s: 1 }, bw = Math.round(W * pr), bh = Math.round(H * pr); if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
-    const x = c.getContext('2d'), cx = W / 2, k = Math.min(1, H / 96), ser = Math.max(14, 18 * k), cy = (H - ser) / 2 + 3 * k, pp = H / 0.9;   // pp: radyan başına piksel, k: küçültme oranı, ser: pusula şeridi
+    const x = c.getContext('2d'), cx = W / 2, k = Math.min(1, H / 96), ser = Math.max(14, 18 * k), cy = (H - ser) / 2 + 3 * k, yr = Math.min(H * 0.36, cy - 7.5 * k), pp = H / 0.9;   // pp: radyan başına piksel, k: küçültme oranı, ser: pusula şeridi, yr: yatış yayının yarıçapı
     x.setTransform(pr, 0, 0, pr, 0, 0); x.save(); x.clearRect(0, 0, W, H);
     x.beginPath(); x.rect(0, 0, W, H - ser); x.clip();
     x.translate(cx, cy); x.rotate(-s.phi); x.translate(0, s.gam * pp);
     x.fillStyle = '#3d86c6'; x.fillRect(-W * 2, -H * 3, W * 4, H * 3); x.fillStyle = '#8a5a2b'; x.fillRect(-W * 2, 0, W * 4, H * 3);
     x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-W * 2, 0); x.lineTo(W * 2, 0); x.stroke();
     x.font = Math.max(8, 9 * k) + 'px sans-serif'; x.textAlign = 'right';
-    for (let d = -30; d <= 30; d += 10) { if (!d) continue; const y = -d * PI / 180 * pp, l = 16 * k; x.beginPath(); x.moveTo(-l, y); x.lineTo(l, y); x.stroke(); x.fillText(Math.abs(d), -l - 2, y + 3); }
+    for (let d = -30; d <= 30; d += 10) { if (!d) continue; const y = -d * PI / 180 * pp, l = 16 * k; x.beginPath(); x.moveTo(-l, y); x.lineTo(l, y); x.stroke(); if (k > 0.8) x.fillText(Math.abs(d), -l - 2, y + 3); else if (y > -cy + 8) x.fillText(Math.abs(d), -yr - 6 * k, y + 3); }   // küçükken yazı yatış yayının dışında durur
     for (let d = -25; d <= 25; d += 10) { const y = -d * PI / 180 * pp; x.beginPath(); x.moveTo(-7 * k, y); x.lineTo(7 * k, y); x.stroke(); }
     x.restore(); x.save(); x.translate(cx, cy);
     x.strokeStyle = '#ffcf33'; x.lineWidth = 3 * k; x.beginPath(); x.moveTo(-28 * k, 0); x.lineTo(-10 * k, 0); x.lineTo(-6 * k, 5 * k); x.moveTo(28 * k, 0); x.lineTo(10 * k, 0); x.lineTo(6 * k, 5 * k); x.stroke();
     x.fillStyle = '#ffcf33'; x.fillRect(-2, -2, 4, 4);
-    x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.arc(0, 0, H * 0.36, -PI * 5 / 6, -PI / 6); x.stroke();
-    for (const d of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) { const a = -PI / 2 + d * PI / 180, r = H * 0.36; x.beginPath(); x.moveTo(Math.cos(a) * r, Math.sin(a) * r); x.lineTo(Math.cos(a) * (r + (d % 30 ? 4 : 7) * k), Math.sin(a) * (r + (d % 30 ? 4 : 7) * k)); x.stroke(); }
-    const ya = -PI / 2 - s.phi; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(Math.cos(ya) * (H * 0.36 - 1), Math.sin(ya) * (H * 0.36 - 1)); x.lineTo(Math.cos(ya - 0.07) * (H * 0.36 - 9 * k), Math.sin(ya - 0.07) * (H * 0.36 - 9 * k)); x.lineTo(Math.cos(ya + 0.07) * (H * 0.36 - 9 * k), Math.sin(ya + 0.07) * (H * 0.36 - 9 * k)); x.fill();
+    x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); x.arc(0, 0, yr, -PI * 5 / 6, -PI / 6); x.stroke();
+    for (const d of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) { const a = -PI / 2 + d * PI / 180, r = yr; x.beginPath(); x.moveTo(Math.cos(a) * r, Math.sin(a) * r); x.lineTo(Math.cos(a) * (r + (d % 30 ? 4 : 7) * k), Math.sin(a) * (r + (d % 30 ? 4 : 7) * k)); x.stroke(); }
+    const ya = -PI / 2 - s.phi; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(Math.cos(ya) * (yr - 1), Math.sin(ya) * (yr - 1)); x.lineTo(Math.cos(ya - 0.07) * (yr - 9 * k), Math.sin(ya - 0.07) * (yr - 9 * k)); x.lineTo(Math.cos(ya + 0.07) * (yr - 9 * k), Math.sin(ya + 0.07) * (yr - 9 * k)); x.fill();
     x.restore();
     // pusula şeridi
     x.fillStyle = 'rgba(8,14,22,.92)'; x.fillRect(0, H - ser, W, ser); x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center';
@@ -1023,7 +1023,7 @@
     const aci = Math.atan2(s.y - model.userData.yer - en.q.y, en.d) * 180 / PI;
     return [3.5, 3.17, 2.83, 2.5].map((e) => aci > e);   // içten dışa: beyaz mı
   }
-  function papiYazi() { const p = !s.yerde && papiDurum(); if (!p) return ''; const b = p.filter(Boolean).length; return 'PAPI ' + p.map((w) => (w ? '○' : '●')).join('') + (b === 2 ? ' doğru' : b > 2 ? ' yüksek' : ' alçak'); }
+  function papiYazi() { const p = !s.yerde && papiDurum(); if (!p) return ''; const b = p.filter(Boolean).length; return 'PAPI\u00a0' + p.map((w) => (w ? '○' : '●')).join('') + '\u00a0' + (b === 2 ? 'doğru' : b > 2 ? 'yüksek' : 'alçak'); }   // bölünmez boşluk: dar göstergede ışıklar tek parça alt satıra iner
   // motor sesi: TB2/TB3 itici pervane, Akıncı iki turboprop, Kızılelma jet (art yakıcı); rüzgâr hızla artar. Dronun ses bağlamını kullanır.
   let MS = null;
   function motorSesKur() {
@@ -1383,7 +1383,7 @@
 #ihSonuc.iyi{border-left-color:#3fbf6f}
 .ih-dugmeler{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 #ihSor[hidden],#ihKart[hidden],#ihSonuc[hidden],#ihHud[hidden]{display:none}
-body.iha #gazG,body.iha #kasifKart,body.iha #gorevP,body.iha #fizikP,body.iha #telem,body.iha #ok,body.iha #bOto{display:none!important}
+body.iha #gazG,body.iha #kasifKart,body.iha #gorevP,body.iha #fizikP,body.iha #telem,body.iha #ok,body.iha #bOto,body.iha #uyari{display:none!important}   /* uyari: dronun uçuş sınırı ve bataryası; İHA'nın sınırı göstergenin sarı satırında yazar */
 /* üst düğmeler göstergenin üstüne binmez: sığmayanı alt sıraya iner */
 body.iha .dugmeler{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 376px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 @media (max-width:620px){   /* telefon dik */
@@ -1393,7 +1393,8 @@ body.iha .dugmeler{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw 
 #ihHud .ih-yuk{align-self:start}
 #ihDurum{font-size:11.5px}#ihIpucu{font-size:12px}
 body.iha .dugmeler{flex-wrap:nowrap;justify-content:flex-start;max-width:none}
-body.iha #kpBant{top:calc(196px + env(safe-area-inset-top,0px))}
+body.iha #kpBant{top:calc(206px + env(safe-area-inset-top,0px))}
+body.iha #bildirim{top:calc(244px + env(safe-area-inset-top,0px));transform:translate(-50%,0);width:max-content;max-width:calc(100vw - 32px);white-space:normal;font-size:16px;line-height:1.25}
 }
 @media (orientation:landscape) and (max-height:560px){   /* telefon yatay */
 #ihHud{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));width:236px;gap:3px 9px;padding:6px 8px;font-size:14px}
@@ -1402,7 +1403,15 @@ body.iha #kpBant{top:calc(196px + env(safe-area-inset-top,0px))}
 #ihDurum{font-size:11.5px}#ihIpucu{font-size:12px;line-height:1.15}
 body.iha .dugmeler{left:auto;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 264px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 body.iha #kpBant{left:calc(256px + env(safe-area-inset-left,0px));transform:none}
+/* kısa duyurular uçağın üstünde değil, iki kolun arasında, altta */
+body.iha #bildirim{top:auto;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translate(-50%,0);width:max-content;max-width:calc(100vw - 364px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));white-space:normal;font-size:15px;line-height:1.25}
+body.iha #hud #fenerP{left:auto;right:calc(12px + env(safe-area-inset-right,0px));top:auto;bottom:calc(206px + env(safe-area-inset-bottom,0px));transform:none}
 }
+@media (orientation:landscape) and (max-height:360px) and (min-width:640px){#ihHud{top:calc(5px + env(safe-area-inset-top,0px));width:280px}   /* adres çubuğu açık, alçak ekran: gösterge genişler, kısalır; sol kola değmez */
+body.iha .dugmeler{max-width:calc(100vw - 306px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+body.iha #kpBant{left:calc(298px + env(safe-area-inset-left,0px))}}
+/* gece, telefonda: dronun fener paneli uçağın önünü kapatmasın; yalnız ışık düğmesi kalır */
+@media (max-width:620px),(max-height:560px){body.iha #hud #fenerP{padding:4px}body.iha #hud #fenerP .fp-govde,body.iha #hud #fenerP .fp-bas{display:none}}
 @media (max-width:700px){#ihKart,#ihSonuc{font-size:13.5px}#ihListe li{grid-template-columns:1fr}#ihListe li>button{grid-column:1;grid-row:auto;justify-self:start}}`;
     document.head.appendChild(st);
     const kok = $('hud') || document.body;
