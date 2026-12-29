@@ -691,6 +691,7 @@
     }
     IZG = { H, map };
   }
+  IHA.izgaraYenile = () => { if (IHA.aktif) izgaraKur(); };   // Kanal İstanbul uçarken eklenince köprüleri de tanısın
   function carpar(x, y, z, r) {   // yapının yan yüzüne çarptı mı (r: gövde yarıçapı)
     if (!IZG) return null;
     const l = IZG.map.get(Math.floor(x / IZG.H) * 100003 + Math.floor(z / IZG.H)); if (!l) return null;
@@ -809,7 +810,7 @@
     // sınırlar
     // menzil: sınıra yaklaşınca uyarılır ve otomatik pilot aracı haritaya döndürür; çok aşarsa bağlantı kopar
     let disari = 0, mx = 0, mz = 0;
-    if (IST()) { const K = ISTANBUL.HARITA_KUTU; if (K) { disari = Math.max(K.x0 - s.x, s.x - K.x1, K.z0 - s.z, s.z - K.z1); mx = (K.x0 + K.x1) / 2; mz = (K.z0 + K.z1) / 2; } }
+    if (IST()) { const K = ISTANBUL.IHA_KUTU || ISTANBUL.HARITA_KUTU; if (K) { disari = Math.max(K.x0 - s.x, s.x - K.x1, K.z0 - s.z, s.z - K.z1); mx = (K.x0 + K.x1) / 2; mz = (K.z0 + K.z1) / 2; } }
     else disari = Math.hypot(s.x, s.z) - 520;
     s.menzil = disari > -40;
     if (disari > 360) return bitis('menzil');

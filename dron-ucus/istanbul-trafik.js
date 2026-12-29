@@ -626,6 +626,7 @@
     const kam = I.ctx && I.ctx.kamera, kx = kam ? kam.position.x : p.x, kz = kam ? kam.position.z : p.z;
     dengeT -= dt; if (dengeT <= 0) { dengeT = 0.5; dengele(kx, kz); }
     for (const M of Object.values(T.MESH)) M.n = 0;
+    const bati = window.KANAL && KANAL.dogu ? KANAL.dogu : -Infinity;
     /* Takip mesafesi (sahip, 22 Ara 2026: "kara ve deniz taşıtları mantıklı hareket etsin, birbirlerinin içinden geçmesinler").
        Benzetme ölçtü: her şeritte bütün araçlar aynı hızla gittiği için kavşakta ya da sapakta dolu bir şeride giren araç öndekinin
        içinde kalıyor, ikisi şerit bitene dek iç içe gidiyordu (9.617 araçta her an ~230 çift). Artık her araç öndekine bakar:
@@ -693,6 +694,7 @@
       a.yaw = Math.atan2(-(B[2] - A[2]), B[0] - A[0]);
       // yalnız yakındaki araçlar çizilir: uzaktakiler zaten bir pikselden küçük (kasma düzeltmesi)
       const dx = a.x - kx, dz = a.z - kz; if (dx * dx + dz * dz > GOR2) continue;
+      if (a.x < bati) continue;   // Kanal İstanbul bağlıyken haritanın batısındaki yol ve araçlar kanal.js'te
       const M = T.MESH[a.tip], j = M.n++, e = M.m.instanceMatrix.array, ef = M.f.instanceMatrix.array, b = j * 16, c = Math.cos(a.yaw), sn = Math.sin(a.yaw);
       e[b] = c; e[b + 1] = 0; e[b + 2] = -sn; e[b + 3] = 0; e[b + 4] = 0; e[b + 5] = 1; e[b + 6] = 0; e[b + 7] = 0;
       e[b + 8] = sn; e[b + 9] = 0; e[b + 10] = c; e[b + 11] = 0; e[b + 12] = a.x; e[b + 13] = a.y; e[b + 14] = a.z; e[b + 15] = 1;
